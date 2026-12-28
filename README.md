@@ -271,8 +271,6 @@ Crie um arquivo `.env` dentro de `back-end/`:
 ```env
 SUPABASE_URL=https://seu-projeto.supabase.co
 SUPABASE_KEY=sua-service-role-key          # só os jobs; nunca configure na hospedagem da API
-BINANCE_API_KEY=sua-api-key-da-binance
-BINANCE_API_SECRET=seu-secret-da-binance
 
 # Preferências do usuário (Firestore) — só a API precisa disso
 FIREBASE_CREDENTIALS_PATH=./crypto-forecasting-preferences-firebase-adminsdk-XXXX.json
@@ -282,8 +280,8 @@ FIREBASE_CREDENTIALS_PATH=./crypto-forecasting-preferences-firebase-adminsdk-XXX
 > nem para dentro da imagem Docker. No container, monte o arquivo como volume
 > read-only ou passe o conteúdo do JSON em `FIREBASE_CREDENTIALS_JSON`.
 
-> Os dados de mercado vêm da Binance **real** por padrão (endpoints públicos —
-> as chaves não precisam de permissões especiais). `USE_TESTNET=True` existe
+> Os dados de mercado vêm da Binance **real** por padrão (endpoint
+> público, sem chave de API). `USE_TESTNET=True` existe
 > como opção, mas a testnet guarda ~2 semanas de histórico sintético e não
 > serve para o dataset de treino.
 
