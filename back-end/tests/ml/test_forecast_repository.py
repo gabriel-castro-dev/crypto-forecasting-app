@@ -94,14 +94,36 @@ class MonteCarloTests(unittest.TestCase):
         builder.upsert.assert_not_called()
 
     def test_latest_cloud_of_a_symbol(self):
-        supabase, builder = _chainable([{"symbol": "BTCUSDT", "n_simulated": 3}])
+        # 1ª consulta: rodada vigente em predictions; 2ª: nuvem dessa mesma versão.
+        supabase, builder = _chainable([])
+        builder.execute.side_effect = [
+            type("R", (), {"data": [{"model_version": "20260826-abc1234-drift"}]})(),
+            type("R", (), {"data": [{"symbol": "BTCUSDT", "n_simulated": 3}]})(),
+        ]
         repo = ForecastRepository(supabase=supabase)
         self.assertEqual(repo.get_latest_monte_carlo("BTCUSDT")["n_simulated"], 3)
-        supabase.table.assert_called_with("monte_carlo_runs")
-        builder.eq.assert_called_with("symbol", "BTCUSDT")
-        builder.order.assert_called_with("run_at", desc=True)
+        tables = [call.args[0] for call in supabase.table.call_args_list]
+        self.assertEqual(tables, ["predictions", "monte_carlo_runs"])
+        self.assertEqual(
+            [call.args for call in builder.eq.call_args_list],
+            [("symbol", "BTCUSDT"), ("model_version", "20260826-abc1234-drift")],
+        )
 
-    def test_never_simulated_symbol_returns_none(self):
+    def test_prune_keeps_only_the_given_version(self):
+        supabase, _ = _chainable([])
+        delete = supabase.table.return_value.delete
+        ForecastRepository(supabase=supabase).prune_monte_carlo("20260826-abc1234-drift")
+        supabase.table.assert_called_once_with("monte_carlo_runs")
+        delete.return_value.neq.assert_called_once_with("model_version", "20260826-abc1234-drift")
+        delete.return_value.neq.return_value.execute.assert_called_once_with()
+
+    def test_prune_without_a_version_never_reaches_the_database(self):
+        supabase, _ = _chainable([])
+        with self.assertRaises(ValueError):
+            ForecastRepository(supabase=supabase).prune_monte_carlo("")
+        supabase.table.assert_not_called()
+
+    def test_no_published_run_returns_none(self):
         supabase, _ = _chainable([])
         self.assertIsNone(ForecastRepository(supabase=supabase).get_latest_monte_carlo("XUSDT"))
 

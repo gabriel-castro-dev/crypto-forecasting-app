@@ -13,10 +13,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import backfill_features
 from app.feature_engineering.pipelines.klines_pipeline import KlinesPipeline
+from app.feature_engineering.pipelines.ticker_24hr import Ticker24hrPipeline
 from app.feature_engineering.transforms.technical_indicators import (
     TechnicalIndicatorsTransform,
 )
 from app.repositories.features_repository import FeaturesRepository
+from app.repositories.tickers_repository import TickersRepository
 from app.services.binance_market_data_service import BinanceMarketService
 from config import get_settings
 
@@ -377,9 +379,27 @@ class JobsTests(unittest.TestCase):
         code, mocks = self._run(["jobs.py", "daily"])
         self.assertEqual(code, 0)
         intervals = [call.args[2] for call in mocks["ingest_klines"].call_args_list]
-        self.assertEqual(intervals, ["15m", "1h", "1d"])
+        self.assertEqual(intervals, ["1d", "1h", "15m"])  # o permanente vem primeiro
         mocks["ingest_ticker"].assert_not_called()
         mocks["ingest_orderbook"].assert_not_called()
+
+    def test_daily_failure_in_one_interval_does_not_stop_the_others(self):
+        import jobs
+
+        def ingest(_service, _repo, interval):
+            if interval == "1h":
+                raise RuntimeError("boom")
+
+        with (
+            patch.object(sys, "argv", ["jobs.py", "daily"]),
+            patch.object(jobs, "setup_logging"),
+            patch.object(jobs, "BinanceMarketService"),
+            patch.object(jobs, "KlinesRepository"),
+            patch.object(jobs, "ingest_klines", side_effect=ingest) as ingest_klines,
+        ):
+            self.assertEqual(jobs.main(), 1)
+        intervals = [call.args[2] for call in ingest_klines.call_args_list]
+        self.assertEqual(intervals, ["1d", "1h", "15m"])
 
     def test_failure_returns_exit_code_1(self):
         import jobs
@@ -477,6 +497,77 @@ class TickersRepositoryTests(unittest.TestCase):
         builder.execute.side_effect = RuntimeError("db down")
         with self.assertRaises(RuntimeError):
             repo.upsert_orderbook_tickers(pd.DataFrame({"symbol": ["X"]}))
+
+
+class TickersPaginationTests(unittest.TestCase):
+    """Regressão: selects sem range eram cortados no teto de linhas do PostgREST."""
+
+    @staticmethod
+    def _paged(*page_sizes):
+        builder = MagicMock()
+        for method in ("select", "in_", "order", "range"):
+            getattr(builder, method).return_value = builder
+        builder.execute.side_effect = [
+            MagicMock(data=[{"symbol": "BTCUSDT"}] * size) for size in page_sizes
+        ]
+        supabase = MagicMock()
+        supabase.table.return_value = builder
+        return TickersRepository(supabase=supabase), builder
+
+    def test_orderbook_reads_past_the_row_cap(self):
+        repo, builder = self._paged(1000, 1000, 7)
+        self.assertEqual(len(repo.get_latest_orderbook_tickers()), 2007)
+        self.assertEqual(
+            [call.args for call in builder.range.call_args_list],
+            [(0, 999), (1000, 1999), (2000, 2999)],
+        )
+
+    def test_ticker_24hr_reads_past_the_row_cap_for_the_given_symbols(self):
+        repo, builder = self._paged(1000, 5)
+        self.assertEqual(len(repo.get_latest_ticker_24hr(symbols=("BTCUSDT",))), 1005)
+        builder.in_.assert_called_with("symbol", ["BTCUSDT"])
+        self.assertEqual(builder.in_.call_count, 2)  # o filtro vale em todas as páginas
+
+    def test_ticker_24hr_without_symbols_reads_every_pair(self):
+        repo, builder = self._paged(3)
+        repo.get_latest_ticker_24hr()
+        builder.in_.assert_not_called()
+
+
+class Ticker24hrPipelineTests(unittest.TestCase):
+    @staticmethod
+    def _run(rows):
+        tickers_repo, features_repo = MagicMock(), MagicMock()
+        tickers_repo.get_latest_ticker_24hr.return_value = pd.DataFrame(
+            rows, columns=["symbol", "open_time", "price_change_percent", "volume"]
+        )
+        Ticker24hrPipeline(tickers_repo, features_repo).run()
+        return tickers_repo, features_repo.save_features.call_args.args[1]
+
+    def test_window_edge_does_not_overwrite_the_stored_volume_change(self):
+        _, saved = self._run(
+            [
+                ("BTCUSDT", "2026-08-01 10:00:00", 1.0, 100.0),
+                ("BTCUSDT", "2026-08-02 10:00:00", 2.0, 150.0),
+                ("ETHUSDT", "2026-08-02 10:00:00", 3.0, 10.0),
+            ]
+        )
+        by_symbol = saved.set_index("symbol")
+        self.assertEqual(len(saved), 2)
+        self.assertEqual(
+            by_symbol.loc["BTCUSDT", "timestamp"], pd.Timestamp("2026-08-02", tz="UTC")
+        )
+        self.assertAlmostEqual(by_symbol.loc["BTCUSDT", "volume_change_24h"], 50.0)
+        # Um único dia retido não tem valor anterior a proteger: é gravado.
+        self.assertEqual(by_symbol.loc["ETHUSDT", "price_change_percent"], 3.0)
+
+    def test_reads_only_the_tracked_universe(self):
+        with patch(
+            "app.feature_engineering.pipelines.ticker_24hr.load_tracked_symbols",
+            return_value=("BTCUSDT",),
+        ):
+            tickers_repo, _ = self._run([("BTCUSDT", "2026-08-01 10:00:00", 1.0, 100.0)])
+        tickers_repo.get_latest_ticker_24hr.assert_called_once_with(symbols=("BTCUSDT",))
 
 
 class KlinesRepositoryTests(unittest.TestCase):

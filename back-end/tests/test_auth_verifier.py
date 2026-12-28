@@ -69,6 +69,12 @@ class VerifierES256Tests(unittest.TestCase):
         self.assertEqual(claims.email, "user@test.dev")
         self.assertTrue(claims.sub.startswith("8f8f"))
 
+    def test_unsigned_token_is_rejected(self):
+        # Mesmo com o JWKS devolvendo uma chave válida, alg=none nunca passa.
+        unsigned = jwt.encode(_claims(), key=None, algorithm="none")
+        with self.assertRaises(TokenError):
+            self._verifier().verify(unsigned)
+
     def test_audience_as_list_is_accepted(self):
         claims = self._verifier().verify(self._token(aud=["authenticated"]))
         self.assertEqual(claims.role, "authenticated")

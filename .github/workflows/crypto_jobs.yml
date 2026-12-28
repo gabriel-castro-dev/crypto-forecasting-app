@@ -180,14 +180,12 @@ jobs:
       - name: Pull da imagem pré-construída
         run: docker pull "$FE_IMAGE"
 
+      # Sem chaves da Binance: este job só fala com o Supabase.
       - name: Construir features e limpar dados expirados
         run: |
           docker run --rm \
             -e SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
             -e SUPABASE_KEY="${{ secrets.SUPABASE_KEY }}" \
-            -e BINANCE_API_KEY="${{ secrets.BINANCE_API_KEY }}" \
-            -e BINANCE_API_SECRET="${{ secrets.BINANCE_API_SECRET }}" \
-            -e BINANCE_PROXY="${{ secrets.BINANCE_PROXY }}" \
             "$FE_IMAGE"
 
   ml-forecast-job:

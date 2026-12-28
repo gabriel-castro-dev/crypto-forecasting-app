@@ -69,16 +69,37 @@ class ForecastRepository(BaseRepository):
         return len(rows)
 
     def get_latest_monte_carlo(self, symbol: str) -> dict | None:
-        """Most recent cloud (max run_at) of one symbol; ``None`` when never simulated."""
+        """Cloud of one symbol in the run that signs the current forecasts.
+
+        Tied to the ``model_version`` of the latest predictions, so the curve and
+        the cloud on screen always come from the same run. ``None`` when that run
+        has no cloud for the symbol, even if an older run had one.
+        """
+        latest = self._latest_run()
+        if latest is None:
+            return None
         rows = (
             self.supabase.table(self._MONTE_CARLO_TABLE)
             .select("*")
             .eq("symbol", symbol)
-            .order("run_at", desc=True)
+            .eq("model_version", latest["model_version"])
             .limit(1)
             .execute()
         ).data
         return rows[0] if rows else None
+
+    def prune_monte_carlo(self, keep_version: str) -> None:
+        """Delete the clouds of every run except ``keep_version``.
+
+        Clouds are only served for the current run and weigh ~80 KB each, so
+        keeping history would fill the 500 MB database within months.
+        """
+        if not keep_version:
+            raise ValueError("keep_version é obrigatório: sem ele a tabela inteira seria apagada.")
+        self.supabase.table(self._MONTE_CARLO_TABLE).delete().neq(
+            "model_version", keep_version
+        ).execute()
+        logger.info("Nuvens de rodadas anteriores a %s removidas.", keep_version)
 
     def get_model_type(self, model_version: str) -> str | None:
         """``model_metrics.model_type`` of one version (``None`` when the row is missing)."""

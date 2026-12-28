@@ -3,6 +3,7 @@
 import os
 import sys
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -98,6 +99,25 @@ class AuthGateTests(ApiTestBase):
         client = TestClient(self.app)
         response = client.get("/api/v1/symbols", headers={"Authorization": "Bearer not-a-jwt"})
         self.assertEqual(response.status_code, 401)
+
+
+class RlsClientTests(ApiTestBase):
+    """Invariante do ADR-0003: a API consulta como o usuário, nunca como service_role."""
+
+    def test_client_uses_publishable_key_and_the_user_token(self):
+        from fastapi.security import HTTPAuthorizationCredentials
+
+        from app.controllers import deps
+
+        credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials="user-jwt")
+        with patch.object(deps, "create_client") as create_client:
+            client = deps.get_rls_supabase(credentials, _CLAIMS)
+        self.assertIs(client, create_client.return_value)
+        url, key, options = create_client.call_args.args
+        self.assertEqual(url, _ENV["SUPABASE_URL"])
+        self.assertEqual(key, _ENV["SUPABASE_PUBLISHABLE_KEY"])
+        self.assertEqual(options.headers["Authorization"], "Bearer user-jwt")
+        self.assertFalse(options.persist_session)
 
 
 class KlinesEndpointTests(ApiTestBase):
@@ -383,8 +403,10 @@ class MonteCarloEndpointTests(ApiTestBase):
 
     def test_happy_path_matches_monte_carlo_series_contract(self):
         client, supabase, builder = self._authed_client([])
-        # 1ª consulta: nuvem; 2ª: klines_1d (newest-first, com a vela de hoje aberta).
+        # 1ª consulta: rodada vigente; 2ª: nuvem dela; 3ª: klines_1d (newest-first,
+        # com a vela de hoje aberta).
         builder.execute.side_effect = [
+            MagicMock(data=[{"model_version": _MONTE_CARLO_ROW["model_version"]}]),
             MagicMock(data=[_MONTE_CARLO_ROW]),
             MagicMock(
                 data=[
@@ -419,15 +441,56 @@ class MonteCarloEndpointTests(ApiTestBase):
             ],
         )
         tables = [call.args[0] for call in supabase.table.call_args_list]
-        self.assertEqual(tables, ["monte_carlo_runs", "klines_1d"])
+        self.assertEqual(tables, ["predictions", "monte_carlo_runs", "klines_1d"])
         eq_calls = {call.args for call in builder.eq.call_args_list}
         self.assertIn(("symbol", "BTCUSDT"), eq_calls)  # upper() aplicado
+        self.assertIn(("model_version", _MONTE_CARLO_ROW["model_version"]), eq_calls)
 
     def test_symbol_without_a_cloud_is_404(self):
         client, _, _ = self._authed_client([])
         response = client.get("/api/v1/forecasts/monte-carlo?symbol=NOPEUSDT")
         self.assertEqual(response.status_code, 404)
         self.assertIn("NOPEUSDT", response.json()["detail"])
+
+
+class FreshnessEndpointTests(ApiTestBase):
+    _NOW = datetime(2026, 12, 28, 15, 0, tzinfo=timezone.utc)
+
+    def _get(self, values):
+        client, supabase, builder = self._authed_client([])
+        builder.execute.side_effect = [MagicMock(data=rows) for rows in values]
+        with patch("app.controllers.freshness._now", return_value=self._NOW):
+            response = client.get("/api/v1/freshness")
+        self.assertEqual(response.status_code, 200)
+        return {row["source"]: row for row in response.json()}, supabase
+
+    def test_requires_token(self):
+        self.assertEqual(TestClient(self.app).get("/api/v1/freshness").status_code, 401)
+
+    def test_reports_fresh_stale_and_empty_sources(self):
+        body, supabase = self._get(
+            [
+                [{"open_time": "2026-12-28T00:00:00+00:00"}],
+                [{"timestamp": "2026-10-27T00:00:00+00:00"}],  # coleta parada
+                [{"close_time": "2026-12-28T14:30:00"}],  # sem fuso: é UTC
+                [],
+            ]
+        )
+        self.assertEqual(
+            {name: row["status"] for name, row in body.items()},
+            {
+                "klines_1d": "fresh",
+                "features_1d": "stale",
+                "tickers_24h": "fresh",
+                "forecasts": "empty",
+            },
+        )
+        self.assertEqual(body["tickers_24h"]["last_data_at"], "2026-12-28T14:30:00Z")
+        self.assertIsNone(body["forecasts"]["last_data_at"])
+        self.assertEqual(
+            [call.args[0] for call in supabase.table.call_args_list],
+            ["klines_1d", "features_24h", "ticker_24hr_history", "predictions"],
+        )
 
 
 if __name__ == "__main__":

@@ -480,7 +480,7 @@
           "forecasts"
         ],
         "summary": "Get Monte Carlo",
-        "description": "Nuvem de Monte Carlo mais recente de um ativo (`monte_carlo_runs`).\n\nTrajetórias **reais** simuladas pelo job (bootstrap dos resíduos de validação,\ndeterminístico por `model_version`); `observed` = últimas 60 velas **fechadas**\nde `klines_1d`, oldest-first. 404 quando o ativo ainda não tem simulação.",
+        "description": "Nuvem de Monte Carlo de um ativo na rodada vigente (`monte_carlo_runs`).\n\nSempre da mesma `model_version` da curva em `/forecasts`.\n\nTrajetórias **reais** simuladas pelo job (bootstrap dos resíduos de validação,\ndeterminístico por `model_version`); `observed` = últimas 60 velas **fechadas**\nde `klines_1d`, oldest-first. 404 quando o ativo não tem simulação nessa rodada.",
         "operationId": "get_monte_carlo_api_v1_forecasts_monte_carlo_get",
         "security": [
           {
@@ -524,6 +524,37 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/freshness": {
+      "get": {
+        "tags": [
+          "freshness"
+        ],
+        "summary": "List Freshness",
+        "description": "Data do último dado de cada fonte e se ela está atrasada.\n\n`stale` indica coleta parada ou atrasada; os dados antigos continuam\ndisponíveis nas demais rotas.",
+        "operationId": "list_freshness_api_v1_freshness_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SourceFreshnessOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Freshness Api V1 Freshness Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/preferences": {
@@ -1677,6 +1708,47 @@
         "title": "RealizedMetricsOut",
         "description": "Realized error filled by the weekly ``ml-evaluate`` job (same log-return units)."
       },
+      "SourceFreshnessOut": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "last_data_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Data At"
+          },
+          "stale_after_hours": {
+            "type": "integer",
+            "title": "Stale After Hours"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "fresh",
+              "stale",
+              "empty"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "stale_after_hours",
+          "status"
+        ],
+        "title": "SourceFreshnessOut",
+        "description": "How recent one data source is.\n\nAttributes:\n    source: Stable identifier of the source.\n    last_data_at: Newest record, or ``null`` when there is none yet.\n    stale_after_hours: Age from which the source counts as stale.\n    status: ``empty`` when nothing was ever collected."
+      },
       "SymbolMetricsOut": {
         "properties": {
           "mae_log_return": {
@@ -1997,6 +2069,10 @@
     {
       "name": "forecasts",
       "description": "Previsões de preço do modelo de ML (curva de 1–7 dias com banda de incerteza, run mais recente). `is_fallback=true` indica curva naive publicada porque o campeão não passou no gate."
+    },
+    {
+      "name": "freshness",
+      "description": "Data do último dado de cada fonte e aviso de coleta parada."
     },
     {
       "name": "auth",

@@ -16,7 +16,6 @@ from pathlib import Path
 
 _PLACEHOLDERS = {
     "SUPABASE_URL": "https://placeholder.supabase.co",
-    "SUPABASE_KEY": "placeholder",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_placeholder",
     "BINANCE_API_KEY": "placeholder",
     "BINANCE_API_SECRET": "placeholder",

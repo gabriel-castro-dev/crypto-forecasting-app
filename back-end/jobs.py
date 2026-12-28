@@ -13,6 +13,20 @@ from config import setup_logging
 logger = logging.getLogger(__name__)
 
 _KNOWN_JOBS = ("five-minutes", "hourly", "daily")
+# 1d primeiro: klines_1d é permanente e guarda o target do ML.
+_DAILY_INTERVALS = ("1d", "1h", "15m")
+
+
+def _run_daily(market_service: BinanceMarketService, klines_repo: KlinesRepository) -> list[str]:
+    """Ingest every interval, isolating failures; return the ones that failed."""
+    failed: list[str] = []
+    for interval in _DAILY_INTERVALS:
+        try:
+            ingest_klines(market_service, klines_repo, interval)
+        except Exception:
+            logger.exception("Ingestão de klines %s falhou.", interval)
+            failed.append(interval)
+    return failed
 
 
 def main() -> int:
@@ -21,7 +35,8 @@ def main() -> int:
     Supported job types:
     - 'five-minutes': persist order book tickers.
     - 'hourly': persist 24-hour ticker summaries.
-    - 'daily': persist klines for the 15m, 1h, and 1d timeframes.
+    - 'daily': persist klines for the 1d, 1h, and 15m timeframes. One failing
+      timeframe does not stop the others, but still yields exit code 1.
 
     Returns:
         Process exit code: 0 on success, 1 on failure, 2 on unknown job.
@@ -38,9 +53,10 @@ def main() -> int:
         elif job_type == "hourly":
             ingest_ticker_24hr(market_service, TickersRepository())
         elif job_type == "daily":
-            klines_repo = KlinesRepository()
-            for interval in ("15m", "1h", "1d"):
-                ingest_klines(market_service, klines_repo, interval)
+            failed = _run_daily(market_service, KlinesRepository())
+            if failed:
+                logger.error("Job daily incompleto: %s.", ", ".join(failed))
+                return 1
     except Exception:
         logger.exception("Job %s falhou.", job_type)
         return 1

@@ -29,6 +29,7 @@ from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 
+from app.core.candles import missing_days
 from app.feature_engineering.pipelines.klines_pipeline import KlinesPipeline
 from app.repositories.features_repository import FeaturesRepository
 from app.repositories.klines_repository import KlinesRepository
@@ -54,6 +55,7 @@ def backfill_symbol(
     klines_repo: KlinesRepository,
     features_repo: FeaturesRepository,
     pipeline: KlinesPipeline,
+    as_of: datetime | None = None,
 ) -> int:
     """Backfill one symbol: fetch, compute in memory, persist features only.
 
@@ -65,6 +67,7 @@ def backfill_symbol(
         klines_repo: Used to normalize candles (and persist them for '1d').
         features_repo: Destination for the computed feature rows.
         pipeline: Pipeline providing the pure feature computation.
+        as_of: When given with '1d', days still without a candle are logged.
 
     Returns:
         Number of feature rows persisted.
@@ -84,10 +87,27 @@ def backfill_symbol(
         # lookback the daily feature pipeline needs to compute sma_200.
         klines_repo.upsert_klines("1d", raw)
     candles = KlinesRepository.normalize_klines(raw)
+    if interval == "1d" and as_of is not None:
+        _report_gaps(symbol, candles, target_start, as_of)
     features = pipeline.build_features(candles, _FEATURE_TIMEFRAMES[interval])
     features = features[features["timestamp"] >= target_start]
     features_repo.save_features(_FEATURE_TIMEFRAMES[interval], features)
     return len(features)
+
+
+def _report_gaps(
+    symbol: str, candles: pd.DataFrame, target_start: datetime, as_of: datetime
+) -> None:
+    """Log the days Binance itself has no candle for (delisting, halts)."""
+    gaps = missing_days(candles["open_time"], pd.Timestamp(target_start), pd.Timestamp(as_of))
+    if gaps:
+        logger.warning(
+            "%s: %s dias sem vela diária, de %s a %s.",
+            symbol,
+            len(gaps),
+            gaps[0].date(),
+            gaps[-1].date(),
+        )
 
 
 def run(
@@ -130,7 +150,14 @@ def run(
     for position, symbol in enumerate(symbols, start=1):
         try:
             saved = backfill_symbol(
-                symbol, interval, target_start, market_service, klines_repo, features_repo, pipeline
+                symbol,
+                interval,
+                target_start,
+                market_service,
+                klines_repo,
+                features_repo,
+                pipeline,
+                as_of=reference,
             )
             logger.info(
                 "[%s/%s] %s (%s): %s features persistidas.",
