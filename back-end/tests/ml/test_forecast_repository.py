@@ -109,6 +109,20 @@ class MonteCarloTests(unittest.TestCase):
             [("symbol", "BTCUSDT"), ("model_version", "20260826-abc1234-drift")],
         )
 
+    def test_prune_keeps_only_the_given_version(self):
+        supabase, _ = _chainable([])
+        delete = supabase.table.return_value.delete
+        ForecastRepository(supabase=supabase).prune_monte_carlo("20260826-abc1234-drift")
+        supabase.table.assert_called_once_with("monte_carlo_runs")
+        delete.return_value.neq.assert_called_once_with("model_version", "20260826-abc1234-drift")
+        delete.return_value.neq.return_value.execute.assert_called_once_with()
+
+    def test_prune_without_a_version_never_reaches_the_database(self):
+        supabase, _ = _chainable([])
+        with self.assertRaises(ValueError):
+            ForecastRepository(supabase=supabase).prune_monte_carlo("")
+        supabase.table.assert_not_called()
+
     def test_no_published_run_returns_none(self):
         supabase, _ = _chainable([])
         self.assertIsNone(ForecastRepository(supabase=supabase).get_latest_monte_carlo("XUSDT"))

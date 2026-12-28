@@ -88,6 +88,19 @@ class ForecastRepository(BaseRepository):
         ).data
         return rows[0] if rows else None
 
+    def prune_monte_carlo(self, keep_version: str) -> None:
+        """Delete the clouds of every run except ``keep_version``.
+
+        Clouds are only served for the current run and weigh ~80 KB each, so
+        keeping history would fill the 500 MB database within months.
+        """
+        if not keep_version:
+            raise ValueError("keep_version é obrigatório: sem ele a tabela inteira seria apagada.")
+        self.supabase.table(self._MONTE_CARLO_TABLE).delete().neq(
+            "model_version", keep_version
+        ).execute()
+        logger.info("Nuvens de rodadas anteriores a %s removidas.", keep_version)
+
     def get_model_type(self, model_version: str) -> str | None:
         """``model_metrics.model_type`` of one version (``None`` when the row is missing)."""
         rows = (

@@ -77,18 +77,20 @@ def run_train_predict(
 
     # A API elege a rodada vigente por `predictions`: gravá-la por último faz a troca de
     # rodada acontecer só quando métricas e nuvem (mesma model_version) já existem.
-    forecast_repo.upsert_monte_carlo(
-        build_monte_carlo_rows(
-            outcome,
-            run_at=now,
-            n_paths=config.montecarlo.n_paths,
-            published_fallback=published_fallback,
-        )
+    clouds = build_monte_carlo_rows(
+        outcome,
+        run_at=now,
+        n_paths=config.montecarlo.n_paths,
+        published_fallback=published_fallback,
     )
+    forecast_repo.upsert_monte_carlo(clouds)
     forecast_repo.upsert_model_metrics(
         build_metrics_record(outcome, now, git_sha, published_fallback)
     )
     forecast_repo.upsert_predictions(rows)
+    # Só depois de a rodada nova estar completa as nuvens antigas podem sair.
+    if clouds:
+        forecast_repo.prune_monte_carlo(keep_version=clouds[0]["model_version"])
     logger.info(
         "Rodada publicada: model_version=%s, campeão=%s, skill=%.4f, fallback=%s.",
         outcome.model_version,

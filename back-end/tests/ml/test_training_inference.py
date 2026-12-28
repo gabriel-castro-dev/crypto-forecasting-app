@@ -159,6 +159,9 @@ class _StubForecastRepo:
     def upsert_monte_carlo(self, rows):
         return len(rows)
 
+    def prune_monte_carlo(self, keep_version):
+        pass
+
 
 class TrainPredictCliTests(unittest.TestCase):
     def test_publishes_champion_and_metrics_with_exit_zero(self):
