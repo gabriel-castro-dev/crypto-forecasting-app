@@ -216,15 +216,19 @@ class _StubForecastRepo:
         self.predictions: list[list[dict]] = []
         self.metrics: list[dict] = []
         self.monte_carlo: list[list[dict]] = []
+        self.calls: list[str] = []
 
     def upsert_predictions(self, rows):
+        self.calls.append("predictions")
         self.predictions.append(rows)
         return len(rows)
 
     def upsert_model_metrics(self, record):
+        self.calls.append("metrics")
         self.metrics.append(record)
 
     def upsert_monte_carlo(self, rows):
+        self.calls.append("monte_carlo")
         self.monte_carlo.append(rows)
         return len(rows)
 
@@ -250,6 +254,8 @@ class TrainPredictPublishesMonteCarloTests(unittest.TestCase):
         versions = {row["model_version"] for row in repo.monte_carlo[0]}
         self.assertEqual(versions, {repo.predictions[0][0]["model_version"]})
         self.assertEqual(repo.monte_carlo[0][0]["n_simulated"], 30)
+        # predictions por último: a rodada só vira vigente quando está completa.
+        self.assertEqual(repo.calls, ["monte_carlo", "metrics", "predictions"])
 
 
 if __name__ == "__main__":

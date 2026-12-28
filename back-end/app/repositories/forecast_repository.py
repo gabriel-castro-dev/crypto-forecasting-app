@@ -69,12 +69,20 @@ class ForecastRepository(BaseRepository):
         return len(rows)
 
     def get_latest_monte_carlo(self, symbol: str) -> dict | None:
-        """Most recent cloud (max run_at) of one symbol; ``None`` when never simulated."""
+        """Cloud of one symbol in the run that signs the current forecasts.
+
+        Tied to the ``model_version`` of the latest predictions, so the curve and
+        the cloud on screen always come from the same run. ``None`` when that run
+        has no cloud for the symbol, even if an older run had one.
+        """
+        latest = self._latest_run()
+        if latest is None:
+            return None
         rows = (
             self.supabase.table(self._MONTE_CARLO_TABLE)
             .select("*")
             .eq("symbol", symbol)
-            .order("run_at", desc=True)
+            .eq("model_version", latest["model_version"])
             .limit(1)
             .execute()
         ).data

@@ -62,11 +62,13 @@ def get_monte_carlo(
     klines: KlinesRepoDep,
     symbol: Annotated[str, _SymbolQuery],
 ) -> MonteCarloSeriesOut:
-    """Nuvem de Monte Carlo mais recente de um ativo (`monte_carlo_runs`).
+    """Nuvem de Monte Carlo de um ativo na rodada vigente (`monte_carlo_runs`).
+
+    Sempre da mesma `model_version` da curva em `/forecasts`.
 
     Trajetórias **reais** simuladas pelo job (bootstrap dos resíduos de validação,
     determinístico por `model_version`); `observed` = últimas 60 velas **fechadas**
-    de `klines_1d`, oldest-first. 404 quando o ativo ainda não tem simulação.
+    de `klines_1d`, oldest-first. 404 quando o ativo não tem simulação nessa rodada.
     """
     symbol = symbol.upper()
     cloud = repo.get_latest_monte_carlo(symbol)

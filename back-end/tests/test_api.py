@@ -402,8 +402,10 @@ class MonteCarloEndpointTests(ApiTestBase):
 
     def test_happy_path_matches_monte_carlo_series_contract(self):
         client, supabase, builder = self._authed_client([])
-        # 1ª consulta: nuvem; 2ª: klines_1d (newest-first, com a vela de hoje aberta).
+        # 1ª consulta: rodada vigente; 2ª: nuvem dela; 3ª: klines_1d (newest-first,
+        # com a vela de hoje aberta).
         builder.execute.side_effect = [
+            MagicMock(data=[{"model_version": _MONTE_CARLO_ROW["model_version"]}]),
             MagicMock(data=[_MONTE_CARLO_ROW]),
             MagicMock(
                 data=[
@@ -438,9 +440,10 @@ class MonteCarloEndpointTests(ApiTestBase):
             ],
         )
         tables = [call.args[0] for call in supabase.table.call_args_list]
-        self.assertEqual(tables, ["monte_carlo_runs", "klines_1d"])
+        self.assertEqual(tables, ["predictions", "monte_carlo_runs", "klines_1d"])
         eq_calls = {call.args for call in builder.eq.call_args_list}
         self.assertIn(("symbol", "BTCUSDT"), eq_calls)  # upper() aplicado
+        self.assertIn(("model_version", _MONTE_CARLO_ROW["model_version"]), eq_calls)
 
     def test_symbol_without_a_cloud_is_404(self):
         client, _, _ = self._authed_client([])
