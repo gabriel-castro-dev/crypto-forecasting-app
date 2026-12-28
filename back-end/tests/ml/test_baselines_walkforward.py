@@ -94,6 +94,31 @@ class WalkForwardHarnessTests(unittest.TestCase):
         for max_train, min_eval in observed:
             self.assertGreater((min_eval - max_train).days, 2)  # embargo estrito
 
+    def test_symbol_that_enters_midway_does_not_collide_rows_between_folds(self):
+        # Regressão (09/10/2026): AAA só atinge min_history_days no 2º fold. Com o índice
+        # refeito a cada fold, linhas distintas ganhavam o mesmo número e o job diário caía.
+        old = {f"{letter * 3}USDT": 0.01 for letter in "BCD"}
+        features, klines = make_drift_market(old, days=200)
+        late_features, late_klines = make_drift_market({"AAAUSDT": 0.01}, "2024-05-20", days=60)
+        config = ml_config(min_history_days=43)
+        dataset = build_dataset(
+            pd.concat([features, late_features]), pd.concat([klines, late_klines]), config.dataset
+        )
+        dates = pd.DatetimeIndex(dataset.frame["timestamp"].unique()).sort_values()
+        folds = walk_forward_windows(
+            dates, eval_days=10, embargo_days=2, n_folds=2, min_train_days=43
+        )
+        result = evaluate_walk_forward(dataset, NaiveZeroReturn, folds, config)
+
+        entered = [set(report.per_symbol.index) for report in result.fold_reports]
+        self.assertNotIn("AAAUSDT", entered[0])
+        self.assertIn("AAAUSDT", entered[1])
+        # Cada linha avaliada continua apontando para a mesma linha do dataset.
+        keys = ["symbol", "timestamp"]
+        pd.testing.assert_frame_equal(
+            result.pooled_frame[keys], dataset.frame.loc[result.pooled_frame.index, keys]
+        )
+
     def test_overlapping_folds_are_rejected(self):
         config, dataset, folds = _drift_setup()
         overlapping = [folds[0], WalkForwardFold(folds[1].train_dates, folds[0].eval_dates)]

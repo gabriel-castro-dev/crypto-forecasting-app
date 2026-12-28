@@ -172,7 +172,9 @@ def finalize_training_frame(
             config.min_history_days,
             excluded,
         )
-    final = complete[complete["symbol"].isin(kept_symbols)].reset_index(drop=True)
+    # O índice de dataset.frame é a identidade da linha: cada fold mantém símbolos
+    # diferentes, e renumerar aqui faria linhas distintas de dois folds colidirem.
+    final = complete[complete["symbol"].isin(kept_symbols)]
     if final.empty:
         raise ValueError("Dataset final vazio após filtros de nulls e histórico mínimo.")
 
