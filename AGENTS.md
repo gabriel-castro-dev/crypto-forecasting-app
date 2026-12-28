@@ -1,5 +1,17 @@
 # AGENTS.md
 
+## Direção atual (2026-12-28)
+
+O app está virando um **copiloto de carteira para a B3** (ações, ETF, FII e BDR), com cripto como segundo modo. É público, de código aberto e não comercial. O nome novo está a definir.
+
+- **O que fazer e em que ordem:** `docs/ROADMAP.md`.
+- **Como executar uma fase:** `docs/fases/README.md`. A ordem é fixa: plano, design, back-end, front-end. Não implemente antes de o plano e o design estarem aprovados.
+- **Decisões:** ADRs 0005 a 0012. O 0008 altera o 0004, e o 0012 substitui o Railway como destino definitivo.
+- **Custo:** preferir sempre a opção gratuita.
+- O app informa e a pessoa decide: nunca escrever "compre" ou "venda", nunca enviar ordem sem confirmação.
+
+O restante deste arquivo descreve o sistema **como está hoje**, ainda só de cripto.
+
 ## Contexto do projeto
 
 App de **forecasting de criptomoedas**. O projeto nasceu como um pipeline local de ingestão que consumia a API da Binance, tratava os dados e exportava Excel para análise EDA no Power BI. Essa base evoluiu para a plataforma atual: coleta automatizada com persistência em banco, feature engineering para modelos de ML, e (em construção) uma API REST com autenticação e um dashboard web.
@@ -97,7 +109,7 @@ Comandos: `cd front-end && pnpm install && pnpm dev` (precisa de `.env` — ver 
 
 ### Roadmap
 
-Próximos marcos (front-end, UX, ML, deploy) em [docs/ROADMAP.md](docs/ROADMAP.md) — passos independentes, detalhar em plan mode na hora de cada um.
+Fases, dependências e ideias futuras em [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Agent skills
 
@@ -115,4 +127,4 @@ Single-context: `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/
 
 ### UI/UX
 
-Para qualquer implementação, revisão ou alteração visual do front-end, leia `docs/design/Design.md` por inteiro. Ele é a única fonte normativa de UI/UX; os PNGs atuais ficam em `docs/design/mockups/current/`.
+Para qualquer implementação, revisão ou alteração visual do front-end, leia `docs/design/Design.md` por inteiro. Ele é a única fonte normativa de UI/UX (a v3 vale até a v4 ser aprovada; ver `docs/design/2026-12-28-briefing-design-v4.md`); os PNGs atuais ficam em `docs/design/mockups/current/`.

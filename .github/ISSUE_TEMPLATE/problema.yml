@@ -1,0 +1,29 @@
+name: Problema
+description: Algo não funcionou como deveria
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Esta página é pública.** Não inclua senha, chave de API, CPF, número de conta nem prints com esses dados.
+        Para falha de segurança, não descreva aqui como explorá-la. Peça um canal privado ao mantenedor.
+  - type: textarea
+    id: aconteceu
+    attributes:
+      label: O que aconteceu?
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como repetir o problema?
+      placeholder: |
+        1. Abri a tela...
+        2. Cliquei em...
+    validations:
+      required: true
+  - type: input
+    id: ambiente
+    attributes:
+      label: Navegador e aparelho
+      placeholder: Chrome no Android, Firefox no Windows...
