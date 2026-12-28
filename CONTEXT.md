@@ -4,7 +4,10 @@ Vocabulário único do projeto (back-end, API, front-end e docs). Use estes term
 
 | Termo | Definição | Evitar |
 |---|---|---|
-| **Ativo** / **símbolo** | Par negociado na Binance, ex.: `BTCUSDT` (sempre caixa alta, `translate="no"` na UI). O **universo** é o top 20 pares USDT por volume 24h e **drifta**: a tabela `symbols` acumula ativos históricos, então um ativo pode existir sem dados recentes. | "moeda", "ticker" (reservado ao snapshot 24h) |
+| **Ativo** | Algo que se negocia em um **mercado** e pode estar em uma carteira, ex.: `PETR4` na B3 ou `BTCUSDT` em cripto. Identificado por mercado e símbolo. | "moeda", "papel", "ticker" (reservado ao snapshot 24h) |
+| **Símbolo** | Código do ativo dentro do mercado, sempre em caixa alta e com `translate="no"` na UI. | "ticker" |
+| **Mercado** | `b3` (modo Ações, principal) ou `crypto` (modo Cripto). Define calendário, moeda e regras de negociação. | "bolsa" para cripto |
+| **Tipo de ativo** | Na B3: ação, ETF, FII ou BDR. Em cripto: criptomoeda. | "classe" sem qualificar |
 | **Rastreado** (`tracked`) | Ativo que faz parte do **universo de análise**: tem candles em `klines_1d` (e, por consequência, features e previsões). A tabela `symbols` também guarda todo par visto pelo job de tickers 24h (~735), que **não** é rastreado. O flag é derivado dos dados (view `symbols_with_tracking`), nunca digitado à mão; `GET /api/v1/symbols` devolve todos com `tracked: bool` (obrigatório) e aceita `?tracked=true`. | "ativo ativo", "listado", "suportado" |
 | **Timeframe** | Granularidade das velas: `15m`, `1h`, `1d`. `24h` é apenas um sinônimo legado de `1d` aceito pela API (tabela `features_24h`); o front usa só os três canônicos. | "intervalo", "período" |
 | **Kline** / **vela** / **candle** | Linha OHLCV de `klines_{tf}` (`open_time`, `open`, `high`, `low`, `close`, `volume`…). A API devolve **newest-first**, sem paginação (`limit` ≤ 1000). | "barra", "preço" (genérico) |
@@ -26,3 +29,27 @@ Vocabulário único do projeto (back-end, API, front-end e docs). Use estes term
 | **Publishable key** vs **service_role** | A publishable key (`sb_publishable_…`, antes "anon key") é a única que pode chegar ao navegador e à API; a service_role só existe nos jobs. | "anon key" (legado), "api key" (ambíguo) |
 | **Sessão** | Sessão do Supabase Auth gerida pelo supabase-js no navegador (fluxo implícito, localStorage). A API só valida o access token (JWKS) e aplica RLS. | "token manual", "cookie de auth" |
 | **Retenção** | Política de limpeza por tabela: `klines_15m` 7 dias, `klines_1h` 30 dias, `klines_1d` permanente; `features_15m` 180 d, `features_1h` 2 anos, `features_24h` permanente; `ticker_24hr_history` 30 d; `orderbook_tickers` 7 d. | — |
+
+## Carteira, previsão e ordens (B3 e cripto)
+
+Termos da virada de 2026-12-28 (ADR-0005). Os termos acima descrevem o pipeline atual de cripto e continuam válidos para ele.
+
+| Termo | Definição | Evitar |
+|---|---|---|
+| **Sessão** (pregão) | Dia em que um mercado negocia. Horizonte e janela contam sessões, não dias corridos. Em cripto, todo dia é sessão. Não confundir com a sessão de login. | "dia útil" |
+| **Universo** | Ativos que recebem previsão. Na B3, os 150 mais negociados somando os quatro tipos. | "lista", "suportados" |
+| **Carteira real** | Posições que a pessoa de fato tem, vindas de arquivo, chave ou cadastro manual. | "wallet" |
+| **Carteira simulada** | Posições fictícias. Nunca se soma à real e sempre leva o selo "Simulado". | "demo", "paper" |
+| **Posição** | Quantidade de um ativo em uma carteira, com preço médio. | "saldo" (reservado a dinheiro) |
+| **Provento** | Dividendo, JCP, rendimento de FII ou outra distribuição. **Anunciado** até ser **pago**. | "dividendo" como termo geral |
+| **Data-com** | Último dia em que ter o ativo dá direito ao provento. | "data de corte" |
+| **Faixa provável** | Intervalo onde o preço deve ficar no horizonte, com 80% de chance segundo o modelo. | "alvo", "preço-alvo" |
+| **Faixa histórica** | Intervalo calculado da oscilação passada, exibido quando nenhum modelo passou no gate. | "previsão" |
+| **Força relativa** | Retorno do ativo comparado ao Ibovespa, ou ao Bitcoin em cripto. | "recomendação" |
+| **Sinal** | Fato observável sobre um ativo, com motivo, data e horizonte. Nunca manda comprar ou vender. | "recomendação", "oportunidade" |
+| **Placar** | Comparação pública entre previsões passadas e o que aconteceu. | "acurácia" sem contexto |
+| **Ordem** | Intenção de comprar ou vender, confirmada pela pessoa. Pode ser simulada, preparada ou real. | "trade", "operação" |
+| **Ordem preparada** | Ordem montada no app e executada pela pessoa na corretora. | "ordem enviada" |
+| **Executor** | Quem cumpre a ordem: simulador, a própria pessoa, a corretora de cripto ou o conector local. | "broker" |
+| **Conector local** | Programa que roda no computador da pessoa e liga o MetaTrader 5 dela ao app. | "robô", "bot" |
+| **Mudança** | Aviso sobre regra ou imposto que afeta investimentos, com fonte oficial e aprovado por uma pessoa. | "notícia" |
