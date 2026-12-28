@@ -379,9 +379,27 @@ class JobsTests(unittest.TestCase):
         code, mocks = self._run(["jobs.py", "daily"])
         self.assertEqual(code, 0)
         intervals = [call.args[2] for call in mocks["ingest_klines"].call_args_list]
-        self.assertEqual(intervals, ["15m", "1h", "1d"])
+        self.assertEqual(intervals, ["1d", "1h", "15m"])  # o permanente vem primeiro
         mocks["ingest_ticker"].assert_not_called()
         mocks["ingest_orderbook"].assert_not_called()
+
+    def test_daily_failure_in_one_interval_does_not_stop_the_others(self):
+        import jobs
+
+        def ingest(_service, _repo, interval):
+            if interval == "1h":
+                raise RuntimeError("boom")
+
+        with (
+            patch.object(sys, "argv", ["jobs.py", "daily"]),
+            patch.object(jobs, "setup_logging"),
+            patch.object(jobs, "BinanceMarketService"),
+            patch.object(jobs, "KlinesRepository"),
+            patch.object(jobs, "ingest_klines", side_effect=ingest) as ingest_klines,
+        ):
+            self.assertEqual(jobs.main(), 1)
+        intervals = [call.args[2] for call in ingest_klines.call_args_list]
+        self.assertEqual(intervals, ["1d", "1h", "15m"])
 
     def test_failure_returns_exit_code_1(self):
         import jobs
