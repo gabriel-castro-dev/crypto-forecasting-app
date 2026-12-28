@@ -28,7 +28,7 @@ Vocabulário único do projeto (back-end, API, front-end e docs). Use estes term
 | **Fallback (previsão)** | Previsão naive (random walk) publicada com `is_fallback=true` quando o campeão não passa no gate. A UI mostra a curva, mas o estado degradado fica visível. | "erro", "sem previsão" |
 | **Publishable key** vs **service_role** | A publishable key (`sb_publishable_…`, antes "anon key") é a única que pode chegar ao navegador e à API; a service_role só existe nos jobs. | "anon key" (legado), "api key" (ambíguo) |
 | **Sessão** | Sessão do Supabase Auth gerida pelo supabase-js no navegador (fluxo implícito, localStorage). A API só valida o access token (JWKS) e aplica RLS. | "token manual", "cookie de auth" |
-| **Retenção** | Política de limpeza por tabela: `klines_15m` 7 dias, `klines_1h` 30 dias, `klines_1d` permanente; `features_15m` 180 d, `features_1h` 2 anos, `features_24h` permanente; `ticker_24hr_history` 30 d; `orderbook_tickers` 7 d. | — |
+| **Retenção** | Política de limpeza por tabela: `klines_15m` 7 dias, `klines_1h` 30 dias, `klines_1d` permanente; `features_15m` 180 d, `features_1h` 2 anos, `features_24h` permanente; `ticker_24hr_history` 14 d; `orderbook_tickers` 7 d; `monte_carlo_runs` só a rodada mais recente. | — |
 
 ## Carteira, previsão e ordens (B3 e cripto)
 
