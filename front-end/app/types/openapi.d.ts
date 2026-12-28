@@ -125,6 +125,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/freshness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Freshness
+         * @description Data do último dado de cada fonte e se ela está atrasada.
+         *
+         *     `stale` indica coleta parada ou atrasada; os dados antigos continuam
+         *     disponíveis nas demais rotas.
+         */
+        get: operations["list_freshness_api_v1_freshness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/insights/daily-reading": {
         parameters: {
             query?: never;
@@ -682,6 +705,29 @@ export interface components {
             };
         };
         /**
+         * SourceFreshnessOut
+         * @description How recent one data source is.
+         *
+         *     Attributes:
+         *         source: Stable identifier of the source.
+         *         last_data_at: Newest record, or ``null`` when there is none yet.
+         *         stale_after_hours: Age from which the source counts as stale.
+         *         status: ``empty`` when nothing was ever collected.
+         */
+        SourceFreshnessOut: {
+            /** Last Data At */
+            last_data_at?: string | null;
+            /** Source */
+            source: string;
+            /** Stale After Hours */
+            stale_after_hours: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "fresh" | "stale" | "empty";
+        };
+        /**
          * SymbolMetricsOut
          * @description Validation error for one symbol at horizon 1, in log-return units.
          */
@@ -922,6 +968,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_freshness_api_v1_freshness_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceFreshnessOut"][];
                 };
             };
         };
