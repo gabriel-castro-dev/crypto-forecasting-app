@@ -100,6 +100,25 @@ class AuthGateTests(ApiTestBase):
         self.assertEqual(response.status_code, 401)
 
 
+class RlsClientTests(ApiTestBase):
+    """Invariante do ADR-0003: a API consulta como o usuário, nunca como service_role."""
+
+    def test_client_uses_publishable_key_and_the_user_token(self):
+        from fastapi.security import HTTPAuthorizationCredentials
+
+        from app.controllers import deps
+
+        credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials="user-jwt")
+        with patch.object(deps, "create_client") as create_client:
+            client = deps.get_rls_supabase(credentials, _CLAIMS)
+        self.assertIs(client, create_client.return_value)
+        url, key, options = create_client.call_args.args
+        self.assertEqual(url, _ENV["SUPABASE_URL"])
+        self.assertEqual(key, _ENV["SUPABASE_PUBLISHABLE_KEY"])
+        self.assertEqual(options.headers["Authorization"], "Bearer user-jwt")
+        self.assertFalse(options.persist_session)
+
+
 class KlinesEndpointTests(ApiTestBase):
     def test_happy_path_filters_and_shape(self):
         client, supabase, builder = self._authed_client([_KLINE_ROW])
