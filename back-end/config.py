@@ -29,8 +29,7 @@ class Settings(BaseSettings):
     # service_role: ignora RLS. Exigida só pelos jobs (get_supabase_client valida na
     # conexão); a API roda sem ela, com a publishable key + JWT do usuário.
     SUPABASE_KEY: Optional[str] = None
-    # Exigidas só por quem conecta à Binance (BinanceClient valida na conexão):
-    # jobs de ML, feature engineering e API falam apenas com o Supabase.
+    # Sem uso hoje: a coleta lê só dados públicos, que não pedem chave.
     BINANCE_API_KEY: Optional[str] = None
     BINANCE_API_SECRET: Optional[str] = None
     # Real Binance by default: market-data endpoints are public and the ML

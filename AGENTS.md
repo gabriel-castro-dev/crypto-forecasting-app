@@ -32,7 +32,7 @@ App de **forecasting de criptomoedas**. O projeto nasceu como um pipeline local 
 
 `back-end/` (jobs, features, API FastAPI v1) e `front-end/` (dashboard Nuxt) existem. `back-end/main.py` é apenas um script de verificação de conectividade com a Binance; a API é `back-end/app/main.py`. Os pontos de entrada reais são:
 
-- `back-end/jobs.py` — dispatcher CLI dos jobs de ingestão (`five-minutes` → orderbook tickers, `hourly` → ticker 24h, `daily` → klines 15m/1h/1d; exit 0/1/2), rodando em Docker via `.github/workflows/crypto_jobs.yml` (com Cloudflare WARP para contornar geoblock da Binance). A lógica vive em `app/ingestion/`.
+- `back-end/jobs.py` — dispatcher CLI dos jobs de ingestão (`five-minutes` → orderbook tickers, `hourly` → ticker 24h, `daily` → klines 15m/1h/1d; exit 0/1/2), rodando em Docker via `.github/workflows/crypto_jobs.yml` (lendo `data-api.binance.vision`, o host público da Binance só para dados de mercado: sem chave, proxy ou VPN). A lógica vive em `app/ingestion/`.
 - `back-end/app/feature_engineering/main.py` — orquestrador do pipeline de features: calcula indicadores técnicos por timeframe (15m/1h/24h) conforme `app/feature_engineering/config/features.yml` e aplica a política de retenção.
 - `back-end/backfill_features.py` — backfill histórico em memória: busca klines da Binance por símbolo, calcula as features e persiste **só as features** (klines cruas apenas em `klines_1d`, que é permanente e guarda o target do ML). CLI: `--timeframe {15m,1h,1d}`, `--start-days`, `--symbols`. A lista fixa de símbolos vive em `back-end/app/feature_engineering/config/symbols.yml`.
 - `back-end/app/ml/main.py` — CLI do pipeline de ML (`train-predict` → treina candidatos/gate/publica em `predictions`+`model_metrics`; `evaluate` → erro realizado + alarme de degradação; `backtest` → relatório econômico). Config em `app/ml/config/ml.yml`; dependências no grupo `ml` do pyproject (`uv sync --group ml`); decisões em `docs/adr/0004-ml-global-multi-horizonte.md`.
@@ -76,7 +76,7 @@ uv run python -m app.feature_engineering.main   # pipeline de features
 uv run fastapi dev                   # API (exige SUPABASE_PUBLISHABLE_KEY no .env)
 ```
 
-Configuração via `.env` (Pydantic Settings em `back-end/config.py`, lazy via `get_settings()`): `SUPABASE_URL`, `SUPABASE_KEY`, `BINANCE_API_KEY`, `BINANCE_API_SECRET`, `USE_TESTNET`, `BINANCE_PROXY` (opcional). `SUPABASE_KEY` é a service_role: só os jobs a usam, e a API não deve recebê-la. Imports não têm side effects — env vars só são exigidas quando um componente conecta de fato; a suíte de testes roda offline sem `.env`.
+Configuração via `.env` (Pydantic Settings em `back-end/config.py`, lazy via `get_settings()`): `SUPABASE_URL`, `SUPABASE_KEY`, `USE_TESTNET`, `BINANCE_PROXY` (opcional). `SUPABASE_KEY` é a service_role: só os jobs a usam, e a API não deve recebê-la. Imports não têm side effects — env vars só são exigidas quando um componente conecta de fato; a suíte de testes roda offline sem `.env`.
 
 Seams de injeção (preparação para FastAPI + Supabase Auth): `BaseRepository(supabase=None)`, `BinanceMarketService(client=None)`, `get_supabase_client(settings=None)` — controllers vão injetar um client Supabase por request carregando o JWT do usuário (RLS).
 
