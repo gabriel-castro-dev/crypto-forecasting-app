@@ -168,7 +168,8 @@ def documentos(client: httpx.Client) -> None:
                     for page in PdfReader(io.BytesIO(document.content)).pages
                 )
                 outcome["texto extraído"] += len(text) > 200
-                outcome["tem ISIN"] += bool(_ISIN.search(text))
+                # A célula da tabela quebra o ISIN em duas linhas: procurar sem espaços.
+                outcome["tem ISIN"] += bool(_ISIN.search(re.sub(r"\s+", "", text)))
                 outcome["tem 2 datas ou mais"] += len(set(_DATE.findall(text))) >= 2
                 outcome["fala em pagamento"] += "pagamento" in text.lower()
             except Exception as error:  # noqa: BLE001 — o teste mede qualquer falha
