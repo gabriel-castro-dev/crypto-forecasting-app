@@ -64,7 +64,7 @@ uv run python -m app.feature_engineering.main   # pipeline de features
 uv run fastapi dev                   # API (exige SUPABASE_PUBLISHABLE_KEY no .env)
 ```
 
-Configuração via `.env` (Pydantic Settings em `back-end/config.py`, lazy via `get_settings()`): `SUPABASE_URL`, `SUPABASE_KEY`, `BINANCE_API_KEY`, `BINANCE_API_SECRET`, `USE_TESTNET`, `BINANCE_PROXY` (opcional). Imports não têm side effects — env vars só são exigidas quando um componente conecta de fato; a suíte de testes roda offline sem `.env`.
+Configuração via `.env` (Pydantic Settings em `back-end/config.py`, lazy via `get_settings()`): `SUPABASE_URL`, `SUPABASE_KEY`, `BINANCE_API_KEY`, `BINANCE_API_SECRET`, `USE_TESTNET`, `BINANCE_PROXY` (opcional). `SUPABASE_KEY` é a service_role: só os jobs a usam, e a API não deve recebê-la. Imports não têm side effects — env vars só são exigidas quando um componente conecta de fato; a suíte de testes roda offline sem `.env`.
 
 Seams de injeção (preparação para FastAPI + Supabase Auth): `BaseRepository(supabase=None)`, `BinanceMarketService(client=None)`, `get_supabase_client(settings=None)` — controllers vão injetar um client Supabase por request carregando o JWT do usuário (RLS).
 

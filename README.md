@@ -270,7 +270,7 @@ Crie um arquivo `.env` dentro de `back-end/`:
 
 ```env
 SUPABASE_URL=https://seu-projeto.supabase.co
-SUPABASE_KEY=sua-service-role-key
+SUPABASE_KEY=sua-service-role-key          # só os jobs; nunca configure na hospedagem da API
 BINANCE_API_KEY=sua-api-key-da-binance
 BINANCE_API_SECRET=seu-secret-da-binance
 

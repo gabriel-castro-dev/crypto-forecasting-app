@@ -13,7 +13,7 @@ class Settings(BaseSettings):
         MAX_RETRIES: Number of API retry attempts.
         RETRY_DELAY: Delay in seconds between retries.
         SUPABASE_URL: Supabase project URL.
-        SUPABASE_KEY: Supabase public key.
+        SUPABASE_KEY: Supabase service_role key (jobs only; the API must not receive it).
         BINANCE_API_KEY: Binance API key.
         BINANCE_API_SECRET: Binance API secret.
         USE_TESTNET: Whether to use the Binance testnet.
@@ -26,7 +26,9 @@ class Settings(BaseSettings):
     MAX_RETRIES: int = 3
     RETRY_DELAY: int = 5
     SUPABASE_URL: str
-    SUPABASE_KEY: str
+    # service_role: ignora RLS. Exigida só pelos jobs (get_supabase_client valida na
+    # conexão); a API roda sem ela, com a publishable key + JWT do usuário.
+    SUPABASE_KEY: Optional[str] = None
     # Exigidas só por quem conecta à Binance (BinanceClient valida na conexão):
     # jobs de ML, feature engineering e API falam apenas com o Supabase.
     BINANCE_API_KEY: Optional[str] = None
