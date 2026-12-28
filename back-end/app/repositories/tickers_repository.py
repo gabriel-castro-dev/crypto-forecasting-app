@@ -1,6 +1,7 @@
 """Persistence for liquidity and 24-hour summary tables."""
 
 import logging
+from collections.abc import Sequence
 
 import pandas as pd
 
@@ -13,26 +14,37 @@ class TickersRepository(BaseRepository):
     """Data access layer for liquidity and 24-hour summary tables."""
 
     def get_latest_orderbook_tickers(self) -> pd.DataFrame:
-        """Read retained order-book snapshots in chronological order."""
-        response = (
-            self.supabase.table("orderbook_tickers")
-            .select("*")
-            .order("symbol")
-            .order("fetched_at")
-            .execute()
-        )
-        return pd.DataFrame(response.data)
+        """Read retained order-book snapshots in chronological order.
 
-    def get_latest_ticker_24hr(self) -> pd.DataFrame:
-        """Read retained 24-hour ticker snapshots in chronological order."""
-        response = (
-            self.supabase.table("ticker_24hr_history")
-            .select("*")
-            .order("symbol")
-            .order("open_time")
-            .execute()
+        Paginated: an unbounded select is silently cut at the PostgREST row cap.
+        """
+        rows = self._fetch_all(
+            lambda: (
+                self.supabase.table("orderbook_tickers")
+                .select("*")
+                .order("symbol")
+                .order("fetched_at")
+            )
         )
-        return pd.DataFrame(response.data)
+        return pd.DataFrame(rows)
+
+    def get_latest_ticker_24hr(self, symbols: Sequence[str] | None = None) -> pd.DataFrame:
+        """Read retained 24-hour ticker snapshots in chronological order.
+
+        Paginated: an unbounded select is silently cut at the PostgREST row cap.
+
+        Args:
+            symbols: Restrict to these symbols; the table also holds hundreds
+                of pairs outside the tracked universe. ``None`` reads them all.
+        """
+
+        def build_query():
+            query = self.supabase.table("ticker_24hr_history").select("*")
+            if symbols:
+                query = query.in_("symbol", list(symbols))
+            return query.order("symbol").order("open_time")
+
+        return pd.DataFrame(self._fetch_all(build_query))
 
     def get_latest_24h_snapshots(
         self, symbol: str | None = None, tracked: bool | None = None

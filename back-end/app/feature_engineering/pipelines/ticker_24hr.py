@@ -4,6 +4,7 @@ import logging
 
 import pandas as pd
 
+from app.core.symbols import load_tracked_symbols
 from app.feature_engineering.pipelines.base import BasePipeline
 from app.feature_engineering.transforms.technical_indicators import (
     TechnicalIndicatorsTransform,
@@ -23,9 +24,14 @@ class Ticker24hrPipeline(BasePipeline):
         self.features_repo = features_repo
 
     def run(self) -> None:
-        """Calculate and save daily price and volume changes."""
+        """Calculate and save daily price and volume changes of the tracked symbols.
+
+        ``features_24h`` is permanent, so untracked pairs are never written.
+        """
         try:
-            snapshots = self.tickers_repo.get_latest_ticker_24hr()
+            snapshots = self.tickers_repo.get_latest_ticker_24hr(
+                symbols=load_tracked_symbols() or None
+            )
             if snapshots.empty:
                 logger.warning("Nenhum ticker de 24h disponível.")
                 return
@@ -44,6 +50,11 @@ class Ticker24hrPipeline(BasePipeline):
             daily["volume_change_24h"] = TechnicalIndicatorsTransform.calculate_change_percent(
                 daily, column="volume", period=1
             )
+            # O primeiro dia da janela retida não tem dia anterior para comparar: gravá-lo
+            # trocaria por null o volume_change_24h já calculado em rodadas passadas.
+            by_symbol = daily.groupby("symbol")["timestamp"]
+            is_window_edge = (by_symbol.cumcount() == 0) & (by_symbol.transform("size") > 1)
+            daily = daily[~is_window_edge]
             self.features_repo.save_features(
                 "24h",
                 daily[["symbol", "timestamp", "price_change_percent", "volume_change_24h"]],
