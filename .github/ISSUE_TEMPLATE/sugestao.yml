@@ -1,0 +1,27 @@
+name: Sugestão
+description: Proponha uma ideia ou melhoria para o app
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: Antes de abrir, veja se a ideia já está no [roadmap](https://github.com/gabriel-castro-dev/crypto-forecasting-app/blob/main/docs/ROADMAP.md) ou em outra issue.
+  - type: textarea
+    id: problema
+    attributes:
+      label: O que você quer conseguir fazer?
+      description: Conte a situação, não só a solução.
+    validations:
+      required: true
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Como você imagina isso no app?
+    validations:
+      required: false
+  - type: dropdown
+    id: mercado
+    attributes:
+      label: Para qual mercado?
+      options: ["Ações, ETF, FII ou BDR", "Cripto", "Os dois", "Outro"]
+    validations:
+      required: true
