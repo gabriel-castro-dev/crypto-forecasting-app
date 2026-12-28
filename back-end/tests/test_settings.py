@@ -23,14 +23,30 @@ class SettingsTests(unittest.TestCase):
         self.assertIsNone(settings.BINANCE_API_KEY)
         self.assertIsNone(settings.BINANCE_API_SECRET)
 
-    def test_binance_client_fails_clearly_without_keys(self):
-        from app.clients.binance_client import BinanceClient
+    def _binance_client(self, **env):
+        from app.clients import binance_client
 
-        with patch.dict(os.environ, _SUPABASE_ONLY, clear=True):
+        with (
+            patch.dict(os.environ, {**_SUPABASE_ONLY, **env}, clear=True),
+            patch("config.Settings.model_config", {"env_file": None}),
+            patch.object(binance_client.Client, "ping", autospec=True) as ping,
+        ):
             get_settings.cache_clear()
-            with patch("config.Settings.model_config", {"env_file": None}):
-                with self.assertRaisesRegex(RuntimeError, "BINANCE_API_KEY"):
-                    BinanceClient()
+            client = binance_client.BinanceClient()
+        # O ping que valida a conexão já precisa ir para o host definitivo.
+        ping.assert_called_once_with(client.client)
+        return client.client
+
+    def test_binance_client_reads_public_market_data_without_keys(self):
+        client = self._binance_client()
+        self.assertEqual(
+            client._create_api_uri("klines"), "https://data-api.binance.vision/api/v3/klines"
+        )
+        self.assertIsNone(client.API_KEY)
+
+    def test_testnet_keeps_its_own_host(self):
+        client = self._binance_client(USE_TESTNET="true")
+        self.assertIn("testnet.binance.vision", client._create_api_uri("klines"))
 
 
 class ServiceRoleKeyTests(unittest.TestCase):

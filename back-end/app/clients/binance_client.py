@@ -9,6 +9,11 @@ from config import get_settings
 
 logger = logging.getLogger(__name__)
 
+# Host oficial da Binance só para dados públicos de mercado: não pede chave e, ao
+# contrário de api.binance.com, responde a partir dos runners do GitHub Actions.
+# https://developers.binance.com/docs/binance-spot-api-docs/faqs/market_data_only
+MARKET_DATA_URL = "https://data-api.binance.vision/api"
+
 
 class BinanceUnauthorizedError(PermissionError):
     """The API key lacks permission for the requested endpoint (code -2015)."""
@@ -93,9 +98,7 @@ class BinanceClient:
     ``RETRY_DELAY`` settings.
 
     Attributes:
-        client: Authenticated Binance SDK client.
-        api_key: Binance API key.
-        api_secret: Binance API secret.
+        client: Binance SDK client, unauthenticated (public market data only).
         test_net: Whether the testnet environment is enabled.
     """
 
@@ -106,13 +109,7 @@ class BinanceClient:
             RuntimeError: If the connection to the Binance API cannot be established.
         """
         settings = get_settings()
-        if not settings.BINANCE_API_KEY or not settings.BINANCE_API_SECRET:
-            raise RuntimeError(
-                "BINANCE_API_KEY e BINANCE_API_SECRET são obrigatórias para conectar à Binance."
-            )
         try:
-            self.api_key: str = settings.BINANCE_API_KEY
-            self.api_secret: str = settings.BINANCE_API_SECRET
             self.test_net: bool = settings.USE_TESTNET
 
             requests_params = None
@@ -124,12 +121,15 @@ class BinanceClient:
                     }
                 }
 
+            # ping=False: o construtor pingaria o host padrão antes da troca abaixo.
             self.client: Client = Client(
-                self.api_key,
-                self.api_secret,
                 testnet=self.test_net,
                 requests_params=requests_params,
+                ping=False,
             )
+            if not self.test_net:
+                self.client.API_URL = MARKET_DATA_URL
+            self.client.ping()
             self.MAX_RETRIES = settings.MAX_RETRIES
             self.RETRY_DELAY = settings.RETRY_DELAY
             logger.info("BinanceClient inicializado com sucesso")
