@@ -1,6 +1,6 @@
 # ADR-0004 — Forecasting: modelo global multi-horizonte com escada empírica (Prophet descartado)
 
-Data: 2026-08-23 · Status: aceito
+Data: 2026-08-23 · Status: aceito · Alvo, horizonte e gate alterados pelo ADR-0008 (2026-12-28)
 
 ## Contexto
 
