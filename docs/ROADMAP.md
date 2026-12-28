@@ -1,31 +1,69 @@
-# Roadmap — próximos marcos
+# Roadmap
 
-Quatro marcos **independentes** (qualquer ordem). Cada um será detalhado em plan mode na sua hora — isto é o overview do que o agente deve buscar: segurança, stack clara, arquitetura limpa. Antes de cada marco: ler `AGENTS.md` e as convenções em `docs/agents/`.
+Direção (2026-12-28): **um copiloto de carteira que mostra o que você tem, o que mudou e quais cenários existem, e deixa você agir.** B3 é o modo principal, cripto é o segundo. App público, de código aberto e não comercial.
 
-## 1. Front-end (dashboard) — ✅ v1 implementada (2026-08-19, branch `feat/front-end`)
+O nome do produto está **a definir**. Nestes documentos ele aparece como "o app".
 
-Entregue: `front-end/` com auth completa, dashboard (candles + indicadores + resumo 24h), `/mercado`, estados, CI (`ci-front.yml`), ADRs 0001–0003 e `CONTEXT.md`. Pendências desta fase: smoke contra a API real com usuário de teste; decisão de hospedagem (marco 4); configurar Redirect URLs no Supabase Dashboard.
+Decisões em `docs/adr/` (0005 a 0012 são desta virada). Modo de trabalho em `docs/fases/README.md`: toda fase segue **plano, design, back-end, front-end**, nessa ordem.
 
-**Stack decidida:** Vue 3 + Nuxt 4 + Nuxt UI v4 (Tailwind v4) + Lightweight Charts v5, em `front-end/` na raiz do monorepo. Auth via `supabase-js` direto no Supabase Auth (login, signup, reset de senha, refresh de sessão); a API é consumida com o access token em `Authorization: Bearer`.
+## Fases
 
-**Escopo:** telas de login/cadastro; dashboard com seletor de ativos (`/symbols`), gráfico de candles (`/klines`), overlay de indicadores (`/features`), tabela-resumo 24h (`/tickers/24h`).
+| Fase | Entrega | Depende de | Plano |
+|---|---|---|---|
+| 0 | Coleta religada e base corrigida | — | [fase 0](fases/2026-12-28-fase-0-base.md) |
+| 1 | Dados da B3: ações, ETF, FII e BDR | 0 | [fase 1](fases/2026-12-28-fase-1-dados-b3.md) |
+| 2 | Cara nova: barra lateral, claro/escuro, seletor Ações/Cripto, Início e página do ativo | 1 e o nome | [fase 2](fases/2026-12-28-fase-2-cara-nova.md) |
+| 3 | Carteira: Excel da B3, CDI/Ibovespa, proventos e raio-X de risco | 1 e 2 | [fase 3](fases/2026-12-28-fase-3-carteira.md) |
+| 4 | Previsão nova, sinais e placar do modelo | 1 e 2 | [fase 4](fases/2026-12-28-fase-4-previsao.md) |
+| 5 | Ordem simulada e ordem preparada | 3 | [fase 5](fases/2026-12-28-fase-5-ordens-simuladas.md) |
+| 6 | Tela de mudanças e ajuda de imposto | 3 | resumo abaixo |
+| 7 | Cripto: carteira e ordens na Binance | 5 | resumo abaixo |
+| 8 | Ordens reais na B3 pelo conector local | 5 e o teste do MT5 | resumo abaixo |
+| 9 | Sentimento, "por que mexeu?", alertas e diário | 3 | resumo abaixo |
+| 10 | MCP, renda fixa e outras corretoras | 7 | resumo abaixo |
 
-**Atenção:** só a **publishable key** no client (nunca service_role/secret); CORS da API alinhado ao domínio final (`API_CORS_ORIGINS`); tokens nunca em localStorage manual (deixar o supabase-js gerenciar); estados de 401 → redirect para login. Skills úteis: `frontend-design`, `dataviz` (gráficos), `composition-patterns`.
+Em paralelo com a Fase 1: [teste técnico do MT5](fases/2026-12-28-teste-mt5.md).
 
-## 2. UX & Usabilidade
+## Fases 6 a 10, em resumo
 
-**Escopo:** passada de UX sobre o front — onboarding, estados de loading/vazio/erro em todas as telas, responsividade mobile, acessibilidade (contraste, navegação por teclado, labels), feedbacks claros de auth (sem vazar se o e-mail existe), dark mode.
+Cada uma ganha plano detalhado quando chegar perto.
 
-**Atenção:** mensagens de erro genéricas em falha de login (segurança); warm-up de indicadores (`null`s) precisa de tratamento visual, não tela quebrada; latência da API → skeletons. Skills úteis: `web-design-guidelines` (auditoria), `frontend-design`.
+### 6. Tela de mudanças e ajuda de imposto
 
-## 3. ML / Forecasting — ✅ v1 implementada (2026-08-23, branch `feat/front-end-v3`)
+- **Mudanças:** avisos sobre regras e impostos que afetam bolsa, renda fixa e cripto. A IA rascunha com link da **fonte oficial**, uma pessoa aprova, e só então publica. Cada aviso diz o que muda, para quem, a partir de quando e, se possível, se afeta a carteira da pessoa.
+- **Primeiro aviso:** Lei 15.588/2026, que cobra 5% sobre LCI, LCA, CRI, CRA e LIG a partir de 2027. Títulos emitidos e integralizados até 31/12/2026 continuam isentos. Conferir o texto oficial antes de publicar.
+- **Imposto:** acompanhar vendas do mês em relação ao limite de R$ 20 mil em ações, prejuízo a compensar e lembrete de prazo. **Gerar DARF fica fora**; o ReVar, da Receita, já faz isso.
 
-Entregue (ADR-0004; Prophet descartado): pacote `back-end/app/ml/` com dataset anti-leakage (split temporal por data + embargo, scaler train-only, features escala-invariantes), escada de candidatos (naive/drift/ridge → LightGBM → GRU) avaliada em walk-forward, gate de publicação vs naive com fallback marcado, backtest econômico com custos, tabelas `predictions`/`model_metrics` (RLS + `authenticated_select`, migration aplicada), `GET /api/v1/forecasts`, imagem `crypto-ml` + jobs no Actions (`ml-forecast` diário após o feature engineering; `ml-evaluate` semanal com alarme de degradação). Log de experimentos em `docs/ml/experiments.md`.
+### 7. Cripto: carteira e ordens na Binance
 
-**Iterações futuras:** dados externos (sentimento, on-chain, macro — maior ganho segundo a literatura, exigem pipelines novos de coleta); timeframe `1h`; front consumindo `/forecasts` (curva + banda à direita da linha de corte).
+- Chave de API da pessoa, conforme o ADR-0010. Leitura primeiro, ordem depois, começando pelo ambiente de testes da Binance.
+- Contratação da KVM 1 pelo IP fixo (ADR-0012).
+- Avaliar depósito em reais por Pix pela API da Binance. A documentação só mostra um `orderId` na resposta, então precisa de teste antes de virar promessa.
+- Revisão de segurança obrigatória antes de liberar ordens reais.
 
-## 4. Deploy em nuvem
+### 8. Ordens reais na B3
 
-**Escopo (revisado em 2026-08-23 — sem VM):** API no **Railway**, buildando `back-end/Dockerfile.api` a partir do repositório (Root Directory `back-end`, Watch Paths `/back-end/**`, config em `back-end/railway.json`); front estático na **Vercel**. As duas plataformas terminam TLS, então Caddy/nginx e o `deploy-api.yml` via SSH saem do escopo. Os jobs de coleta **permanecem no GitHub Actions**: a Binance geobloqueia IPs de nuvem (daí o WARP nos workflows) e a API não fala com a Binance em runtime. 
+- Conector local conforme o ADR-0009. Só começa se o teste do MT5 passar.
+- Na corretora, o app mostra os dados para Pix; a transferência é feita no banco da pessoa.
+- Revisão de segurança obrigatória.
 
-**Atenção:** secrets só nas variáveis do Railway/Vercel (nunca no git); `SUPABASE_KEY` service_role **não** vai para a API (só `SUPABASE_PUBLISHABLE_KEY`); a credencial do Firebase entra por `FIREBASE_CREDENTIALS_JSON`, nunca dentro da imagem; `API_CORS_ORIGINS` com o domínio da Vercel; adicionar esse domínio aos **domínios autorizados do Firebase** e às **redirect URLs do Supabase Auth**; healthcheck em `/health`; **backups do banco** (free tier do Supabase não tem backup automático — agendar `pg_dump` ou upgrade).
+### 9. Sentimento, "por que mexeu?", alertas e diário
+
+- **Sentimento** é um termômetro, não entra na previsão até provar ganho. Classificação por API de IA com modelo pequeno, comparada antes com o FinBERT-PT-BR em cerca de 300 textos rotulados à mão.
+- **Fontes grátis primeiro:** documentos da CVM, manchetes com link e Bluesky. No teste de 28/12/2026, o Bluesky teve volume bom para "Ibovespa" e baixo por ação. **X** é pago por uso e fica para depois. **Reddit** está fora: segundo a imprensa especializada, parou de aceitar projetos novos em outubro de 2026.
+- Mostrar sempre a quantidade de textos; com poucos, mostrar "dados insuficientes".
+- **"Por que mexeu?"**: explicação da variação com as fontes citadas. Sem fonte, dizer que não há explicação clara.
+- **Alertas** de preço, documento relevante, provento e mudança de sentimento.
+- **Diário de decisões:** motivo da compra ou venda e como terminou.
+
+### 10. MCP, renda fixa e outras corretoras
+
+- **MCP** remoto para usar o app dentro de um agente de IA, com OAuth 2.1. Começa **só leitura**; no máximo prepara ordem, e a confirmação continua no app.
+- **Renda fixa:** Tesouro Direto primeiro, por ter dados abertos.
+- **Outras corretoras de cripto:** Mercado Bitcoin, Bybit, OKX, Coinbase e Foxbit.
+
+## Entregue antes da virada
+
+- Front-end v1 a v3 em Nuxt, com login e dashboard (agosto de 2026).
+- ML v1 e iteração 2: escada de modelos, gate, métricas na API e Monte Carlo (ADR-0004).
+- API FastAPI v1 e pipeline de coleta de cripto.
