@@ -14,7 +14,9 @@ O projeto não gera receita, então custo recorrente precisa ficar perto de zero
 | Proventos anunciados | CVM (documentos de proventos) para ações, FNET para FIIs | JSON público da B3, para confirmar e para BDR |
 | Setor e composição do Ibovespa | JSON público da B3, em cache | cadastro manual versionado |
 | Balanços | CVM (DFP, ITR, informe mensal de FII) | — |
-| CDI | Banco Central, SGS série 12 (confirmar o código na Fase 1) | — |
+| CDI | Banco Central, SGS série 12 | — |
+| Ranking de negociação | lista pública da brapi | — |
+| Calendário de pregão | biblioteca `exchange_calendars` (`BVMF`) | — |
 
 - Cada necessidade é uma **porta** (interface) própria. O resto do sistema nunca importa o cliente de uma fonte.
 - Toda linha guarda `source`. Trocar de fonte não pode misturar séries com ajustes diferentes no mesmo ativo.
@@ -30,5 +32,5 @@ O projeto não gera receita, então custo recorrente precisa ficar perto de zero
 ## Consequências
 
 - Os termos do Yahoo proíbem acesso automatizado sem permissão. O risco prático é bloqueio, por isso a reserva precisa funcionar de verdade, com teste.
-- Não foi testado se o Yahoo, a CVM e o FNET respondem a partir do GitHub Actions. É a primeira tarefa da Fase 1.
+- Em 28/12/2026, Yahoo, CVM e FNET responderam a partir do GitHub Actions em uma execução de teste (150 ativos). O comportamento com uso diário ainda precisa ser observado.
 - Lacunas conhecidas: aviso de provento muito próximo da data-com pode escapar (índice da CVM é semanal), BDR não tem fonte de provento futuro, e o Yahoo tem buracos em proventos de FII entre 2018 e 2021, o que torna suspeito o preço ajustado desse período.
