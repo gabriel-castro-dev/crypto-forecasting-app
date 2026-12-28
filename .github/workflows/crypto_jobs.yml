@@ -1,5 +1,8 @@
 name: Pipeline de Coleta de Dados Crypto (Docker)
 
+# A coleta usa data-api.binance.vision, o host público da Binance só para dados de
+# mercado: não precisa de chave, proxy nem VPN.
+
 on:
   schedule:
     - cron: '*/5 * * * *'
@@ -54,21 +57,11 @@ jobs:
       - name: Pull da imagem pré-construída
         run: docker pull "$JOBS_IMAGE"
 
-      - name: Activar Cloudflare WARP (Bypass Geoblock)
-        uses: fscarmen/warp-on-actions@v1.4
-        timeout-minutes: 3 # registro do WARP trava intermitentemente; falhar rápido e deixar o próximo tick recuperar
-        with:
-          stack: dual
-          mode: wireguard
-
       - name: Rodar Job a Cada 5 Minutos
         run: |
           docker run --rm \
             -e SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
             -e SUPABASE_KEY="${{ secrets.SUPABASE_KEY }}" \
-            -e BINANCE_API_KEY="${{ secrets.BINANCE_API_KEY }}" \
-            -e BINANCE_API_SECRET="${{ secrets.BINANCE_API_SECRET }}" \
-            -e BINANCE_PROXY="${{ secrets.BINANCE_PROXY }}" \
             "$JOBS_IMAGE" uv run python jobs.py five-minutes
 
   hourly-job:
@@ -93,21 +86,11 @@ jobs:
       - name: Pull da imagem pré-construída
         run: docker pull "$JOBS_IMAGE"
 
-      - name: Activar Cloudflare WARP (Bypass Geoblock)
-        uses: fscarmen/warp-on-actions@v1.4
-        timeout-minutes: 3 # registro do WARP trava intermitentemente; falhar rápido e deixar o próximo tick recuperar
-        with:
-          stack: dual
-          mode: wireguard
-
       - name: Rodar Job Horário
         run: |
           docker run --rm \
             -e SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
             -e SUPABASE_KEY="${{ secrets.SUPABASE_KEY }}" \
-            -e BINANCE_API_KEY="${{ secrets.BINANCE_API_KEY }}" \
-            -e BINANCE_API_SECRET="${{ secrets.BINANCE_API_SECRET }}" \
-            -e BINANCE_PROXY="${{ secrets.BINANCE_PROXY }}" \
             "$JOBS_IMAGE" uv run python jobs.py hourly
 
   daily-job:
@@ -132,24 +115,11 @@ jobs:
       - name: Pull da imagem pré-construída
         run: docker pull "$JOBS_IMAGE"
 
-      # NOVO: o job diário busca klines na Binance (jobs.py -> BinanceMarketService);
-      # sem WARP ele só funciona se BINANCE_PROXY estiver ativo ou o runner cair
-      # fora de região bloqueada. Igualado aos demais jobs por consistência.
-      - name: Activar Cloudflare WARP (Bypass Geoblock)
-        uses: fscarmen/warp-on-actions@v1.4
-        timeout-minutes: 3 # registro do WARP trava intermitentemente; falhar rápido e deixar o próximo tick recuperar
-        with:
-          stack: dual
-          mode: wireguard
-
       - name: Rodar Job Diário
         run: |
           docker run --rm \
             -e SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
             -e SUPABASE_KEY="${{ secrets.SUPABASE_KEY }}" \
-            -e BINANCE_API_KEY="${{ secrets.BINANCE_API_KEY }}" \
-            -e BINANCE_API_SECRET="${{ secrets.BINANCE_API_SECRET }}" \
-            -e BINANCE_PROXY="${{ secrets.BINANCE_PROXY }}" \
             "$JOBS_IMAGE" uv run python jobs.py daily
 
   feature-engineering-job:
@@ -216,7 +186,6 @@ jobs:
       - name: Pull da imagem pré-construída
         run: docker pull "$ML_IMAGE"
 
-      # Sem WARP nem chaves da Binance: este job só fala com o Supabase.
       - name: Treinar candidatos, aplicar gate e publicar previsões
         run: |
           docker run --rm \
