@@ -42,6 +42,10 @@ def create_app() -> FastAPI:
                 "curva naive publicada porque o campeão não passou no gate.",
             },
             {
+                "name": "freshness",
+                "description": "Data do último dado de cada fonte e aviso de coleta parada.",
+            },
+            {
                 "name": "auth",
                 "description": "Ponte de identidade: emite custom token do Firebase "
                 "para o usuario autenticado no Supabase.",

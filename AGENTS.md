@@ -31,7 +31,7 @@ Camadas (Clean Architecture / 3-Tier):
 
 ```
 main.py        → app FastAPI (create_app: CORS, routers, /health público)
-controllers/   → rotas /api/v1 (symbols, klines/{tf}, features/{tf}, tickers/24h, preferences, auth) + deps.py
+controllers/   → rotas /api/v1 (symbols, klines/{tf}, features/{tf}, tickers/24h, forecasts, freshness, preferences, auth) + deps.py
                  (HTTPBearer → get_claims → client Supabase por request com JWT do usuário → RLS)
 auth/          → verificação local de JWT do Supabase Auth (JWKS ES256/RS256, fallback HS256 opcional)
 schemas/       → response models Pydantic (extra="ignore", indicadores nullable)

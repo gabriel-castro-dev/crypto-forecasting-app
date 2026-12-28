@@ -3,6 +3,7 @@
 import os
 import sys
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -450,6 +451,46 @@ class MonteCarloEndpointTests(ApiTestBase):
         response = client.get("/api/v1/forecasts/monte-carlo?symbol=NOPEUSDT")
         self.assertEqual(response.status_code, 404)
         self.assertIn("NOPEUSDT", response.json()["detail"])
+
+
+class FreshnessEndpointTests(ApiTestBase):
+    _NOW = datetime(2026, 12, 28, 15, 0, tzinfo=timezone.utc)
+
+    def _get(self, values):
+        client, supabase, builder = self._authed_client([])
+        builder.execute.side_effect = [MagicMock(data=rows) for rows in values]
+        with patch("app.controllers.freshness._now", return_value=self._NOW):
+            response = client.get("/api/v1/freshness")
+        self.assertEqual(response.status_code, 200)
+        return {row["source"]: row for row in response.json()}, supabase
+
+    def test_requires_token(self):
+        self.assertEqual(TestClient(self.app).get("/api/v1/freshness").status_code, 401)
+
+    def test_reports_fresh_stale_and_empty_sources(self):
+        body, supabase = self._get(
+            [
+                [{"open_time": "2026-12-28T00:00:00+00:00"}],
+                [{"timestamp": "2026-10-27T00:00:00+00:00"}],  # coleta parada
+                [{"close_time": "2026-12-28T14:30:00"}],  # sem fuso: é UTC
+                [],
+            ]
+        )
+        self.assertEqual(
+            {name: row["status"] for name, row in body.items()},
+            {
+                "klines_1d": "fresh",
+                "features_1d": "stale",
+                "tickers_24h": "fresh",
+                "forecasts": "empty",
+            },
+        )
+        self.assertEqual(body["tickers_24h"]["last_data_at"], "2026-12-28T14:30:00Z")
+        self.assertIsNone(body["forecasts"]["last_data_at"])
+        self.assertEqual(
+            [call.args[0] for call in supabase.table.call_args_list],
+            ["klines_1d", "features_24h", "ticker_24hr_history", "predictions"],
+        )
 
 
 if __name__ == "__main__":
