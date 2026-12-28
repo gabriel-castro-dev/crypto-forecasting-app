@@ -1,0 +1,40 @@
+name: Manter agendamentos ativos
+
+# Em repositório público, o GitHub desliga workflows agendados após 60 dias sem
+# atividade (foi o que parou a coleta em 27/10/2026). Reativar pela API um workflow
+# que ainda está ativo reinicia essa contagem. Esse efeito é relatado pela
+# comunidade, não documentado pelo GitHub: se a coleta parar mesmo assim, rode
+#   gh workflow enable crypto_jobs.yml
+on:
+  schedule:
+    - cron: '30 3 * * 1,4'   # duas vezes por semana, porque o cron pode falhar
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  keepalive:
+    name: Renovar workflows agendados
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Só renova o que está ativo: um workflow desligado (à mão ou por
+      # inatividade) continua desligado até alguém religar de propósito.
+      - name: Renovar os que estão ativos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          failed=0
+          for workflow in crypto_jobs.yml keepalive.yml; do
+            state=$(gh api "repos/$REPO/actions/workflows/$workflow" --jq .state)
+            if [ "$state" = "active" ]; then
+              gh api --method PUT "repos/$REPO/actions/workflows/$workflow/enable"
+              echo "$workflow renovado."
+            else
+              echo "::error::$workflow está '$state'. Religue com: gh workflow enable $workflow"
+              failed=1
+            fi
+          done
+          exit "$failed"
