@@ -1,3 +1,5 @@
+import { publicSupabaseKey } from './config/supabase-key'
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   modules: [
@@ -41,7 +43,7 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      // Sobrescrito por NUXT_PUBLIC_API_BASE (ver .env.example).
+      // Sobrescrito por NUXT_PUBLIC_API_BASE (ver ../.env.example).
       apiBase: 'http://localhost:8000',
     },
   },
@@ -62,7 +64,10 @@ export default defineNuxtConfig({
   },
 
   supabase: {
-    // url/key vêm de NUXT_PUBLIC_SUPABASE_URL / NUXT_PUBLIC_SUPABASE_KEY (publishable key).
+    // Explícitos de propósito: sem isto o módulo cai em SUPABASE_KEY, a chave secreta do
+    // servidor, que está no mesmo .env, e a publicaria no JavaScript do site.
+    url: process.env.NUXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || '',
+    key: publicSupabaseKey(process.env),
     // SPA sem servidor: sessão em localStorage gerida pelo supabase-js (fluxo implícito);
     // nunca manipulamos tokens manualmente. Ver docs/adr/0003-auth-supabase-module-token-only.md.
     useSsrCookies: false,
