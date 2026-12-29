@@ -1,7 +1,8 @@
 from collections.abc import Callable
 
-from app.clients.supabase_client import get_supabase_client
 from supabase import Client
+
+from app.clients.supabase_client import get_supabase_client
 
 
 class BaseRepository:
