@@ -1,5 +1,6 @@
-from config import Settings, get_settings
 from supabase import Client, create_client
+
+from config import Settings, get_settings
 
 
 def get_supabase_client(settings: Settings | None = None) -> Client:

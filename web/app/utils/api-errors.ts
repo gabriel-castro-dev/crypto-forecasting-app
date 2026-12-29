@@ -1,6 +1,6 @@
 /**
  * Normalização dos erros da API FastAPI num único tipo.
- * Formatos reais (back-end/app/controllers): 401 `{detail: string}` + WWW-Authenticate;
+ * Formatos reais (server/app/controllers): 401 `{detail: string}` + WWW-Authenticate;
  * 422 `{detail: ValidationError[]}`; 5xx texto puro (sem handler); rede → sem status.
  */
 

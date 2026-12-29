@@ -3,16 +3,16 @@ name: CI front-end
 on:
   pull_request:
     paths:
-      - "front-end/**"
-      - "back-end/app/**"
-      - "back-end/scripts/export_openapi.py"
+      - "web/**"
+      - "server/app/**"
+      - "server/scripts/export_openapi.py"
       - ".github/workflows/ci-front.yml"
   push:
     branches: [main]
     paths:
-      - "front-end/**"
-      - "back-end/app/**"
-      - "back-end/scripts/export_openapi.py"
+      - "web/**"
+      - "server/app/**"
+      - "server/scripts/export_openapi.py"
       - ".github/workflows/ci-front.yml"
 
 permissions:
@@ -35,17 +35,17 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: front-end
+        working-directory: web
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6 # versão lida de packageManager (front-end/package.json)
+      - uses: pnpm/action-setup@v6 # versão lida de packageManager (web/package.json)
         with:
-          package_json_file: front-end/package.json
+          package_json_file: web/package.json
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: front-end/pnpm-lock.yaml
+          cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
@@ -53,8 +53,8 @@ jobs:
       - run: pnpm generate
       - uses: actions/upload-artifact@v7
         with:
-          name: front-end-static
-          path: front-end/.output/public
+          name: web-static
+          path: web/.output/public
           retention-days: 7
 
   openapi-types:
@@ -66,27 +66,27 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-          cache-dependency-glob: "back-end/uv.lock"
+          cache-dependency-glob: "server/uv.lock"
       - name: Sync back-end deps
-        working-directory: back-end
+        working-directory: server
         run: uv sync --frozen
       - name: Export OpenAPI schema
-        working-directory: back-end
-        run: uv run python scripts/export_openapi.py ../front-end/openapi/openapi.json
+        working-directory: server
+        run: uv run python scripts/export_openapi.py ../web/openapi/openapi.json
       - uses: pnpm/action-setup@v6
         with:
-          package_json_file: front-end/package.json
+          package_json_file: web/package.json
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
-          cache-dependency-path: front-end/pnpm-lock.yaml
+          cache-dependency-path: web/pnpm-lock.yaml
       - name: Install front-end deps
-        working-directory: front-end
+        working-directory: web
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Regenerate types and fail on drift
-        working-directory: front-end
+        working-directory: web
         run: |
           pnpm api:types
           git diff --exit-code -- openapi/openapi.json app/types/openapi.d.ts \
-            || { echo "::error::openapi.json / openapi.d.ts desatualizados. Rode: cd back-end && uv run python scripts/export_openapi.py ../front-end/openapi/openapi.json && cd ../front-end && pnpm api:types"; exit 1; }
+            || { echo "::error::openapi.json / openapi.d.ts desatualizados. Rode: cd server && uv run python scripts/export_openapi.py ../web/openapi/openapi.json && cd ../web && pnpm api:types"; exit 1; }

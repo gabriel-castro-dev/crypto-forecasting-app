@@ -94,7 +94,7 @@ autorização acontece na API, sempre a partir do token validado do Supabase.
 
 ### CI/CD
 * **CI (back-end):** `pytest` + `ruff` em todo PR/push à main; smoke build das imagens Docker quando Dockerfiles/dependências mudam.
-* **CI (front-end):** `ci-front.yml` — ESLint, `nuxt typecheck`, Vitest e `nuxt generate` (artefato estático); job `openapi-types` reexporta o OpenAPI do back-end e falha se `front-end/openapi/openapi.json` / `app/types/openapi.d.ts` estiverem desatualizados.
+* **CI (front-end):** `ci-front.yml` — ESLint, `nuxt typecheck`, Vitest e `nuxt generate` (artefato estático); job `openapi-types` reexporta o OpenAPI do back-end e falha se `web/openapi/openapi.json` / `app/types/openapi.d.ts` estiverem desatualizados.
 * **CD:** Push na main publica as imagens no GHCR (`crypto-jobs`, `crypto-feature-engineering`); os crons de coleta apenas fazem `docker pull` da imagem pronta.
 
 ---
@@ -184,10 +184,13 @@ crypto-forecasting-app/
 │   ├── publish-images.yml           # CD: publica imagens no GHCR
 │   ├── b3_jobs.yml                  # Crons da B3 (dias úteis após o pregão; universo por trimestre)
 │   └── crypto_jobs.yml              # Crons de coleta (5min/1h/diário) + feature engineering
-├── back-end/
+├── .env.example                     # Modelo do .env único (server/ e web/)
+├── supabase/migrations/             # SQL do banco, na ordem em que foi aplicado
+├── server/
 │   ├── app/
 │   │   ├── clients/                 # Conexões externas (Binance com retry, Supabase)
 │   │   │   └── firebase/            # Firebase Admin SDK (init lazy, idempotente) → Firestore/Auth
+│   │   ├── market_data/             # B3: interfaces, uma fonte por arquivo, calendário e validação
 │   │   ├── services/                # Dados da Binance em DataFrames tipados + ponte de identidade Firebase
 │   │   ├── ingestion/               # Jobs de ingestão: fetch no service + upsert no repository
 │   │   ├── repositories/            # Persistência pura (Supabase; preferências no Firestore)
@@ -226,7 +229,7 @@ crypto-forecasting-app/
 │   └── adr/                         # Decisões de arquitetura (ADRs)
 ├── CONTEXT.md                       # Glossário do domínio (timeframe, kline, feature, warm-up…)
 ├── docs/ml/experiments.md           # Log de experimentos do marco de ML
-├── front-end/                       # Dashboard Nuxt 4 (SPA estática)
+├── web/                             # Dashboard Nuxt 4 (SPA estática)
 │   ├── app/
 │   │   ├── pages/                   # login, signup, confirm-email, confirm, forgot/reset-password, index (dashboard), mercado
 │   │   ├── layouts/                 # auth (card) · default (header, nav, barra inferior mobile)
@@ -238,7 +241,7 @@ crypto-forecasting-app/
 │   │   └── assets/css/main.css      # tokens de design (light/dark)
 │   ├── openapi/openapi.json         # schema exportado do back-end (input do codegen)
 │   ├── test/unit/                   # Vitest (utils, cliente da API)
-│   └── nuxt.config.ts · package.json · .env.example
+│   └── nuxt.config.ts · package.json
 └── ...
 ```
 
@@ -252,7 +255,7 @@ Pré-requisitos:
 ### 1. Preparando o Back-end
 
 ```bash
-cd back-end
+cd server
 uv sync   # instala dependências e cria o ambiente virtual
 ```
 
@@ -267,7 +270,7 @@ uv run ruff check .
 
 ### 3. Variáveis de Ambiente (para rodar os jobs de verdade)
 
-Crie um arquivo `.env` dentro de `back-end/`:
+Copie `.env.example` para `.env` **na raiz do repositório**. O mesmo arquivo atende o servidor e o site:
 
 ```env
 SUPABASE_URL=https://seu-projeto.supabase.co
@@ -323,7 +326,7 @@ Os horizontes padrão cabem nas janelas de retenção e no free tier do Supabase
 
 ### 5. Rodando a API localmente
 
-Além do `.env` dos jobs, a API precisa de:
+A API também lê do `.env` da raiz:
 
 ```env
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_...   # ou a anon key legada — NUNCA a service_role
@@ -348,10 +351,9 @@ keys assimétricas: Dashboard → Settings → JWT Signing Keys → "Migrate JWT
 Pré-requisitos: Node 24 LTS + pnpm (`npm i -g pnpm`).
 
 ```bash
-cd front-end
-cp .env.example .env      # NUXT_PUBLIC_SUPABASE_URL, NUXT_PUBLIC_SUPABASE_KEY (publishable!), NUXT_PUBLIC_API_BASE
+cd web
 pnpm install
-pnpm dev                  # http://localhost:3000 (a API precisa estar em NUXT_PUBLIC_API_BASE e liberar essa origem em API_CORS_ORIGINS)
+pnpm dev                  # lê o .env da raiz; http://localhost:3000 (a API precisa estar em NUXT_PUBLIC_API_BASE e liberar essa origem em API_CORS_ORIGINS)
 ```
 
 Qualidade e build:
@@ -364,8 +366,8 @@ pnpm generate                              # SPA estática em .output/public (se
 Tipos da API são gerados do OpenAPI do back-end e commitados (o CI falha se ficarem para trás):
 
 ```bash
-cd back-end && uv run python scripts/export_openapi.py ../front-end/openapi/openapi.json
-cd ../front-end && pnpm api:types
+cd server && uv run python scripts/export_openapi.py ../web/openapi/openapi.json
+cd ../web && pnpm api:types
 ```
 
 Supabase Dashboard (Authentication → URL Configuration): adicionar `http://localhost:3000/**` e a origem de produção em **Redirect URLs** (links de confirmação de e-mail e de redefinição de senha voltam para `/confirm` e `/reset-password`).

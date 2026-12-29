@@ -1,7 +1,7 @@
 """Dump the API's OpenAPI schema to a JSON file (input for the front-end type codegen).
 
-Usage (from back-end/):
-    uv run python scripts/export_openapi.py ../front-end/openapi/openapi.json
+Usage (from server/):
+    uv run python scripts/export_openapi.py ../web/openapi/openapi.json
 
 Placeholder env vars are injected when absent so the export works offline (no .env needed);
 ``create_app()`` only reads settings, it does not connect to Supabase/Binance.

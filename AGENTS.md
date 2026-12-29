@@ -26,16 +26,16 @@ App de **forecasting de criptomoedas**. O projeto nasceu como um pipeline local 
 | API REST | FastAPI + Supabase Auth (JWT/JWKS, RLS) | **Railway** (container do GHCR; decisão de 2026-08-23 — docs antigas citam VM/Render) | v1 implementada; deploy em configuração |
 | Preferências do usuário | Firestore via Firebase Admin SDK | Firebase (plano Spark) | **Em produção** |
 | ML / Forecasting | Escada baseline→LightGBM→GRU (PyTorch), modelo global multi-horizonte (ADR-0004) | GitHub Actions (imagem `crypto-ml`; jobs `ml-forecast` diário e `ml-evaluate` semanal) | **Implementado (v1)** |
-| Front-end | **Vue 3 + Nuxt 4 (SPA estática) + Nuxt UI v4/Tailwind v4 + Lightweight Charts v5** (não React) | **Vercel** (estático) | v1 funcional em `front-end/`; deploy pendente |
+| Front-end | **Vue 3 + Nuxt 4 (SPA estática) + Nuxt UI v4/Tailwind v4 + Lightweight Charts v5** (não React) | **Vercel** (estático) | v1 funcional em `web/`; deploy pendente |
 
 ### Estado atual (2026-08)
 
-`back-end/` (jobs, features, API FastAPI v1) e `front-end/` (dashboard Nuxt) existem. `back-end/main.py` é apenas um script de verificação de conectividade com a Binance; a API é `back-end/app/main.py`. Os pontos de entrada reais são:
+`server/` (jobs, features, API FastAPI v1) e `web/` (dashboard Nuxt) existem. `server/main.py` é apenas um script de verificação de conectividade com a Binance; a API é `server/app/main.py`. Os pontos de entrada reais são:
 
-- `back-end/jobs.py` — dispatcher CLI dos jobs de ingestão (`five-minutes` → orderbook tickers, `hourly` → ticker 24h, `daily` → klines 15m/1h/1d; exit 0/1/2), rodando em Docker via `.github/workflows/crypto_jobs.yml` (lendo `data-api.binance.vision`, o host público da Binance só para dados de mercado: sem chave, proxy ou VPN). A lógica vive em `app/ingestion/`.
-- `back-end/app/feature_engineering/main.py` — orquestrador do pipeline de features: calcula indicadores técnicos por timeframe (15m/1h/24h) conforme `app/feature_engineering/config/features.yml` e aplica a política de retenção.
-- `back-end/backfill_features.py` — backfill histórico em memória: busca klines da Binance por símbolo, calcula as features e persiste **só as features** (klines cruas apenas em `klines_1d`, que é permanente e guarda o target do ML). CLI: `--timeframe {15m,1h,1d}`, `--start-days`, `--symbols`. A lista fixa de símbolos vive em `back-end/app/feature_engineering/config/symbols.yml`.
-- `back-end/app/ml/main.py` — CLI do pipeline de ML (`train-predict` → treina candidatos/gate/publica em `predictions`+`model_metrics`; `evaluate` → erro realizado + alarme de degradação; `backtest` → relatório econômico). Config em `app/ml/config/ml.yml`; dependências no grupo `ml` do pyproject (`uv sync --group ml`); decisões em `docs/adr/0004-ml-global-multi-horizonte.md`.
+- `server/jobs.py` — dispatcher CLI dos jobs de ingestão (`five-minutes` → orderbook tickers, `hourly` → ticker 24h, `daily` → klines 15m/1h/1d; exit 0/1/2), rodando em Docker via `.github/workflows/crypto_jobs.yml` (lendo `data-api.binance.vision`, o host público da Binance só para dados de mercado: sem chave, proxy ou VPN). A lógica vive em `app/ingestion/`.
+- `server/app/feature_engineering/main.py` — orquestrador do pipeline de features: calcula indicadores técnicos por timeframe (15m/1h/24h) conforme `app/feature_engineering/config/features.yml` e aplica a política de retenção.
+- `server/backfill_features.py` — backfill histórico em memória: busca klines da Binance por símbolo, calcula as features e persiste **só as features** (klines cruas apenas em `klines_1d`, que é permanente e guarda o target do ML). CLI: `--timeframe {15m,1h,1d}`, `--start-days`, `--symbols`. A lista fixa de símbolos vive em `server/app/feature_engineering/config/symbols.yml`.
+- `server/app/ml/main.py` — CLI do pipeline de ML (`train-predict` → treina candidatos/gate/publica em `predictions`+`model_metrics`; `evaluate` → erro realizado + alarme de degradação; `backtest` → relatório econômico). Config em `app/ml/config/ml.yml`; dependências no grupo `ml` do pyproject (`uv sync --group ml`); decisões em `docs/adr/0004-ml-global-multi-horizonte.md`.
 
 ### Arquitetura do back-end
 
@@ -70,7 +70,7 @@ Fluxo de dados: Binance API → jobs de coleta → tabelas brutas no Supabase (`
 ### Comandos
 
 ```bash
-cd back-end
+cd server
 uv sync                              # instalar dependências
 uv run pytest                        # rodar testes
 uv run python jobs.py daily          # rodar um job de ingestão localmente
@@ -80,13 +80,15 @@ uv run python -m app.feature_engineering.main   # pipeline de features
 uv run fastapi dev                   # API (exige SUPABASE_PUBLISHABLE_KEY no .env)
 ```
 
-Configuração via `.env` (Pydantic Settings em `back-end/config.py`, lazy via `get_settings()`): `SUPABASE_URL`, `SUPABASE_KEY`, `USE_TESTNET`, `BINANCE_PROXY` (opcional). `SUPABASE_KEY` é a service_role: só os jobs a usam, e a API não deve recebê-la. Imports não têm side effects — env vars só são exigidas quando um componente conecta de fato; a suíte de testes roda offline sem `.env`.
+**Pastas:** `server/` (Python), `web/` (Nuxt), `supabase/` (migrations) e um `.env` único na raiz, modelo em `.env.example`. O arquivo tem a chave secreta `SUPABASE_KEY`: o front só pode ler a pública, garantido por `web/config/supabase-key.ts`. Na Vercel, no Railway e no Actions, cada serviço recebe apenas as variáveis dele.
+
+Configuração via `.env` (Pydantic Settings em `server/config.py`, lazy via `get_settings()`): `SUPABASE_URL`, `SUPABASE_KEY`, `USE_TESTNET`, `BINANCE_PROXY` (opcional). `SUPABASE_KEY` é a service_role: só os jobs a usam, e a API não deve recebê-la. Imports não têm side effects — env vars só são exigidas quando um componente conecta de fato; a suíte de testes roda offline sem `.env`.
 
 Seams de injeção (preparação para FastAPI + Supabase Auth): `BaseRepository(supabase=None)`, `BinanceMarketService(client=None)`, `get_supabase_client(settings=None)` — controllers vão injetar um client Supabase por request carregando o JWT do usuário (RLS).
 
-Modelo de acesso no Supabase (migrations em `back-end/supabase/migrations/`, aplicadas em 2026-08-19): RLS ativo nas 9 tabelas de `public`; policy `authenticated_select` (`for select to authenticated using (true)`) em todas; `anon` sem grants nem policies (deny); escrita e a RPC `clean_old_data` só para `service_role` (o `SUPABASE_KEY` dos jobs). Event trigger `ensure_rls` habilita RLS automaticamente em toda tabela nova — ela nasce deny-all até receber uma policy explícita. Views de leitura da API (`symbols_with_tracking`, `ticker_24hr_latest`, 2026-08-26) usam `security_invoker = true` e grant SELECT só para `authenticated`/`service_role`, então as policies das tabelas base continuam valendo.
+Modelo de acesso no Supabase (migrations em `supabase/migrations/`, aplicadas em 2026-08-19): RLS ativo nas 9 tabelas de `public`; policy `authenticated_select` (`for select to authenticated using (true)`) em todas; `anon` sem grants nem policies (deny); escrita e a RPC `clean_old_data` só para `service_role` (o `SUPABASE_KEY` dos jobs). Event trigger `ensure_rls` habilita RLS automaticamente em toda tabela nova — ela nasce deny-all até receber uma policy explícita. Views de leitura da API (`symbols_with_tracking`, `ticker_24hr_latest`, 2026-08-26) usam `security_invoker = true` e grant SELECT só para `authenticated`/`service_role`, então as policies das tabelas base continuam valendo.
 
-### Arquitetura do front-end (`front-end/`, Nuxt 4 — diretório `app/`)
+### Arquitetura do front-end (`web/`, Nuxt 4 — diretório `app/`)
 
 SPA estática (`ssr: false`; ADR-0001): nenhum dado é pré-renderizado; a sessão Supabase vive só no navegador (supabase-js, fluxo implícito, `@nuxtjs/supabase` com `useSsrCookies: false`); a API recebe `Authorization: Bearer` (ADR-0003). Regra: nada de `window`/`localStorage` fora de `onMounted`/plugins `.client` (preserva migração futura para híbrido).
 
@@ -107,9 +109,9 @@ app/
   assets/css/   main.css — tokens visuais; a especificação normativa de UI/UX é docs/design/Design.md
 ```
 
-Contrato da API: `front-end/openapi/openapi.json` é exportado por `back-end/scripts/export_openapi.py`; o job `openapi-types` do CI falha se o JSON ou `openapi.d.ts` ficarem para trás. Respostas são newest-first (o mapping reverte), indicadores `null` viram gaps (`WhitespaceData`), `detail` é string no 401 e array no 422, 5xx é texto — tudo normalizado em `utils/api-errors.ts`.
+Contrato da API: `web/openapi/openapi.json` é exportado por `server/scripts/export_openapi.py`; o job `openapi-types` do CI falha se o JSON ou `openapi.d.ts` ficarem para trás. Respostas são newest-first (o mapping reverte), indicadores `null` viram gaps (`WhitespaceData`), `detail` é string no 401 e array no 422, 5xx é texto — tudo normalizado em `utils/api-errors.ts`.
 
-Comandos: `cd front-end && pnpm install && pnpm dev` (precisa de `.env` — ver `.env.example`; só a **publishable key**); `pnpm lint && pnpm typecheck && pnpm test`; `pnpm generate` (estático em `.output/public`). Gráfico: Lightweight Charts v5 (`addSeries`, panes via `paneIndex`, `setStretchFactor`), sempre client-only (`.client.vue` + `<ClientOnly>`).
+Comandos: `cd web && pnpm install && pnpm dev` (usa o `.env` da raiz); `pnpm lint && pnpm typecheck && pnpm test`; `pnpm generate` (estático em `.output/public`). Gráfico: Lightweight Charts v5 (`addSeries`, panes via `paneIndex`, `setStretchFactor`), sempre client-only (`.client.vue` + `<ClientOnly>`).
 
 ### Roadmap
 

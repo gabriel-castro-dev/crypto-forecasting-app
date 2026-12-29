@@ -4,6 +4,7 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from supabase import Client, ClientOptions, create_client
 
 from app.auth.verifier import TokenError, UserClaims, get_verifier
 from app.repositories.assets_repository import AssetsRepository
@@ -19,7 +20,6 @@ from app.repositories.tickers_repository import TickersRepository
 from app.services.asset_catalog import AssetCatalog
 from app.services.firebase_identity import FirebaseIdentityService
 from config import get_settings
-from supabase import Client, ClientOptions, create_client
 
 _bearer = HTTPBearer(auto_error=False)  # auto_error=False -> controlamos o formato do 401
 _BearerDep = Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]

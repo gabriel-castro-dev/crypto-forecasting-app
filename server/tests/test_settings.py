@@ -2,6 +2,7 @@
 
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -22,6 +23,21 @@ class SettingsTests(unittest.TestCase):
             settings = Settings(_env_file=None)
         self.assertIsNone(settings.BINANCE_API_KEY)
         self.assertIsNone(settings.BINANCE_API_SECRET)
+
+    def test_env_file_shared_with_the_web_project_is_accepted(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {}, clear=True):
+            env_file = Path(folder) / ".env"
+            env_file.write_text(
+                "SUPABASE_URL=https://test-project.supabase.co\n"
+                "NUXT_PUBLIC_API_BASE=http://localhost:8000\n",
+                encoding="utf-8",
+            )
+            settings = Settings(_env_file=env_file)
+        self.assertEqual(settings.SUPABASE_URL, "https://test-project.supabase.co")
+
+    def test_env_file_lives_at_the_repository_root(self):
+        root = Path(__file__).resolve().parents[2]
+        self.assertEqual(Settings.model_config["env_file"], root / ".env")
 
     def _binance_client(self, **env):
         from app.clients import binance_client

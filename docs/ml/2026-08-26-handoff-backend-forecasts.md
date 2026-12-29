@@ -14,7 +14,7 @@ Data: 2026-08-26 · Público: agente do back-end · Origem: diagnóstico da inte
 
 ## 2. O que o front mostra hoje e como mapeia a resposta
 
-A resposta é uma lista plana `ForecastOut` (símbolo × alvo × horizonte). O front (`front-end/app/utils/forecast-mapping.ts`) deriva:
+A resposta é uma lista plana `ForecastOut` (símbolo × alvo × horizonte). O front (`web/app/utils/forecast-mapping.ts`) deriva:
 
 - **Diário** = horizonte 1 dia; **Semanal** = horizonte 7 dias; **Mensal e Anual = `—`** (o modelo não os publica — ADR-0004).
 - **Variação %** = `predicted_close / preço atual (tickers 24h) − 1`; sem ticker, usa `expm1(predicted_log_return)` (relativo ao último fechamento observado pelo modelo).
@@ -61,7 +61,7 @@ O front já mostra um resumo determinístico. Se quiser prosa, seguir o padrão 
 
 ### 3.5 Fechamento de contrato
 
-Após qualquer rota/schema novo: `uv run python scripts/export_openapi.py ../front-end/openapi/openapi.json` → `pnpm api:types` no front → commitar os dois artefatos (CI `openapi-types`). Nunca editar `openapi.d.ts` à mão.
+Após qualquer rota/schema novo: `uv run python scripts/export_openapi.py ../web/openapi/openapi.json` → `pnpm api:types` no front → commitar os dois artefatos (CI `openapi-types`). Nunca editar `openapi.d.ts` à mão.
 
 ### 3.6 Fora deste handoff (já planejados separadamente)
 
@@ -70,7 +70,7 @@ Após qualquer rota/schema novo: `uv run python scripts/export_openapi.py ../fro
 
 ## 4. Roadmap — Monte Carlo
 
-Contrato que o front já consome (`front-end/app/types/forecast.ts::MonteCarloSeries`):
+Contrato que o front já consome (`web/app/types/forecast.ts::MonteCarloSeries`):
 
 ```ts
 {

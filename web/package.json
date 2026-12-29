@@ -1,11 +1,11 @@
 {
-  "name": "crypto-forecasting-front-end",
+  "name": "crypto-forecasting-web",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "nuxt dev",
-    "build": "nuxt build",
-    "generate": "nuxt generate",
+    "dev": "nuxt dev --dotenv ../.env",
+    "build": "nuxt build --dotenv ../.env",
+    "generate": "nuxt generate --dotenv ../.env",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
