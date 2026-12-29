@@ -182,6 +182,7 @@ crypto-forecasting-app/
 ├── .github/workflows/
 │   ├── ci.yml                       # CI: pytest + ruff + smoke build Docker
 │   ├── publish-images.yml           # CD: publica imagens no GHCR
+│   ├── b3_jobs.yml                  # Crons da B3 (dias úteis após o pregão; universo por trimestre)
 │   └── crypto_jobs.yml              # Crons de coleta (5min/1h/diário) + feature engineering
 ├── back-end/
 │   ├── app/
@@ -291,6 +292,8 @@ FIREBASE_CREDENTIALS_PATH=./crypto-forecasting-preferences-firebase-adminsdk-XXX
 uv run python jobs.py five-minutes   # orderbook tickers
 uv run python jobs.py hourly         # ticker 24h
 uv run python jobs.py daily          # klines 15m/1h/1d
+uv run python jobs.py b3-universe    # escolhe os 150 ativos da B3
+uv run python jobs.py b3-daily       # preços da B3, CDI e Ibovespa
 uv run python -m app.feature_engineering.main   # features + retenção
 
 # ML (exige o grupo de dependências: uv sync --group ml)
