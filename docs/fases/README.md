@@ -38,8 +38,8 @@ Se o design pedir um dado que o plano não previu, o plano é corrigido antes do
 
 ## Pronto quando
 
-- `uv run pytest`, `uv run ruff check .` e `uv run ruff format --check .` passam em `back-end/`.
-- `pnpm lint`, `pnpm typecheck` e `pnpm test` passam em `front-end/`.
+- `uv run pytest`, `uv run ruff check .` e `uv run ruff format --check .` passam em `server/`.
+- `pnpm lint`, `pnpm typecheck` e `pnpm test` passam em `web/`.
 - OpenAPI e `openapi.d.ts` foram regenerados quando a API mudou.
 - Todos os critérios de aceite da fase foram verificados, com o resultado anotado no plano.
 - Termo novo está no `CONTEXT.md`. Decisão difícil de reverter tem ADR.
