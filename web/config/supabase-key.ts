@@ -18,8 +18,7 @@ function isSecret(key: string): boolean {
   if (!payload) return false
   try {
     return JSON.parse(Buffer.from(payload, 'base64url').toString()).role === 'service_role'
-  }
-  catch {
+  } catch {
     return false
   }
 }
