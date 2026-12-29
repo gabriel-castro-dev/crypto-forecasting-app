@@ -4,6 +4,66 @@
  */
 
 export interface paths {
+    "/api/v1/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Assets
+         * @description Ativos de um mercado, em ordem alfabética de código.
+         */
+        get: operations["list_assets_api_v1_assets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{market}/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Asset
+         * @description Cadastro do ativo com o pregão mais recente.
+         */
+        get: operations["get_asset_api_v1_assets__market___symbol__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{market}/{symbol}/bars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Bars
+         * @description Barras diárias, da mais recente para a mais antiga.
+         */
+        get: operations["list_bars_api_v1_assets__market___symbol__bars_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/firebase-token": {
         parameters: {
             query?: never;
@@ -22,6 +82,26 @@ export interface paths {
          *     `accounts:signInWithCustomToken?key=<web api key>`.
          */
         post: operations["issue_firebase_token_api_v1_auth_firebase_token_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/benchmarks/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Benchmark Values
+         * @description CDI (% ao dia) ou Ibovespa (pontos), do mais recente para o mais antigo.
+         */
+        get: operations["list_benchmark_values_api_v1_benchmarks__code__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -295,6 +375,75 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AssetClass
+         * @enum {string}
+         */
+        AssetClass: "stock" | "etf" | "fii" | "bdr" | "crypto";
+        /**
+         * AssetDetailOut
+         * @description An asset with its most recent session (``null`` before the first load).
+         */
+        AssetDetailOut: {
+            asset_class: components["schemas"]["AssetClass"];
+            /** Currency */
+            currency: string;
+            /** Forecast Enabled */
+            forecast_enabled: boolean;
+            /** Isin */
+            isin?: string | null;
+            last_bar?: components["schemas"]["DailyBarOut"] | null;
+            market: components["schemas"]["Market"];
+            /** Name */
+            name: string;
+            /** Sector */
+            sector?: string | null;
+            /** Symbol */
+            symbol: string;
+        };
+        /**
+         * AssetOut
+         * @description One asset, identified by market and symbol.
+         *
+         *     ``forecast_enabled`` tells whether the asset belongs to the universe that
+         *     receives forecasts.
+         */
+        AssetOut: {
+            asset_class: components["schemas"]["AssetClass"];
+            /** Currency */
+            currency: string;
+            /** Forecast Enabled */
+            forecast_enabled: boolean;
+            /** Isin */
+            isin?: string | null;
+            market: components["schemas"]["Market"];
+            /** Name */
+            name: string;
+            /** Sector */
+            sector?: string | null;
+            /** Symbol */
+            symbol: string;
+        };
+        /**
+         * Benchmark
+         * @enum {string}
+         */
+        Benchmark: "CDI" | "IBOV";
+        /**
+         * BenchmarkValueOut
+         * @description CDI in percent per day; IBOV in closing points.
+         */
+        BenchmarkValueOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Source */
+            source: string;
+            /** Value */
+            value: number;
+        };
+        /**
          * ChartSettings
          * @description Chart rendering preferences (accessibility).
          */
@@ -313,6 +462,31 @@ export interface components {
             best?: number | null;
             /** Worst */
             worst?: number | null;
+        };
+        /**
+         * DailyBarOut
+         * @description One session. ``close`` is split-adjusted; ``adj_close`` also discounts payouts.
+         */
+        DailyBarOut: {
+            /** Adj Close */
+            adj_close: number;
+            /** Close */
+            close: number;
+            /** High */
+            high: number;
+            /** Low */
+            low: number;
+            /** Open */
+            open: number;
+            /** Source */
+            source: string;
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
+            /** Volume */
+            volume: number;
         };
         /**
          * DailyReadingOut
@@ -566,6 +740,11 @@ export interface components {
             /** Volume */
             volume: number;
         };
+        /**
+         * Market
+         * @enum {string}
+         */
+        Market: "b3" | "crypto";
         /**
          * MonteCarloSeriesOut
          * @description ``MonteCarloSeries`` do front (camelCase): nuvem real simulada pelo job.
@@ -829,6 +1008,113 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_assets_api_v1_assets_get: {
+        parameters: {
+            query?: {
+                class?: components["schemas"]["AssetClass"] | null;
+                limit?: number;
+                market?: components["schemas"]["Market"];
+                /** @description parte do código ou do nome */
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_asset_api_v1_assets__market___symbol__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                market: components["schemas"]["Market"];
+                /** @description ex.: PETR4 */
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_bars_api_v1_assets__market___symbol__bars_get: {
+        parameters: {
+            query?: {
+                /** @description AAAA-MM-DD, inclusivo */
+                end?: string | null;
+                limit?: number;
+                /** @description AAAA-MM-DD, inclusivo */
+                start?: string | null;
+            };
+            header?: never;
+            path: {
+                market: components["schemas"]["Market"];
+                /** @description ex.: PETR4 */
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyBarOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     issue_firebase_token_api_v1_auth_firebase_token_post: {
         parameters: {
             query?: never;
@@ -845,6 +1131,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FirebaseTokenOut"];
+                };
+            };
+        };
+    };
+    list_benchmark_values_api_v1_benchmarks__code__get: {
+        parameters: {
+            query?: {
+                /** @description AAAA-MM-DD, inclusivo */
+                end?: string | null;
+                limit?: number;
+                /** @description AAAA-MM-DD, inclusivo */
+                start?: string | null;
+            };
+            header?: never;
+            path: {
+                code: components["schemas"]["Benchmark"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenchmarkValueOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

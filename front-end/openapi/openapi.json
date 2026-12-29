@@ -6,6 +6,379 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/assets": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "List Assets",
+        "description": "Ativos de um mercado, em ordem alfabética de código.",
+        "operationId": "list_assets_api_v1_assets_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Market",
+              "default": "b3"
+            }
+          },
+          {
+            "name": "class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AssetClass"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Class"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40,
+                  "pattern": "^[^\"\\\\%*]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "parte do código ou do nome",
+              "title": "Q"
+            },
+            "description": "parte do código ou do nome"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssetOut"
+                  },
+                  "title": "Response List Assets Api V1 Assets Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{market}/{symbol}": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Get Asset",
+        "description": "Cadastro do ativo com o pregão mais recente.",
+        "operationId": "get_asset_api_v1_assets__market___symbol__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Market"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,20}$",
+              "description": "ex.: PETR4",
+              "title": "Symbol"
+            },
+            "description": "ex.: PETR4"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{market}/{symbol}/bars": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "List Bars",
+        "description": "Barras diárias, da mais recente para a mais antiga.",
+        "operationId": "list_bars_api_v1_assets__market___symbol__bars_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Market"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,20}$",
+              "description": "ex.: PETR4",
+              "title": "Symbol"
+            },
+            "description": "ex.: PETR4"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 252,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "AAAA-MM-DD, inclusivo",
+              "title": "Start"
+            },
+            "description": "AAAA-MM-DD, inclusivo"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "AAAA-MM-DD, inclusivo",
+              "title": "End"
+            },
+            "description": "AAAA-MM-DD, inclusivo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DailyBarOut"
+                  },
+                  "title": "Response List Bars Api V1 Assets  Market   Symbol  Bars Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/benchmarks/{code}": {
+      "get": {
+        "tags": [
+          "benchmarks"
+        ],
+        "summary": "List Benchmark Values",
+        "description": "CDI (% ao dia) ou Ibovespa (pontos), do mais recente para o mais antigo.",
+        "operationId": "list_benchmark_values_api_v1_benchmarks__code__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Benchmark"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 252,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "AAAA-MM-DD, inclusivo",
+              "title": "Start"
+            },
+            "description": "AAAA-MM-DD, inclusivo"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "AAAA-MM-DD, inclusivo",
+              "title": "End"
+            },
+            "description": "AAAA-MM-DD, inclusivo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BenchmarkValueOut"
+                  },
+                  "title": "Response List Benchmark Values Api V1 Benchmarks  Code  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/symbols": {
       "get": {
         "tags": [
@@ -710,6 +1083,178 @@
   },
   "components": {
     "schemas": {
+      "AssetClass": {
+        "type": "string",
+        "enum": [
+          "stock",
+          "etf",
+          "fii",
+          "bdr",
+          "crypto"
+        ],
+        "title": "AssetClass"
+      },
+      "AssetDetailOut": {
+        "properties": {
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "asset_class": {
+            "$ref": "#/components/schemas/AssetClass"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "isin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isin"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "forecast_enabled": {
+            "type": "boolean",
+            "title": "Forecast Enabled"
+          },
+          "last_bar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DailyBarOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "market",
+          "symbol",
+          "name",
+          "asset_class",
+          "currency",
+          "forecast_enabled"
+        ],
+        "title": "AssetDetailOut",
+        "description": "An asset with its most recent session (``null`` before the first load)."
+      },
+      "AssetOut": {
+        "properties": {
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "asset_class": {
+            "$ref": "#/components/schemas/AssetClass"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "isin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isin"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "forecast_enabled": {
+            "type": "boolean",
+            "title": "Forecast Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "market",
+          "symbol",
+          "name",
+          "asset_class",
+          "currency",
+          "forecast_enabled"
+        ],
+        "title": "AssetOut",
+        "description": "One asset, identified by market and symbol.\n\n``forecast_enabled`` tells whether the asset belongs to the universe that\nreceives forecasts."
+      },
+      "Benchmark": {
+        "type": "string",
+        "enum": [
+          "CDI",
+          "IBOV"
+        ],
+        "title": "Benchmark"
+      },
+      "BenchmarkValueOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "value",
+          "source"
+        ],
+        "title": "BenchmarkValueOut",
+        "description": "CDI in percent per day; IBOV in closing points."
+      },
       "ChartSettings": {
         "properties": {
           "hollow_up_candles": {
@@ -761,6 +1306,56 @@
         },
         "type": "object",
         "title": "ClassifiedPathsOut"
+      },
+      "DailyBarOut": {
+        "properties": {
+          "trade_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trade Date"
+          },
+          "open": {
+            "type": "number",
+            "title": "Open"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "close": {
+            "type": "number",
+            "title": "Close"
+          },
+          "adj_close": {
+            "type": "number",
+            "title": "Adj Close"
+          },
+          "volume": {
+            "type": "number",
+            "title": "Volume"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trade_date",
+          "open",
+          "high",
+          "low",
+          "close",
+          "adj_close",
+          "volume",
+          "source"
+        ],
+        "title": "DailyBarOut",
+        "description": "One session. ``close`` is split-adjusted; ``adj_close`` also discounts payouts."
       },
       "DailyReadingOut": {
         "properties": {
@@ -1431,6 +2026,14 @@
         "title": "KlineOut",
         "description": "One candlestick row from klines_{15m,1h,1d}."
       },
+      "Market": {
+        "type": "string",
+        "enum": [
+          "b3",
+          "crypto"
+        ],
+        "title": "Market"
+      },
       "MonteCarloSeriesOut": {
         "properties": {
           "symbol": {
@@ -2051,8 +2654,16 @@
       "description": "Liveness da API (público)."
     },
     {
+      "name": "assets",
+      "description": "Ativos da B3 e de cripto no mesmo formato, com barras diárias."
+    },
+    {
+      "name": "benchmarks",
+      "description": "CDI e Ibovespa, para comparação."
+    },
+    {
       "name": "symbols",
-      "description": "Ativos rastreados pela plataforma."
+      "description": "Pares de cripto rastreados pela plataforma."
     },
     {
       "name": "klines",

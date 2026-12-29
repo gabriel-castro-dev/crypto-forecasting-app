@@ -53,6 +53,8 @@ clients/       → conexões externas (BinanceClient com call_with_retry + erros
 services/      → transformação dos dados da Binance em DataFrames tipados (normalizador único de klines)
                  + firebase_identity.py (conta espelho no Firebase: uid = sub do Supabase, sem senha; custom token)
 ingestion/     → jobs de ingestão: fetch no service + upsert no repository (erros propagam)
+market_data/   → B3 (ADR-0006/0007): ports.py (interfaces), providers/ (um arquivo por fonte: yahoo, bcb, brapi),
+                 calendar.py (pregões BVMF) e quality.py (validação e detecção de reajuste)
 repositories/  → persistência pura no Supabase (klines, tickers, features, retenção)
                  + preferences_repository.py (Firestore: 1 doc por usuário, id = claims.sub)
 feature_engineering/
@@ -72,6 +74,8 @@ cd back-end
 uv sync                              # instalar dependências
 uv run pytest                        # rodar testes
 uv run python jobs.py daily          # rodar um job de ingestão localmente
+uv run python jobs.py b3-universe    # escolher os 150 ativos da B3 (antes do primeiro b3-daily)
+uv run python jobs.py b3-daily       # preços da B3, CDI e Ibovespa
 uv run python -m app.feature_engineering.main   # pipeline de features
 uv run fastapi dev                   # API (exige SUPABASE_PUBLISHABLE_KEY no .env)
 ```
