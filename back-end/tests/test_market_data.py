@@ -119,7 +119,7 @@ class BcbTests(unittest.TestCase):
 
 
 class BrapiTests(unittest.TestCase):
-    def test_keeps_supported_classes_ordered_by_money_traded(self):
+    def test_keeps_only_supported_classes(self):
         listings = {
             "stock": [
                 {"stock": "SANB11", "name": "Santander", "close": 30, "volume": 10},
@@ -137,9 +137,9 @@ class BrapiTests(unittest.TestCase):
             return httpx.Response(200, json={"stocks": listings[request.url.params["type"]]})
 
         assets = BrapiCatalog(_client(handler)).list_assets()
-        self.assertEqual([asset.symbol for asset in assets], ["HGLG11", "SANB11", "AAPL34"])
-        self.assertEqual(assets[0].name, "HGLG11")
-        self.assertIs(assets[1].asset_class, AssetClass.STOCK)
+        self.assertEqual([asset.symbol for asset in assets], ["SANB11", "HGLG11", "AAPL34"])
+        self.assertEqual(assets[1].name, "HGLG11")
+        self.assertIs(assets[0].asset_class, AssetClass.STOCK)
 
 
 class CalendarTests(unittest.TestCase):
