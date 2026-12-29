@@ -27,7 +27,12 @@ def create_app() -> FastAPI:
         ),
         openapi_tags=[
             {"name": "health", "description": "Liveness da API (público)."},
-            {"name": "symbols", "description": "Ativos rastreados pela plataforma."},
+            {
+                "name": "assets",
+                "description": "Ativos da B3 e de cripto no mesmo formato, com barras diárias.",
+            },
+            {"name": "benchmarks", "description": "CDI e Ibovespa, para comparação."},
+            {"name": "symbols", "description": "Pares de cripto rastreados pela plataforma."},
             {"name": "klines", "description": "Candles OHLCV por timeframe (15m, 1h, 1d)."},
             {
                 "name": "features",
