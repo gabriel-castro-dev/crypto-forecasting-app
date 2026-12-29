@@ -3,7 +3,7 @@
 Read-only: it never deploys anything. A rules file sitting in the repo proves
 nothing about what the project actually enforces, so this closes the loop.
 
-Usage (from back-end/):
+Usage (from server/):
     uv run python scripts/check_firestore_rules.py [caminho/da/chave-admin.json]
 
 This is an ops check, not a runtime path: reading rules needs a credential with
