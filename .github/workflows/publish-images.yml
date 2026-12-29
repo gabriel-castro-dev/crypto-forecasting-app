@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "back-end/**"
+      - "server/**"
       - ".github/workflows/publish-images.yml"
   workflow_dispatch: # bootstrap da primeira publicação
 
@@ -56,8 +56,8 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
-          context: back-end
-          file: back-end/${{ matrix.dockerfile }}
+          context: server
+          file: server/${{ matrix.dockerfile }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
