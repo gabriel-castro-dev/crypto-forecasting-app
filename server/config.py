@@ -1,13 +1,18 @@
 import logging
 from functools import lru_cache
+from pathlib import Path
 from typing import Optional
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Um único .env, na raiz do repositório, atende server/ e web/. Nos containers ele não
+# existe: as variáveis chegam pelo ambiente.
+_ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+
 
 class Settings(BaseSettings):
-    """Pydantic settings loaded from environment variables and the ``.env`` file.
+    """Pydantic settings loaded from environment variables and the repository ``.env`` file.
 
     Attributes:
         MAX_RETRIES: Number of API retry attempts.
@@ -99,7 +104,11 @@ class Settings(BaseSettings):
     LOG_FORMAT: str = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     LOG_DATE_FORMAT: str = "%d/%m/%Y %H:%M:%S"
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(
+        env_file=_ENV_FILE,
+        env_file_encoding="utf-8",
+        extra="ignore",  # o arquivo também traz as variáveis do web/
+    )
 
 
 @lru_cache
