@@ -1,0 +1,62 @@
+"""Reads and writes for the daily bars of session-based markets."""
+
+from collections import defaultdict
+from dataclasses import asdict
+from datetime import date
+
+from app.market_data.models import DailyBar
+from app.repositories.base import BaseRepository
+
+
+class DailyBarsRepository(BaseRepository):
+    _TABLE = "daily_bars"
+
+    def closes_since(self, start: date) -> dict[int, dict[date, tuple[float, float]]]:
+        """``{asset_id: {trade_date: (close, adj_close)}}`` for every asset."""
+        rows = self._fetch_all(
+            lambda: (
+                self.supabase.table(self._TABLE)
+                .select("asset_id,trade_date,close,adj_close")
+                .gte("trade_date", start.isoformat())
+                .order("asset_id")
+                .order("trade_date")
+            )
+        )
+        closes: dict[int, dict[date, tuple[float, float]]] = defaultdict(dict)
+        for row in rows:
+            day = date.fromisoformat(row["trade_date"])
+            closes[row["asset_id"]][day] = (row["close"], row["adj_close"])
+        return dict(closes)
+
+    def upsert(self, asset_id: int, bars: list[DailyBar], source: str) -> int:
+        """Store bars oldest first.
+
+        The order matters: if a full reload stops halfway, the recent rows still
+        hold the old adjustment, so the next run detects it and reloads again.
+        """
+        rows = [
+            {
+                **asdict(bar),
+                "asset_id": asset_id,
+                "trade_date": bar.trade_date.isoformat(),
+                "source": source,
+            }
+            for bar in sorted(bars, key=lambda bar: bar.trade_date)
+        ]
+        self._upsert_in_batches(self._TABLE, rows, on_conflict="asset_id,trade_date")
+        return len(rows)
+
+    def query(self, asset_id: int, limit: int, start: date | None, end: date | None) -> list[dict]:
+        """Bars of one asset, newest first."""
+        query = (
+            self.supabase.table(self._TABLE)
+            .select("*")
+            .eq("asset_id", asset_id)
+            .order("trade_date", desc=True)
+            .limit(limit)
+        )
+        if start is not None:
+            query = query.gte("trade_date", start.isoformat())
+        if end is not None:
+            query = query.lte("trade_date", end.isoformat())
+        return query.execute().data
