@@ -16,6 +16,10 @@ ENV/
 *.secret
 *.pem
 *.act.secrets
+# Nomes antigos de server/ e web/. Quem atualiza um clone antigo ainda tem aqui o .env
+# e a chave do Firebase, que o git não move: não remover estas duas linhas.
+/back-end/
+/front-end/
 *mcp*
 *.claude
 # ============================================================================
@@ -42,18 +46,18 @@ __pycache__/
 *$py.class
 *.so
 .Python
-back-end/**/build/
-back-end/**/develop-eggs/
-back-end/**/dist/
-back-end/**/downloads/
-back-end/**/eggs/
+server/**/build/
+server/**/develop-eggs/
+server/**/dist/
+server/**/downloads/
+server/**/eggs/
 .eggs/
-back-end/**/lib/
-back-end/**/lib64/
-back-end/**/parts/
-back-end/**/sdist/
-back-end/**/var/
-back-end/**/wheels/
+server/**/lib/
+server/**/lib64/
+server/**/parts/
+server/**/sdist/
+server/**/var/
+server/**/wheels/
 *.egg-info/
 .installed.cfg
 *.egg
@@ -77,11 +81,11 @@ Thumbs.db
 .mypy_cache/
 .dmypy.json
 dmypy.json
-back-end/**/*.json
+server/**/*.json
 # Config declarativa do Firebase (nao e segredo; o deploy das regras depende dela)
-!back-end/firebase.json
+!server/firebase.json
 # Config de deploy do Railway (nao e segredo)
-!back-end/railway.json
+!server/railway.json
 *.bak
 *.tmp
 
@@ -92,10 +96,10 @@ back-end/**/*.json
 *debug_jobs.py
 
 # ============================================================================
-# FRONT-END (Nuxt) — detalhes em front-end/.gitignore
+# WEB (Nuxt) — detalhes em web/.gitignore
 # ============================================================================
 node_modules/
-front-end/.nuxt/
-front-end/.output/
-front-end/.data/
-front-end/dist/
+web/.nuxt/
+web/.output/
+web/.data/
+web/dist/
