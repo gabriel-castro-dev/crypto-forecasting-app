@@ -28,5 +28,5 @@ class BenchmarkProvider(Protocol):
 
 class AssetCatalogProvider(Protocol):
     def list_assets(self) -> list[ListedAsset]:
-        """Tradable assets, most traded first."""
+        """Tradable assets, in no particular order."""
         ...

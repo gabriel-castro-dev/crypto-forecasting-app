@@ -1,4 +1,4 @@
-"""brapi public listing: which assets trade on B3 and how much (no key needed)."""
+"""brapi public listing: which assets trade on B3 (no key needed)."""
 
 import re
 
@@ -25,7 +25,7 @@ class BrapiCatalog:
         self._client = client
 
     def list_assets(self) -> list[ListedAsset]:
-        """First page of each listing type: far more than the universe needs."""
+        """The assets of each type with most volume today, enough to hold any liquid one."""
         assets: dict[str, ListedAsset] = {}
         for listing in ("stock", "fund", "bdr"):
             payload = get_json(
@@ -43,8 +43,7 @@ class BrapiCatalog:
                         symbol=row["stock"],
                         name=row.get("name") or row["stock"],
                         asset_class=asset_class,
-                        traded_value=(row.get("close") or 0) * (row.get("volume") or 0),
                     )
             except (KeyError, TypeError):
                 raise MarketDataError("Formato inesperado da lista da brapi") from None
-        return sorted(assets.values(), key=lambda asset: asset.traded_value, reverse=True)
+        return list(assets.values())

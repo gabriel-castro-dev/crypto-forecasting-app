@@ -29,12 +29,11 @@ class MarketDataError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class ListedAsset:
-    """An asset as listed by a catalog, with the money traded on the last session."""
+    """An asset as listed by a catalog."""
 
     symbol: str
     name: str
     asset_class: AssetClass
-    traded_value: float
 
 
 @dataclass(frozen=True, slots=True)

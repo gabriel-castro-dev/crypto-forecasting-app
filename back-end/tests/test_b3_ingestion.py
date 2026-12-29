@@ -125,8 +125,8 @@ class IngestBenchmarkTests(unittest.TestCase):
         self.assertEqual(repo.upsert.call_args.args[1], [closed])
 
 
-def _listed(symbol, asset_class=AssetClass.STOCK, value=0.0):
-    return ListedAsset(symbol, symbol, asset_class, value)
+def _listed(symbol, asset_class=AssetClass.STOCK):
+    return ListedAsset(symbol, symbol, asset_class)
 
 
 class UniverseTests(unittest.TestCase):
@@ -147,6 +147,18 @@ class UniverseTests(unittest.TestCase):
         catalog.list_assets.return_value = listed
         with patch.object(b3_universe, "UNIVERSE_SIZE", 1):
             return refresh_universe(catalog, source, repo, date(2026, 12, 29), pause=0)
+
+    def test_order_of_the_listing_does_not_matter(self):
+        # A lista vem pelo volume do dia: com o pregão aberto, um ativo líquido
+        # aparece lá embaixo e não pode ficar de fora por isso.
+        repo = MagicMock()
+        repo.replace_forecast_universe.return_value = []
+        quiet = [DailyBar(day, 10.0, 10.0, 10.0, 10.0, 10.0, 1) for day in _SESSIONS[-40:]]
+        symbols = [f"Q{n}" for n in range(300)]
+        source = FakeSource({symbol: quiet for symbol in symbols} | {"SUZB3": _bars()})
+        self._refresh(source, [_listed(s) for s in [*symbols, "SUZB3"]], repo)
+        chosen = repo.replace_forecast_universe.call_args.args[1]
+        self.assertIn("SUZB3", [asset.symbol for asset in chosen])
 
     def test_recent_listing_does_not_qualify(self):
         repo = MagicMock()

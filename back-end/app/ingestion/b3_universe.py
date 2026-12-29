@@ -13,9 +13,6 @@ logger = logging.getLogger(__name__)
 
 UNIVERSE_SIZE = 150
 MIN_FIIS = 30
-# Folga sobre o tamanho final: o ranking da lista é de um dia só.
-_CANDIDATES = 220
-_FII_CANDIDATES = 60
 _LOOKBACK = timedelta(days=90)
 _MIN_TRADED_SESSIONS = 40
 _MAX_FAILURE_RATE = 0.1
@@ -28,19 +25,20 @@ def refresh_universe(
     today: date,
     pause: float = 0.15,
 ) -> dict:
-    """Rank candidates by the median money traded over ~3 months and store the choice.
+    """Rank every listed asset by the median money traded over ~3 months; store the choice.
+
+    The listing itself says nothing about liquidity: its order follows the volume of
+    the current day, which means little while the session is open.
 
     Raises:
-        MarketDataError: When too many candidates could not be measured or too few
+        MarketDataError: When too many assets could not be measured or too few
             qualify; the current universe is then left untouched.
     """
-    listed = catalog.list_assets()
-    fiis = [asset for asset in listed if asset.asset_class is AssetClass.FII]
-    candidates = {a.symbol: a for a in listed[:_CANDIDATES] + fiis[:_FII_CANDIDATES]}
+    listed = {asset.symbol: asset for asset in catalog.list_assets()}
 
     typical_value: dict[str, float] = {}
     failed = []
-    for symbol in candidates:
+    for symbol in listed:
         try:
             history = bars.fetch_bars(symbol, today - _LOOKBACK)
         except MarketDataError as error:
@@ -52,10 +50,10 @@ def refresh_universe(
                 typical_value[symbol] = statistics.median(traded)
         time.sleep(pause)
 
-    if len(failed) > _MAX_FAILURE_RATE * len(candidates):
-        raise MarketDataError(f"{len(failed)} de {len(candidates)} candidatos sem resposta")
+    if len(failed) > _MAX_FAILURE_RATE * len(listed):
+        raise MarketDataError(f"{len(failed)} de {len(listed)} ativos sem resposta")
     ranked = sorted(typical_value, key=typical_value.__getitem__, reverse=True)
-    universe = select_universe([candidates[symbol] for symbol in ranked])
+    universe = select_universe([listed[symbol] for symbol in ranked])
     if len(universe) < UNIVERSE_SIZE:
         raise MarketDataError(f"Só {len(universe)} ativos qualificados")
 
