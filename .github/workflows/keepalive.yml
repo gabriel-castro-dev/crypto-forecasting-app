@@ -27,7 +27,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           failed=0
-          for workflow in crypto_jobs.yml keepalive.yml; do
+          for workflow in crypto_jobs.yml b3_jobs.yml keepalive.yml; do
             state=$(gh api "repos/$REPO/actions/workflows/$workflow" --jq .state)
             if [ "$state" = "active" ]; then
               gh api --method PUT "repos/$REPO/actions/workflows/$workflow/enable"
