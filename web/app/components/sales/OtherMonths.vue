@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SalesMonth } from '~/types/portfolio'
-import { limitText, monthTitle, resultRows } from '~/utils/sales'
+import { limitLabel, monthTitle, resultRows } from '~/utils/sales'
 
 /** Os outros meses do ano com venda. Tocar troca o mês da tela. */
 const props = defineProps<{ year: number, months: readonly SalesMonth[] }>()
@@ -12,7 +12,7 @@ const items = computed(() => props.months.map(month => ({
   // Cada conta com o próprio resultado: somar esconderia que uma não abate a outra.
   rows: resultRows(month).map(row => ({
     ...row,
-    limit: row.key === 'stock' ? limitText(month) : row.key === 'common' ? `${limitText(month)} em ações` : '',
+    limit: row.key === 'stock' ? limitLabel(month) : row.key === 'common' ? `${limitLabel(month)} em ações` : '',
   })),
   partial: !month.is_complete,
 })))
