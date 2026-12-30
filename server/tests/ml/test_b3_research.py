@@ -1,8 +1,13 @@
 """Closing a research cycle."""
 
+from datetime import date
+from unittest.mock import MagicMock
+
 import pandas as pd
 
-from app.ml.b3 import research
+from app.ingestion import b3_universe
+from app.market_data.models import AssetClass, BenchmarkPoint, DailyBar, ListedAsset
+from app.ml.b3 import history, research
 from app.ml.b3.evaluation import Report
 from app.ml.b3.targets import Target
 
@@ -47,3 +52,24 @@ def test_only_the_best_approved_candidate_is_confirmed(monkeypatch):
     assert judged == ["blend"]  # reprovado no final, e o segundo colocado não é tentado
     assert cycle["decisions"][3]["model"] is None
     assert cycle["decisions"][3]["final"]["failures"]
+
+
+def test_the_first_run_downloads_the_prices_without_a_database(monkeypatch, tmp_path):
+    day = date(2026, 12, 28)
+    asset = ListedAsset("AAAA3", "Exemplo SA", AssetClass.STOCK)
+    bar = DailyBar(day, 10.0, 11.0, 9.0, 10.5, 10.5, 1000)
+    catalog, yahoo, index = MagicMock(), MagicMock(), MagicMock()
+    catalog.list_assets.return_value = [asset]
+    yahoo.fetch_bars.return_value = [bar] * 60
+    index.fetch_values.return_value = [BenchmarkPoint(day, 150_000.0)]
+    monkeypatch.setattr(b3_universe, "UNIVERSE_SIZE", 1)
+    monkeypatch.setattr(history, "BrapiCatalog", lambda _client: catalog)
+    monkeypatch.setattr(history, "YahooDailyBars", lambda _client: yahoo)
+    monkeypatch.setattr(history, "YahooIbovespa", lambda _client: index)
+    monkeypatch.setattr(history, "closed_sessions", lambda _now: [day])
+    monkeypatch.setattr(history, "keep_valid", lambda bars, _sessions: bars[:1])
+    monkeypatch.setattr("time.sleep", lambda _seconds: None)
+
+    prices = history.load_research_history(tmp_path)
+    assert prices.bars["symbol"].tolist() == ["AAAA3"]
+    assert prices.ibov.tolist() == [150_000.0]

@@ -36,7 +36,7 @@ FEATURES = (*VOLATILITY_FEATURES, *RETURN_FEATURES, *LIQUIDITY_FEATURES)
 
 
 def quantile_columns(horizon: int) -> list[str]:
-    """Columns with the historical range of the asset (baseline)."""
+    """Columns with the historical range of the asset (baseline), centered on no change."""
     return [f"base_q{round(level * 100)}_{horizon}" for level in QUANTILES]
 
 
@@ -162,8 +162,10 @@ def _baselines(price: pd.DataFrame, returns: pd.DataFrame) -> dict[str, pd.DataF
         variance = (returns**2).ewm(alpha=1 - decay, min_periods=63).mean()
         baselines[f"base_var_{horizon}"] = variance.clip(lower=MIN_VARIANCE)
         past = (price - price.shift(horizon)).rolling(QUANTILE_WINDOW, min_periods=126)
+        # Em volta do preço de hoje: a alta (ou a queda) do período não se promete de novo.
+        middle = past.median()
         for level, column in zip(QUANTILES, quantile_columns(horizon), strict=True):
-            baselines[column] = past.quantile(level)
+            baselines[column] = past.quantile(level) - middle
     return baselines
 
 

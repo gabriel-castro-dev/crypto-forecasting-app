@@ -11,7 +11,11 @@ from postgrest.exceptions import APIError
 
 from app.auth.verifier import UserClaims
 from app.market_data.calendar import closed_sessions, session_after
-from app.repositories.asset_forecasts_repository import OUTSIDE_UNIVERSE, AssetForecastsRepository
+from app.repositories.asset_forecasts_repository import (
+    CENTERED_OUTSIDE_UNIVERSE,
+    OUTSIDE_UNIVERSE,
+    AssetForecastsRepository,
+)
 from app.repositories.notifications_repository import NotificationsRepository
 from config import get_settings
 
@@ -106,7 +110,10 @@ def test_wealth_and_bell_from_stored_data(database, person):
     database.sql(
         forecast("EXEM3", before, session_after(before, 21), 21, 0.3, "historical")
         + forecast("EXEM3", last, target, 21, 0.5, "historical")
-        + forecast("FORA11", last, target, 21, 0.3, OUTSIDE_UNIVERSE)
+        + forecast("FORA11", last, target, 21, 0.3, CENTERED_OUTSIDE_UNIVERSE)
+        + forecast(
+            "FORA11", before, session_after(before, 21), 21, 0.3, f"historical-{OUTSIDE_UNIVERSE}"
+        )
     )
     ended = database.sql(
         forecast("EXEM3", sessions[-8], sessions[-3], 5, 0.3, "historical")
@@ -217,10 +224,10 @@ def test_ranges_outside_the_universe_never_reach_the_scorecard(database):
         date(2020, 1, 1), date(2100, 1, 1)
     )
     outside = database.sql(
-        f"select count(*) from asset_forecasts where range_model = '{OUTSIDE_UNIVERSE}'"
+        f"select count(*) from asset_forecasts where range_model like '%{OUTSIDE_UNIVERSE}'"
     )
     ids = database.sql(
-        f"select id from asset_forecasts where range_model = '{OUTSIDE_UNIVERSE}'"
+        f"select id from asset_forecasts where range_model like '%{OUTSIDE_UNIVERSE}'"
     ).splitlines()
-    assert outside == "1" and due
+    assert outside == "2" and due
     assert not {str(row["id"]) for row in due} & set(ids)

@@ -10,7 +10,7 @@ QUANTILES = (0.1, 0.5, 0.9)
 # Histórico mínimo para um ativo treinar ou receber previsão.
 MIN_HISTORY = 252
 
-# Baselines.
+# Baselines. Desde B3-2 (experiments.md), a faixa é centrada em zero.
 EWMA_DECAY = {5: 0.94, 21: 0.97, 63: 0.97}
 QUANTILE_WINDOW = 756
 
