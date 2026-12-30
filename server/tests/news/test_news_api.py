@@ -52,9 +52,13 @@ class FakeNews:
         self.asked = (key, limit, before)
         return self._newest_first(limit)
 
-    def list_headlines(self, market, limit, before):
-        self.asked = (market, limit, before)
+    def list_headlines(self, market, limit, before, topics):
+        self.asked = (market, limit, before, topics)
         return self._newest_first(limit)
+
+    def list_for_symbols(self, market, symbols, limit, before):
+        self.asked = (market, symbols, limit, before)
+        return [row for row in self._newest_first(limit) if row["symbols"] & symbols]
 
     def published_between(self, market, symbols, start, end):
         return [
@@ -177,9 +181,20 @@ def test_page_of_an_asset(get, world):
         "url": "https://x.test/2",
         "published_at": "2026-12-29T10:00:00Z",
         "time_known": True,
+        "topic": None,
+        "label": None,
+        "symbols": ["PETR4"],
     }
     assert page["updated_at"] == "2026-12-30T10:00:00Z"
-    assert page["sources"] == ["B3", "CVM", "InfoMoney", "Valor", "Valor Investe", "Agência Brasil"]
+    assert page["sources"] == [
+        "B3",
+        "CVM",
+        "Agência Brasil",
+        "InfoMoney",
+        "Valor",
+        "Valor Investe",
+        "Bora Investir",
+    ]
 
     assert get(f"/assets/b3/PETR4/news?before={page['next_before']}").status_code == 200
     key, _, before = world.news.asked
@@ -200,8 +215,75 @@ def test_market_headlines(get, world):
     world.news.rows = [_text(1, "2026-12-28T10:00:00+00:00")]
     page = get("/news?market=crypto").json()
     assert [item["id"] for item in page["items"]] == [1]
-    assert page["sources"] == ["InfoMoney", "Valor", "Valor Investe", "Agência Brasil"]
+    assert page["sources"] == ["Agência Brasil", "InfoMoney", "Valor", "Valor Investe"]
     assert world.news.asked[0] == Market.CRYPTO
+
+
+def test_headlines_of_some_topics(get, world):
+    world.news.rows = [
+        _text(1, "2026-12-29T10:00:00+00:00", topic="economy", label="rates", symbols=[])
+    ]
+    page = get("/news?topic=economy&topic=world").json()
+    assert world.news.asked[3] == ["economy", "world"]
+    item = page["items"][0]
+    assert (item["topic"], item["label"]) == ("economy", {"id": "rates", "name": "Juros"})
+
+
+def test_headline_of_two_newspapers_of_one_newsroom_comes_once(get, world):
+    world.news.rows = [
+        _text(1, "2026-12-29T10:00:00+00:00", title="Selic cai"),
+        _text(2, "2026-12-29T10:05:00+00:00", title="Outra"),
+        _text(3, "2026-12-29T10:09:00+00:00", title="Selic Cai", source="valor-investe"),
+    ]
+    page = get("/news?limit=3").json()
+    assert [item["title"] for item in page["items"]] == ["Selic Cai", "Outra"]
+
+
+def test_news_of_a_portfolio(get, world):
+    world.news.rows = [
+        _text(1, "2026-12-28T10:00:00+00:00", "filing", "notice"),
+        _text(2, "2026-12-29T10:00:00+00:00", symbols=["VALE3"]),
+    ]
+    page = get(_PORTFOLIO.replace("news-highlights", "news")).json()
+    assert [(item["id"], item["symbols"]) for item in page["items"]] == [(1, ["PETR4"])]
+    assert world.news.asked[1] == {"PETR4", "WEGE3"}
+
+
+def test_what_feels_each_label(app, get, world):
+    from app.controllers import deps
+
+    world.held = [
+        {"market": "b3", "symbol": "PETR4", "asset_class": "stock"}
+        | {"sector": "Petróleo, Gás e Biocombustíveis"},
+        {"market": "b3", "symbol": "IVVB11", "asset_class": "etf", "sector": None},
+        {"market": "b3", "symbol": "KNCR11", "asset_class": "fii", "sector": None},
+    ]
+    papers = MagicMock()
+    papers.overview.return_value.papers = [
+        MagicMock(kind="cdb", indexer="cdi"),
+        MagicMock(kind="treasury", indexer="ipca"),
+    ]
+    for paper, name in zip(papers.overview.return_value.papers, ("CDB Exemplo", "Tesouro IPCA+")):
+        paper.name = name
+    app.dependency_overrides[deps.get_fixed_income_service] = lambda: papers
+    path = _PORTFOLIO.replace("news-highlights", "news-labels")
+
+    answer = get(path).json()
+    found = {e["label"]["id"]: (e["symbols"], e["papers"]) for e in answer["effects"]}
+    assert answer["has_fixed_income"] is True
+    assert found == {
+        "dollar": (["IVVB11"], []),
+        "oil": (["PETR4"], []),
+        "rates": (["KNCR11"], ["CDB Exemplo", "Tesouro IPCA+"]),
+        "inflation": ([], ["Tesouro IPCA+"]),
+        "public_accounts": ([], ["Tesouro IPCA+"]),
+        "usa": (["IVVB11"], []),
+    }
+
+    papers.overview.side_effect = APIError({"code": "PGRST205", "message": "x"})
+    answer = get(path).json()
+    assert answer["has_fixed_income"] is False
+    assert {"oil", "usa"} <= {effect["label"]["id"] for effect in answer["effects"]}
 
 
 @pytest.mark.parametrize(
@@ -213,6 +295,7 @@ def test_market_headlines(get, world):
         ("/assets/b3/PETR4/news?before=1-2;drop", 422),
         ("/assets/b3/PETR4/news?limit=51", 422),
         ("/news?market=nyse", 422),
+        ("/news?topic=sports", 422),
     ],
 )
 def test_refused_requests(get, path, status):
@@ -317,6 +400,12 @@ def test_highlights_of_an_empty_portfolio(get, world):
 
 
 # Banco e acesso
+
+
+def test_topic_before_its_migration_answers_503(get, world):
+    world.news = MagicMock()
+    world.news.list_headlines.side_effect = APIError({"code": "42703", "message": "topic"})
+    assert get("/news?topic=tax").status_code == 503
 
 
 @pytest.mark.parametrize(

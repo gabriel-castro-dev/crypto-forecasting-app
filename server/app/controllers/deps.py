@@ -10,6 +10,7 @@ from supabase import Client, ClientOptions, create_client
 
 from app.auth.verifier import TokenError, UserClaims, get_verifier
 from app.market_data.http import build_http_client
+from app.market_data.providers.bcb import BcbDollar
 from app.market_data.providers.yahoo import YahooQuotes
 from app.portfolio.off_exchange import OffExchangeClass
 from app.repositories.asset_forecasts_repository import AssetForecastsRepository
@@ -43,8 +44,10 @@ from app.services.firebase_identity import FirebaseIdentityService
 from app.services.fixed_income_service import FixedIncomeService
 from app.services.funds_service import FundsService
 from app.services.live_quotes import LiveQuotes
+from app.services.market_session_service import MarketSessionService
 from app.services.news_service import NewsService
 from app.services.notifications_service import NotificationsService
+from app.services.official_dollar import OfficialDollar
 from app.services.orders_service import OrdersService
 from app.services.payouts_service import PayoutsService
 from app.services.portfolio_import_service import PortfolioImportService
@@ -222,6 +225,11 @@ def get_previous_closes() -> PreviousCloses:
     return PreviousCloses(YahooQuotes(build_http_client(timeout=4)))
 
 
+@lru_cache(maxsize=1)
+def get_official_dollar() -> OfficialDollar:
+    return OfficialDollar(BcbDollar(build_http_client(timeout=4), attempts=1))
+
+
 LiveQuotesDep = Annotated[LiveQuotes | None, Depends(get_live_quotes)]
 PreviousClosesDep = Annotated[PreviousCloses, Depends(get_previous_closes)]
 
@@ -274,6 +282,26 @@ def get_portfolio_service(
 
 
 PortfolioServiceDep = Annotated[PortfolioService, Depends(get_portfolio_service)]
+
+
+def get_market_session_service(
+    supabase: SupabaseDep,
+    summaries: AssetSummariesRepoDep,
+    benchmarks: BenchmarksRepoDep,
+    dollar: Annotated[OfficialDollar, Depends(get_official_dollar)],
+    portfolios: PortfolioServiceDep,
+) -> MarketSessionService:
+    return MarketSessionService(
+        summaries,
+        benchmarks,
+        NewsRepository(supabase=supabase),
+        dollar,
+        portfolios,
+        shows_today=get_settings().B3_PRICES_OF_THE_DAY,
+    )
+
+
+MarketSessionServiceDep = Annotated[MarketSessionService, Depends(get_market_session_service)]
 
 
 def get_fixed_income_repo(supabase: SupabaseDep) -> FixedIncomeRepository:
