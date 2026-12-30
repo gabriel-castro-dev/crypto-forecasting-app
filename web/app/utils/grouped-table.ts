@@ -46,7 +46,10 @@ export interface GroupProblem {
 /** Grades de cada largura, para as variáveis de CSS de `<GroupedTable>`. */
 export function columnTemplates<Row>(columns: readonly GroupedColumn<Row>[]): Record<string, string> {
   const template = (list: readonly GroupedColumn<Row>[], size: 0 | 1 | 2) => ['minmax(0, 1fr)', ...list.map(column => rem(column.widths[size]))].join(' ')
+  // Em monitor grande, a sobra é dividida entre as colunas: o número não fica longe do nome do papel.
+  const spread = ['minmax(0, 3.4fr)', ...columns.map(({ widths: [width] }) => `minmax(${rem(width)}, ${width / 100}fr)`)].join(' ')
   return {
+    '--cols-big': spread,
     '--cols-wide': template(columns, 0),
     '--cols-medium': template(columns, 1),
     '--cols-small': template(columns.filter(column => !column.optional), 1),

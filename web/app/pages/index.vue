@@ -2,6 +2,7 @@
 import { useMediaQuery } from '@vueuse/core'
 import { withLivePrices } from '~/utils/home'
 import { legacyTarget } from '~/utils/legacy-routes'
+import { BIG_SCREEN } from '~/utils/scale'
 
 /** Início: quanto tenho, por que mudou, o que preciso fazer e para onde vai? (Design.md, seção 6) */
 const route = useRoute()
@@ -25,6 +26,7 @@ const now = computed(() => wealth.value && withLivePrices(wealth.value, closing.
 const seeNow = useSeeNow()
 const isMobile = useMediaQuery('(max-width: 767px)')
 const isWide = useMediaQuery('(min-width: 1100px)')
+const isBig = useMediaQuery(BIG_SCREEN)
 const seeNowItems = computed(() => seeNow.items.value.slice(0, isMobile.value ? 2 : 3))
 
 const day = computed(() => now.value?.day ?? null)
@@ -99,6 +101,7 @@ const hasSide = computed(() => !seeNow.ready.value || seeNowItems.value.length >
               <HomeUpcoming
                 v-if="upcomingOnTop"
                 :items="upcoming"
+                :roomy="isBig && !seeNowItems.length"
               />
             </div>
             <HomeMonths
@@ -117,7 +120,7 @@ const hasSide = computed(() => !seeNow.ready.value || seeNowItems.value.length >
 
           <div
             class="grid grid-cols-[minmax(0,1fr)] gap-8 md:gap-11 wide:gap-14"
-            :class="upcomingBelow || hasMovers ? 'wide:grid-cols-[minmax(0,1fr)_minmax(18.75rem,23.125rem)]' : ''"
+            :class="upcomingBelow || hasMovers ? 'wide:grid-cols-[minmax(0,1fr)_minmax(18.75rem,23.125rem)] big:grid-cols-[minmax(0,776fr)_minmax(0,428fr)] big:gap-x-[3.25rem]' : ''"
           >
             <HomeProjection
               :wealth="wealth"

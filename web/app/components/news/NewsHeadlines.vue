@@ -10,9 +10,11 @@ const props = withDefaults(defineProps<{
   context: NewsContext
   /** Duas colunas quando a lista ocupa a tela toda. */
   columns?: boolean
+  /** Duas colunas só em monitor grande. */
+  bigColumns?: boolean
   /** No celular aparecem só as primeiras. */
   mobileCount?: number
-}>(), { columns: false, mobileCount: Infinity })
+}>(), { columns: false, bigColumns: false, mobileCount: Infinity })
 
 const { classes, effects } = props.context
 const rows = computed(() => props.items.map((item) => {
@@ -25,7 +27,7 @@ const rows = computed(() => props.items.map((item) => {
 </script>
 
 <template>
-  <ul :class="props.columns ? 'grid wide:grid-cols-2 wide:gap-x-9 desk:gap-x-14' : ''">
+  <ul :class="props.columns ? 'grid wide:grid-cols-2 wide:gap-x-9 desk:gap-x-14' : props.bigColumns ? 'grid grid-cols-[minmax(0,1fr)] big:grid-cols-2 big:gap-x-14 big:*:nth-2:border-t-0' : ''">
     <NewsHeadline
       v-for="(row, i) in rows"
       :key="row.item.id"

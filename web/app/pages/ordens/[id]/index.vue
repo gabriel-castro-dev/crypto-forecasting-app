@@ -54,7 +54,7 @@ const justRecorded = computed(() => route.query.feito === '1' && executed.value 
         />
       </template>
       <template #default="{ data: row }">
-        <div class="grid max-w-[40rem] grid-cols-[minmax(0,1fr)] gap-6">
+        <div class="grid max-w-[40rem] big:max-w-[48rem] grid-cols-[minmax(0,1fr)] gap-6">
           <AppNotice
             v-if="justRecorded"
             kind="done"

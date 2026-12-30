@@ -53,7 +53,7 @@ const rateLink = (row: Holding) => ({ path: '/carteira/taxas', query: { papel: r
 
 <template>
   <div
-    :class="beside ? 'grid grid-cols-[minmax(0,1fr)_20.625rem] items-start gap-7' : ''"
+    :class="beside ? 'grid grid-cols-[minmax(0,1fr)_20.625rem] items-start gap-7 big:grid-cols-[minmax(0,1fr)_24rem] big:gap-9' : ''"
   >
     <div class="min-w-0">
       <GroupedTable

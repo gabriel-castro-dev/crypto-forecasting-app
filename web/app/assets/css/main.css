@@ -38,6 +38,7 @@
 
   --breakpoint-wide: 68.75rem; /* 1100 px */
   --breakpoint-desk: 85.0625rem; /* 1361 px: cabe o detalhe ao lado da lista */
+  --breakpoint-big: 106.25rem; /* 1700 px: monitor de 1080p, tudo um pouco maior */
 
   --radius-option: var(--ic-r-s);
   --radius-control: var(--ic-r-m);
@@ -119,6 +120,13 @@
     /* A barra fixa do celular não pode cobrir o foco. */
     scroll-padding: 16px 0 calc(var(--ic-tab-bar) + 16px);
 
+    /*
+     * Monitor grande: 18 px até 1920, e daí cresce com a janela até 21 (2240). Letra, espaço, bloco e
+     * gráfico crescem juntos porque são medidos em rem: em tela nova, nada de largura em px.
+     */
+    @variant big {
+      font-size: clamp(112.5%, 0.9375vw, 131.25%);
+    }
   }
 
   body {

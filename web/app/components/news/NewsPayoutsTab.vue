@@ -222,7 +222,7 @@ const columns = 'grid-cols-[3.875rem_1.5fr_repeat(5,minmax(0,1fr))]'
     <!-- Apoio: sem manchete, ou com falha, a tabela basta. -->
     <section
       v-if="news.items.value.length"
-      class="max-w-[53.75rem]"
+      class="max-w-[53.75rem] big:max-w-none"
       aria-labelledby="dividendos-jornais"
     >
       <h2
@@ -237,6 +237,7 @@ const columns = 'grid-cols-[3.875rem_1.5fr_repeat(5,minmax(0,1fr))]'
       <NewsHeadlines
         ref="newsList"
         class="mt-1.5"
+        big-columns
         by="paper"
         :items="news.items.value"
         :context="props.context"

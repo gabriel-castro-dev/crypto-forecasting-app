@@ -314,6 +314,17 @@ li + li > .row::before {
   }
 }
 
+/* Só existe a partir de `big`: abaixo dele a lista não passa de 78,5rem. */
+@container (min-width: 88rem) {
+  .line {
+    grid-template-columns: 16.75rem minmax(0, 1fr);
+  }
+
+  .cells {
+    grid-template-columns: var(--cols-big);
+  }
+}
+
 /* Ao lado do detalhe sobram de 820 a 900 px, e todas as colunas cabem mais juntas. */
 @container (min-width: 47.5rem) {
   .compact .line {
@@ -328,6 +339,18 @@ li + li > .row::before {
 
   .compact li + li > .row::before {
     inset-inline: 0.625rem;
+  }
+}
+
+/* O mesmo em `big`: abaixo dele, a lista ao lado do detalhe não passa de 57rem. */
+@container (min-width: 60rem) {
+  .compact .line {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .compact .cells {
+    grid-template-columns: var(--cols-medium);
   }
 }
 </style>

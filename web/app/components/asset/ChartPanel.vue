@@ -89,7 +89,7 @@ const asTable = ref(false)
       unavailable-title="Os preços ainda não estão disponíveis"
     >
       <template #skeleton>
-        <USkeleton class="h-[16.875rem] w-full md:h-[21.25rem]" />
+        <USkeleton class="h-[16.875rem] w-full md:h-[21.25rem] big:h-[26rem]" />
       </template>
       <template #missing>
         <p class="py-10 text-center text-toned">
@@ -164,7 +164,7 @@ const asTable = ref(false)
         </div>
         <template v-else>
           <AssetPriceChart
-            :class="advanced ? 'h-[21.25rem] md:h-[26.25rem]' : 'h-[16.875rem] md:h-[21.25rem]'"
+            :class="advanced ? 'h-[21.25rem] md:h-[26.25rem] big:h-[31rem]' : 'h-[16.875rem] md:h-[21.25rem] big:h-[26rem]'"
             :label="label"
             :candles="candles"
             :step="step"

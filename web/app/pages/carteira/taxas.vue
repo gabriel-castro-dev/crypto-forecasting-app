@@ -96,15 +96,16 @@ async function save() {
       <form
         v-else
         class="grid max-w-[51.25rem] grid-cols-[minmax(0,1fr)]"
+        :class="papers.length > 1 ? 'big:max-w-none big:grid-cols-2 big:gap-x-14' : ''"
         novalidate
         @submit.prevent="save"
       >
-        <p class="max-w-[60ch] text-[1.0625rem]">
+        <p class="col-span-full max-w-[60ch] text-[1.0625rem]">
           A taxa está no comprovante da aplicação, no site ou no aplicativo do banco. Sem ela, o papel conta pelo valor aplicado.
         </p>
         <AppNotice
           v-if="problem"
-          class="mt-5"
+          class="col-span-full mt-5"
           kind="error"
           title="Não conseguimos salvar tudo"
           :description="problem"
@@ -112,7 +113,7 @@ async function save() {
         <section
           v-for="paper in papers"
           :key="paper.id"
-          class="grid grid-cols-[3.875rem_minmax(0,1fr)] items-start gap-x-3.5 gap-y-4 border-b border-line py-6 last-of-type:border-b-0"
+          class="grid grid-cols-[3.875rem_minmax(0,1fr)] content-start items-start gap-x-3.5 gap-y-4 border-b border-line py-6 last-of-type:border-b-0"
           :aria-labelledby="`titulo-${paper.id}`"
         >
           <ClassTile
@@ -191,7 +192,7 @@ async function save() {
             </button>
           </div>
         </section>
-        <div class="flex flex-wrap items-center gap-x-[1.375rem] gap-y-3">
+        <div class="col-span-full flex flex-wrap items-center gap-x-[1.375rem] gap-y-3">
           <UButton
             type="submit"
             :loading="saving"

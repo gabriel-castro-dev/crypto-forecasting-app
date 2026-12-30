@@ -26,7 +26,7 @@ const rows = computed(() => sorted.value.slice(0, props.limit).map((change) => {
 </script>
 
 <template>
-  <ul>
+  <ul :class="props.limit === undefined ? 'grid grid-cols-[minmax(0,1fr)] big:grid-cols-2 big:gap-x-14 big:*:nth-2:border-t-0' : ''">
     <ChangesChangeRow
       v-for="row in rows"
       :key="row.change.id"
