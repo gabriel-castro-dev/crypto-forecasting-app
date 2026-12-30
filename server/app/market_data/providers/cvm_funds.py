@@ -68,7 +68,7 @@ class CvmFunds:
     def fetch_quotes(self, month: date, cnpjs: Collection[str]) -> list[FundQuote]:
         """Quotas published in ``month`` for the given funds; the file has every fund."""
         columns = {"CNPJ_FUNDO_CLASSE", "ID_SUBCLASSE", "DT_COMPTC", "VL_QUOTA"}
-        wanted, quotes = set(cnpjs), []
+        wanted, quotes = set(cnpjs), {}
         with self._rows(_QUOTES_URL.format(month), None, columns) as rows:
             for row in rows:
                 cnpj = _clean_cnpj(row["CNPJ_FUNDO_CLASSE"])
@@ -81,8 +81,10 @@ class CvmFunds:
                     raise MarketDataError("Formato inesperado do informe diário da CVM") from None
                 # Fundo que ainda não informou de verdade aparece com cota zero.
                 if quota > 0:
-                    quotes.append(FundQuote(cnpj, (row["ID_SUBCLASSE"] or "")[:40], day, quota))
-        return quotes
+                    # Por chave: a CVM às vezes publica a mesma linha duas vezes.
+                    quote = FundQuote(cnpj, (row["ID_SUBCLASSE"] or "")[:40], day, quota)
+                    quotes[quote.cnpj, quote.subclass, quote.day] = quote
+        return list(quotes.values())
 
     @contextmanager
     def _rows(self, url: str, member: str | None, columns: set[str]) -> Iterator[Iterator[dict]]:

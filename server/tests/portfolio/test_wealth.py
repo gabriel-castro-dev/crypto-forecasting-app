@@ -1,5 +1,6 @@
 """The answer of ``/wealth``, with in-memory repositories and invented numbers."""
 
+from dataclasses import replace
 from datetime import date, datetime, timezone
 from decimal import Decimal as D
 
@@ -15,7 +16,7 @@ from test_portfolio_service import (
 )
 
 from app.portfolio.fixed_income import CdiIndex
-from app.portfolio.models import Transaction, TransactionKind
+from app.portfolio.models import Transaction, TransactionKind, TransactionSource
 from app.portfolio.off_exchange import (
     OffExchangeClass,
     OffExchangeDay,
@@ -224,6 +225,15 @@ def test_an_asset_without_price_is_told_and_is_not_a_fall():
     assert answer.history_left_out == ["AXIA3"]
 
 
+def test_position_that_the_purchases_explain_is_not_an_informed_one():
+    informed = replace(
+        move(1, date(2026, 12, 29), "100", kind="initial_position"),
+        source=TransactionSource.POSITION,
+    )
+    answer = wealth(move(1, date(2026, 12, 10), "100", "38"), informed)
+    assert not any(month.has_informed_positions for month in answer.months if month.exists)
+
+
 def test_position_informed_before_the_first_price_is_neither_gain_nor_loss():
     series = {"AXIA3": [(date(2026, 12, 22), 50.0), (date(2026, 12, 29), 52.0)]}
     informed = move(3, date(2026, 11, 10), "10", kind="initial_position")
@@ -250,6 +260,11 @@ def test_payouts_are_told_apart_from_the_account():
     answer = wealth(BUY, payouts={1: [row]})
     assert [m.income for m in answer.months] == [0, 100, 0]
     assert answer.months[1].result == 200
+    assert [m.earned for m in answer.months] == [m.result + m.income for m in answer.months]
+    year = answer.year
+    assert (year.year, year.first_month, year.income) == (2026, "2026-10", 100)
+    assert year.previous_value + year.contributions + year.earned - year.income == year.value
+    assert year.value == answer.total
 
 
 def test_projection_of_one_asset_is_its_range_and_says_what_it_covers():
@@ -363,7 +378,9 @@ def test_the_bars_of_the_year_add_up_to_the_account():
     year = answer.year
     earned = sum(m.earned for m in answer.months if m.exists)
     assert round(earned, 2) == year.earned
-    assert round(year.previous_value + year.contributions + year.earned - year.income, 2) == year.value
+    assert (
+        round(year.previous_value + year.contributions + year.earned - year.income, 2) == year.value
+    )
     assert year.value == answer.total
 
 

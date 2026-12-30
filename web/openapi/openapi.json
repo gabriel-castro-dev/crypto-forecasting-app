@@ -10400,6 +10400,27 @@
             ],
             "title": "Observed Cdi Pct"
           },
+          "rate_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inferred_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inferred Rate"
+          },
           "gain": {
             "anyOf": [
               {
@@ -10457,7 +10478,7 @@
           "basis"
         ],
         "title": "PaperOut",
-        "description": "A paper still held.\n\n``basis`` tells where ``value`` comes from: ``reported`` by B3, ``estimated`` or ``cost``.\nWith ``cost``, ``value`` is only what was applied, ``gain`` is ``null`` and ``cost_reason``\ntells why. ``observed_cdi_pct`` is present when the estimate came from earlier redemptions\nof the same paper. ``invested`` is ``null`` when B3 does not tell the cost.\n``reported_quantity`` is present when it differs from ``quantity``. ``tax`` is ``null``\nwhen it cannot be calculated."
+        "description": "A paper still held.\n\n``basis`` tells where ``value`` comes from: ``reported`` by B3, ``estimated`` or ``cost``.\nWith ``cost``, ``value`` is only what was applied, ``gain`` is ``null`` and ``cost_reason``\ntells why. ``rate`` is what the person told. Without it, ``inferred_rate`` is the one the\napp deduced, in the same unit, and ``rate_source`` tells from what: the value of ``report``\nor earlier ``redemptions`` of the same paper. Say that it was deduced and let the person\ncorrect it, sending ``rate``. ``observed_cdi_pct`` is what a deduced rate is worth in\npercent of the CDI. ``invested`` is ``null`` when B3 does not tell the cost.\n``reported_quantity`` is present when it differs from ``quantity``. ``tax`` is ``null``\nwhen it cannot be calculated."
       },
       "PaperTermsIn": {
         "properties": {
@@ -11364,6 +11385,16 @@
         ],
         "title": "QuotesOut",
         "description": "``delay_minutes`` is how late the source publishes a trade; ``null`` while the prices of\nthe day are turned off, and then ``refresh_in_seconds`` waits for the next morning.\n\n``refresh_in_seconds`` is how long until a new price may exist: asking before that gives\nthe same answer. It is a wait, not an instant, because device clocks may be wrong.\nAssets that do not exist or never had a price are left out of ``quotes``."
+      },
+      "RateSource": {
+        "type": "string",
+        "enum": [
+          "informed",
+          "report",
+          "redemptions"
+        ],
+        "title": "RateSource",
+        "description": "Where the rate used in an estimate comes from."
       },
       "ReadNoticesIn": {
         "properties": {
@@ -13452,7 +13483,7 @@
           "year": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/YearAccountOut"
+                "$ref": "#/components/schemas/WealthYearOut"
               },
               {
                 "type": "null"
@@ -13490,6 +13521,86 @@
         ],
         "title": "WealthOut",
         "description": "Everything in one real portfolio.\n\n``unavailable_classes`` could not be read now, so they are in no amount: say so next to\n``total``. ``result`` compares only items with a known cost. ``months`` is oldest first and\nhas one entry for each month asked, even before ``started_on``.\n``history_left_out`` lists assets held in these months that have no price at all.\n``projections`` is empty when nothing held can be projected. ``day`` is ``null`` before two\nsessions with prices, and ``year`` in an empty portfolio. ``upcoming`` is by date, up to\none year ahead, with what has no date at the end."
+      },
+      "WealthYearOut": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date",
+            "description": "31/12 anterior, ou o dia em que a carteira começou"
+          },
+          "first_month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "title": "First Month",
+            "examples": [
+              "2026-03"
+            ]
+          },
+          "previous_value": {
+            "type": "number",
+            "title": "Previous Value"
+          },
+          "contributions": {
+            "type": "number",
+            "title": "Contributions"
+          },
+          "earned": {
+            "type": "number",
+            "title": "Earned"
+          },
+          "income": {
+            "type": "number",
+            "title": "Income"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "income_has_gross": {
+            "type": "boolean",
+            "title": "Income Has Gross"
+          },
+          "has_informed_positions": {
+            "type": "boolean",
+            "title": "Has Informed Positions"
+          },
+          "is_estimated": {
+            "type": "boolean",
+            "title": "Is Estimated"
+          },
+          "cdi": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CdiComparisonOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "start_date",
+          "first_month",
+          "previous_value",
+          "contributions",
+          "earned",
+          "income",
+          "value",
+          "income_has_gross",
+          "has_informed_positions",
+          "is_estimated"
+        ],
+        "title": "WealthYearOut",
+        "description": "``previous_value + contributions + earned - income = value``, to the cent.\n\n``earned`` includes ``income``, the payouts that went to the bank account, after tax.\n``income_has_gross``: some of them has no known tax rule and is before tax.\n``contributions`` is negative when more was taken out than put in. ``cdi`` is ``null``\nwhen it cannot be compared."
       },
       "WeightOut": {
         "properties": {
@@ -13564,77 +13675,6 @@
         ],
         "title": "WholeRangeOut",
         "description": "The range on the scale of ``total``, for the chart: what has no projection stands still.\nPercentages are over ``total``."
-      },
-      "YearAccountOut": {
-        "properties": {
-          "year": {
-            "type": "integer",
-            "title": "Year"
-          },
-          "start_date": {
-            "type": "string",
-            "format": "date",
-            "title": "Start Date",
-            "description": "31/12 anterior, ou o dia em que a carteira começou"
-          },
-          "start_value": {
-            "type": "number",
-            "title": "Start Value"
-          },
-          "contributions": {
-            "type": "number",
-            "title": "Contributions"
-          },
-          "earned": {
-            "type": "number",
-            "title": "Earned"
-          },
-          "income": {
-            "type": "number",
-            "title": "Income"
-          },
-          "value": {
-            "type": "number",
-            "title": "Value"
-          },
-          "income_has_gross": {
-            "type": "boolean",
-            "title": "Income Has Gross"
-          },
-          "has_informed_positions": {
-            "type": "boolean",
-            "title": "Has Informed Positions"
-          },
-          "is_estimated": {
-            "type": "boolean",
-            "title": "Is Estimated"
-          },
-          "cdi": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CdiComparisonOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "required": [
-          "year",
-          "start_date",
-          "start_value",
-          "contributions",
-          "earned",
-          "income",
-          "value",
-          "income_has_gross",
-          "has_informed_positions",
-          "is_estimated"
-        ],
-        "title": "YearAccountOut",
-        "description": "``start_value + contributions + earned - income = value``, to the cent.\n\n``earned`` includes ``income``, the payouts that went to the bank account, after tax.\n``income_has_gross``: some of them has no known tax rule and is before tax.\n``contributions`` is negative when more was taken out than put in. ``cdi`` is ``null``\nwhen it cannot be compared."
       },
       "YearOut": {
         "properties": {

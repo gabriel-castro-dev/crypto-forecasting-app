@@ -3621,8 +3621,11 @@ export interface components {
          *
          *     ``basis`` tells where ``value`` comes from: ``reported`` by B3, ``estimated`` or ``cost``.
          *     With ``cost``, ``value`` is only what was applied, ``gain`` is ``null`` and ``cost_reason``
-         *     tells why. ``observed_cdi_pct`` is present when the estimate came from earlier redemptions
-         *     of the same paper. ``invested`` is ``null`` when B3 does not tell the cost.
+         *     tells why. ``rate`` is what the person told. Without it, ``inferred_rate`` is the one the
+         *     app deduced, in the same unit, and ``rate_source`` tells from what: the value of ``report``
+         *     or earlier ``redemptions`` of the same paper. Say that it was deduced and let the person
+         *     correct it, sending ``rate``. ``observed_cdi_pct`` is what a deduced rate is worth in
+         *     percent of the CDI. ``invested`` is ``null`` when B3 does not tell the cost.
          *     ``reported_quantity`` is present when it differs from ``quantity``. ``tax`` is ``null``
          *     when it cannot be calculated.
          */
@@ -3638,6 +3641,8 @@ export interface components {
             /** Id */
             id: string;
             indexer?: components["schemas"]["Indexer"] | null;
+            /** Inferred Rate */
+            inferred_rate?: number | null;
             /** Invested */
             invested?: number | null;
             /** Is Matured */
@@ -3659,6 +3664,7 @@ export interface components {
             quantity: number;
             /** Rate */
             rate?: number | null;
+            rate_source?: components["schemas"]["RateSource"] | null;
             /** Reported Quantity */
             reported_quantity?: number | null;
             tax?: components["schemas"]["RedemptionTaxOut"] | null;
@@ -4059,6 +4065,12 @@ export interface components {
             /** Refresh In Seconds */
             refresh_in_seconds: number;
         };
+        /**
+         * RateSource
+         * @description Where the rate used in an estimate comes from.
+         * @enum {string}
+         */
+        RateSource: "informed" | "report" | "redemptions";
         /** ReadNoticesIn */
         ReadNoticesIn: {
             /** Keys */
@@ -4894,7 +4906,48 @@ export interface components {
              * @description a mais recente
              */
             value_date?: string | null;
-            year?: components["schemas"]["YearAccountOut"] | null;
+            year?: components["schemas"]["WealthYearOut"] | null;
+        };
+        /**
+         * WealthYearOut
+         * @description ``previous_value + contributions + earned - income = value``, to the cent.
+         *
+         *     ``earned`` includes ``income``, the payouts that went to the bank account, after tax.
+         *     ``income_has_gross``: some of them has no known tax rule and is before tax.
+         *     ``contributions`` is negative when more was taken out than put in. ``cdi`` is ``null``
+         *     when it cannot be compared.
+         */
+        WealthYearOut: {
+            cdi?: components["schemas"]["CdiComparisonOut"] | null;
+            /** Contributions */
+            contributions: number;
+            /** Earned */
+            earned: number;
+            /**
+             * First Month
+             * @example 2026-03
+             */
+            first_month: string;
+            /** Has Informed Positions */
+            has_informed_positions: boolean;
+            /** Income */
+            income: number;
+            /** Income Has Gross */
+            income_has_gross: boolean;
+            /** Is Estimated */
+            is_estimated: boolean;
+            /** Previous Value */
+            previous_value: number;
+            /**
+             * Start Date
+             * Format: date
+             * @description 31/12 anterior, ou o dia em que a carteira começou
+             */
+            start_date: string;
+            /** Value */
+            value: number;
+            /** Year */
+            year: number;
         };
         /**
          * WeightOut
@@ -4925,42 +4978,6 @@ export interface components {
             upper: number;
             /** Upper Pct */
             upper_pct: number;
-        };
-        /**
-         * YearAccountOut
-         * @description ``start_value + contributions + earned - income = value``, to the cent.
-         *
-         *     ``earned`` includes ``income``, the payouts that went to the bank account, after tax.
-         *     ``income_has_gross``: some of them has no known tax rule and is before tax.
-         *     ``contributions`` is negative when more was taken out than put in. ``cdi`` is ``null``
-         *     when it cannot be compared.
-         */
-        YearAccountOut: {
-            cdi?: components["schemas"]["CdiComparisonOut"] | null;
-            /** Contributions */
-            contributions: number;
-            /** Earned */
-            earned: number;
-            /** Has Informed Positions */
-            has_informed_positions: boolean;
-            /** Income */
-            income: number;
-            /** Income Has Gross */
-            income_has_gross: boolean;
-            /** Is Estimated */
-            is_estimated: boolean;
-            /**
-             * Start Date
-             * Format: date
-             * @description 31/12 anterior, ou o dia em que a carteira começou
-             */
-            start_date: string;
-            /** Start Value */
-            start_value: number;
-            /** Value */
-            value: number;
-            /** Year */
-            year: number;
         };
         /**
          * YearOut

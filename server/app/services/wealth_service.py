@@ -11,7 +11,7 @@ from postgrest.exceptions import APIError
 from app.market_data.calendar import closed_sessions, session_after
 from app.market_data.models import Benchmark
 from app.portfolio.fixed_income import CdiIndex
-from app.portfolio.ledger import QuantityTimeline
+from app.portfolio.ledger import QuantityTimeline, walk
 from app.portfolio.models import TransactionKind
 from app.portfolio.off_exchange import (
     OffExchangeBook,
@@ -155,10 +155,11 @@ class WealthService:
         for entry in reading.income:
             if entry.status == "paid" and entry.payment_date:
                 income[f"{entry.payment_date:%Y-%m}"] += float(entry.known_amount)
+        # Pelo livro, que pula a Posição da B3 quando os lançamentos já a explicam.
         informed = {
-            f"{t.trade_date:%Y-%m}"
-            for t in reading.transactions
-            if t.kind in _INFORMED and t.asset_id in reading.bars
+            f"{step.transaction.trade_date:%Y-%m}"
+            for step in walk(reading.transactions)
+            if step.transaction.kind in _INFORMED and step.transaction.asset_id in reading.bars
         }
         estimated = {f"{day.day:%Y-%m}" for day in exchange if day.is_estimated}
         return [
