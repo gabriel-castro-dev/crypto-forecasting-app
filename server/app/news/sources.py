@@ -13,6 +13,7 @@ from app.news.ports import NewsProvider
 from app.news.providers.b3_plantao import B3Filings
 from app.news.providers.cvm_ipe import CvmFilings
 from app.news.providers.rss import RssFeed
+from app.news.topics import TopicRules
 
 _CONFIG = Path(__file__).parent / "config"
 
@@ -55,6 +56,11 @@ def source_name(source_id: str) -> str:
 @lru_cache(maxsize=1)
 def company_names() -> Mapping:
     return _load("aliases.yml")
+
+
+@lru_cache(maxsize=1)
+def topic_rules() -> TopicRules:
+    return TopicRules(_load("topics.yml"))
 
 
 def _load(name: str) -> dict:

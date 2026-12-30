@@ -6,7 +6,7 @@ from dataclasses import fields
 from datetime import date
 from decimal import Decimal
 
-from app.market_data.models import CorporateEvent, EventType
+from app.market_data.models import CorporateEvent, EventType, Market
 from app.repositories.base import BaseRepository
 
 _DATES = ("record_date", "ex_date", "payment_date", "approved_on")
@@ -78,6 +78,25 @@ class CorporateEventsRepository(BaseRepository):
                 .in_("asset_id", list(asset_ids))
                 .order("record_date", desc=True)
                 .order("payment_date", desc=True)
+                .order("id")
+            )
+        )
+
+    def list_upcoming(self, market: Market, today: date, oldest_undated: date) -> list[dict]:
+        """Payouts of the followed assets of ``market`` still to be paid, with their ``asset``.
+
+        Without a payment date, only the ones whose record date is ``oldest_undated`` or later.
+        """
+        return self._fetch_all(
+            lambda: (
+                self.supabase.table(self._TABLE)
+                .select(f"{_SELECT},created_at,asset:assets!inner(symbol,name,asset_class)")
+                .eq("asset.market", market)
+                .eq("asset.is_active", True)
+                .or_(
+                    f"payment_date.gt.{today},"
+                    f"and(payment_date.is.null,record_date.gte.{oldest_undated})"
+                )
                 .order("id")
             )
         )

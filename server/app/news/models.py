@@ -6,6 +6,7 @@ from enum import StrEnum
 from typing import NamedTuple
 
 from app.market_data.models import Market
+from app.news.topics import NewsTopic
 
 
 class NewsKind(StrEnum):
@@ -52,8 +53,14 @@ class NewsItem:
 
 @dataclass(frozen=True, slots=True)
 class LinkedItem:
-    """An item with the market it belongs to and how each asset was recognized."""
+    """An item with the market it belongs to and how each asset was recognized.
+
+    ``topic`` and ``label``, the id of a word of ``config/topics.yml``, are only for headlines of
+    B3: filings and crypto have none.
+    """
 
     item: NewsItem
     market: Market
     assets: dict[AssetKey, str]
+    topic: NewsTopic | None = None
+    label: str | None = None

@@ -1,4 +1,4 @@
-"""Which assets a text is about."""
+"""Which assets and which subject a text is about."""
 
 import re
 from collections import defaultdict
@@ -6,6 +6,7 @@ from collections.abc import Iterable, Mapping
 
 from app.market_data.models import Market
 from app.news.models import AssetKey, LinkedItem, NewsItem, NewsKind
+from app.news.topics import NewsTopic, TopicRules
 
 _CODE = re.compile(r"(?<![\w.-])[A-Z0-9]{5,8}(?!\w)")
 
@@ -16,7 +17,12 @@ class AssetMatcher:
     A filing is linked only by what identifies its issuer, never by its text.
     """
 
-    def __init__(self, assets: Iterable[tuple[AssetKey, str | None]], names: Mapping):
+    def __init__(
+        self,
+        assets: Iterable[tuple[AssetKey, str | None]],
+        names: Mapping,
+        topics: TopicRules,
+    ):
         """
         Args:
             assets: Followed assets, each with the CNPJ of its issuer when known.
@@ -34,10 +40,8 @@ class AssetMatcher:
         self._ignored = _any_of(names["ignore"])
         self._names = self._build_names(names)
         self._name_pattern = _any_of(self._names)
-        self._terms = {
-            Market(market): _any_of(terms, re.IGNORECASE)
-            for market, terms in names["market_terms"].items()
-        }
+        self._crypto_terms = _any_of(names["crypto_terms"], re.IGNORECASE)
+        self._topics = topics
 
     def link(self, item: NewsItem) -> LinkedItem | None:
         """The item with its assets; ``None`` when it is not worth keeping."""
@@ -52,17 +56,17 @@ class AssetMatcher:
         for code in _CODE.findall(item.title):
             if code in self._by_symbol:
                 assets[self._by_symbol[code]] = "symbol"
-        market = self._market(item.title, assets)
-        return LinkedItem(item, market, assets) if market else None
-
-    def _market(self, title: str, assets: dict[AssetKey, str]) -> Market | None:
-        markets = {key.market for key in assets}
-        if Market.B3 in markets:
-            return Market.B3
-        # O termo mais específico primeiro: "Bitcoin cai com juros" é de cripto.
-        if markets or self._terms[Market.CRYPTO].search(title):
-            return Market.CRYPTO
-        return Market.B3 if self._terms[Market.B3].search(title) else None
+        about_company = any(key.market is Market.B3 for key in assets)
+        topic = self._topics.topic_of(item.title, about_company)
+        # O mais específico primeiro: "Bitcoin cai com juros" é de cripto. O resumo do pregão
+        # que cita o Bitcoin continua sendo da bolsa.
+        is_crypto = assets or self._crypto_terms.search(item.title)
+        if is_crypto and not about_company and topic is not NewsTopic.MARKET_CLOSE:
+            return LinkedItem(item, Market.CRYPTO, assets)
+        if topic is None:
+            return None
+        label = self._topics.label_of(item.title, topic)
+        return LinkedItem(item, Market.B3, assets, topic, label and label.id)
 
     def _build_names(self, config: Mapping) -> dict[str, list[AssetKey]]:
         """Every expression to look for, with the assets it stands for."""
