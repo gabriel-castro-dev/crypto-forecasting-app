@@ -7,7 +7,10 @@ mirroring tests/test_preferences.py.
 
 import os
 import sys
+import threading
+import time
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -95,11 +98,13 @@ class InsightsServiceTests(unittest.TestCase):
         self._env_patch.start()
         get_settings.cache_clear()
         insights_service._cache.clear()
+        insights_service._retry_at.clear()
 
     def tearDown(self):
         self._env_patch.stop()
         get_settings.cache_clear()
         insights_service._cache.clear()
+        insights_service._retry_at.clear()
 
     def test_build_context_translates_the_snapshot_into_numbers_only(self):
         service, _, _ = _service()
@@ -262,7 +267,7 @@ class ReadingValidationTests(unittest.TestCase):
 
 
 class LlmGatewayRequestTests(unittest.TestCase):
-    """Corpo enviado e leitura da resposta (sem rede: httpx.post e fake)."""
+    """Corpo enviado e leitura da resposta (sem rede: _post e fake)."""
 
     @staticmethod
     def _response(content, finish_reason="stop", extra_message=None):
@@ -278,9 +283,7 @@ class LlmGatewayRequestTests(unittest.TestCase):
     def test_body_carries_the_generous_token_budget(self):
         """O orçamento folgado é o que impede o modelo de gastar tudo pensando."""
         attempt = GatewayAttempt(provider="openrouter", api_key="k", model="nvidia/nemotron:free")
-        with patch(
-            "app.clients.llm_gateway.httpx.post", return_value=self._response("Texto.")
-        ) as post:
+        with patch("app.clients.llm_gateway._post", return_value=self._response("Texto.")) as post:
             LlmGatewayClient().complete([attempt], system="s", user="u")
         self.assertEqual(post.call_args.kwargs["json"]["max_tokens"], 2500)
 
@@ -293,7 +296,7 @@ class LlmGatewayRequestTests(unittest.TestCase):
             with self.subTest(provider=provider):
                 attempt = GatewayAttempt(provider=provider, api_key="k", model=model)
                 with patch(
-                    "app.clients.llm_gateway.httpx.post", return_value=self._response("Texto.")
+                    "app.clients.llm_gateway._post", return_value=self._response("Texto.")
                 ) as post:
                     LlmGatewayClient().complete([attempt], system="s", user="u")
                 self.assertNotIn("reasoning", post.call_args.kwargs["json"])
@@ -309,7 +312,7 @@ class LlmGatewayRequestTests(unittest.TestCase):
             "error": {"message": "Upstream error from Nvidia: Internal server error", "code": 502}
         }
         with patch(
-            "app.clients.llm_gateway.httpx.post",
+            "app.clients.llm_gateway._post",
             side_effect=[upstream, self._response("O mercado subiu hoje.")],
         ):
             with self.assertLogs("app.clients.llm_gateway", level="WARNING") as logs:
@@ -330,7 +333,7 @@ class LlmGatewayRequestTests(unittest.TestCase):
             ),
             self._response("O mercado de cripto subiu com volume forte."),
         ]
-        with patch("app.clients.llm_gateway.httpx.post", side_effect=responses):
+        with patch("app.clients.llm_gateway._post", side_effect=responses):
             text, model = LlmGatewayClient().complete(attempts, system="s", user="u")
         self.assertEqual(text, "O mercado de cripto subiu com volume forte.")
         self.assertEqual(model, "openrouter/nvidia/nemotron:free")
@@ -338,7 +341,7 @@ class LlmGatewayRequestTests(unittest.TestCase):
     def test_think_block_is_stripped_and_only_the_paragraph_survives(self):
         attempt = GatewayAttempt(provider="openrouter", api_key="k", model="nvidia/nemotron:free")
         content = "<think>Okay, the user wants five sentences.</think>\nO mercado subiu hoje."
-        with patch("app.clients.llm_gateway.httpx.post", return_value=self._response(content)):
+        with patch("app.clients.llm_gateway._post", return_value=self._response(content)):
             text, _ = LlmGatewayClient().complete([attempt], system="s", user="u")
         self.assertEqual(text, "O mercado subiu hoje.")
 
@@ -347,7 +350,7 @@ class LlmGatewayRequestTests(unittest.TestCase):
         response = self._response(
             "<think>Pensando alto.</think>", extra_message={"reasoning": "Pensando alto."}
         )
-        with patch("app.clients.llm_gateway.httpx.post", return_value=response):
+        with patch("app.clients.llm_gateway._post", return_value=response):
             with self.assertRaises(LlmGatewayError):
                 LlmGatewayClient().complete([attempt], system="s", user="u")
 
@@ -357,12 +360,90 @@ class LlmGatewayRequestTests(unittest.TestCase):
             GatewayAttempt(provider="openrouter", api_key="k2", model="nvidia/nemotron:free"),
         ]
         responses = [self._response("recusado"), self._response("aceito")]
-        with patch("app.clients.llm_gateway.httpx.post", side_effect=responses):
+        with patch("app.clients.llm_gateway._post", side_effect=responses):
             text, model = LlmGatewayClient().complete(
                 attempts, system="s", user="u", validator=lambda t: t == "aceito"
             )
         self.assertEqual(text, "aceito")
         self.assertEqual(model, "openrouter/nvidia/nemotron:free")
+
+
+class LlmGatewayDeadlineTests(unittest.TestCase):
+    """Servidor local que nunca termina de responder, como um modelo travado."""
+
+    def setUp(self):
+        self.requests = requests = []
+
+        class Stuck(BaseHTTPRequestHandler):
+            def do_POST(self):
+                requests.append(self.path)
+                self.send_response(200)
+                self.end_headers()
+                try:
+                    # Bytes de espera: um limite por leitura nunca venceria.
+                    for _ in range(100):
+                        self.wfile.write(b" ")
+                        self.wfile.flush()
+                        time.sleep(0.05)
+                except OSError:
+                    pass
+
+            def log_message(self, *_):
+                pass
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Stuck)
+        self.server.daemon_threads = True
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{self.server.server_port}"
+        gateways = patch.dict("app.clients.llm_gateway.GATEWAY_BASE_URLS", {"opencode-zen": url})
+        gateways.start()
+        self.addCleanup(gateways.stop)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+
+    def test_stuck_models_do_not_hold_the_request_beyond_the_total_time(self):
+        attempts = [GatewayAttempt("opencode-zen", "k", f"model-{n}") for n in range(6)]
+        started = time.monotonic()
+        with self.assertRaises(LlmGatewayError):
+            LlmGatewayClient(timeout=0.5, total_timeout=0.8).complete(attempts, system="", user="")
+        self.assertLess(time.monotonic() - started, 2.5)
+        self.assertEqual(len(self.requests), 2)
+
+
+class PauseAfterFailureTests(unittest.TestCase):
+    def setUp(self):
+        for cache in (insights_service._cache, insights_service._retry_at):
+            cache.clear()
+            self.addCleanup(cache.clear)
+        env = patch.dict(os.environ, _ENV)
+        env.start()
+        get_settings.cache_clear()
+        self.addCleanup(get_settings.cache_clear)
+        self.addCleanup(env.stop)
+        clock = patch.object(insights_service, "monotonic", side_effect=lambda: self.now)
+        clock.start()
+        self.addCleanup(clock.stop)
+        self.now = 1000.0
+        self.client = MagicMock()
+        self.client.complete.side_effect = LlmGatewayError("todos falharam")
+
+    def _visit(self):
+        return _service(client=self.client)[0].get_daily_reading()
+
+    def test_visits_right_after_a_failure_do_not_call_the_models_again(self):
+        for _ in range(3):
+            with self.assertRaises(InsightsUnavailableError):
+                self._visit()
+            self.now += 60
+        self.assertEqual(self.client.complete.call_count, 1)
+
+    def test_after_the_pause_the_reading_is_tried_again(self):
+        with self.assertRaises(InsightsUnavailableError):
+            self._visit()
+        self.now += 601
+        self.client.complete.side_effect = None
+        self.client.complete.return_value = ("Texto do dia.", "x/y")
+        self.assertEqual(self._visit().text, "Texto do dia.")
 
 
 class InvalidReadingIsNeverCachedTests(unittest.TestCase):
@@ -371,11 +452,13 @@ class InvalidReadingIsNeverCachedTests(unittest.TestCase):
         self._env_patch.start()
         get_settings.cache_clear()
         insights_service._cache.clear()
+        insights_service._retry_at.clear()
 
     def tearDown(self):
         self._env_patch.stop()
         get_settings.cache_clear()
         insights_service._cache.clear()
+        insights_service._retry_at.clear()
 
     def test_reasoning_in_every_attempt_leaves_nothing_stored(self):
         service, _, document = _service(client=LlmGatewayClient())
@@ -404,10 +487,12 @@ class InsightsApiTests(unittest.TestCase):
 
     def setUp(self):
         insights_service._cache.clear()
+        insights_service._retry_at.clear()
 
     def tearDown(self):
         self.app.dependency_overrides.clear()
         insights_service._cache.clear()
+        insights_service._retry_at.clear()
 
     def _client(self):
         from app.controllers.deps import (
