@@ -12,6 +12,7 @@ from app.ml.b3.history import History
 from app.ml.b3.models import CANDIDATES
 from app.ml.b3.protocol import HORIZONS
 from app.ml.b3.targets import Target, baseline
+from app.repositories.asset_forecasts_repository import OUTSIDE_UNIVERSE
 
 _SESSIONS_PER_YEAR = 252
 # Abaixo disso, a coleta do dia ainda não terminou.
@@ -31,13 +32,18 @@ def approved_models(cycle: dict) -> dict[tuple[Target, int], str]:
     }
 
 
-def forecast_rows(history: History, approved: dict[tuple[Target, int], str]) -> list[dict]:
+def forecast_rows(
+    history: History,
+    approved: dict[tuple[Target, int], str],
+    min_share: float = _MIN_SHARE_OF_ASSETS,
+) -> list[dict]:
     """Forecasts of every asset with enough history, from the last session.
 
     Args:
         history: Prices up to the last closed session.
         approved: Output of ``approved_models``. What is missing uses the baseline,
             except relative strength, which is then left empty.
+        min_share: Part of the assets that must have the last session.
 
     Returns:
         Rows of ``asset_forecasts`` with ``symbol`` in place of ``asset_id``.
@@ -46,8 +52,10 @@ def forecast_rows(history: History, approved: dict[tuple[Target, int], str]) -> 
     origin = history.ibov.index.max()
     today = dataset[dataset["trade_date"] == origin].reset_index(drop=True)
     listed = history.bars["symbol"].nunique()
-    if len(today) < _MIN_SHARE_OF_ASSETS * listed:
+    if len(today) < min_share * listed:
         raise OutdatedPricesError(f"{len(today)} de {listed} ativos com preço de {origin.date()}")
+    if today.empty:
+        return []
 
     def predict(target: Target, horizon: int) -> tuple[np.ndarray, str | None]:
         name = approved.get((target, horizon))
@@ -86,6 +94,18 @@ def forecast_rows(history: History, approved: dict[tuple[Target, int], str]) -> 
         table["relative_model"] = relative_model
         rows += table[complete].to_dict(orient="records")
     return rows
+
+
+def historical_rows(history: History) -> list[dict]:
+    """Historical ranges of assets outside the universe, for the portfolios that hold them.
+
+    They take no part in training, in the choice of models or in the scorecard. An asset
+    that did not trade in the last session is left out, without holding back the others.
+    """
+    if history.bars.empty:
+        return []
+    rows = forecast_rows(history, approved={}, min_share=0)
+    return [row | {"range_model": OUTSIDE_UNIVERSE} for row in rows]
 
 
 def outcome_rows(history: History, due: list[dict]) -> list[dict]:

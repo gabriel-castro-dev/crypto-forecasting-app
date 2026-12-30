@@ -9,6 +9,10 @@ from app.market_data.models import Market
 from app.repositories.base import BaseRepository
 
 
+# Faixa histórica de ativo fora do universo: serve à carteira de quem o tem, e não ao placar.
+OUTSIDE_UNIVERSE = "historical-outside-universe"
+
+
 class AssetForecastsRepository(BaseRepository):
     _VERSIONS = "asset_model_versions"
     _FORECASTS = "asset_forecasts"
@@ -20,7 +24,11 @@ class AssetForecastsRepository(BaseRepository):
         self._insert_new(self._FORECASTS, forecasts, "asset_id,origin_date,horizon_sessions")
 
     def due_without_outcome(self, since: date, until: date) -> list[dict]:
-        """Forecasts whose horizon ended in the period and were not compared yet."""
+        """Forecasts whose horizon ended in the period and were not compared yet.
+
+        Those of assets outside the universe are never compared: the scorecard counts every
+        comparison, and must keep measuring the same set of assets.
+        """
         return self._fetch_all(
             lambda: (
                 self.supabase.table(self._FORECASTS)
@@ -29,6 +37,7 @@ class AssetForecastsRepository(BaseRepository):
                     f"{self._OUTCOMES}(forecast_id)"
                 )
                 .is_(self._OUTCOMES, "null")
+                .neq("range_model", OUTSIDE_UNIVERSE)
                 .gte("target_date", since.isoformat())
                 .lte("target_date", until.isoformat())
                 .order("id")
