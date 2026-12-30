@@ -40,3 +40,7 @@ export type FundOption = Schemas['FundOptionOut']
 export type FundChoice = Schemas['FundChoiceIn']
 export type ImportFund = Schemas['ImportFundOut']
 export type ReportType = NonNullable<Schemas['ImportFileOut']['report_type']>
+/** A chave nasce no envio (`useSafeSend`). */
+export type NewPaper = Omit<Schemas['NewPaperIn'], 'idempotency_key'>
+export type NewPaperMovement = Omit<Schemas['NewPaperMovementIn'], 'idempotency_key'>
+export type NewFundMovement = Omit<Schemas['NewFundMovementIn'], 'idempotency_key'>

@@ -2,7 +2,7 @@
 import type { Paper } from '~/types/portfolio'
 import { messageOf } from '~/utils/api-errors'
 import { dayOf, daysBetween, formatShare } from '~/utils/br-format'
-import { PAPER_MOVEMENTS, paperRate, paperTax, paperTile, needsRate, rateText, termProgress } from '~/utils/fixed-income'
+import { PAPER_MOVEMENTS, paperRate, paperTax, needsRate, rateText, termProgress } from '~/utils/fixed-income'
 import { fullDay } from '~/utils/holdings'
 import type { TextPart } from '~/utils/text-parts'
 import type { HoldingEntry } from './HoldingEntries.vue'

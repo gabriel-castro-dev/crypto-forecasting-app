@@ -20,7 +20,7 @@ watch(chosen, (asset) => {
   <AppNotice
     kind="next"
     icon="i-ph-question-bold"
-    title="Um ativo precisa de você"
+    title="Um papel precisa de você"
   >
     Não reconhecemos o código <b translate="no">{{ props.item.source_symbol }}</b>, com
     <PersonalText :parts="[{ units: props.item.quantity }]" /> {{ props.item.quantity === 1 ? 'unidade' : 'unidades' }} desde {{ formatDay(props.item.first_date) }}. Ele pode ter mudado de nome.

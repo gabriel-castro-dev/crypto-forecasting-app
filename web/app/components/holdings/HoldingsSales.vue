@@ -173,7 +173,7 @@ const OFF = 'cursor-default! opacity-50'
               >
                 Conhecer o ReVar<span class="sr-only">, abre em outra aba</span>
               </UButton>
-          </section>
+            </section>
           </div>
         </div>
       </template>
