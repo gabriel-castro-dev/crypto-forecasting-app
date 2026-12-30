@@ -54,7 +54,7 @@ class OrdersRepository(BaseRepository):
         """
         rows = (
             self.supabase.table(self._ORDERS)
-            .select(f"{_ORDER_COLUMNS},asset:assets(symbol)")
+            .select(f"{_ORDER_COLUMNS},asset:assets(symbol,asset_class)")
             .eq("executor", ExecutorName.PREPARED)
             .in_("state", [OrderState.HANDED_OFF, OrderState.EXPIRED])
             .is_("answered_at", "null")

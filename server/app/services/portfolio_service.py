@@ -111,6 +111,7 @@ class PortfolioReading:
         assets: Registry of every asset that was ever in it, by id.
         held: Position of each asset with quantity today.
         bars: ``(day, close, adjusted close)`` by asset; assets without prices are absent.
+        sessions: Closed sessions with prices, oldest first.
     """
 
     name: str
@@ -119,6 +120,7 @@ class PortfolioReading:
     assets: dict[int, dict]
     held: dict[int, Position]
     bars: Bars
+    sessions: list[date]
     income: list[Income]
     history: PortfolioHistory
 
@@ -221,7 +223,7 @@ class PortfolioService:
             day_change=_money(day_change),
             day_change_pct=_day_percent(day_change, closed_total),
             session_date=sessions[-1] if sessions else None,
-            last_transaction_date=max((t.trade_date for t in book.transactions), default=None),
+            last_transaction_date=_last_transaction_date(book),
             unpriced_count=len(held) - len(values),
             positions=sorted(rows, key=lambda row: (-(row.value or 0), row.symbol)),
             year=curve
@@ -437,6 +439,7 @@ class PortfolioService:
         book = self._open(portfolio_id)
         bars, _ = self._read_bars(book, start - _PRICE_LOOKBACK)
         income, _ = self._income(book)
+        prices = _only_closes(bars)
         return PortfolioReading(
             name=book.name,
             is_simulated=book.is_simulated,
@@ -444,8 +447,9 @@ class PortfolioService:
             assets=book.assets,
             held=_held(book),
             bars=bars,
+            sessions=self._sessions(prices),
             income=income,
-            history=_history(book, _only_closes(bars), income),
+            history=_history(book, prices, income),
         )
 
     def review_real(self) -> dict[str, PortfolioReview]:
@@ -913,6 +917,19 @@ def unrecognized_rows(unknown: list) -> list[out.UnrecognizedOut]:
 def _history(book: _Book, prices: dict[int, Prices], income: list[Income]) -> PortfolioHistory:
     return PortfolioHistory(
         book.transactions, prices, [(i.accrual_date, float(i.known_amount)) for i in income]
+    )
+
+
+def _last_transaction_date(book: _Book) -> date | None:
+    """The Posição of B3 does not count when the other transactions already explain it."""
+    applied = {step.transaction.id for step in walk(book.transactions)}
+    return max(
+        (
+            t.trade_date
+            for t in book.transactions
+            if t.source is not TransactionSource.POSITION or t.id in applied
+        ),
+        default=None,
     )
 
 

@@ -259,6 +259,8 @@ def _paper_row(holding: PaperHolding) -> out.PaperOut:
         basis=holding.basis,
         cost_reason=holding.cost_reason,
         observed_cdi_pct=holding.observed_cdi_pct,
+        rate_source=holding.rate_source,
+        inferred_rate=holding.inferred_rate,
         gain=holding.gain,
         gain_pct=round(float(holding.gain / holding.invested * 100), 2) if has_gain else None,
         tax=tax

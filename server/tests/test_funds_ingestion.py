@@ -31,6 +31,7 @@ CNPJ_Classe;Tipo_Classe;Denominacao_Social;Situacao;Classificacao;Classificacao_
 QUOTES = """\
 TP_FUNDO_CLASSE;CNPJ_FUNDO_CLASSE;ID_SUBCLASSE;DT_COMPTC;VL_TOTAL;VL_QUOTA
 CLASSES - FIF;11.222.333/0001-81;;2026-12-01;1.0;2.500000000000
+CLASSES - FIF;11.222.333/0001-81;;2026-12-01;1.0;2.500000000000
 CLASSES - FIF;11.222.333/0001-81;;2026-12-02;0.0;0.000000000000
 CLASSES - FIF;00.444.555/0001-99;ABC123;2026-12-01;1.0;1.100000000000
 CLASSES - FIF;99.444.555/0001-99;;2026-12-01;1.0;1.100000000000
@@ -64,7 +65,7 @@ def test_registry_keeps_open_funds_with_the_tax_rule():
     assert funds[0].name.startswith('BANCO "X"')
 
 
-def test_quotes_only_of_the_funds_asked():
+def test_quotes_only_of_the_funds_asked_and_without_repeated_lines():
     source = provider({"inf_diario_fi_202612.zip": QUOTES})
     assert source.fetch_quotes(date(2026, 12, 1), {A, B}) == [
         FundQuote(A, "", date(2026, 12, 1), Decimal("2.5")),

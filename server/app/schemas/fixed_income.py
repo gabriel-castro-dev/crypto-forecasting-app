@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.portfolio.fixed_income import CostReason, Indexer, PaperKind
+from app.portfolio.fixed_income import CostReason, Indexer, PaperKind, RateSource
 from app.portfolio.off_exchange import ValueBasis
 
 Liquidity = Literal["daily", "at_maturity"]
@@ -124,8 +124,11 @@ class PaperOut(BaseModel):
 
     ``basis`` tells where ``value`` comes from: ``reported`` by B3, ``estimated`` or ``cost``.
     With ``cost``, ``value`` is only what was applied, ``gain`` is ``null`` and ``cost_reason``
-    tells why. ``observed_cdi_pct`` is present when the estimate came from earlier redemptions
-    of the same paper. ``invested`` is ``null`` when B3 does not tell the cost.
+    tells why. ``rate`` is what the person told. Without it, ``inferred_rate`` is the one the
+    app deduced, in the same unit, and ``rate_source`` tells from what: the value of ``report``
+    or earlier ``redemptions`` of the same paper. Say that it was deduced and let the person
+    correct it, sending ``rate``. ``observed_cdi_pct`` is what a deduced rate is worth in
+    percent of the CDI. ``invested`` is ``null`` when B3 does not tell the cost.
     ``reported_quantity`` is present when it differs from ``quantity``. ``tax`` is ``null``
     when it cannot be calculated.
     """
@@ -148,6 +151,8 @@ class PaperOut(BaseModel):
     basis: ValueBasis
     cost_reason: Optional[CostReason] = None
     observed_cdi_pct: Optional[float] = None
+    rate_source: Optional[RateSource] = None
+    inferred_rate: Optional[float] = None
     gain: Optional[float] = None
     gain_pct: Optional[float] = None
     tax: Optional[RedemptionTaxOut] = None

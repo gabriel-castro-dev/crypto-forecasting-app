@@ -15,26 +15,30 @@ Renda fixa não tem preço em bolsa, então não cabe no livro de ações: `port
 
 | Ordem | Fonte | `basis` | Condição |
 |---|---|---|---|
-| 1 | Valor da Posição da B3 | `reported` | informado há até 31 dias; depois, vira ponto de partida da estimativa |
+| 1 | Valor da Posição da B3 | `reported` | no dia do arquivo. Nos dias seguintes, com a taxa conhecida, segue dela como `estimated`; sem taxa, fica parado, com a data |
 | 2 | Taxa informada pela pessoa | `estimated` | % do CDI, CDI + taxa, prefixado ou Selic + taxa |
-| 3 | Resgates do **mesmo papel** | `estimated` | todas as condições abaixo |
-| 4 | Valor aplicado | `cost` | com o motivo em `cost_reason`, sem rendimento nem imposto |
+| 3 | Taxa deduzida do valor da Posição | `estimated` | condições do item 3 |
+| 4 | Resgates do **mesmo papel** | `estimated` | condições do item 4 |
+| 5 | Valor aplicado | `cost` | com o motivo em `cost_reason`, sem rendimento nem imposto |
 
-3. **Resgates do mesmo papel** só valem como fonte quando: há uma única aplicação; quem resgata é o banco (CDB, RDB, LC, LCI, LCA); o ritmo fica entre 50% e 150% do CDI; e os resgates concordam entre si em até 2%. A taxa de um papel **nunca** é usada em outro, nem do mesmo banco.
-4. **Primeiro que entra, primeiro que sai** no resgate parcial.
-5. **IPCA+ não é estimado.** O IPCA como índice é um trabalho separado. O papel aparece pelo valor da B3 ou pelo aplicado, com `index_not_available`.
-6. **Imposto estimado** só quando a regra depende de dados conhecidos; senão, `null`.
+3. **Taxa deduzida do valor da Posição.** O arquivo traz o índice e o valor pela curva, mas não a taxa. Com a data e o valor da aplicação, vindos da Movimentação, ela sai da conta: percentual do CDI ou, no prefixado, taxa ao ano. Só vale quando: quem paga é o banco (os mesmos papéis do item 4); todas as unidades vêm de aplicações conhecidas; não houve juros no caminho; com mais de uma aplicação, não houve resgate; passaram pelo menos 20 dias úteis; um centavo pesa até 1% do rendimento; e o ritmo fica entre 50% e 150% do CDI. A API responde `rate_source: report` e `inferred_rate`; `rate` continua sendo só o que a pessoa informou, e vence quando existe.
+4. **Resgates do mesmo papel** só valem como fonte quando: há uma única aplicação; quem resgata é o banco (CDB, RDB, LC, LCI, LCA); o ritmo fica entre 50% e 150% do CDI; e os resgates concordam entre si em até 2%. A taxa de um papel **nunca** é usada em outro, nem do mesmo banco.
+5. **Primeiro que entra, primeiro que sai** no resgate parcial.
+6. **IPCA+ não é estimado.** O IPCA como índice é um trabalho separado. O papel aparece pelo valor da B3 ou pelo aplicado, com `index_not_available`.
+7. **Imposto estimado** só quando a regra depende de dados conhecidos; senão, `null`.
 
 ## Convenção de cálculo
 
 - % do CDI: produto diário de `1 + taxa do dia × percentual`. A taxa de um dia rende até o dia útil seguinte.
 - Prefixado e parcela fixa: `(1 + taxa)^(dias úteis / 252)`. Dia útil é o dia em que o CDI foi publicado.
+- **Data da Posição:** é o dia do arquivo. A B3 escreve "valor até" o dia útil anterior, e as duas coisas são o mesmo instante: aqui, o valor de um dia já tem o CDI dos dias anteriores e ainda não o do próprio dia. Conferido em um arquivo real: com o dia do arquivo, papéis do mesmo banco dão o mesmo percentual do CDI, igual ao dos resgates antigos; com o dia anterior, os percentuais divergem mais do que o arredondamento explica.
 - O rendimento para no vencimento ou na última taxa conhecida, e `value_date` diz até quando vale.
 
 Fontes: [Caderno de Fórmulas da B3 para CDB](https://www.b3.com.br/data/files/7D/A3/B2/BB/2054A710D25F12A7AC094EA8/CDBs-DIs-DPGE-LAM-LC-LF-LFS-LFSC-LFSN-IECI-RDB.pdf) · [DI acumulado da B3](https://b3.com.br/pt_br/market-data-e-indices/indices/indices-de-segmentos-e-setoriais/di/metodologia-de-calcudo-acumulado-de-di/)
 
 ## Quanto a estimativa erra
 
+- **Taxa deduzida da Posição:** o arredondamento em centavos pesa até 1% do rendimento. Um dia de erro na data mudaria a taxa em até 5%, no prazo mínimo. Papel de CDI mais uma taxa fixa aparece como percentual do CDI.
 - **Resgates do mesmo papel:** em um extrato real, usar cada resgate para prever o preço dos seguintes errou no máximo 0,002%, com o CDI quase parado. Se o papel for prefixado e o CDI mudar, o erro cresce, porque a conta supõe papel que acompanha o CDI. Informar a taxa resolve.
 - **Selic:** calculada com o CDI, que difere dela em centésimos ao ano. Sem a taxa adicional, ela conta como zero. O Tesouro vendido antes do vencimento tem preço de mercado, que pode ser outro.
 - **LIG, CRI, CRA e debênture:** a estimativa segue a taxa contratada, não o preço de venda.
@@ -60,5 +64,5 @@ A mudança de 2027 está nos arts. 36 a 40 da [Lei 15.588/2026](https://www.plan
 
 ## Consequências
 
-- Logo após importar só a Movimentação, vários papéis aparecem pelo valor aplicado. Importar também a Posição, ou informar a taxa, resolve.
+- Logo após importar só a Movimentação, vários papéis aparecem pelo valor aplicado. Importar também a Posição, ou informar a taxa, resolve. A ordem dos arquivos não muda o resultado.
 - Papel vencido e não resgatado no arquivo continua na lista, marcado com `is_matured`.

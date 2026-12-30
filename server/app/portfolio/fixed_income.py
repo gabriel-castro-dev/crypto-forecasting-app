@@ -1,8 +1,8 @@
 """Fixed income of a portfolio: papers, what was applied and redeemed, and what they are worth.
 
 The report of B3 with the movements has no rate, so the value of a paper comes from the best
-source available: what B3 informed, the rate the person told, the price of earlier redemptions
-of the same paper, or only what was applied. ADR-0014 explains the choice and its errors.
+source available: what B3 informed, the rate the person told, the rate seen in the value of B3
+or in earlier redemptions of the same paper, or only what was applied. ADR-0014 explains the choice and its errors.
 """
 
 from bisect import bisect_left
@@ -14,6 +14,7 @@ from enum import StrEnum
 from itertools import accumulate
 from math import exp, log, log1p
 
+from app.market_data.calendar import sessions_between
 from app.portfolio.fixed_income_tax import RedemptionTax, estimate_tax
 from app.portfolio.off_exchange import (
     OffExchangeClass,
@@ -25,14 +26,16 @@ from app.portfolio.off_exchange import (
 _ZERO = Decimal(0)
 _CENT = Decimal("0.01")
 _BUSINESS_DAYS = 252
-# Um valor informado vale por si durante este prazo; depois, serve de ponto de partida.
-_REPORT_LIFE = timedelta(days=31)
 # Feriados seguidos, no máximo: além disso, falta CDI no começo da aplicação.
 _CDI_GAP = timedelta(days=10)
 # Fora desta faixa, o preço de resgate tem multa, deságio ou outro índice por trás.
 _PLAUSIBLE_CDI_SHARE = (0.5, 1.5)
 # Resgates do mesmo papel que discordam mais que isto indicam taxa que muda com o tempo.
 _SHARE_TOLERANCE = 0.02
+# O valor da B3 vem em centavos e com data só do arquivo: em prazo curto, um centavo ou um dia
+# mudam a taxa deduzida.
+_MIN_REPORT_DAYS = 20
+_MAX_REPORT_ERROR = 0.01
 
 
 class PaperKind(StrEnum):
@@ -84,6 +87,14 @@ _SAME_DAY = {
     MovementKind.SALE: 2,
     MovementKind.OPENING: 3,
 }
+
+
+class RateSource(StrEnum):
+    """Where the rate used in an estimate comes from."""
+
+    INFORMED = "informed"  # the person told it
+    REPORT = "report"  # deduced from the value B3 informed
+    REDEMPTIONS = "redemptions"  # deduced from earlier redemptions of the paper
 
 
 class CostReason(StrEnum):
@@ -159,7 +170,12 @@ class PaperMovement:
 
 @dataclass(frozen=True, slots=True)
 class ReportedValue:
-    """Quantity and gross value of a paper according to B3."""
+    """Quantity and gross value of a paper according to B3.
+
+    ``reported_on`` is the day of the file. B3 calls it "value until" the business day before,
+    which is the same instant: here the value of a day has the CDI of the days before it, and
+    not yet the one of the day.
+    """
 
     code: str
     reported_on: date
@@ -236,9 +252,13 @@ class PaperHolding:
         invested: Cost of what is still held; ``None`` when B3 does not tell it.
         annual_rate: Gross yearly rate from now on, as a fraction; ``None`` when unknown.
         gain: Value minus cost; ``None`` when the value is only the cost.
-        observed_cdi_pct: Percent of the CDI seen in the redemptions, when it is the source.
+        observed_cdi_pct: Percent of the CDI that the deduced rate is worth.
+        rate_source: ``None`` when no rate is known.
+        inferred_rate: Deduced rate, in the unit of ``Paper.rate``; ``None`` when told.
         reported_quantity: What B3 informed, when it differs from the movements.
         tax: Estimate for a redemption on ``value_date``; ``None`` when not calculable.
+        maturity_value: Gross value expected at the end of the paper, by ``annual_rate``.
+        maturity_tax: Estimate for that day; ``None`` when not calculable.
     """
 
     paper: Paper
@@ -254,6 +274,10 @@ class PaperHolding:
     is_matured: bool
     tax: RedemptionTax | None
     annual_rate: Decimal | None = None
+    maturity_value: Decimal | None = None
+    maturity_tax: RedemptionTax | None = None
+    rate_source: RateSource | None = None
+    inferred_rate: Decimal | None = None
 
     @classmethod
     def closed(cls, paper: Paper, day: date) -> "PaperHolding":
@@ -297,6 +321,7 @@ class _PaperBook:
         self._reports = sorted(reports, key=lambda r: r.reported_on)
         self._cdi = cdi
         self.steps = list(_walk(self._movements))
+        self.rate_source: RateSource | None = None
         self.observed_share: float | None = None
         self._observed_pace: float | None = None
         self.cost_reason: CostReason | None = None
@@ -320,9 +345,10 @@ class _PaperBook:
             if lot.day <= report.reported_on <= day:
                 start, unit = report.reported_on, report.value / report.quantity
                 basis = ValueBasis.REPORTED
-        fresh = basis is ValueBasis.REPORTED and day - start <= _REPORT_LIFE
-        if not fresh and self._log_growth and self._cdi.covers(start):
-            end = max(self._cdi.known_until(day), start)
+        if not self._log_growth or not self._cdi.covers(start):
+            return lot.quantity * unit, start, basis
+        end = max(self._cdi.known_until(day), start)
+        if basis is not ValueBasis.REPORTED or end > start:
             stop = min(end, self.paper.maturity_date or end)
             unit *= Decimal(repr(exp(self._log_growth(start, stop))))
             start, basis = end, ValueBasis.ESTIMATED
@@ -347,6 +373,15 @@ class _PaperBook:
             annual = None if share is None else cdi * share
         return None if annual is None else Decimal(repr(round(annual, 6)))
 
+    @property
+    def inferred_rate(self) -> Decimal | None:
+        """Deduced rate: percent of the CDI, or percent a year in a fixed rate."""
+        if self._observed_pace is None:
+            return None
+        if self.paper.indexer is Indexer.PREFIXED:
+            return Decimal(repr(round((exp(self._observed_pace * _BUSINESS_DAYS) - 1) * 100, 2)))
+        return Decimal(repr(round(self.observed_share * 100, 2)))
+
     def _choose_growth(self) -> Callable[[date, date], float] | None:
         indexer, rate, cdi = self.paper.indexer, self.paper.rate, self._cdi
         first = self._movements[0].movement_date if self._movements else None
@@ -360,6 +395,9 @@ class _PaperBook:
         if indexer is Indexer.SELIC and rate is None:
             rate = _ZERO
         if indexer and rate is not None:
+            # Sem taxa informada, o Tesouro Selic usa a suposição acima, e não a diz como taxa.
+            if self.paper.rate is not None:
+                self.rate_source = RateSource.INFORMED
             if indexer is Indexer.CDI:
                 share = float(rate) / 100
                 return lambda start, end: cdi.log_growth(start, end, share)
@@ -373,11 +411,50 @@ class _PaperBook:
         measure = cdi.log_growth
         if indexer is Indexer.PREFIXED:
             measure = cdi.business_days
-        pace = self._pace_of_redemptions(measure)
-        if pace is None:
+        pace = self._pace_of_report(measure)
+        if pace is not None:
+            self.rate_source = RateSource.REPORT
+        elif (pace := self._pace_of_redemptions(measure)) is not None:
+            self.rate_source = RateSource.REDEMPTIONS
+        else:
             self.cost_reason = CostReason.RATE_UNKNOWN
             return None
         return lambda start, end: pace * measure(start, end)
+
+    def _pace_of_report(self, measure: Callable[[date, date], float]) -> float | None:
+        """How fast the paper grew for each unit of ``measure`` until the value of B3.
+
+        Only when nothing is in doubt: a bank that pays by the curve of the paper, every unit
+        explained by known applications, no interest paid on the way, enough days for a cent
+        not to matter, and a plausible share of the CDI.
+        """
+        paid_on_the_way = any(m.kind is MovementKind.INTEREST for m in self._movements)
+        if self.paper.kind not in _REDEEMED_BY_ISSUER or paid_on_the_way:
+            return None
+        for report in reversed(self._reports):
+            day, value = report.reported_on, float(report.value)
+            lots = self.lots(day)
+            if (
+                not lots
+                or any(lot.is_opening for lot in lots)
+                or sum(lot.quantity for lot in lots) != report.quantity
+                or self._cdi.known_until(day) < day
+                or self._cdi.business_days(max(lot.day for lot in lots), day) < _MIN_REPORT_DAYS
+                # Com mais de uma aplicação, não se sabe de qual saiu um resgate parcial.
+                or (len(lots) > 1 and any(m.kind.is_exit for m in self._movements))
+            ):
+                continue
+            costs = [(float(lot.quantity * lot.unit_start), lot.day) for lot in lots]
+            pace = _solve([(cost, measure(start, day)) for cost, start in costs], value)
+            share = _solve(
+                [(cost, self._cdi.log_growth(start, day)) for cost, start in costs], value
+            )
+            gain = value - sum(cost for cost, _ in costs)
+            low, high = _PLAUSIBLE_CDI_SHARE
+            if low <= share <= high and float(_CENT) <= _MAX_REPORT_ERROR * gain:
+                self.observed_share, self._observed_pace = share, pace
+                return pace
+        return None
 
     def _pace_of_redemptions(self, measure: Callable[[date, date], float]) -> float | None:
         """How fast the paper grew for each unit of ``measure``, seen in its redemptions.
@@ -386,6 +463,9 @@ class _PaperBook:
         curve of the paper, a plausible share of the CDI, and redemptions that agree.
         """
         entries = [m for m in self._movements if not m.kind.is_exit]
+        if not any(lot.is_opening for step in self.steps for lot in step.lots):
+            # A foto da Posição que a história já explica não é outra entrada.
+            entries = [m for m in entries if m.kind is not MovementKind.OPENING]
         if (
             self.paper.kind not in _REDEEMED_BY_ISSUER
             or len(entries) != 1
@@ -469,6 +549,9 @@ class FixedIncomeBook:
                 basis=h.basis,
                 maturity=h.paper.maturity_date,
                 annual_rate=h.annual_rate,
+                maturity_value=h.maturity_value,
+                maturity_tax=h.maturity_tax and h.maturity_tax.iof + h.maturity_tax.income_tax,
+                needs_rate=h.cost_reason is CostReason.RATE_UNKNOWN,
             )
             for h in self.holdings(today)
         ]
@@ -491,6 +574,10 @@ class FixedIncomeBook:
                 if step.day >= order[0] and position < len(order):
                     flows[order[position]] += step.flow
         return [OffExchangeDay(day, _cents(values[day]), _cents(flows[day])) for day in days]
+
+    def flows(self) -> list[tuple[date, Decimal]]:
+        """Every movement, whatever the paper."""
+        return [(step.day, step.flow) for book in self._papers for step in book.steps]
 
     def missing_history(self) -> list[MissingHistory]:
         """Papers redeemed beyond what the portfolio knows was applied."""
@@ -566,19 +653,13 @@ def _describe(book: _PaperBook, lots: tuple[_Lot, ...], today: date) -> PaperHol
         invested = _cents(sum((lot.quantity * lot.unit_cost for lot in lots), _ZERO))
     gain = None if invested is None or basis is ValueBasis.COST else value - invested
 
-    taxes = None
-    if gain is not None:
-        taxes = [
-            estimate_tax(
-                book.paper.kind,
-                applied_on=None if lot.is_opening else lot.day,
-                redeemed_on=day,
-                gain=worth - lot.quantity * lot.unit_cost,
-                issued_on=book.paper.issued_on,
-            )
+    maturity, annual_rate = book.paper.maturity_date, book.annual_rate
+    at_end = None
+    if maturity and annual_rate is not None and basis is not ValueBasis.COST:
+        at_end = [
+            (lot, _grown(worth, annual_rate, sessions_between(day, maturity)), maturity)
             for lot, worth, day, _ in valued
         ]
-    maturity = book.paper.maturity_date
     return PaperHolding(
         paper=book.paper,
         quantity=sum((lot.quantity for lot in lots), _ZERO),
@@ -588,14 +669,57 @@ def _describe(book: _PaperBook, lots: tuple[_Lot, ...], today: date) -> PaperHol
         basis=basis,
         cost_reason=book.cost_reason if basis is ValueBasis.COST else None,
         gain=gain,
-        observed_cdi_pct=round(book.observed_share * 100, 1)
-        if book.observed_share and basis is ValueBasis.ESTIMATED
-        else None,
+        observed_cdi_pct=round(book.observed_share * 100, 1) if book.observed_share else None,
         reported_quantity=None,
         is_matured=maturity is not None and maturity <= today,
-        tax=RedemptionTax.total(taxes) if taxes and None not in taxes else None,
-        annual_rate=book.annual_rate,
+        tax=None
+        if gain is None
+        else _tax(book.paper, [(lot, worth, day) for lot, worth, day, _ in valued]),
+        annual_rate=annual_rate,
+        maturity_value=at_end and _cents(sum((worth for _, worth, _ in at_end), _ZERO)),
+        maturity_tax=at_end and _tax(book.paper, at_end),
+        rate_source=book.rate_source,
+        inferred_rate=book.inferred_rate,
     )
+
+
+def _grown(value: Decimal, annual_rate: Decimal, sessions: int) -> Decimal:
+    return value * Decimal(repr((1 + float(annual_rate)) ** (sessions / _BUSINESS_DAYS)))
+
+
+def _tax(paper: Paper, valued: Iterable[tuple[_Lot, Decimal, date]]) -> RedemptionTax | None:
+    """Tax if each lot were redeemed by that value, on that day."""
+    taxes = []
+    for lot, worth, day in valued:
+        if lot.unit_cost is None:
+            return None
+        tax = estimate_tax(
+            paper.kind,
+            applied_on=None if lot.is_opening else lot.day,
+            redeemed_on=day,
+            gain=worth - lot.quantity * lot.unit_cost,
+            issued_on=paper.issued_on,
+        )
+        if tax is None:
+            return None
+        taxes.append(tax)
+    return RedemptionTax.total(taxes)
+
+
+def _solve(costs: list[tuple[float, float]], value: float) -> float:
+    """Pace at which each cost, growing for its own time, adds up to ``value``."""
+    if len(costs) == 1:
+        ((cost, elapsed),) = costs
+        return log(value / cost) / elapsed
+    # A soma cresce junto com o ritmo: Newton a partir de zero chega em poucos passos.
+    pace = 0.0
+    for _ in range(50):
+        grown = [(cost * exp(pace * elapsed), elapsed) for cost, elapsed in costs]
+        step = (value - sum(worth for worth, _ in grown)) / sum(w * t for w, t in grown)
+        pace += step
+        if abs(step) < 1e-12:
+            break
+    return pace
 
 
 def _unit_amount(movement: PaperMovement) -> Decimal | None:
