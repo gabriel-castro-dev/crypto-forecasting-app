@@ -14,8 +14,7 @@ const issues = computed(() => portfolio.data.value?.summary?.open_issues)
 const unrecognized = computed(() => issues.value?.unrecognized.find(item => !skipped.value.includes(`code:${item.source_symbol}`)))
 const difference = computed(() => (unrecognized.value ? undefined : issues.value?.differences.find(item => !skipped.value.includes(`units:${item.symbol}`))))
 
-const title = computed(() => (unrecognized.value ? 'Um ativo precisa de você' : 'Uma quantidade não bate'))
-useHead({ title })
+useHead({ title: 'Conferir carteira' })
 
 const busy = ref(false)
 const problem = ref<string | null>(null)
@@ -63,7 +62,7 @@ async function skip(key: string) {
 <template>
   <div>
     <ScreenHeader
-      :title="title"
+      title="Conferir carteira"
       :back="{ label: 'Carteira', to: '/carteira' }"
     />
     <DataState
