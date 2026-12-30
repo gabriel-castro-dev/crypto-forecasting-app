@@ -45,7 +45,7 @@ docs/       roadmap, planos, decisões (ADR) e design
 
 ## Rodar no seu computador
 
-Você precisa de [uv](https://docs.astral.sh/uv/), Node 22 ou mais novo com [pnpm](https://pnpm.io/), e um projeto no Supabase com as migrations de `supabase/migrations/` aplicadas em ordem. As tabelas de cripto são anteriores às migrations; o schema delas está no [README antigo](docs/archive/2026-08-readme-cripto.md).
+Você precisa de [uv](https://docs.astral.sh/uv/), Node 24 com [pnpm](https://pnpm.io/), e um projeto no Supabase com as migrations de `supabase/migrations/` aplicadas em ordem. As tabelas de cripto são anteriores às migrations; o schema delas está no [README antigo](docs/archive/2026-08-readme-cripto.md).
 
 1. Copie `.env.example` para `.env`, na raiz, e preencha. **A `SUPABASE_KEY` é secreta e só os jobs a usam.**
 2. API, em http://localhost:8000/docs:
