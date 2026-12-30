@@ -424,11 +424,11 @@ Sem pregão: `has_session=false` e `closed_reason` pronto para mostrar ("Feriado
 
 ```json
 {"total": 1, "items": [{"symbol": "EXEM3", "name": "Exemplo", "asset_class": "stock", "kind": "jcp",
-  "gross_per_unit": 0.5, "record_date": "2027-01-20", "payment_date": null, "announced_on": "2027-01-12",
+  "gross_per_unit": 0.5, "net_per_unit": 0.4125, "record_date": "2027-01-20", "payment_date": null, "announced_on": "2027-01-12",
   "is_held": true, "you_receive": 41.25, "tax_status": "estimated"}]}
 ```
 
-`you_receive` nulo com `is_held`: comprou depois da data-com.
+`net_per_unit` é nulo quando não há regra para calcular o imposto. `you_receive` nulo com `is_held`: comprou depois da data-com.
 
 **Idas ao banco** no ensaio local: 9 no resumo com carteira e 3 sem; 6 nos proventos com carteira e 1 sem; 2 nas manchetes por assunto; 8 em `news-labels`.
 

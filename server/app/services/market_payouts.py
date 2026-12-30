@@ -64,6 +64,7 @@ _COPIED = (
     "asset_class",
     "kind",
     "gross_per_unit",
+    "net_per_unit",
     "record_date",
     "payment_date",
     "announced_on",

@@ -91,7 +91,8 @@ class MarketSessionOut(BaseModel):
 class MarketPayoutOut(BaseModel):
     """A payout still to be paid, per share or quota, in BRL.
 
-    ``gross_per_unit`` is before tax. ``record_date`` ("ter até") is the last day that gives
+    ``gross_per_unit`` is before tax and ``net_per_unit`` after it, by the general rule: ``null``
+    when there is no rule to work it out. ``record_date`` ("ter até") is the last day that gives
     right to it. ``announced_on`` is the day of the company's decision or, in funds, the day
     we learned of it. ``payment_date`` is ``null`` while the company did not set it.
 
@@ -105,6 +106,7 @@ class MarketPayoutOut(BaseModel):
     asset_class: AssetClass
     kind: Literal["dividend", "jcp", "fii_income", "other"]
     gross_per_unit: float
+    net_per_unit: Optional[float] = None
     record_date: dt.date
     payment_date: Optional[dt.date] = None
     announced_on: dt.date
