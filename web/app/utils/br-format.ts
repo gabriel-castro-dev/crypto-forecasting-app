@@ -121,3 +121,8 @@ export function copyLabel(dataDate: string | null, seenAt: string, now = new Dat
   const seen = relative === 'hoje' || relative === 'ontem' ? relative : `em ${formatDay(seenAt, now)}`
   return `Valores ${dataDate ? `de ${formatDay(dataDate, now)}, ` : ''}vistos ${seen} às ${formatTime(seenAt)}.`
 }
+
+/** `em 2027` quando faltam mais de 10 meses: "30 dez" sozinho pareceria o deste ano. */
+export function farYear(day: string | null | undefined, now = new Date()): string {
+  return day && Date.parse(day) - now.getTime() > 300 * 86_400_000 ? `em ${day.slice(0, 4)}` : ''
+}

@@ -136,7 +136,7 @@ test('carteira pequena: o que pode mexer com ela', async ({ page, api }) => {
   await expect(related.getByRole('listitem')).toHaveText([/Juros.*Pode mexer com a sua renda fixa\./, /Bolsa.*Pode mexer com BOVA11\./])
   // O que já apareceu em cima não se repete embaixo.
   await expect(section(page, 'Economia e mundo')).not.toContainText('corte de juros')
-  await expect(section(page, 'Dividendos anunciados')).toContainText('Nenhum dos seus papéis anunciou nos últimos 7 dias.')
+  await expect(section(page, 'Dividendos anunciados')).toContainText('Nenhum dos seus papéis anunciou nos últimos 15 dias.')
   await photo(page, 'pequena')
 })
 

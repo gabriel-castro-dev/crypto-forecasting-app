@@ -6,7 +6,8 @@ import { isOpinion, labelEffects } from '~/utils/news-feed'
 
 const PAGE = 30
 /** Anúncios que contam como novos na tela. */
-const PAYOUT_DAYS = 7
+/** A B3 costuma publicar dias depois da decisão: em 7 dias, a lista ficaria quase sempre vazia. */
+const PAYOUT_DAYS = 15
 
 /** Resumo do último pregão. Sem carteira, ou sem conseguir achá-la, vem só o mercado. */
 export function useMarketSession() {
@@ -63,7 +64,7 @@ export function useNewsContext() {
 
 export type NewsContext = ReturnType<typeof useNewsContext>
 
-/** Dividendos anunciados nos últimos 7 dias. `mine` é `null` para quem não tem carteira. */
+/** Dividendos anunciados nos últimos 15 dias. `mine` é `null` para quem não tem carteira. */
 export function useMarketPayouts() {
   const api = useApi()
   const { find } = useRealPortfolio()

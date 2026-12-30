@@ -19,8 +19,8 @@ const groups = computed(() => {
   return list.filter(group => group.items.length)
 })
 const intro = computed(() => {
-  if (!total.value) return 'Nenhuma empresa anunciou nos últimos 7 dias.'
-  const nothingMine = mine.value && !mine.value.length ? 'Nenhum dos seus papéis anunciou nos últimos 7 dias. ' : ''
+  if (!total.value) return 'Nenhuma empresa anunciou nos últimos 15 dias.'
+  const nothingMine = mine.value && !mine.value.length ? 'Nenhum dos seus papéis anunciou nos últimos 15 dias. ' : ''
   return `${nothingMine}No quadradinho, o dia do pagamento.`
 })
 </script>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { NewsContext } from '~/composables/useMarketNews'
 import type { MarketPayout } from '~/types/news'
+import { assetName } from '~/utils/asset-name'
 import { assetPath } from '~/utils/assets'
 import { formatNearDay } from '~/utils/br-format'
 import { byPayment, payoutsHeadline, perUnit } from '~/utils/market-payouts'
@@ -70,7 +71,7 @@ const columns = 'grid-cols-[62px_1.5fr_repeat(5,minmax(0,1fr))]'
         v-if="!groups.length"
         class="mt-5 text-toned"
       >
-        {{ shown === 'mine' ? 'Nenhum dos seus papéis anunciou nos últimos 7 dias.' : 'Nenhuma empresa anunciou nos últimos 7 dias.' }}
+        {{ shown === 'mine' ? 'Nenhum dos seus papéis anunciou nos últimos 15 dias.' : 'Nenhuma empresa anunciou nos últimos 15 dias.' }}
       </p>
 
       <!-- Computador: tabela com a linha inteira clicável. -->
@@ -147,7 +148,7 @@ const columns = 'grid-cols-[62px_1.5fr_repeat(5,minmax(0,1fr))]'
                 class="font-bold after:absolute after:inset-0 after:rounded-control focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-(--ic-focus)"
                 translate="no"
               >{{ payout.symbol }}</NuxtLink>
-              <span class="block truncate text-sm text-toned">{{ payout.name }}</span>
+              <span class="block truncate text-sm text-toned">{{ assetName(payout.symbol, payout.name) }}</span>
             </span>
             <span role="cell">{{ PAYOUT_KIND[payout.kind] }}</span>
             <span
@@ -214,7 +215,7 @@ const columns = 'grid-cols-[62px_1.5fr_repeat(5,minmax(0,1fr))]'
         @click="showMore"
       />
       <p class="ic-meta mt-3.5 text-pretty">
-        Valor por ação ou cota, antes do imposto. Ter até: quem tem o papel no fim desse dia recebe. No dia seguinte, o preço costuma cair perto do valor pago. Anúncios dos últimos 7 dias.
+        Valor por ação ou cota, antes do imposto. Ter até: quem tem o papel no fim desse dia recebe. No dia seguinte, o preço costuma cair perto do valor pago. Anúncios dos últimos 15 dias.
       </p>
     </DataState>
 
