@@ -73,3 +73,41 @@ O objetivo gama não é acaso: o desvio da gama é exatamente duas vezes o QLIKE
 5. No período final, ganho de novo acima da mesma margem e, na faixa, cobertura de novo entre 75% e 85%.
 
 Entre os que passam de 1 a 4, segue o de maior ganho. Se ele falhar no 5, o horizonte fica com a baseline; **não se tenta o segundo colocado**, porque isso transformaria o período final em mais um conjunto de escolha.
+
+## 3. O que é "feito à mão" no código atual
+
+Os modelos em si já são de biblioteca: Ridge do scikit-learn, LightGBM e PyTorch. O que é próprio é o que fica em volta deles. Parecer peça por peça sobre `server/app/ml/` (cripto, em produção):
+
+| Peça | Hoje | Parecer | Por quê |
+|---|---|---|---|
+| `splits.py` | janelas por data, 68 linhas | **Trocar** por `TimeSeriesSplit(test_size, gap)` | Ele divide por linha, então basta aplicá-lo sobre a lista de datas únicas. É o que o código novo faz. |
+| `scaling.py` | média, desvio e corte | **Trocar** por `StandardScaler` e `FunctionTransformer(np.clip)` | Mesma conta, sem código para manter. |
+| Ajuste do scaler no walk-forward | chamado à mão em cada fold | **Trocar** por `Pipeline` | O `Pipeline` só ajusta com o que recebe em `fit`, o que elimina uma forma comum de vazamento. |
+| `metrics.py`: MAE e RMSE | duas funções | **Trocar** por `mean_absolute_error` e `root_mean_squared_error` | Idênticas. |
+| `metrics.py`: acerto de direção e skill | duas funções | Manter | O scikit-learn não tem as duas com esta definição. São poucas linhas e definem o que aparece na tela. |
+| `baselines.py`: `RidgeBaseline` | um Ridge por horizonte, em laço | **Simplificar** | `Ridge` aceita vários alvos de uma vez. |
+| `walkforward.py` | laço de treino e avaliação | Manter | `cross_val_predict` não aceita folds que não cobrem toda a série. |
+| `ensemble.py` | média de dois modelos | Manter ou remover | `VotingRegressor` não aceita vários alvos. No último backtest registrado, só o `drift` superava o naive, então o ensemble nem era formado. |
+| `gates.py`, `selection.py` | regras de publicação | Manter | É regra do produto, não estatística de prateleira. |
+| Laço de treino da `gru.py` | épocas, lotes e parada antecipada, 234 linhas | **Remover o modelo** | Skorch ou Lightning trocariam o laço por outra dependência. O problema é outro: a GRU perde do naive (−0,0079), é a parte mais longa do código e a única razão para instalar o PyTorch. O ADR-0008 já diz que ela só volta se vencer. |
+| `backtest/`, `montecarlo.py`, `monitoring.py` | próprios | Manter | Pequenos e específicos do produto. |
+
+**Proposta, em PR separado:** remover GRU e PyTorch, depois trocar `splits.py`, `scaling.py`, MAE/RMSE e o laço do Ridge, conferindo que as métricas de uma mesma rodada não mudam. Nada disso foi alterado aqui, porque o pipeline está em produção.
+
+### No código novo (`app/ml/b3/`)
+
+| Necessidade | Biblioteca |
+|---|---|
+| Folds com embargo | `TimeSeriesSplit` sobre os pregões |
+| Imputação, escala e categorias | `Pipeline`, `SimpleImputer`, `StandardScaler`, `OneHotEncoder` |
+| HAR com perda QLIKE | `GammaRegressor` |
+| Boosting | LightGBM (`gamma`, `quantile`) e CatBoost (`MultiQuantile`) |
+| Pinball | `mean_pinball_loss` |
+| Quantis p e t | `scipy.stats` |
+
+Ficou próprio, de propósito:
+
+- **QLIKE**, uma linha, porque o gate precisa do valor de cada linha e `mean_gamma_deviance` só devolve a média. Um teste confere os dois.
+- **Diebold-Mariano com variância pelo periodograma**, dez linhas: scipy e scikit-learn não trazem essa versão do teste.
+- **Correção conformal**, três linhas de `np.quantile`. O `ConformalizedQuantileRegressor` da [MAPIE](https://mapie.readthedocs.io/en/v1.2.1/generated/mapie.regression.ConformalizedQuantileRegressor.html) faz a mesma conta assimétrica, mas pediria três modelos separados no CatBoost, que aqui treina os três quantis juntos.
+- **`arch`** não entrou: serviria para GARCH, que ficou fora dos candidatos.
