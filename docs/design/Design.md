@@ -78,9 +78,9 @@ Nenhum item: "Nada importante mudou no último pregão."
 | | Ações | Cripto |
 |---|---|---|
 | Moeda | R$ | US$, com "Preço em dólar" no título |
-| Variação | no último pregão | em 24 horas |
+| Variação | no último pregão | no último dia fechado, que termina às 21h de Brasília |
 | Comparação | Ibovespa | Bitcoin |
-| Prazos da faixa | 1 semana, 1 mês, 3 meses | 5, 21 e 63 dias, porque cripto negocia todos os dias |
+| Prazos da faixa | 1 semana, 1 mês, 3 meses | 1, 3 e 7 dias, o que a previsão atual entrega; 5, 21 e 63 quando houver o modelo novo |
 | Filtro por tipo e proventos | sim | não aparecem |
 | Ordem | simular ou preparar | só simular |
 
@@ -253,11 +253,11 @@ Para quem nunca viu uma. Três camadas, nesta ordem:
 2. **Dez pontos:** "1 termina abaixo", "Em 8 de cada 10 casos, termina na faixa", "1 termina acima". É a definição dos quantis 10 e 90. Os pontos são contagem e não indicam preços prováveis; por isso ficam igualmente espaçados.
 3. **Gráfico:** a mesma faixa saindo do último fechamento. A largura à direita da linha tracejada é fixa; o texto embaixo diz o prazo.
 
-Embaixo, o acerto **daquele prazo**, com link para o placar: "Nesse prazo, acertamos 77 de 100 vezes". Com menos de 100 previsões encerradas no prazo: "Ainda há poucas previsões encerradas para dizer quanto acertamos", sem link.
+Embaixo, o acerto **daquele prazo**, com link para o placar: "Nesse prazo, acertamos 77 de 100 vezes". Sem `is_conclusive` (menos de 20 pregões distintos) no prazo: "Ainda há poucas faixas encerradas para dizer quanto acertamos", com o link "Ver o placar". Cripto não entra no placar e não mostra acerto.
 
-A escolha de prazo (1 semana, 1 mês, 3 meses = 5, 21 e 63 sessões) muda a frase, os pontos, o acerto **e** o gráfico. Padrão: 1 mês, ou 21 dias em cripto.
+A escolha de prazo (1 semana, 1 mês, 3 meses = 5, 21 e 63 sessões) muda a frase, os pontos, o acerto **e** o gráfico. Padrão: 1 mês, ou 7 dias em cripto.
 
-Com `is_fallback = true`, o título vira **Faixa histórica**, a frase vira "Pelo histórico, daqui a 1 mês o preço costuma terminar entre…" e não há acerto nem link ([exemplo](mockups/v4/estado-faixa-historica-celular-claro.png)).
+Com `is_fallback = true`, o título vira **Faixa histórica**, a frase vira "Pelo histórico, daqui a 1 mês o preço costuma terminar entre…". O acerto e o link continuam, porque o placar também conta as faixas históricas e hoje todas são ([exemplo](mockups/v4/estado-faixa-historica-celular-claro.png)).
 
 ## 8. Telas
 
@@ -277,7 +277,7 @@ Arquivos em `mockups/v4/{nome}-{desktop|celular}-{claro|escuro}.png`; protótipo
 | Ordens `/ordens?tipo=` | `ordens`, `ordens-simuladas` | O que está pendente? | Abas "Para a corretora" e "Simulação". Abre em "Para a corretora" se houver pendência; senão, na última usada |
 | Nova ordem `/ordens/nova?market=&symbol=&modo=` | `ordem-nova`, `ordem-nova-preparar`, `ordem-nova-cripto` | Quanto custa e o que muda? | Um formulário para os dois modos; trocar o modo mantém os dados. O resumo se atualiza a cada mudança e é a confirmação. Abre com um lote (100) ou, na venda, com o que a pessoa tem. Na simulação, quem tem carteira vê também "Se fosse de verdade, ITUB4 iria de 19,8% para 27,0% da sua carteira" |
 | Ordem `/ordens/{id}` | `ordem-preparada`, `ordem-simulada`, `ordem-executada` | O que faço agora? | Copiar só em código, quantidade e preço. "Já executei" abre com a quantidade preparada, a data de hoje e o limite como preço, com o aviso "Este é o seu limite. Troque pelo preço da nota". Em ordem a preço do momento, o preço vem vazio |
-| Placar `/placar` | `placar` | Dá para confiar? | Entrada pela Faixa provável. Menos de 100 previsões encerradas: mostrar "34 previsões encerradas, ainda é pouco para uma conclusão", sem os 100 pontos |
+| Placar `/placar` | `placar` | Dá para confiar? | Entrada pela Faixa provável. Sem `is_conclusive`: "34 faixas encerradas, ainda é pouco para uma conclusão", sem os 100 pontos. Nenhuma encerrada: explicar quando sai o primeiro resultado |
 | Perfil `/perfil` | `perfil`, `perfil-apagar` | | Nome salva ao sair do campo; tema e chaves, na hora |
 | Entrada | `login`, `login-erro`, `criar-conta`, `confirmar-email`, `senha-esqueci`, `senha-nova` | | Rotas atuais mantidas. No celular, login e cadastro abrem com a frase que explica o app. Sem vídeo. Nunca confirmar se um e-mail existe |
 
