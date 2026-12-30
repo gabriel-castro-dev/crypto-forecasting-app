@@ -209,7 +209,7 @@ class CvmSourceTests(unittest.TestCase):
         self.assertEqual(batch.failed, [])
 
     def test_document_that_never_comes_is_reported(self):
-        batch = self._fetch([self._row("1")], {"1": [b"<html>"] * 9}, {})
+        batch = self._fetch([self._row("1")], {"1": [b"<html>"] * 15}, {})
         self.assertEqual((batch.notices, batch.failed), ([], ["1"]))
 
     def test_amendment_replaces_the_previous_version_in_any_order(self):

@@ -23,8 +23,9 @@ _DOCUMENT_URL = "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?"
 _CATEGORY = "Relatório Proventos"
 # O índice sai uma vez por semana.
 _INDEX_DELAY = timedelta(days=10)
-# O site da CVM passa minutos inteiros sem entregar documento. Em vez de insistir em um,
-# tenta todos e volta aos que faltaram; espera, em segundos, antes de cada rodada.
+# Em dia ruim, dois de cada três pedidos à CVM voltam sem o documento. Tenta algumas vezes
+# cada um e volta depois aos que faltaram; espera, em segundos, antes de cada rodada.
+_ATTEMPTS = 3
 _ROUNDS = (0, 30, 60, 120, 240)
 _MAX_INDEX_BYTES = 500 * 1024 * 1024
 _MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
@@ -113,11 +114,13 @@ class CvmPayoutNotices:
         Some CVM servers answer HTTP 200 with an empty page, and the session cookie ties
         us to the same one, so each attempt starts a new session.
         """
-        self._client.cookies.clear()
-        content = get_bytes(self._client, link, max_bytes=_MAX_DOCUMENT_BYTES)
-        if not content.startswith(b"%PDF"):
-            raise MarketDataError("CVM respondeu sem o documento")
-        return content
+        for _ in range(_ATTEMPTS):
+            self._client.cookies.clear()
+            content = get_bytes(self._client, link, max_bytes=_MAX_DOCUMENT_BYTES)
+            if content.startswith(b"%PDF"):
+                return content
+            time.sleep(self._pause)
+        raise MarketDataError("CVM respondeu sem o documento")
 
 
 def _read_index(archive: bytes) -> tuple[date, list[dict]]:
