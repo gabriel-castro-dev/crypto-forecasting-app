@@ -1,10 +1,12 @@
 """Spreadsheet and fund statement in one import: exchange, fixed income and funds together."""
 
 from datetime import date
+from itertools import permutations
 from unittest.mock import MagicMock
+from uuid import uuid4
 
 import pytest
-from b3_files import movements, trade
+from b3_files import movements, papers_position, trade, workbook
 from inter_files import FUND, STOCK_ROWS, statement
 from postgrest.exceptions import APIError
 from test_portfolio_journey import api  # noqa: F401 - fixture
@@ -77,7 +79,49 @@ def test_the_three_books_in_one_import(database, api):  # noqa: F811
 
     assert client.delete(f"{base}/imports/{batch['id']}").status_code == 204
     wealth = client.get(f"{base}/wealth").json()
-    assert (wealth["total"], wealth["classes"], wealth["months"]) == (0, [], [])
+    assert (wealth["total"], wealth["classes"], wealth["started_on"]) == (0, [], None)
+
+
+def test_the_order_of_the_three_files_does_not_matter(database, api):  # noqa: F811
+    client, sessions = api
+    asset, bought, last = register(database), sessions[-30], sessions[-1]
+    database.sql(
+        f"insert into daily_bars values ({asset}, '{last}', 25, 25, 25, 25, 25, 1, 't') "
+        "on conflict do nothing;"
+        # Outros testes gravam CDI em feriados, o que mudaria a conta dos dias.
+        "delete from benchmark_values where code = 'CDI';"
+        "insert into benchmark_values select 'CDI', d, 0.05, 't' from (values "
+        + ",".join(f"('{day}'::date)" for day in sessions[-40:])
+        + ") v (d)"
+    )
+    # 80% do CDI em 29 dias úteis: 500 × 1,0004^29 = 505,83.
+    papers = papers_position(
+        (
+            *("CDB - BANCO X", "BANCO X S/A", "CDB0000TUDO", "DI"),
+            *(f"{bought:%d/%m/%Y}", "01/12/2029", 50000, 505.83),
+        )
+    )
+    files = [
+        ("files", ("movimentacao.xlsx", sheet(bought))),
+        ("files", (f"posicao-{last}.xlsx", workbook({"Renda Fixa": papers}))),
+        ("files", ("extrato.pdf", PDF)),
+    ]
+
+    def wealth_after(*imports) -> dict:
+        name = {"name": f"Carteira {uuid4()}"}
+        base = f"/api/v1/portfolios/{client.post('/api/v1/portfolios', json=name).json()['id']}"
+        for batch in imports:
+            assert client.post(f"{base}/imports", files=batch).status_code == 201
+        (paper,) = client.get(f"{base}/fixed-income").json()["papers"]
+        assert (paper["rate_source"], paper["invested"]) == ("report", 500)
+        assert paper["inferred_rate"] == pytest.approx(80, abs=0.2)
+        assert paper["reported_quantity"] is None
+        wealth = client.get(f"{base}/wealth").json()
+        return {k: v for k, v in wealth.items() if k not in ("portfolio_id", "name")}
+
+    together = wealth_after(files)
+    for order in permutations(files):
+        assert wealth_after(*([file] for file in order)) == together
 
 
 def test_a_failure_in_the_funds_undoes_the_spreadsheet_too(database):

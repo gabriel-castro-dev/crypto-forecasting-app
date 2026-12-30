@@ -47,6 +47,11 @@ def all_sources() -> tuple[Source, ...]:
     )
 
 
+def source_name(source_id: str) -> str:
+    """Name of a source for the person; an old one, already removed, goes by its id."""
+    return next((source.name for source in all_sources() if source.id == source_id), source_id)
+
+
 @lru_cache(maxsize=1)
 def company_names() -> Mapping:
     return _load("aliases.yml")

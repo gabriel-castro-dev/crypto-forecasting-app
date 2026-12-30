@@ -1735,6 +1735,25 @@ export interface components {
             symbol: string;
         };
         /**
+         * CdiComparisonOut
+         * @description The same money, on the same days, at 100% of the CDI, before tax.
+         *
+         *     What left the portfolio, payouts included, leaves the comparison on the same day.
+         *     ``difference`` is ``earned`` of the year minus this ``earned``: negative when the CDI would
+         *     have made more. ``until``: last day the CDI is known for.
+         */
+        CdiComparisonOut: {
+            /** Difference */
+            difference: number;
+            /** Earned */
+            earned: number;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /**
          * ChartSettings
          * @description Chart rendering preferences (accessibility).
          */
@@ -1814,6 +1833,50 @@ export interface components {
             model: string;
             /** Text */
             text: string;
+        };
+        /**
+         * DayChangeOut
+         * @description What moved the value in the last closed session, trades of the day discounted.
+         *
+         *     Only what has a price on the exchange. The ``change`` of the items adds up to ``change``,
+         *     to the cent. ``change_pct`` is over everything the person has, fixed income and funds
+         *     included. ``without_close``: held, with an older price and no close of this session, so in
+         *     no amount here.
+         */
+        DayChangeOut: {
+            /** Change */
+            change: number;
+            /** Change Pct */
+            change_pct?: number | null;
+            /** Items */
+            items: components["schemas"]["DayItemOut"][];
+            /**
+             * Previous Date
+             * Format: date
+             */
+            previous_date: string;
+            /**
+             * Session Date
+             * Format: date
+             */
+            session_date: string;
+            /** Without Close */
+            without_close: string[];
+        };
+        /**
+         * DayItemOut
+         * @description What one asset made or lost in the session. ``change_pct`` is of its price.
+         */
+        DayItemOut: {
+            asset_class: components["schemas"]["AssetClass"];
+            /** Change */
+            change: number;
+            /** Change Pct */
+            change_pct?: number | null;
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
         };
         /**
          * DifferenceOut
@@ -2590,7 +2653,9 @@ export interface components {
          *
          *     ``no_price``: held, but outside every amount; ``invested`` tells how much was paid.
          *     ``no_cost``: in ``total``, outside ``invested`` and ``result``.
-         *     ``no_rate``: counted by the amount invested, because its rate is unknown.
+         *     The others count by the amount invested. ``no_rate``: the person can tell the rate.
+         *     ``no_index``: the rate is known, but not the index it follows. ``no_quota``: the fund has
+         *     not published the quota of the application yet.
          */
         IncompleteItemOut: {
             /** Asset Class */
@@ -2605,7 +2670,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "no_price" | "no_cost" | "no_rate";
+            reason: "no_price" | "no_cost" | "no_rate" | "no_index" | "no_quota";
         };
         /**
          * Indexer
@@ -2758,6 +2823,28 @@ export interface components {
             stepSeconds: number;
             /** Symbol */
             symbol: string;
+        };
+        /**
+         * MonthBeforeStartOut
+         * @description A month before the portfolio began. It has no amounts, which is not the same as zero.
+         */
+        MonthBeforeStartOut: {
+            /**
+             * Exists
+             * @default false
+             * @constant
+             */
+            exists: false;
+            /**
+             * Month
+             * @example 2026-03
+             */
+            month: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
         };
         /** MoveHighlightOut */
         MoveHighlightOut: {
@@ -2984,15 +3071,22 @@ export interface components {
          * NoticeKind
          * @enum {string}
          */
-        NoticeKind: "order_answer" | "quantity_difference" | "maturity" | "payout_paid" | "payout_announced" | "material_fact" | "out_of_range" | "risk_change";
+        NoticeKind: "order_answer" | "quantity_difference" | "maturity" | "missing_rate" | "payout_paid" | "payout_announced" | "material_fact" | "out_of_range" | "risk_change" | "news";
         /**
          * NoticeOut
          * @description One notice. ``detail`` is a sentence in pieces: amounts and units of the person come
          *     apart from the text, so that the screen can hide them. ``importance``: ``high`` asks
          *     something of the person, ``medium`` is about money or an official document, ``low`` is
          *     good to know.
+         *
+         *     The colored square: color of ``asset_class`` (neutral when ``null``: several classes, or the
+         *     whole market), with the day of ``event_date`` in a ``maturity`` and ``label`` in the others.
+         *     ``event_date`` is when the thing happens; ``date`` is when it became known. In ``news``,
+         *     ``title`` is the headline as published by ``source_name``.
          */
         NoticeOut: {
+            /** Asset Class */
+            asset_class?: components["schemas"]["AssetClass"] | components["schemas"]["OffExchangeClass"] | null;
             /**
              * Date
              * Format: date
@@ -3000,6 +3094,8 @@ export interface components {
             date: string;
             /** Detail */
             detail: (string | components["schemas"]["MoneyPart"] | components["schemas"]["UnitsPart"])[];
+            /** Event Date */
+            event_date?: string | null;
             /**
              * Importance
              * @enum {string}
@@ -3010,6 +3106,15 @@ export interface components {
             /** Key */
             key: string;
             kind: components["schemas"]["NoticeKind"];
+            /**
+             * Label
+             * @description símbolo ou palavra curta, como Taxa, Juros e Bolsa
+             */
+            label: string;
+            /** Source Name */
+            source_name?: string | null;
+            /** Symbol */
+            symbol?: string | null;
             target: components["schemas"]["NoticeTargetOut"];
             /** Title */
             title: string;
@@ -3017,18 +3122,24 @@ export interface components {
         /**
          * NoticeTargetOut
          * @description Where the touch goes. ``symbol`` in ``asset`` and ``asset_news``; ``order_id`` in
-         *     ``order``; ``orders``, ``payouts``, ``differences`` and ``fixed_income`` are lists.
+         *     ``order``; ``orders``, ``payouts``, ``differences`` and ``fixed_income`` are lists;
+         *     ``external`` opens ``url``, an https page of the newspaper. ``portfolio_id`` is ``null``
+         *     when the notice is about more than one portfolio, or about none.
          */
         NoticeTargetOut: {
             /** Order Id */
             order_id?: string | null;
+            /** Portfolio Id */
+            portfolio_id?: string | null;
             /**
              * Screen
              * @enum {string}
              */
-            screen: "asset" | "asset_news" | "order" | "orders" | "payouts" | "differences" | "fixed_income";
+            screen: "asset" | "asset_news" | "order" | "orders" | "payouts" | "differences" | "fixed_income" | "external";
             /** Symbol */
             symbol?: string | null;
+            /** Url */
+            url?: string | null;
         };
         /**
          * NotificationSettings
@@ -3052,6 +3163,8 @@ export interface components {
          * NotificationsOut
          * @description ``items`` by importance and then by date. ``unread_count`` counts only them.
          *
+         *     ``see_now``: keys of up to 3 of the ``items`` that ask for something or have a day coming,
+         *     in the order of the home screen. Reading them does not take them out.
          *     ``omitted_count``: less important ones left out by the limit of each day.
          *     ``read_rule_changes``: keys of the rule changes already read, ``rule_change:<id>@<date>``.
          *     The approved texts live in the site, which adds them to this list.
@@ -3063,6 +3176,8 @@ export interface components {
             omitted_count: number;
             /** Read Rule Changes */
             read_rule_changes: string[];
+            /** See Now */
+            see_now: string[];
             /** Unread Count */
             unread_count: number;
         };
@@ -3507,8 +3622,11 @@ export interface components {
          *
          *     ``basis`` tells where ``value`` comes from: ``reported`` by B3, ``estimated`` or ``cost``.
          *     With ``cost``, ``value`` is only what was applied, ``gain`` is ``null`` and ``cost_reason``
-         *     tells why. ``observed_cdi_pct`` is present when the estimate came from earlier redemptions
-         *     of the same paper. ``invested`` is ``null`` when B3 does not tell the cost.
+         *     tells why. ``rate`` is what the person told. Without it, ``inferred_rate`` is the one the
+         *     app deduced, in the same unit, and ``rate_source`` tells from what: the value of ``report``
+         *     or earlier ``redemptions`` of the same paper. Say that it was deduced and let the person
+         *     correct it, sending ``rate``. ``observed_cdi_pct`` is what a deduced rate is worth in
+         *     percent of the CDI. ``invested`` is ``null`` when B3 does not tell the cost.
          *     ``reported_quantity`` is present when it differs from ``quantity``. ``tax`` is ``null``
          *     when it cannot be calculated.
          */
@@ -3524,6 +3642,8 @@ export interface components {
             /** Id */
             id: string;
             indexer?: components["schemas"]["Indexer"] | null;
+            /** Inferred Rate */
+            inferred_rate?: number | null;
             /** Invested */
             invested?: number | null;
             /** Is Matured */
@@ -3545,6 +3665,7 @@ export interface components {
             quantity: number;
             /** Rate */
             rate?: number | null;
+            rate_source?: components["schemas"]["RateSource"] | null;
             /** Reported Quantity */
             reported_quantity?: number | null;
             tax?: components["schemas"]["RedemptionTaxOut"] | null;
@@ -3842,7 +3963,8 @@ export interface components {
          *     They, ``middle`` and ``covered_value`` are only about the part that has a forecast:
          *     compare them with ``covered_value``, never with ``total``. The changes are from it.
          *     Amounts have three significant digits. ``represents_portfolio`` is ``false`` when less
-         *     than half of the total is covered: do not show it as the range of the portfolio.
+         *     than half of the total is covered: do not show it as the range of the portfolio, and
+         *     ``whole`` is ``null``.
          *     ``uses_historical_ranges``: some range is the past swing of the asset, not a model.
          */
         ProjectionOut: {
@@ -3871,6 +3993,8 @@ export interface components {
             middle: number;
             /** Middle Change */
             middle_change: number;
+            /** Middle Change Pct */
+            middle_change_pct: number;
             /** Represents Portfolio */
             represents_portfolio: boolean;
             /**
@@ -3886,6 +4010,7 @@ export interface components {
             upper_change_pct: number;
             /** Uses Historical Ranges */
             uses_historical_ranges: boolean;
+            whole?: components["schemas"]["WholeRangeOut"] | null;
         };
         /**
          * QuoteOut
@@ -3941,6 +4066,12 @@ export interface components {
             /** Refresh In Seconds */
             refresh_in_seconds: number;
         };
+        /**
+         * RateSource
+         * @description Where the rate used in an estimate comes from.
+         * @enum {string}
+         */
+        RateSource: "informed" | "report" | "redemptions";
         /** ReadNoticesIn */
         ReadNoticesIn: {
             /** Keys */
@@ -4581,6 +4712,43 @@ export interface components {
             /** Suggested Symbol */
             suggested_symbol?: string | null;
         };
+        /**
+         * UpcomingOut
+         * @description Money on its way to the bank account.
+         *
+         *     ``basis``: ``announced`` by the company or fund; ``estimated`` for the end of a paper, by
+         *     its rate; ``current_value`` when the rate is unknown, and then ``amount`` is what the paper
+         *     is worth today, not what will come. ``tax``: ``exempt``, ``deducted`` from ``amount`` or
+         *     ``unknown``, and then ``amount`` is before tax. ``date`` is ``null`` for a payout without a
+         *     day of payment.
+         */
+        UpcomingOut: {
+            /** Amount */
+            amount: number;
+            /** Asset Class */
+            asset_class: components["schemas"]["AssetClass"] | components["schemas"]["OffExchangeClass"];
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "announced" | "estimated" | "current_value";
+            /** Date */
+            date?: string | null;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "dividend" | "jcp" | "fii_income" | "other" | "maturity";
+            /** Name */
+            name: string;
+            /**
+             * Tax
+             * @enum {string}
+             */
+            tax: "exempt" | "deducted" | "unknown";
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -4648,11 +4816,23 @@ export interface components {
          *     ``contributions`` is what was put in minus what was taken out. Positions informed without
          *     a purchase (``has_informed_positions``) enter it by the price of that day. ``income`` is
          *     the payouts received in the month: they went to the bank account, so they are outside
-         *     the equation. ``is_partial``: the current month, up to ``until``.
+         *     the equation. ``earned`` is ``result + income``. ``contributions_total`` is everything put
+         *     in minus taken out since the portfolio began, up to ``until``. ``is_partial``: the current
+         *     month, up to ``until``.
          */
         WealthMonthOut: {
             /** Contributions */
             contributions: number;
+            /** Contributions Total */
+            contributions_total: number;
+            /** Earned */
+            earned: number;
+            /**
+             * Exists
+             * @default true
+             * @constant
+             */
+            exists: true;
             /** Has Informed Positions */
             has_informed_positions: boolean;
             /** Income */
@@ -4683,13 +4863,17 @@ export interface components {
          * @description Everything in one real portfolio.
          *
          *     ``unavailable_classes`` could not be read now, so they are in no amount: say so next to
-         *     ``total``. ``result`` compares only items with a known cost. ``months`` is oldest first.
+         *     ``total``. ``result`` compares only items with a known cost. ``months`` is oldest first and
+         *     has one entry for each month asked, even before ``started_on``.
          *     ``history_left_out`` lists assets held in these months that have no price at all.
-         *     ``projections`` is empty when nothing held can be projected.
+         *     ``projections`` is empty when nothing held can be projected. ``day`` is ``null`` before two
+         *     sessions with prices, and ``year`` in an empty portfolio. ``upcoming`` is by date, up to
+         *     one year ahead, with what has no date at the end.
          */
         WealthOut: {
             /** Classes */
             classes: components["schemas"]["WealthClassOut"][];
+            day?: components["schemas"]["DayChangeOut"] | null;
             /** History Left Out */
             history_left_out: string[];
             /** Incomplete */
@@ -4697,7 +4881,7 @@ export interface components {
             /** Invested */
             invested: number;
             /** Months */
-            months: components["schemas"]["WealthMonthOut"][];
+            months: (components["schemas"]["WealthMonthOut"] | components["schemas"]["MonthBeforeStartOut"])[];
             /** Name */
             name: string;
             /** Oldest Value Date */
@@ -4710,15 +4894,61 @@ export interface components {
             result?: number | null;
             /** Result Pct */
             result_pct?: number | null;
+            /** Started On */
+            started_on?: string | null;
             /** Total */
             total: number;
             /** Unavailable Classes */
             unavailable_classes: components["schemas"]["OffExchangeClass"][];
+            /** Upcoming */
+            upcoming: components["schemas"]["UpcomingOut"][];
             /**
              * Value Date
              * @description a mais recente
              */
             value_date?: string | null;
+            year?: components["schemas"]["WealthYearOut"] | null;
+        };
+        /**
+         * WealthYearOut
+         * @description ``previous_value + contributions + earned - income = value``, to the cent.
+         *
+         *     ``earned`` includes ``income``, the payouts that went to the bank account, after tax.
+         *     ``income_has_gross``: some of them has no known tax rule and is before tax.
+         *     ``contributions`` is negative when more was taken out than put in. ``cdi`` is ``null``
+         *     when it cannot be compared.
+         */
+        WealthYearOut: {
+            cdi?: components["schemas"]["CdiComparisonOut"] | null;
+            /** Contributions */
+            contributions: number;
+            /** Earned */
+            earned: number;
+            /**
+             * First Month
+             * @example 2026-03
+             */
+            first_month: string;
+            /** Has Informed Positions */
+            has_informed_positions: boolean;
+            /** Income */
+            income: number;
+            /** Income Has Gross */
+            income_has_gross: boolean;
+            /** Is Estimated */
+            is_estimated: boolean;
+            /** Previous Value */
+            previous_value: number;
+            /**
+             * Start Date
+             * Format: date
+             * @description 31/12 anterior, ou o dia em que a carteira começou
+             */
+            start_date: string;
+            /** Value */
+            value: number;
+            /** Year */
+            year: number;
         };
         /**
          * WeightOut
@@ -4730,6 +4960,25 @@ export interface components {
             sector?: string | null;
             /** Weight Pct */
             weight_pct: number;
+        };
+        /**
+         * WholeRangeOut
+         * @description The range on the scale of ``total``, for the chart: what has no projection stands still.
+         *     Amounts are in whole reais, and percentages are over ``total``.
+         */
+        WholeRangeOut: {
+            /** Lower */
+            lower: number;
+            /** Lower Pct */
+            lower_pct: number;
+            /** Middle */
+            middle: number;
+            /** Middle Pct */
+            middle_pct: number;
+            /** Upper */
+            upper: number;
+            /** Upper Pct */
+            upper_pct: number;
         };
         /**
          * YearOut

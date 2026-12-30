@@ -136,6 +136,22 @@ class NewsRepository(BaseRepository):
         )
         return self._page(query, limit, before)
 
+    def recent_headlines(self, market: Market, start: datetime, limit: int) -> list[dict]:
+        """Headlines of one market since ``start``, with the ``symbols`` each one is about,
+        which may be none. Newest first, in one read."""
+        rows = (
+            self.supabase.table(self._TABLE)
+            .select(f"id,source,title,url,published_at,{self._LINKS}(symbol)")
+            .eq("market", market)
+            .eq("kind", NewsKind.NEWS)
+            .gte("published_at", start.isoformat())
+            .order("published_at", desc=True)
+            .order("id", desc=True)
+            .limit(limit)
+            .execute()
+        ).data
+        return [_with_symbols(row) for row in rows]
+
     def published_between(
         self, market: Market, symbols: Collection[str], start: datetime, end: datetime
     ) -> list[dict]:
@@ -176,4 +192,8 @@ class NewsRepository(BaseRepository):
                 .order("id")
             )
         )
-        return [row | {"symbols": {link["symbol"] for link in row[self._LINKS]}} for row in rows]
+        return [_with_symbols(row) for row in rows]
+
+
+def _with_symbols(row: dict) -> dict:
+    return row | {"symbols": {link["symbol"] for link in row[NewsRepository._LINKS]}}

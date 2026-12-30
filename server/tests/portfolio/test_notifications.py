@@ -16,7 +16,7 @@ from test_portfolio_service import (
 )
 from test_wealth import Book, paper
 
-from app.portfolio.off_exchange import OffExchangeClass
+from app.portfolio.off_exchange import OffExchangeClass, ValueBasis
 from app.services.asset_forecasts import AssetForecasts
 from app.services.notifications_service import NotificationsService
 from app.services.portfolio_service import PortfolioService
@@ -45,8 +45,11 @@ class Orders:
 
 
 class News:
-    def __init__(self, *rows):
-        self.rows = rows
+    def __init__(self, *rows, headlines=()):
+        self.rows, self.headlines = rows, headlines
+
+    def recent_headlines(self, _market, start, _limit):
+        return [row for row in self.headlines if row["published_at"] >= start.isoformat()]
 
     def published_between(self, _market, symbols, _start, _end):
         return [row for row in self.rows if row["symbols"] & set(symbols)]
@@ -69,7 +72,11 @@ def order(number, day, symbol="WEGE3"):
     return {
         "id": f"o{number}",
         "confirmed_at": f"2026-12-{day}T15:00:00+00:00",
-        "asset": {"symbol": symbol},
+        "portfolio_id": "p",
+        "side": "buy",
+        "quantity": D(20),
+        "limit_price": D("43.80"),
+        "asset": {"symbol": symbol, "asset_class": "stock"},
     }
 
 
@@ -107,7 +114,15 @@ def risk(day, volatility, asset_id=1):
 
 
 def bell(
-    *moves, reads=None, orders=(), news=(), forecasts=None, payouts=None, papers=(), portfolios=None
+    *moves,
+    reads=None,
+    orders=(),
+    news=(),
+    forecasts=None,
+    payouts=None,
+    papers=(),
+    portfolios=None,
+    headlines=(),
 ):
     portfolios = portfolios or FakePortfolios(*moves)
     ranges = AssetForecasts(forecasts or Forecasts())
@@ -117,7 +132,13 @@ def bell(
     )  # fmt: skip
     books = {OffExchangeClass.FIXED_INCOME: lambda _id: Book(list(papers))}
     return NotificationsService(
-        reads or Reads(), service, Orders(*orders), News(*news), ranges, books, now=NOW
+        reads or Reads(),
+        service,
+        Orders(*orders),
+        News(*news, headlines=headlines),
+        ranges,
+        books,
+        now=NOW,
     )
 
 
@@ -193,13 +214,14 @@ def test_payouts_of_the_same_day_come_together():
     announced, paid = sorted(bell(*HELD, payouts=payouts).current().items, key=lambda i: i.date)
     assert (paid.title, text(paid)) == (
         "WEGE3 pagou proventos",
-        "Valor calculado para a sua posição: <136.88>, em 28/12.",
+        "Valor calculado para a sua posição: <136.88>, em 28/12, já sem o imposto.",
     )
     assert (announced.title, text(announced)) == (
         "WEGE3 anunciou JCP",
-        "Você deve receber <123.75> em 15/01.",
+        "Você deve receber <123.75> em 15/01, já sem o imposto.",
     )
-    assert announced.date == date(2026, 12, 18)
+    assert (announced.date, announced.event_date) == (date(2026, 12, 18), date(2027, 1, 15))
+    assert (announced.label, announced.asset_class) == ("WEGE3", "stock")
 
 
 def test_orders_ask_once_and_not_on_the_day_they_were_prepared():
@@ -207,8 +229,15 @@ def test_orders_ask_once_and_not_on_the_day_they_were_prepared():
     (one,) = bell(orders=[order(1, 28), order(2, 30)]).current().items
     assert one.title == "Você executou a ordem de WEGE3?"
     assert (one.importance, one.target.screen, one.target.order_id) == ("high", "order", "o1")
+    assert text(one) == (
+        "Compra de <20> WEGE3 por até R$ 43,80, preparada em 28/12. "
+        "Sua carteira só muda depois que você responder."
+    )
+    assert (one.label, one.symbol, one.asset_class) == ("WEGE3", "WEGE3", "stock")
     (many,) = bell(orders=[order(1, 28), order(2, 29)]).current().items
     assert (many.title, many.target.screen) == ("2 ordens esperam sua resposta", "orders")
+    mixed = bell(orders=[order(1, 28), order(2, 29, "KNCR11")]).current().items[0]
+    assert (mixed.label, mixed.symbol, mixed.target.portfolio_id) == ("Ordens", None, "p")
 
 
 def test_difference_with_what_b3_informed():
@@ -222,6 +251,7 @@ def test_difference_with_what_b3_informed():
     (item,) = bell(portfolios=portfolios).current().items
     assert item.title == "A quantidade de WEGE3 não bate"
     assert text(item) == "Sua carteira soma <75> e a B3 informou <80> em 29/12."
+    assert (item.label, item.asset_class, item.target.portfolio_id) == ("WEGE3", "stock", "p")
 
 
 def test_maturity_is_told_a_month_and_a_week_before():
@@ -233,7 +263,9 @@ def test_maturity_is_told_a_month_and_a_week_before():
     (month,), (week,) = current(date(2027, 1, 20)), current(date(2027, 1, 5))
     assert (month.importance, week.importance) == ("medium", "high")
     assert (month.date, week.date) == (date(2026, 12, 21), date(2026, 12, 29))
-    assert week.title == "CDB Exemplo vence em 05/01"
+    assert week.title == "CDB Exemplo vence em 6 dias"
+    assert (week.event_date, week.asset_class) == (date(2027, 1, 5), "fixed_income")
+    assert text(week).startswith("Vale <1010> hoje.")
     assert month.key != week.key
 
 
@@ -252,7 +284,116 @@ def test_signals_tell_the_latest_missed_range_and_the_change_of_risk_that_lasts(
         "WEGE3 é 75% do que você aplicou na bolsa; fechou em R$ 32,75, e a faixa de 1 mês ia a "
         "partir de R$ 36,00."
     )
-    assert (riskier.title, riskier.date) == ("O risco de WEGE3 subiu", date(2026, 12, 21))
+    assert (riskier.title, riskier.date) == (
+        "WEGE3 está oscilando mais que o normal",
+        date(2026, 12, 21),
+    )
+
+
+def test_the_end_of_a_paper_tells_what_comes_back_and_its_tax():
+    def told(**extra):
+        ending = paper(maturity=date(2027, 1, 22), name="LCI Banco Exemplo", **extra)
+        (item,) = bell(papers=[ending]).current().items
+        return item.title, text(item)
+
+    assert told(maturity_value=D("8690"), maturity_tax=D(0)) == (
+        "LCI Banco Exemplo vence em 23 dias",
+        "Cerca de <8690> voltam para a sua conta, sem imposto de renda.",
+    )
+    assert (
+        "<8600> voltam para a sua conta, já sem"
+        in told(maturity_value=D("8690"), maturity_tax=D(90))[1]
+    )
+    assert "antes do imposto" in told(maturity_value=D("8690"))[1]
+
+
+def test_rates_to_inform_are_one_notice():
+    def missing(*names):
+        papers = [paper(n, name=n, basis=ValueBasis.COST, needs_rate=True) for n in names]
+        (item,) = bell(papers=papers).current().items
+        return item
+
+    two = missing("CDB Vale Verde", "LIG Banco Serrano")
+    assert (two.kind, two.title, two.label) == ("missing_rate", "Falta a taxa de 2 papéis", "Taxa")
+    assert text(two) == (
+        "CDB Vale Verde e LIG Banco Serrano contam pelo valor aplicado até você informar."
+    )
+    assert (two.asset_class, two.target.screen) == ("fixed_income", "fixed_income")
+    assert missing("CDB A").title == "Falta a taxa de CDB A"
+    assert text(missing(*"ABCDE")).startswith("A, B e mais 3 contam")
+
+
+def test_see_now_has_three_at_most_and_follows_the_home_screen():
+    ending = paper("LCI", maturity=date(2027, 1, 22), maturity_value=D("8690"))
+    unknown = paper("CDB", basis=ValueBasis.COST, needs_rate=True)
+    riskier = Forecasts(risk=[risk(18, 0.3), risk(22, 0.5), risk(18, 0.3, 2), risk(22, 0.5, 2)])
+
+    def kinds(reads=None, **options):
+        answer = bell(*HELD, reads=reads, forecasts=riskier, **options).current()
+        by_key = {item.key: item for item in answer.items}
+        return [by_key[key].kind for key in answer.see_now], answer
+
+    everything = {"orders": [order(1, 28)], "papers": [unknown, ending]}
+    assert kinds(**everything)[0] == ["order_answer", "maturity", "missing_rate"]
+    # Sobra lugar para um só: a oscilação do ativo de maior peso.
+    found, answer = kinds(papers=[ending])
+    assert found == ["maturity", "risk_change"]
+    assert next(i for i in answer.items if i.key == answer.see_now[1]).symbol == "WEGE3"
+    # Lido, o que só informa sai; o que tem data fica.
+    assert kinds(Reads(*answer.see_now), papers=[ending])[0] == ["maturity", "risk_change"]
+    assert kinds(Reads(*(i.key for i in answer.items)), papers=[ending])[0] == ["maturity"]
+
+
+def test_see_now_is_never_left_out_by_the_limit_of_the_day():
+    papers = [paper(f"P{i}", maturity=date(2027, 1, 22)) for i in range(7)]
+    answer = bell(papers=papers).current()
+    assert set(answer.see_now) <= {item.key for item in answer.items}
+    assert len(answer.see_now) == 3
+
+
+def headline(number, title, *symbols, day=29, source="infomoney"):
+    return {
+        "id": number,
+        "source": source,
+        "title": title,
+        "url": f"https://www.infomoney.com.br/{number}",
+        "published_at": f"2026-12-{day:02d}T15:00:00+00:00",
+        "symbols": set(symbols),
+    }
+
+
+def test_headline_about_what_is_held_goes_to_the_newspaper():
+    news = [
+        headline(1, "WEG amplia fábrica de motores", "WEGE3"),
+        headline(2, "Fábrica de motores da WEG será ampliada", "WEGE3", source="valor"),
+        headline(3, "Petrobras corta produção", "PETR4"),
+    ]
+    (item,) = bell(*HELD, headlines=news).current().items
+    assert (item.kind, item.title, item.source_name) == (
+        "news", "WEG amplia fábrica de motores", "InfoMoney",
+    )  # fmt: skip
+    assert text(item) == "WEGE3 é 75% do que você aplicou na bolsa. Também saiu em Valor."
+    assert (item.label, item.asset_class, item.importance) == ("WEGE3", "stock", "low")
+    assert (item.target.screen, item.target.url) == (
+        "external", "https://www.infomoney.com.br/1",
+    )  # fmt: skip
+
+
+def test_who_has_no_share_still_hears_about_rates():
+    news = [
+        headline(1, "Copom mantém Selic em 15% ao ano"),
+        headline(2, "Copom mantém a Selic em 15%", source="agencia-brasil"),
+        headline(3, "Ibovespa fecha em alta de 1%"),
+        headline(4, "Ibovespa fecha em alta com exterior", source="valor"),
+    ]
+    (item,) = bell(headlines=news).current().items
+    assert (item.label, item.symbol, item.title) == (
+        "Juros", None, "Copom mantém Selic em 15% ao ano",
+    )  # fmt: skip
+    assert {i.label for i in bell(*HELD, headlines=news).current().items} == {"Juros", "Bolsa"}
+    nobody = FakePortfolios()
+    nobody.portfolios = []
+    assert bell(portfolios=nobody, headlines=news).current().items == []
 
 
 def test_risk_that_was_already_high_is_not_news():

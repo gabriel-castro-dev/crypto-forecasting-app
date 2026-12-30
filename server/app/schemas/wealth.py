@@ -37,13 +37,15 @@ class IncompleteItemOut(BaseModel):
 
     ``no_price``: held, but outside every amount; ``invested`` tells how much was paid.
     ``no_cost``: in ``total``, outside ``invested`` and ``result``.
-    ``no_rate``: counted by the amount invested, because its rate is unknown.
+    The others count by the amount invested. ``no_rate``: the person can tell the rate.
+    ``no_index``: the rate is known, but not the index it follows. ``no_quota``: the fund has
+    not published the quota of the application yet.
     """
 
     key: str
     name: str
     asset_class: WealthClass
-    reason: Literal["no_price", "no_cost", "no_rate"]
+    reason: Literal["no_price", "no_cost", "no_rate", "no_index", "no_quota"]
     invested: Optional[float] = None
 
 
@@ -53,9 +55,12 @@ class WealthMonthOut(BaseModel):
     ``contributions`` is what was put in minus what was taken out. Positions informed without
     a purchase (``has_informed_positions``) enter it by the price of that day. ``income`` is
     the payouts received in the month: they went to the bank account, so they are outside
-    the equation. ``is_partial``: the current month, up to ``until``.
+    the equation. ``earned`` is ``result + income``. ``contributions_total`` is everything put
+    in minus taken out since the portfolio began, up to ``until``. ``is_partial``: the current
+    month, up to ``until``.
     """
 
+    exists: Literal[True] = True
     month: MonthOut
     until: dt.date
     is_partial: bool
@@ -64,8 +69,101 @@ class WealthMonthOut(BaseModel):
     contributions: float
     result: float
     income: float
+    earned: float
+    contributions_total: float
     has_informed_positions: bool
     is_estimated: bool
+
+
+class MonthBeforeStartOut(BaseModel):
+    """A month before the portfolio began. It has no amounts, which is not the same as zero."""
+
+    exists: Literal[False] = False
+    month: MonthOut
+    until: dt.date
+
+
+class DayItemOut(BaseModel):
+    """What one asset made or lost in the session. ``change_pct`` is of its price."""
+
+    symbol: str
+    name: str
+    asset_class: AssetClass
+    change: float
+    change_pct: Optional[float] = None
+
+
+class DayChangeOut(BaseModel):
+    """What moved the value in the last closed session, trades of the day discounted.
+
+    Only what has a price on the exchange. The ``change`` of the items adds up to ``change``,
+    to the cent. ``change_pct`` is over everything the person has, fixed income and funds
+    included. ``without_close``: held, with an older price and no close of this session, so in
+    no amount here.
+    """
+
+    session_date: dt.date
+    previous_date: dt.date
+    change: float
+    change_pct: Optional[float] = None
+    items: list[DayItemOut]
+    without_close: list[str]
+
+
+class CdiComparisonOut(BaseModel):
+    """The same money, on the same days, at 100% of the CDI, before tax.
+
+    What left the portfolio, payouts included, leaves the comparison on the same day.
+    ``difference`` is ``earned`` of the year minus this ``earned``: negative when the CDI would
+    have made more. ``until``: last day the CDI is known for.
+    """
+
+    earned: float
+    difference: float
+    until: dt.date
+
+
+class WealthYearOut(BaseModel):
+    """``previous_value + contributions + earned - income = value``, to the cent.
+
+    ``earned`` includes ``income``, the payouts that went to the bank account, after tax.
+    ``income_has_gross``: some of them has no known tax rule and is before tax.
+    ``contributions`` is negative when more was taken out than put in. ``cdi`` is ``null``
+    when it cannot be compared.
+    """
+
+    year: int
+    start_date: dt.date = Field(description="31/12 anterior, ou o dia em que a carteira começou")
+    first_month: MonthOut
+    previous_value: float
+    contributions: float
+    earned: float
+    income: float
+    value: float
+    income_has_gross: bool
+    has_informed_positions: bool
+    is_estimated: bool
+    cdi: Optional[CdiComparisonOut] = None
+
+
+class UpcomingOut(BaseModel):
+    """Money on its way to the bank account.
+
+    ``basis``: ``announced`` by the company or fund; ``estimated`` for the end of a paper, by
+    its rate; ``current_value`` when the rate is unknown, and then ``amount`` is what the paper
+    is worth today, not what will come. ``tax``: ``exempt``, ``deducted`` from ``amount`` or
+    ``unknown``, and then ``amount`` is before tax. ``date`` is ``null`` for a payout without a
+    day of payment.
+    """
+
+    key: str
+    name: str
+    asset_class: WealthClass
+    kind: Literal["dividend", "jcp", "fii_income", "other", "maturity"]
+    date: Optional[dt.date] = None
+    amount: float
+    basis: Literal["announced", "estimated", "current_value"]
+    tax: Literal["exempt", "deducted", "unknown"]
 
 
 class NotProjectedOut(BaseModel):
@@ -78,6 +176,18 @@ class NotProjectedOut(BaseModel):
     reason: Literal["no_forecast", "no_rate"]
 
 
+class WholeRangeOut(BaseModel):
+    """The range on the scale of ``total``, for the chart: what has no projection stands still.
+    Amounts are in whole reais, and percentages are over ``total``."""
+
+    lower: float
+    middle: float
+    upper: float
+    lower_pct: float
+    middle_pct: float
+    upper_pct: float
+
+
 class ProjectionOut(BaseModel):
     """Probable range of what is held now, without new deposits. Never a promise.
 
@@ -85,7 +195,8 @@ class ProjectionOut(BaseModel):
     They, ``middle`` and ``covered_value`` are only about the part that has a forecast:
     compare them with ``covered_value``, never with ``total``. The changes are from it.
     Amounts have three significant digits. ``represents_portfolio`` is ``false`` when less
-    than half of the total is covered: do not show it as the range of the portfolio.
+    than half of the total is covered: do not show it as the range of the portfolio, and
+    ``whole`` is ``null``.
     ``uses_historical_ranges``: some range is the past swing of the asset, not a model.
     """
 
@@ -103,7 +214,9 @@ class ProjectionOut(BaseModel):
     middle_change: float
     upper_change: float
     lower_change_pct: float
+    middle_change_pct: float
     upper_change_pct: float
+    whole: Optional[WholeRangeOut] = None
     uses_historical_ranges: bool
     left_out: list[NotProjectedOut]
 
@@ -112,9 +225,12 @@ class WealthOut(BaseModel):
     """Everything in one real portfolio.
 
     ``unavailable_classes`` could not be read now, so they are in no amount: say so next to
-    ``total``. ``result`` compares only items with a known cost. ``months`` is oldest first.
+    ``total``. ``result`` compares only items with a known cost. ``months`` is oldest first and
+    has one entry for each month asked, even before ``started_on``.
     ``history_left_out`` lists assets held in these months that have no price at all.
-    ``projections`` is empty when nothing held can be projected.
+    ``projections`` is empty when nothing held can be projected. ``day`` is ``null`` before two
+    sessions with prices, and ``year`` in an empty portfolio. ``upcoming`` is by date, up to
+    one year ahead, with what has no date at the end.
     """
 
     portfolio_id: str
@@ -128,6 +244,10 @@ class WealthOut(BaseModel):
     classes: list[WealthClassOut]
     unavailable_classes: list[OffExchangeClass]
     incomplete: list[IncompleteItemOut]
-    months: list[WealthMonthOut]
+    started_on: Optional[dt.date] = None
+    months: list[WealthMonthOut | MonthBeforeStartOut]
     history_left_out: list[str]
+    day: Optional[DayChangeOut] = None
+    year: Optional[WealthYearOut] = None
+    upcoming: list[UpcomingOut]
     projections: list[ProjectionOut]

@@ -255,6 +255,10 @@ class FundsBook:
         found = [_position(fund, today) for fund in self._funds]
         return [position for position in found if position]
 
+    def flows(self) -> list[tuple[date, Decimal]]:
+        """Every application and redemption, whatever the fund."""
+        return [event for fund in self._funds for event in _flows(fund)]
+
     def movements_of(self, key: str) -> list[FundMovement]:
         """Movements of one fund, newest first."""
         rows = [row for fund in self._funds if fund.key == key for row in fund.movements]
