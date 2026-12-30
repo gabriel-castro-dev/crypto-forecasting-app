@@ -14,6 +14,7 @@ from unittest.mock import MagicMock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fastapi.testclient import TestClient
+from postgrest.exceptions import APIError
 
 from app.auth.verifier import UserClaims
 from app.clients.llm_gateway import GatewayAttempt, LlmGatewayClient, LlmGatewayError
@@ -147,11 +148,23 @@ class InsightsServiceTests(unittest.TestCase):
         self.assertEqual(
             [(a.provider, a.model) for a in attempts],
             [
-                ("opencode-zen", "deepseek-v4-flash-free"),
-                ("opencode-zen", "nemotron-3-ultra-free"),
+                ("opencode-zen", "deepseek-v4.1-flash-free"),
+                ("opencode-zen", "nemotron-3.5-lightning-free"),
                 ("openrouter", "nvidia/nemotron-3-ultra-550b-a55b:free"),
             ],
         )
+
+    def test_models_can_be_swapped_by_environment_only(self):
+        swapped = {
+            "OPENCODE_ZEN_MODEL": "outro-modelo",
+            "OPENCODE_ZEN_FALLBACK_MODEL": "",  # vazio tira a segunda tentativa
+            "OPENROUTER_MODEL": "vendor/novo:free",
+        }
+        with patch.dict(os.environ, swapped):
+            get_settings.cache_clear()
+            attempts = build_attempts(get_settings())
+        get_settings.cache_clear()
+        self.assertEqual([a.model for a in attempts], ["outro-modelo", "vendor/novo:free"])
 
     def test_build_attempts_skips_gateways_without_a_key(self):
         with patch.dict(os.environ, {"OPENCODE_ZEN_API_KEY": ""}):
@@ -397,8 +410,14 @@ class InsightsApiTests(unittest.TestCase):
         insights_service._cache.clear()
 
     def _client(self):
-        from app.controllers.deps import get_claims, get_features_repo, get_tickers_repo
+        from app.controllers.deps import (
+            get_claims,
+            get_features_repo,
+            get_rls_supabase,
+            get_tickers_repo,
+        )
 
+        self.app.dependency_overrides[get_rls_supabase] = lambda: MagicMock()
         self.app.dependency_overrides[get_claims] = lambda: _CLAIMS
         self.app.dependency_overrides[get_tickers_repo] = lambda: MagicMock()
         self.app.dependency_overrides[get_features_repo] = lambda: MagicMock()
@@ -433,6 +452,28 @@ class InsightsApiTests(unittest.TestCase):
             response = self._client().get("/api/v1/insights/daily-reading")
         self.assertEqual(response.status_code, 503)
         self.assertIn("indisponível", response.json()["detail"])
+
+    def _b3_client(self, **summaries):
+        from app.controllers.deps import get_asset_summaries_repo, get_benchmarks_repo
+
+        client = self._client()
+        repo = MagicMock()
+        repo.list_market.configure_mock(**summaries)
+        self.app.dependency_overrides[get_asset_summaries_repo] = lambda: repo
+        self.app.dependency_overrides[get_benchmarks_repo] = lambda: MagicMock()
+        return client
+
+    def test_market_chooses_the_reading(self):
+        client = self._b3_client(return_value=[])
+        response = client.get("/api/v1/insights/daily-reading?market=b3")
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("leitura do dia", response.json()["detail"])
+        self.assertEqual(client.get("/api/v1/insights/daily-reading?market=nyse").status_code, 422)
+
+    def test_missing_view_is_503(self):
+        error = APIError({"code": "PGRST205", "message": "no table"})
+        client = self._b3_client(side_effect=error)
+        self.assertEqual(client.get("/api/v1/insights/daily-reading?market=b3").status_code, 503)
 
 
 if __name__ == "__main__":

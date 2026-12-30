@@ -36,9 +36,22 @@ Seguir `docs/design/2026-12-28-briefing-design-v4.md`. Entrega: `Design.md` v4 e
 
 ## Etapa de back-end
 
-- [ ] Preferências ganham `theme` (`system | light | dark`), `default_market` (`b3 | crypto`) e `advanced_mode`, sem quebrar documentos antigos.
-- [ ] Rota de listas do Descobrir, calculada das barras diárias.
-- [ ] Leitura do dia aceita o mercado como parâmetro, com texto e cache próprios para B3.
+- [x] Preferências ganham `theme` (`system | light | dark`), `default_market` (`b3 | crypto`) e `advanced_mode`, sem quebrar documentos antigos.
+- [x] Rota de listas do Descobrir, calculada das barras diárias.
+- [x] Leitura do dia aceita o mercado como parâmetro, com texto e cache próprios para B3.
+- [x] Da [seção 13](../design/Design.md#13-dados-por-tela): busca nos dois mercados, `change_pct` e `volatility_level` no ativo e `/assets/{m}/{s}/indicators`. O `/freshness` da B3 vem com a fase 1.
+- [x] Modelos gratuitos do OpenCode Zen trocados em 30/12/2026, conferidos na [lista pública](https://opencode.ai/zen/v1/models). A chamada real não foi testada, porque exige chave.
+- [ ] Aplicar a migration `20261230100000_asset_daily_summary.sql`. Até lá, só `/assets/lists` e a leitura do dia da B3 respondem 503.
+
+### Decisões do back-end (30/12/2026)
+
+- **Resumo no banco.** A oscilação pede 12 meses de barras por ativo, cerca de 40 mil linhas, e o PostgREST devolve até 1.000 por resposta. A view `asset_daily_summary` faz a conta: 0,4 s com 200 ativos em um Postgres local.
+- **Lista de um pregão só.** Vale o dia em que está a maioria dos ativos ou um mais novo. Quem parou de negociar sai, e uma coleta pela metade não esvazia a lista.
+- **Piso de 1 milhão** nas altas e baixas vale na moeda do mercado: R$ na B3, USDT em cripto.
+- **Oscilação** é o desvio padrão dos retornos diários de 12 meses, anualizado por 252 pregões (365 dias em cripto), com ao menos 60 retornos. Usa o preço ajustado por proventos; a variação do dia usa o fechamento.
+- **Vela aberta de cripto fica fora** de `/bars`, do ativo, das listas e dos indicadores. A variação em cripto é a do último dia UTC fechado, não a das últimas 24 horas; essa continua em `/tickers/24h`.
+- **Beta** contra o Ibovespa na B3 e contra o Bitcoin em cripto.
+- **Leitura da B3** é guardada por pregão, não por dia. Texto com número fora do contexto, causa ou conselho é recusado antes do cache. Sem `market`, a rota responde cripto, como antes.
 
 ## Etapa de front-end
 

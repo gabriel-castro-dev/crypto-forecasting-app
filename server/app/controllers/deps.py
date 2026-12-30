@@ -8,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from supabase import Client, ClientOptions, create_client
 
 from app.auth.verifier import TokenError, UserClaims, get_verifier
+from app.repositories.asset_summaries_repository import AssetSummariesRepository
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
@@ -19,6 +20,7 @@ from app.repositories.preferences_repository import PreferencesRepository
 from app.repositories.symbols_repository import SymbolsRepository
 from app.repositories.tickers_repository import TickersRepository
 from app.services.asset_catalog import AssetCatalog
+from app.services.asset_indicators import AssetIndicators
 from app.services.firebase_identity import FirebaseIdentityService
 from config import get_settings
 
@@ -103,8 +105,19 @@ def get_asset_catalog(supabase: SupabaseDep) -> AssetCatalog:
     )
 
 
+def get_asset_summaries_repo(supabase: SupabaseDep) -> AssetSummariesRepository:
+    return AssetSummariesRepository(supabase=supabase)
+
+
+AssetCatalogDep = Annotated[AssetCatalog, Depends(get_asset_catalog)]
+
+
 def get_benchmarks_repo(supabase: SupabaseDep) -> BenchmarksRepository:
     return BenchmarksRepository(supabase=supabase)
+
+
+def get_asset_indicators(supabase: SupabaseDep, catalog: AssetCatalogDep) -> AssetIndicators:
+    return AssetIndicators(catalog, BenchmarksRepository(supabase=supabase))
 
 
 def get_firebase_identity(_claims: CurrentClaimsDep) -> FirebaseIdentityService:
@@ -127,7 +140,8 @@ SymbolsRepoDep = Annotated[SymbolsRepository, Depends(get_symbols_repo)]
 TickersRepoDep = Annotated[TickersRepository, Depends(get_tickers_repo)]
 ForecastRepoDep = Annotated[ForecastRepository, Depends(get_forecast_repo)]
 FreshnessRepoDep = Annotated[FreshnessRepository, Depends(get_freshness_repo)]
-AssetCatalogDep = Annotated[AssetCatalog, Depends(get_asset_catalog)]
+AssetIndicatorsDep = Annotated[AssetIndicators, Depends(get_asset_indicators)]
+AssetSummariesRepoDep = Annotated[AssetSummariesRepository, Depends(get_asset_summaries_repo)]
 BenchmarksRepoDep = Annotated[BenchmarksRepository, Depends(get_benchmarks_repo)]
 PreferencesRepoDep = Annotated[PreferencesRepository, Depends(get_preferences_repo)]
 FirebaseIdentityDep = Annotated[FirebaseIdentityService, Depends(get_firebase_identity)]
