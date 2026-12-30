@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { WebSocketRoute } from '@playwright/test'
 import { expect, signedIn, test } from './fixtures'
 import { withMarketData } from './market-data'
+import { performance, PORTFOLIO, summary, wealthOf, withPortfolio } from './portfolio-data'
 
 /** Preço do momento: atualiza sozinho, diz o atraso e não atrapalha quando falta. */
 const NOW = new Date('2026-12-30T15:00:00Z')
@@ -55,9 +56,22 @@ test('carteira: o total acompanha o preço', async ({ page, api }) => {
   expect(asked[0]).toBe('ITUB4')
 })
 
+test('Início: o total acompanha o preço do dia, e o resto da tela segue no fechamento', async ({ page, api }) => {
+  withPortfolio(api)
+  const closing = { ...summary, total: 7684, positions: [{ ...summary.positions[0]!, quantity: 200, price: 38.42, value: 7684, price_date: '2026-12-29' }], session_date: '2026-12-29', last_transaction_date: '2026-12-01' }
+  api.answers[`GET ${PORTFOLIO}/summary`] = closing
+  // Bolsa e mais R$ 1.000 de renda fixa, que não têm preço do dia.
+  api.answers[`GET ${PORTFOLIO}/wealth`] = { ...wealthOf(closing), total: 8684 }
+  api.answers['GET /quotes'] = quote(40)
+  await page.goto('/')
+  await expect(page.getByText('R$ 9.000,00', { exact: true })).toBeVisible()
+  await expect(page.getByText(/^\+R\$\s[\d.,]+ hoje$/)).toBeVisible()
+  await expect(page.getByText('Preços de hoje, até 11:45, com atraso de cerca de 15 min.')).toBeVisible()
+})
+
 test('carteira: sem os fechamentos do ativo principal, explica em vez de mostrar o rendimento', async ({ page, api }) => {
-  const key = Object.keys(api.answers).find(name => name.endsWith('/summary'))!
-  api.answers[key] = { ...(api.answers[key] as object), year: null, awaiting_prices: ['ITUB4'] }
+  withPortfolio(api)
+  api.answers[`GET ${PORTFOLIO}/performance`] = { ...performance, points: [], awaiting_prices: ['ITUB4'] }
   await page.goto('/carteira?aba=desempenho')
   await expect(page.getByText('O rendimento aparece quando chegarem os fechamentos de ITUB4', { exact: false })).toBeVisible()
 })

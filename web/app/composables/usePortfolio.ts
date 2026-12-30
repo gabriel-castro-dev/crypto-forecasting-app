@@ -115,15 +115,6 @@ export function usePortfolioIncome() {
   }, { copy: () => null })
 }
 
-export function usePortfolioSignals() {
-  const api = useApi()
-  const { find } = useRealPortfolio()
-  return useApiData(`${KEY}signals`, async () => {
-    const id = await find()
-    return id ? api.get('/api/v1/portfolios/{portfolio_id}/signals', { params: { path: { portfolio_id: id } } }) : null
-  }, { copy: () => null })
-}
-
 export function usePortfolioRisk() {
   const api = useApi()
   const { find } = useRealPortfolio()

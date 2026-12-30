@@ -90,7 +90,7 @@ test('sem carteira, sem venda, indisponível e erro', async ({ page, api }) => {
   withoutPortfolio(api)
   await signedIn(page)
   await page.goto('/carteira/imposto')
-  await expect(page.getByRole('heading', { name: /Veja todos os seus investimentos/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Veja tudo o que você investiu/ })).toBeVisible()
 
   withPortfolio(api)
   api.answers[SALES] = { ...quietSales, months: [], years_with_sales: [] }
