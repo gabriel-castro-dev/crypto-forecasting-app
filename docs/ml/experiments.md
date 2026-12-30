@@ -149,3 +149,101 @@ relatórios `BT-*` do comando `backtest`)_
 - Gate: Skill score 0.0020 em y_1 — publicação liberada.
 - Estratégia long/flat: ROI -8.32% · Sharpe -0.77 · max drawdown -16.84% · 10 trades
 - Buy-and-hold: ROI -3.08% · Sharpe 0.10 · max drawdown -27.77%
+
+## B3-1 — ciclo de pesquisa da fase 4 (2026-12-30)
+
+Protocolo, candidatos e margens fixados antes em [2026-12-30-pesquisa-previsao-b3.md](2026-12-30-pesquisa-previsao-b3.md). Dados: Yahoo, 150 ativos do `b3_universe` (95 ações, 30 FIIs, 18 BDRs, 7 ETFs), 04/01/2016 a 28/12/2026. Semente 42, 4 threads.
+
+**Resultado: nenhum modelo passou no gate.** O app publica a média exponencial (risco) e a faixa histórica, com `is_fallback = true`; a força relativa não aparece. **O período final não foi aberto**: só seria aberto para quem passasse nos folds, então continua disponível para o próximo ciclo.
+
+### Folds de desenvolvimento
+
+Seis folds de 252 sessões, de 24/05/2019 a 23/06/2025. Reprova por ganho abaixo da margem (M), algum fold não positivo (F) ou falta de significância (S).
+
+**Volatilidade (ganho em QLIKE sobre a média exponencial)**
+
+| Sessões | Candidato | Ganho | Por fold | p | Reprova |
+|---|---|---|---|---|---|
+| 5 | `har` | −3,9% | −33,6% · +8,7% · +2,2% · −2,1% · +5,1% · +8,3% | 0,7047 | MFS |
+| 5 | `blend` | +4,9% | −1,2% · +10,1% · +6,1% · +3,6% · +6,3% · +6,9% | 0,0034 | F |
+| 5 | `lightgbm` | −7,7% | −38,9% · +9,9% · +6,4% · −12,9% · −5,3% · +8,1% | 0,7901 | MFS |
+| 5 | `catboost` | −12,8% | −80,7% · +10,9% · +6,8% · +2,5% · +4,7% · +8,6% | 0,7624 | MFS |
+| 21 | `har` | −7,0% | +0,4% · −25,7% · −22,7% · −27,4% · −20,2% · +7,8% | 0,7916 | MFS |
+| 21 | `blend` | +10,3% | +10,7% · +26,1% · +5,2% · −0,3% · +1,2% · +12,3% | 0,0313 | FS |
+| 21 | `lightgbm` | −18,1% | −22,9% · +20,6% · −0,2% · −50,8% · −38,2% · −4,0% | 0,9165 | MFS |
+| 21 | `catboost` | −7,8% | −15,2% · +20,9% · +1,6% · −3,8% · −5,6% · −8,1% | 0,8058 | MFS |
+| 63 | `har` | −13,7% | +32,2% · −457,8% · −32,5% · −44,1% · −141,0% · +5,3% | 0,6395 | MFS |
+| 63 | `blend` | +19,8% | +22,9% · +29,1% · +18,2% · −0,6% · −24,9% · +23,6% | 0,0747 | FS |
+| 63 | `lightgbm` | −5,0% | +17,1% · +25,7% · −53,1% · −35,2% · −278,5% · −26,1% | 0,6379 | MFS |
+| 63 | `catboost` | −0,2% | +16,7% · +25,9% · −36,6% · +9,5% · −243,4% · −21,7% | 0,5073 | MFS |
+
+**Faixa (ganho em pinball sobre os quantis históricos)**
+
+| Sessões | Candidato | Ganho | Por fold | p | Cobertura | Reprova |
+|---|---|---|---|---|---|---|
+| 5 | `scaled` | +1,3% | +3,5% · +0,8% · −0,6% · +0,7% · +1,7% · +1,1% | 0,0443 | 78,6% | MFS |
+| 5 | `blend` | +2,1% | +6,5% · +0,8% · −0,2% · +1,0% · +1,7% · +1,0% | 0,0613 | 79,1% | FS |
+| 5 | `lightgbm` | −0,7% | +2,6% · −0,8% · −1,3% · −1,5% · −2,9% · −2,3% | 0,6957 | 81,0% | MFS |
+| 5 | `catboost` | −1,8% | +1,1% · −1,2% · −2,1% · −1,1% · −3,2% · −6,4% | 0,9239 | 78,8% | MFS |
+| 21 | `scaled` | +1,1% | +1,7% · +0,5% · −1,3% · +2,7% · +1,3% · +1,4% | 0,1292 | 79,2% | MFS |
+| 21 | `blend` | +2,1% | +4,0% · +0,9% · −0,1% · +3,3% · +1,6% · +1,7% | 0,0324 | 79,5% | FS |
+| 21 | `lightgbm` | −5,1% | +0,9% · −8,2% · −5,6% · −2,6% · −8,5% · −11,8% | 0,9971 | 79,8% | MFS |
+| 21 | `catboost` | −7,3% | +1,9% · −9,2% · −8,5% · −2,5% · −9,3% · −24,9% | 0,9849 | 78,4% | MFS |
+| 63 | `scaled` | +2,9% | +2,5% · +4,9% · +0,4% · +8,2% · −1,3% · +1,9% | 0,0791 | 80,6% | FS |
+| 63 | `blend` | +4,3% | +5,2% · +4,6% · +1,6% · +8,8% · +0,7% · +3,0% | 0,0186 | 80,5% | S |
+| 63 | `lightgbm` | −10,9% | −2,9% · −50,1% · +0,9% · +0,0% · −18,6% · −7,6% | 0,9964 | 78,6% | MFS |
+| 63 | `catboost` | −15,4% | −0,9% · −47,8% · +0,2% · −3,5% · −39,2% · −25,1% | 0,9996 | 75,6% | MFS |
+
+**Força relativa (correlação de ranking média por data)**
+
+| Sessões | Candidato | Ganho | Por fold | p | Reprova |
+|---|---|---|---|---|---|
+| 5 | `ridge` | +0,026 | +0,054 · +0,014 · −0,006 · +0,002 · +0,071 · +0,020 | 0,0354 | FS |
+| 5 | `lightgbm` | +0,025 | +0,036 · +0,004 · +0,051 · −0,014 · +0,045 · +0,028 | 0,0051 | F |
+| 5 | `catboost` | +0,031 | +0,041 · +0,006 · +0,058 · −0,005 · +0,056 · +0,031 | 0,0014 | F |
+| 21 | `ridge` | +0,037 | +0,130 · +0,017 · −0,068 · −0,002 · +0,109 · +0,039 | 0,0996 | FS |
+| 21 | `lightgbm` | +0,036 | +0,041 · −0,002 · +0,047 · −0,024 · +0,089 · +0,066 | 0,0317 | FS |
+| 21 | `catboost` | +0,055 | +0,025 · −0,002 · +0,097 · −0,008 · +0,133 · +0,086 | 0,0018 | F |
+| 63 | `ridge` | +0,070 | +0,176 · −0,003 · −0,072 · +0,012 · +0,213 · +0,094 | 0,0648 | FS |
+| 63 | `lightgbm` | +0,037 | +0,028 · −0,000 · +0,025 · −0,019 · +0,071 · +0,116 | 0,0897 | FS |
+| 63 | `catboost` | +0,040 | +0,033 · +0,010 · +0,106 · −0,036 · −0,001 · +0,128 | 0,0625 | FS |
+
+A faixa histórica, que é o que vai ao ar, cobriu 80,3%, 79,2% e 77,2% dos casos em 5, 21 e 63 sessões, para uma promessa de 80%.
+
+### Leitura
+
+- **Volatilidade.** Modelos sozinhos perdem da média exponencial: carregam o nível de 2020 para os anos calmos. O `blend` ganha 4,9%, 10,3% e 19,8%, mas não em todos os folds: −1,3% no fold da crise (5 sessões) e −24,9% no de 2023/24 (63 sessões).
+- **Faixa.** Boosting quantílico perde em quase todos os casos, e piora com o horizonte. O `blend` fica acima de 2% nos três horizontes. Em **63 sessões foi quem chegou mais perto**: +4,3%, positivo nos seis folds, cobertura de 80,5%. Cumpre as condições dos folds do plano original e reprova só no teste estatístico que acrescentei antes de treinar: p = 0,0186, para um limite de 0,0125 (5% ÷ 4 candidatos). O limite não foi afrouxado depois de ver o número.
+- **Força relativa.** Correlação de 0,025 a 0,070, com p de 0,0014 no `catboost` em 5 sessões, mas nenhum candidato fica positivo em todos os folds. O universo só tem sobreviventes, o que infla justamente este alvo.
+- São 33 comparações nos mesmos folds. Os números do `blend` são os mais otimistas, porque ele foi criado depois de ver os erros dos outros nesses folds.
+
+### Dados excluídos do treino
+
+Só no módulo de ML (`exclusions.py`); as barras no banco não mudam. Foram conferidos os 114 saltos diários acima de 25% (em log) fora do trecho de FII já excluído.
+
+| Trecho | O que há de errado |
+|---|---|
+| UGPA3 antes de 28/06/2021, NATU3 antes de 02/07/2025 | preço parado, volume zero (plano da fase 1) |
+| XPML11 antes de 19/01/2026 | preço dividido por 100 e ajuste incoerente (plano da fase 1) |
+| FII antes de 2022 | preço ajustado suspeito (plano da fase 1) |
+| RAIZ55 antes de 09/11/2026 | 0,33 vira 10,83 e depois 24,40: parece grupamento sem ajuste |
+| JBSS32 antes de 09/06/2025 | dobra de preço no dia em que o BDR substituiu JBSS3 |
+| RECR11 de 03 a 06/11/2025 | cai 29% e volta ao mesmo preço quatro dias depois |
+| Barra com volume zero, qualquer ativo | repete o preço anterior; pesa em SUZB3, TEND3 e BDRs antigos |
+
+Mantidos como reais: março de 2020, 26/10/2026 (Ibovespa em −13,9%) e as quedas de HAPV3. **Sem confirmação em segunda fonte:** AXIA3 em 22/12/2025 (−22%) e HAPV3 em 13/08/2026 (−33%); foram mantidos. As exclusões de RAIZ55, JBSS32 e RECR11 se baseiam só no formato da série, também sem segunda fonte.
+
+### Limites
+
+- Universo escolhido pela liquidez de hoje (viés de sobrevivência), sem correção.
+- Hiperparâmetros não foram buscados, de propósito.
+- Com 1.512 sessões e alvo de 63, há cerca de 24 períodos independentes no desenvolvimento. O teste tem pouca força para confirmar ganhos pequenos.
+- Seis ativos do universo não recebem previsão hoje, por terem menos de 252 pregões confiáveis.
+
+### Para o próximo ciclo
+
+1. Decidir, **antes** de treinar, se a condição estatística extra continua e se "positivo em todos os folds" admite um fold perto de zero (o `blend` de 21 sessões reprova por −0,1%).
+2. Testar centrar a volatilidade pela média do próprio ativo, como no painel de Bollerslev e outros.
+3. O período final (19/09/2025 a 23/09/2026) continua fechado e pode ser usado.
+
+Reproduzir: `uv run python -m app.ml.b3.research develop` e depois `final`, em `server/`, sem banco nem chave. A primeira execução baixa os preços para `server/.ml-cache/`. O `final` se recusa a rodar enquanto existir o `cycle.yml` do ciclo encerrado.
