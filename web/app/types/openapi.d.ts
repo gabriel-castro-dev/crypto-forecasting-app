@@ -182,6 +182,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/{market}/{symbol}/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Moves
+         * @description Variações fortes dos últimos 90 dias, da mais nova para a mais antiga.
+         *
+         *     Forte: o retorno menos o do Ibovespa (em cripto, o do Bitcoin) passa de 2 desvios-padrão
+         *     das 60 sessões anteriores e de 1 ponto percentual. `items` traz o que saiu entre os dois
+         *     fechamentos. Isso mostra proximidade no tempo, não causa.
+         */
+        get: operations["list_moves_api_v1_assets__market___symbol__moves_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{market}/{symbol}/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List News
+         * @description Manchetes e documentos oficiais ligados ao ativo, do mais novo ao mais antigo.
+         *
+         *     Só título, link, data e fonte, por 90 dias.
+         */
+        get: operations["list_news_api_v1_assets__market___symbol__news_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets/{market}/{symbol}/signals": {
         parameters: {
             query?: never;
@@ -460,6 +506,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Headlines
+         * @description Manchetes do mercado, da mais nova para a mais antiga, sem documentos oficiais.
+         */
+        get: operations["list_headlines_api_v1_news_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portfolios": {
         parameters: {
             query?: never;
@@ -600,6 +666,28 @@ export interface paths {
          * @description Proventos a receber e recebidos, conforme a quantidade na data-com.
          */
         get: operations["get_income_api_v1_portfolios__portfolio_id__income_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/news-highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get News Highlights
+         * @description Variações fortes do último pregão e fatos relevantes dos ativos que a pessoa tem.
+         *
+         *     Nunca traz manchete de jornal.
+         */
+        get: operations["get_news_highlights_api_v1_portfolios__portfolio_id__news_highlights_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1338,6 +1426,12 @@ export interface components {
             volume_sma_20?: number | null;
         };
         /**
+         * FilingType
+         * @description What a filing is, as far as the source tells: its content is never read.
+         * @enum {string}
+         */
+        FilingType: "material_fact" | "notice" | "other";
+        /**
          * FirebaseTokenOut
          * @description A short-lived Firebase custom token for the signed-in user.
          *
@@ -1703,6 +1797,20 @@ export interface components {
          * @enum {string}
          */
         Market: "b3" | "crypto";
+        /** MaterialFactOut */
+        MaterialFactOut: {
+            /** News Id */
+            news_id: number;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Symbol */
+            symbol: string;
+            /** Time Known */
+            time_known: boolean;
+        };
         /**
          * MonteCarloSeriesOut
          * @description ``MonteCarloSeries`` do front (camelCase): nuvem real simulada pelo job.
@@ -1726,6 +1834,104 @@ export interface components {
             stepSeconds: number;
             /** Symbol */
             symbol: string;
+        };
+        /** MoveHighlightOut */
+        MoveHighlightOut: {
+            /** Items Count */
+            items_count: number;
+            /**
+             * Session Date
+             * Format: date
+             */
+            session_date: string;
+            /** Symbol */
+            symbol: string;
+        };
+        /**
+         * MoveOut
+         * @description A session in which the asset moved away from its market.
+         *
+         *     ``items`` came out between the previous close and the close of this session, documents
+         *     first. It is closeness in time, never a cause. Bitcoin has no ``benchmark``.
+         */
+        MoveOut: {
+            /** Benchmark */
+            benchmark?: ("IBOV" | "BTC") | null;
+            /** Benchmark Return Pct */
+            benchmark_return_pct?: number | null;
+            /** Is Latest Session */
+            is_latest_session: boolean;
+            /** Items */
+            items: components["schemas"]["NewsItemOut"][];
+            /** Return Pct */
+            return_pct: number;
+            /**
+             * Session Date
+             * Format: date
+             */
+            session_date: string;
+        };
+        /**
+         * NewsHighlightsOut
+         * @description What the home screen needs to know about the assets of one portfolio.
+         *
+         *     ``moves``: only of the last session. ``material_facts``: published since the close before
+         *     it, newest first.
+         */
+        NewsHighlightsOut: {
+            /** Material Facts */
+            material_facts: components["schemas"]["MaterialFactOut"][];
+            /** Moves */
+            moves: components["schemas"]["MoveHighlightOut"][];
+        };
+        /**
+         * NewsItemOut
+         * @description A headline or an official document. ``title`` is plain text; the content is not kept.
+         *
+         *     ``time_known=false``: the source informs only the day (CVM), and ``published_at`` is the
+         *     midnight of that day in Brasília, so the screen shows the date without a time.
+         */
+        NewsItemOut: {
+            filing_type?: components["schemas"]["FilingType"] | null;
+            /** Id */
+            id: number;
+            kind: components["schemas"]["NewsKind"];
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Source Name */
+            source_name: string;
+            /** Time Known */
+            time_known: boolean;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * NewsKind
+         * @enum {string}
+         */
+        NewsKind: "news" | "filing";
+        /**
+         * NewsPageOut
+         * @description Newest first.
+         *
+         *     ``updated_at`` is the last time any of the ``sources`` answered (``null`` before the
+         *     first collection). ``next_before`` goes back in ``before`` as it came, and is ``null`` at
+         *     the end.
+         */
+        NewsPageOut: {
+            /** Items */
+            items: components["schemas"]["NewsItemOut"][];
+            /** Next Before */
+            next_before?: string | null;
+            /** Sources */
+            sources: string[];
+            /** Updated At */
+            updated_at?: string | null;
         };
         /**
          * NotificationSettings
@@ -2752,6 +2958,92 @@ export interface operations {
             };
         };
     };
+    list_moves_api_v1_assets__market___symbol__moves_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                market: components["schemas"]["Market"];
+                /** @description ex.: PETR4 */
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoveOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dados ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_news_api_v1_assets__market___symbol__news_get: {
+        parameters: {
+            query?: {
+                /** @description `next_before` da página anterior */
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                market: components["schemas"]["Market"];
+                /** @description ex.: PETR4 */
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dados ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_signals_api_v1_assets__market___symbol__signals_get: {
         parameters: {
             query?: never;
@@ -3147,6 +3439,47 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_headlines_api_v1_news_get: {
+        parameters: {
+            query?: {
+                /** @description `next_before` da página anterior */
+                before?: string | null;
+                limit?: number;
+                market?: components["schemas"]["Market"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Notícias ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3580,6 +3913,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortfolioIncomeOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_news_highlights_api_v1_portfolios__portfolio_id__news_highlights_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsHighlightsOut"];
                 };
             };
             /** @description Carteira, ativo ou lançamento não encontrado. */

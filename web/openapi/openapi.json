@@ -665,6 +665,177 @@
         }
       }
     },
+    "/api/v1/assets/{market}/{symbol}/news": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "List News",
+        "description": "Manchetes e documentos oficiais ligados ao ativo, do mais novo ao mais antigo.\n\nSó título, link, data e fonte, por 90 dias.",
+        "operationId": "list_news_api_v1_assets__market___symbol__news_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Market"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,20}$",
+              "description": "ex.: PETR4",
+              "title": "Symbol"
+            },
+            "description": "ex.: PETR4"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{1,10}-\\d{1,18}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`next_before` da página anterior",
+              "title": "Before"
+            },
+            "description": "`next_before` da página anterior"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsPageOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados ainda não disponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{market}/{symbol}/moves": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "List Moves",
+        "description": "Variações fortes dos últimos 90 dias, da mais nova para a mais antiga.\n\nForte: o retorno menos o do Ibovespa (em cripto, o do Bitcoin) passa de 2 desvios-padrão\ndas 60 sessões anteriores e de 1 ponto percentual. `items` traz o que saiu entre os dois\nfechamentos. Isso mostra proximidade no tempo, não causa.",
+        "operationId": "list_moves_api_v1_assets__market___symbol__moves_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Market"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,20}$",
+              "description": "ex.: PETR4",
+              "title": "Symbol"
+            },
+            "description": "ex.: PETR4"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "default": 1,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MoveOut"
+                  },
+                  "title": "Response List Moves Api V1 Assets  Market   Symbol  Moves Get"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados ainda não disponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/benchmarks/{code}": {
       "get": {
         "tags": [
@@ -752,6 +923,88 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/news": {
+      "get": {
+        "tags": [
+          "news"
+        ],
+        "summary": "List Headlines",
+        "description": "Manchetes do mercado, da mais nova para a mais antiga, sem documentos oficiais.",
+        "operationId": "list_headlines_api_v1_news_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Market",
+              "default": "b3"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{1,10}-\\d{1,18}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`next_before` da página anterior",
+              "title": "Before"
+            },
+            "description": "`next_before` da página anterior"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsPageOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Notícias ainda não disponíveis."
           },
           "422": {
             "description": "Validation Error",
@@ -1731,6 +1984,61 @@
                     "$ref": "#/components/schemas/PortfolioSignalOut"
                   },
                   "title": "Response List Portfolio Signals Api V1 Portfolios  Portfolio Id  Signals Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/news-highlights": {
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Get News Highlights",
+        "description": "Variações fortes do último pregão e fatos relevantes dos ativos que a pessoa tem.\n\nNunca traz manchete de jornal.",
+        "operationId": "get_news_highlights_api_v1_portfolios__portfolio_id__news_highlights_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsHighlightsOut"
                 }
               }
             }
@@ -4002,6 +4310,16 @@
         "title": "FeatureRowOut",
         "description": "One indicator row from features_{15m,1h,24h}.\n\nField names mirror the output columns produced by\napp/feature_engineering/config/features.yml (macd, macd_histogram\nand bb_width are Postgres GENERATED columns). Indicators are\nnullable: warm-up windows legitimately produce NULLs."
       },
+      "FilingType": {
+        "type": "string",
+        "enum": [
+          "material_fact",
+          "notice",
+          "other"
+        ],
+        "title": "FilingType",
+        "description": "What a filing is, as far as the source tells: its content is never read."
+      },
       "FirebaseTokenOut": {
         "properties": {
           "custom_token": {
@@ -4907,6 +5225,35 @@
         ],
         "title": "Market"
       },
+      "MaterialFactOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Published At"
+          },
+          "time_known": {
+            "type": "boolean",
+            "title": "Time Known"
+          },
+          "news_id": {
+            "type": "integer",
+            "title": "News Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "published_at",
+          "time_known",
+          "news_id"
+        ],
+        "title": "MaterialFactOut"
+      },
       "MonteCarloSeriesOut": {
         "properties": {
           "symbol": {
@@ -4964,6 +5311,224 @@
         ],
         "title": "MonteCarloSeriesOut",
         "description": "``MonteCarloSeries`` do front (camelCase): nuvem real simulada pelo job.\n\n``paths`` são trajetórias em preço, uma por linha, ``horizon_days`` passos de\n``step_seconds`` a partir da linha de corte (última vela fechada de ``observed``).\n``simulated_count`` é o número realmente simulado; ``classified`` aponta índices\nem ``paths`` (maior/menor terminal e o mais próximo da mediana)."
+      },
+      "MoveHighlightOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "session_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Session Date"
+          },
+          "items_count": {
+            "type": "integer",
+            "title": "Items Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "session_date",
+          "items_count"
+        ],
+        "title": "MoveHighlightOut"
+      },
+      "MoveOut": {
+        "properties": {
+          "session_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Session Date"
+          },
+          "return_pct": {
+            "type": "number",
+            "title": "Return Pct"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "IBOV",
+                  "BTC"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark"
+          },
+          "benchmark_return_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Return Pct"
+          },
+          "is_latest_session": {
+            "type": "boolean",
+            "title": "Is Latest Session"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NewsItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_date",
+          "return_pct",
+          "is_latest_session",
+          "items"
+        ],
+        "title": "MoveOut",
+        "description": "A session in which the asset moved away from its market.\n\n``items`` came out between the previous close and the close of this session, documents\nfirst. It is closeness in time, never a cause. Bitcoin has no ``benchmark``."
+      },
+      "NewsHighlightsOut": {
+        "properties": {
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/MoveHighlightOut"
+            },
+            "type": "array",
+            "title": "Moves"
+          },
+          "material_facts": {
+            "items": {
+              "$ref": "#/components/schemas/MaterialFactOut"
+            },
+            "type": "array",
+            "title": "Material Facts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "moves",
+          "material_facts"
+        ],
+        "title": "NewsHighlightsOut",
+        "description": "What the home screen needs to know about the assets of one portfolio.\n\n``moves``: only of the last session. ``material_facts``: published since the close before\nit, newest first."
+      },
+      "NewsItemOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NewsKind"
+          },
+          "filing_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FilingType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Published At"
+          },
+          "time_known": {
+            "type": "boolean",
+            "title": "Time Known"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "source_name",
+          "url",
+          "published_at",
+          "time_known"
+        ],
+        "title": "NewsItemOut",
+        "description": "A headline or an official document. ``title`` is plain text; the content is not kept.\n\n``time_known=false``: the source informs only the day (CVM), and ``published_at`` is the\nmidnight of that day in Brasília, so the screen shows the date without a time."
+      },
+      "NewsKind": {
+        "type": "string",
+        "enum": [
+          "news",
+          "filing"
+        ],
+        "title": "NewsKind"
+      },
+      "NewsPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NewsItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "sources"
+        ],
+        "title": "NewsPageOut",
+        "description": "Newest first.\n\n``updated_at`` is the last time any of the ``sources`` answered (``null`` before the\nfirst collection). ``next_before`` goes back in ``before`` as it came, and is ``null`` at\nthe end."
       },
       "NotificationSettings": {
         "properties": {
@@ -6777,6 +7342,10 @@
     {
       "name": "benchmarks",
       "description": "CDI e Ibovespa, para comparação."
+    },
+    {
+      "name": "news",
+      "description": "Manchetes por mercado, com fonte e link. As de um ativo ficam em `/assets/{market}/{symbol}/news`."
     },
     {
       "name": "symbols",
