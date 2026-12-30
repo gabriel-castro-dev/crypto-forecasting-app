@@ -23,8 +23,8 @@ _DOCUMENT_URL = "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?"
 _CATEGORY = "Relatório Proventos"
 # O índice sai uma vez por semana.
 _INDEX_DELAY = timedelta(days=10)
-# Em dia ruim, dois de cada três pedidos à CVM voltam sem o documento. Tenta algumas vezes
-# cada um e volta depois aos que faltaram; espera, em segundos, antes de cada rodada.
+# Metade dos pedidos à CVM volta sem o documento. Tenta algumas vezes cada um e volta depois
+# aos que faltaram; espera, em segundos, antes de cada rodada.
 _ATTEMPTS = 3
 _ROUNDS = (0, 30, 60, 120, 240)
 _MAX_INDEX_BYTES = 500 * 1024 * 1024
@@ -49,6 +49,7 @@ class CvmPayoutNotices:
     def __init__(self, client: httpx.Client, issuers: Collection[str], pause: float = 1):
         """
         Args:
+            client: Without keep-alive; see ``_document``.
             issuers: CNPJs (without punctuation) whose notices matter.
             pause: Seconds between documents.
         """
@@ -111,8 +112,8 @@ class CvmPayoutNotices:
     def _document(self, link: str) -> bytes:
         """Download one PDF.
 
-        Some CVM servers answer HTTP 200 with an empty page, and the session cookie ties
-        us to the same one, so each attempt starts a new session.
+        Some CVM servers answer HTTP 200 with an empty page, and both the connection and
+        the session cookie tie us to the same server, so each attempt starts over.
         """
         for _ in range(_ATTEMPTS):
             self._client.cookies.clear()

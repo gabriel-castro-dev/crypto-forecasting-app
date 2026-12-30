@@ -12,12 +12,17 @@ _ATTEMPTS = 4
 _MAX_BYTES = 50 * 1024 * 1024
 
 
-def build_http_client() -> httpx.Client:
-    """Client with a browser-like agent: Yahoo rejects the default library one."""
+def build_http_client(keep_alive: bool = True) -> httpx.Client:
+    """Client with a browser-like agent: Yahoo rejects the default library one.
+
+    ``keep_alive=False`` opens a connection per request, for sources whose load balancer
+    ties a connection to one server.
+    """
     return httpx.Client(
         headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"},
         timeout=30,
         follow_redirects=True,
+        limits=httpx.Limits(max_keepalive_connections=None if keep_alive else 0),
     )
 
 

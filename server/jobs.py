@@ -127,14 +127,14 @@ def _run_b3_events() -> None:
     last_success = runs_repo.last_success("b3-events")
     oldest = started_at - _MAX_EVENTS_PERIOD
     since = max(last_success or oldest, oldest).date()
-    with build_http_client() as client:
+    with build_http_client() as client, build_http_client(keep_alive=False) as cvm_client:
         registry = B3Registry(client)
         new_assets = [a for a in assets_repo.list_active(Market.B3) if a["isin"] is None]
         registry_failed = refresh_registry(registry, assets_repo, new_assets)
         report = ingest_events(
             registry,
             [
-                CvmPayoutNotices(client, assets_repo.list_issuers(Market.B3)),
+                CvmPayoutNotices(cvm_client, assets_repo.list_issuers(Market.B3)),
                 FnetPayoutNotices(client),
             ],
             assets_repo,
