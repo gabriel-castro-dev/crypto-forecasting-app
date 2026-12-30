@@ -12,7 +12,7 @@
           "assets"
         ],
         "summary": "List Assets",
-        "description": "Ativos de um mercado, em ordem alfabética de código.",
+        "description": "Ativos em ordem alfabética de código.\n\nSem `market`, busca nos dois mercados: primeiro os códigos que começam com `q`, e a B3\nantes de cripto.",
         "operationId": "list_assets_api_v1_assets_get",
         "security": [
           {
@@ -25,9 +25,18 @@
             "in": "query",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/Market",
-              "default": "b3"
-            }
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Market"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "sem ele, busca nos dois",
+              "title": "Market"
+            },
+            "description": "sem ele, busca nos dois"
           },
           {
             "name": "class",
@@ -106,13 +115,112 @@
         }
       }
     },
+    "/api/v1/assets/lists": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "List Ranked Assets",
+        "description": "Mais negociados, maiores altas ou maiores baixas do último dia fechado.\n\nAltas e baixas só trazem ativos que negociaram mais de 1 milhão no dia, na moeda do\nmercado. Em cripto o dia fecha às 00:00 UTC.",
+        "operationId": "list_ranked_assets_api_v1_assets_lists_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Market",
+              "default": "b3"
+            }
+          },
+          {
+            "name": "list",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AssetList",
+              "default": "most_traded"
+            }
+          },
+          {
+            "name": "class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AssetClass"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Class"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetListOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Listas ainda não disponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/assets/{market}/{symbol}": {
       "get": {
         "tags": [
           "assets"
         ],
         "summary": "Get Asset",
-        "description": "Cadastro do ativo com o pregão mais recente.",
+        "description": "Cadastro do ativo com o pregão mais recente, a variação do dia e a oscilação.",
         "operationId": "get_asset_api_v1_assets__market___symbol__get",
         "security": [
           {
@@ -261,6 +369,79 @@
                     "$ref": "#/components/schemas/DailyBarOut"
                   },
                   "title": "Response List Bars Api V1 Assets  Market   Symbol  Bars Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{market}/{symbol}/indicators": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Get Indicators",
+        "description": "Indicadores do modo avançado, calculados das barras diárias.\n\n`history` traz as linhas do gráfico, da sessão mais recente para a mais antiga. Um\nindicador sem sessões suficientes vem `null`.",
+        "operationId": "get_indicators_api_v1_assets__market___symbol__indicators_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Market"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,20}$",
+              "description": "ex.: PETR4",
+              "title": "Symbol"
+            },
+            "description": "ex.: PETR4"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 800,
+              "minimum": 1,
+              "description": "sessões em `history`",
+              "default": 252,
+              "title": "Limit"
+            },
+            "description": "sessões em `history`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetIndicatorsOut"
                 }
               }
             }
@@ -1008,8 +1189,26 @@
           "insights"
         ],
         "summary": "Get Daily Reading",
-        "description": "Leitura do dia gerada pelo modelo de linguagem (cache global por dia UTC).\n\nO texto resume apenas números calculados no servidor (snapshot 24h,\nvolumes, ATR relativo) — nunca dados inventados. A primeira requisição\nautenticada do dia gera e grava; as demais leem o cache. Sem cache e sem\ngeração possível, responde 503 e o front mostra o estado vazio.",
+        "description": "Leitura do dia gerada pelo modelo de linguagem (cache global por mercado e dia).\n\nO texto resume apenas números calculados no servidor — nunca dados\ninventados. Em cripto o dia é o UTC; na B3 é o último pregão fechado, e o\ntexto não traz causas. A primeira requisição autenticada do dia gera e\ngrava; as demais leem o cache. Sem cache e sem\ngeração possível, responde 503 e o front mostra o estado vazio.",
         "operationId": "get_daily_reading_api_v1_insights_daily_reading_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Market",
+              "description": "`crypto` por compatibilidade",
+              "default": "crypto"
+            },
+            "description": "`crypto` por compatibilidade"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1023,13 +1222,18 @@
           },
           "503": {
             "description": "Leitura indisponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/auth/firebase-token": {
@@ -1149,6 +1353,27 @@
                 "type": "null"
               }
             ]
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "volatility_level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VolatilityLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1161,7 +1386,284 @@
           "forecast_enabled"
         ],
         "title": "AssetDetailOut",
-        "description": "An asset with its most recent session (``null`` before the first load)."
+        "description": "An asset with its most recent session (``null`` before the first load).\n\n``change_pct`` is in points, against the previous session. ``volatility_level`` is\n``null`` with less than 60 returns of history."
+      },
+      "AssetIndicatorsOut": {
+        "properties": {
+          "trade_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trade Date"
+          },
+          "sma_20": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sma 20"
+          },
+          "sma_50": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sma 50"
+          },
+          "sma_200": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sma 200"
+          },
+          "rsi_14": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rsi 14"
+          },
+          "deviation_sma_200_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deviation Sma 200 Pct"
+          },
+          "macd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Macd"
+          },
+          "macd_signal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Macd Signal"
+          },
+          "macd_histogram": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Macd Histogram"
+          },
+          "volatility_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volatility Pct"
+          },
+          "volatility_level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VolatilityLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "beta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beta"
+          },
+          "beta_reference": {
+            "type": "string",
+            "title": "Beta Reference"
+          },
+          "max_drawdown_12m_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Drawdown 12M Pct"
+          },
+          "volume_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume Ratio"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/IndicatorPointOut"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "beta_reference",
+          "history"
+        ],
+        "title": "AssetIndicatorsOut",
+        "description": "Indicators at the last session, plus the chart lines in ``history``.\n\n``*_pct`` fields are in points. ``max_drawdown_12m_pct`` is zero or negative.\n``volume_ratio`` is the last volume over the 20-session average (``1.1`` = 1.1x).\n``beta`` covers 12 months against ``beta_reference``: IBOV on B3, BTCUSDT in crypto."
+      },
+      "AssetList": {
+        "type": "string",
+        "enum": [
+          "most_traded",
+          "gainers",
+          "losers"
+        ],
+        "title": "AssetList"
+      },
+      "AssetListItemOut": {
+        "properties": {
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "asset_class": {
+            "$ref": "#/components/schemas/AssetClass"
+          },
+          "close": {
+            "type": "number",
+            "title": "Close"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "financial_volume": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Financial Volume"
+          },
+          "volatility_level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VolatilityLevel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trade_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trade Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "market",
+          "symbol",
+          "name",
+          "asset_class",
+          "close",
+          "trade_date"
+        ],
+        "title": "AssetListItemOut",
+        "description": "Last closed day of one asset.\n\n``change_pct`` is in points (``1.12`` = 1.12%) and ``financial_volume`` in the market's\ncurrency (BRL or USDT). ``volatility_level`` is ``null`` with less than 60 sessions of\nhistory: low is under 25% a year, medium up to 40%, high up to 60%."
+      },
+      "AssetListOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssetListItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "AssetListOut",
+        "description": "One page of a list; ``total`` counts every asset in it."
       },
       "AssetOut": {
         "properties": {
@@ -1359,6 +1861,10 @@
       },
       "DailyReadingOut": {
         "properties": {
+          "market": {
+            "$ref": "#/components/schemas/Market",
+            "default": "crypto"
+          },
           "date": {
             "type": "string",
             "title": "Date"
@@ -1390,7 +1896,7 @@
           "disclaimer"
         ],
         "title": "DailyReadingOut",
-        "description": "One generated market reading, cached globally per UTC day.\n\nAttributes:\n    date: UTC day the reading refers to (``YYYY-MM-DD``).\n    generated_at: When the text was generated.\n    model: Model slug that actually produced the text (post-fallback).\n    text: The reading itself, in pt-BR, grounded on the day's numbers.\n    disclaimer: Fixed sentence every forecast surface must show."
+        "description": "One generated market reading, the same for every user.\n\nAttributes:\n    market: Market the reading is about.\n    date: Day the reading refers to (``YYYY-MM-DD``): the UTC day in crypto, the last\n        closed session on B3.\n    generated_at: When the text was generated.\n    model: Model slug that actually produced the text (post-fallback).\n    text: The reading itself, in pt-BR, grounded on the day's numbers.\n    disclaimer: Fixed sentence every forecast surface must show."
       },
       "FeatureRowOut": {
         "properties": {
@@ -1925,6 +2431,65 @@
         "title": "HorizonMetricsOut",
         "description": "Validation error for one horizon, in LOG-RETURN units (never USDT)."
       },
+      "IndicatorPointOut": {
+        "properties": {
+          "trade_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trade Date"
+          },
+          "sma_20": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sma 20"
+          },
+          "sma_50": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sma 50"
+          },
+          "sma_200": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sma 200"
+          },
+          "rsi_14": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rsi 14"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trade_date"
+        ],
+        "title": "IndicatorPointOut",
+        "description": "Chart lines of one session; ``null`` during warm-up."
+      },
       "KlineOut": {
         "properties": {
           "symbol": {
@@ -2195,6 +2760,25 @@
           },
           "chart": {
             "$ref": "#/components/schemas/ChartSettings"
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ],
+            "title": "Theme",
+            "default": "system"
+          },
+          "default_market": {
+            "$ref": "#/components/schemas/Market",
+            "default": "b3"
+          },
+          "advanced_mode": {
+            "type": "boolean",
+            "title": "Advanced Mode",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -2233,6 +2817,25 @@
           },
           "chart": {
             "$ref": "#/components/schemas/ChartSettings"
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ],
+            "title": "Theme",
+            "default": "system"
+          },
+          "default_market": {
+            "$ref": "#/components/schemas/Market",
+            "default": "b3"
+          },
+          "advanced_mode": {
+            "type": "boolean",
+            "title": "Advanced Mode",
+            "default": false
           },
           "email": {
             "anyOf": [
@@ -2639,6 +3242,16 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VolatilityLevel": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "very_high"
+        ],
+        "title": "VolatilityLevel"
       }
     },
     "securitySchemes": {
@@ -2695,7 +3308,7 @@
     },
     {
       "name": "insights",
-      "description": "Textos gerados por LLM (OpenCode Zen com fallback para OpenRouter) sobre os numeros do dia. Cache global por dia UTC; nunca inventa dados."
+      "description": "Textos gerados por LLM (OpenCode Zen com fallback para OpenRouter) sobre os numeros do dia. Cache global por mercado e dia; nunca inventa dados."
     }
   ]
 }
