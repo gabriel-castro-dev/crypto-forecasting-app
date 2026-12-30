@@ -213,6 +213,10 @@ class PortfolioHistory:
         """Day and amount of everything that entered (+) or left (-), since the beginning."""
         return [flow for track in self._tracks.values() for flow in track.flows()]
 
+    def held_on(self, day: date) -> set[int]:
+        """Assets with prices and with quantity at the end of ``day``."""
+        return {asset_id for asset_id, track in self._tracks.items() if track.is_held(day)}
+
     def day_contributions(self, previous: date, session: date) -> dict[int, float]:
         """How much money each asset made or lost in one session, trades discounted."""
         contributions = {}

@@ -11,7 +11,7 @@ from postgrest.exceptions import APIError
 from app.market_data.calendar import closed_sessions, session_after
 from app.market_data.models import Benchmark
 from app.portfolio.fixed_income import CdiIndex
-from app.portfolio.ledger import QuantityTimeline, walk
+from app.portfolio.ledger import walk
 from app.portfolio.models import TransactionKind
 from app.portfolio.off_exchange import (
     OffExchangeBook,
@@ -347,7 +347,12 @@ class WealthService:
             rounded(x + fixed) for x in (whole.lower, whole.middle, whole.upper)
         )
         represents = covered >= total / 2
-        changes = {"lower": lower - base, "middle": middle - base, "upper": upper - base}
+        # Sem o arredondamento da parte coberta: o gráfico já arredonda o que escreve.
+        moves = {
+            "lower": whole.lower + fixed - covered,
+            "middle": whole.middle + fixed - covered,
+            "upper": whole.upper + fixed - covered,
+        }
         return out.ProjectionOut(
             horizon_months=months,
             horizon_sessions=sessions,
@@ -359,13 +364,15 @@ class WealthService:
             lower=lower,
             middle=middle,
             upper=upper,
-            **{f"{name}_change": change for name, change in changes.items()},
+            lower_change=lower - base,
+            middle_change=middle - base,
+            upper_change=upper - base,
             lower_change_pct=round(100 * ((whole.lower + fixed) / covered - 1), 1),
             middle_change_pct=round(100 * ((whole.middle + fixed) / covered - 1), 1),
             upper_change_pct=round(100 * ((whole.upper + fixed) / covered - 1), 1),
             whole=out.WholeRangeOut(
-                **{name: _money(total + change) for name, change in changes.items()},
-                **{f"{name}_pct": round(100 * c / total, 1) for name, c in changes.items()},
+                **{name: float(round(total + change)) for name, change in moves.items()},
+                **{f"{name}_pct": round(100 * c / total, 1) for name, c in moves.items()},
             )
             if represents
             else None,
@@ -401,13 +408,13 @@ def _last_session(reading: PortfolioReading, total: float) -> out.DayChangeOut |
         asset_id: dict((day, close) for day, close, _ in rows[-10:])
         for asset_id, rows in reading.bars.items()
     }
-    units = QuantityTimeline(reading.transactions)
+    held = reading.history.held_on(last)
+    moved = held | reading.history.held_on(previous)
     changes = to_cents(
         {
             asset_id: amount
             for asset_id, amount in reading.history.day_contributions(previous, last).items()
-            if last in closes[asset_id]
-            and (units.on(asset_id, previous) or units.on(asset_id, last))
+            if last in closes[asset_id] and asset_id in moved
         }
     )
     change = _money(sum(changes.values()))
@@ -431,9 +438,7 @@ def _last_session(reading: PortfolioReading, total: float) -> out.DayChangeOut |
         change_pct=_ratio(change, total - change) if total > change else None,
         items=items,
         without_close=sorted(
-            reading.assets[asset_id]["symbol"]
-            for asset_id in reading.held
-            if units.on(asset_id, last) and last not in closes.get(asset_id, {})
+            reading.assets[asset_id]["symbol"] for asset_id in held if last not in closes[asset_id]
         ),
     )
 

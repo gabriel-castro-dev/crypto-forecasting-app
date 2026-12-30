@@ -1840,7 +1840,8 @@ export interface components {
          *
          *     Only what has a price on the exchange. The ``change`` of the items adds up to ``change``,
          *     to the cent. ``change_pct`` is over everything the person has, fixed income and funds
-         *     included. ``without_close``: held, but without a close of this session, so in no amount.
+         *     included. ``without_close``: held, with an older price and no close of this session, so in
+         *     no amount here.
          */
         DayChangeOut: {
             /** Change */
@@ -4963,7 +4964,7 @@ export interface components {
         /**
          * WholeRangeOut
          * @description The range on the scale of ``total``, for the chart: what has no projection stands still.
-         *     Percentages are over ``total``.
+         *     Amounts are in whole reais, and percentages are over ``total``.
          */
         WholeRangeOut: {
             /** Lower */

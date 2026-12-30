@@ -5697,7 +5697,7 @@
           "without_close"
         ],
         "title": "DayChangeOut",
-        "description": "What moved the value in the last closed session, trades of the day discounted.\n\nOnly what has a price on the exchange. The ``change`` of the items adds up to ``change``,\nto the cent. ``change_pct`` is over everything the person has, fixed income and funds\nincluded. ``without_close``: held, but without a close of this session, so in no amount."
+        "description": "What moved the value in the last closed session, trades of the day discounted.\n\nOnly what has a price on the exchange. The ``change`` of the items adds up to ``change``,\nto the cent. ``change_pct`` is over everything the person has, fixed income and funds\nincluded. ``without_close``: held, with an older price and no close of this session, so in\nno amount here."
       },
       "DayItemOut": {
         "properties": {
@@ -13674,7 +13674,7 @@
           "upper_pct"
         ],
         "title": "WholeRangeOut",
-        "description": "The range on the scale of ``total``, for the chart: what has no projection stands still.\nPercentages are over ``total``."
+        "description": "The range on the scale of ``total``, for the chart: what has no projection stands still.\nAmounts are in whole reais, and percentages are over ``total``."
       },
       "YearOut": {
         "properties": {
