@@ -1,6 +1,6 @@
 """One research cycle: compare the candidates, choose, and open the final period once.
 
-    python -m app.ml.b3.research develop   # folds only; can be repeated
+    python -m app.ml.b3.research develop   # folds only; reuses earlier results
     python -m app.ml.b3.research final     # judges the chosen ones; runs once
 
 ``final`` writes ``cycle.yml``, read by the daily job. Running it again is refused:
@@ -31,15 +31,27 @@ _DEVELOPMENT_FILE = _CACHE / "development.yml"
 CYCLE_FILE = Path(__file__).with_name("cycle.yml")
 
 
-def develop(dataset: pd.DataFrame) -> list[dict]:
-    """Score every candidate on the development folds."""
+def develop(dataset: pd.DataFrame, known: list[dict]) -> list[dict]:
+    """Score every candidate on the development folds.
+
+    Args:
+        dataset: Output of ``build_dataset``.
+        known: Results of an earlier round, reused instead of trained again. The
+            gate is applied afresh, because more candidates make it stricter.
+    """
+    done = {(row["target"], row["horizon"], row["model"]): row for row in known}
     results = []
     for target, candidates in CANDIDATES.items():
         for horizon in HORIZONS:
             _, folds = split_periods(dataset, target, horizon)
             for name, build in candidates.items():
                 started = time.monotonic()
-                report = evaluate(target, horizon, name, build, folds)
+                earlier = done.get((target, horizon, name))
+                if earlier:
+                    fields = {k: v for k, v in earlier.items() if k != "failures"}
+                    report = Report(**fields)
+                else:
+                    report = evaluate(target, horizon, name, build, folds)
                 reasons = failures(report, tests=len(candidates))
                 logger.info(
                     "%s h=%s %s: ganho %+.4f, folds %s, p %.4f, cobertura %s (%.0f s) %s",
@@ -124,7 +136,10 @@ def main() -> int:
 
     dataset = build_dataset(load_research_history(_CACHE))
     if step == "develop":
-        results = develop(dataset)
+        known = []
+        if _DEVELOPMENT_FILE.exists():
+            known = yaml.safe_load(_DEVELOPMENT_FILE.read_text(encoding="utf-8"))
+        results = develop(dataset, known)
         _DEVELOPMENT_FILE.write_text(yaml.safe_dump(results, sort_keys=False), encoding="utf-8")
         return 0
     results = yaml.safe_load(_DEVELOPMENT_FILE.read_text(encoding="utf-8"))

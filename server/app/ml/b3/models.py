@@ -92,6 +92,13 @@ class HarVolatility:
         return self._pipeline.predict(frame) * frame[self._base].to_numpy(dtype=np.float64)
 
 
+class BlendedVolatility(HarVolatility):
+    """Geometric mean of the HAR and the baseline: they err in different regimes."""
+
+    def predict(self, frame: pd.DataFrame) -> np.ndarray:
+        return np.sqrt(super().predict(frame) * frame[self._base].to_numpy(dtype=np.float64))
+
+
 class LightGbmVolatility:
     def fit(self, train: pd.DataFrame, horizon: int) -> Self:
         self._base = f"base_var_{horizon}"
@@ -124,9 +131,12 @@ class CatBoostVolatility:
 class ScaledRange:
     """Predicted volatility times the quantiles of the standardized return."""
 
+    def __init__(self, volatility: Callable[[], Model]):
+        self._build_volatility = volatility
+
     def fit(self, train: pd.DataFrame, horizon: int) -> Self:
         self._horizon = horizon
-        self._volatility = HarVolatility().fit(train, horizon)
+        self._volatility = self._build_volatility().fit(train, horizon)
         standardized = train[Target.RANGE.column(horizon)] / self._scale(train)
         self._quantiles = np.quantile(standardized, QUANTILES)
         return self
@@ -214,11 +224,13 @@ def _session_ranks(frame: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
 CANDIDATES: dict[Target, dict[str, Callable[[], Model]]] = {
     Target.VOLATILITY: {
         "har": HarVolatility,
+        "blend": BlendedVolatility,
         "lightgbm": LightGbmVolatility,
         "catboost": CatBoostVolatility,
     },
     Target.RANGE: {
-        "scaled": ScaledRange,
+        "scaled": lambda: ScaledRange(HarVolatility),
+        "blend": lambda: ScaledRange(BlendedVolatility),
         "lightgbm": lambda: ConformalRange(_lightgbm_quantiles),
         "catboost": lambda: ConformalRange(_catboost_quantiles),
     },

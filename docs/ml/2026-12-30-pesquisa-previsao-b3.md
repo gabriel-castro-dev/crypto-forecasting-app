@@ -111,3 +111,16 @@ Ficou próprio, de propósito:
 - **Diebold-Mariano com variância pelo periodograma**, dez linhas: scipy e scikit-learn não trazem essa versão do teste.
 - **Correção conformal**, três linhas de `np.quantile`. O `ConformalizedQuantileRegressor` da [MAPIE](https://mapie.readthedocs.io/en/v1.2.1/generated/mapie.regression.ConformalizedQuantileRegressor.html) faz a mesma conta assimétrica, mas pediria três modelos separados no CatBoost, que aqui treina os três quantis juntos.
 - **`arch`** não entrou: serviria para GARCH, que ficou fora dos candidatos.
+
+## 4. Segunda rodada, registrada antes de treinar
+
+Escrita depois de ver, **só nos folds de desenvolvimento**, os três candidatos de volatilidade e os da faixa em 5 sessões. O período final segue fechado.
+
+**Diagnóstico.** Fora da crise de 2020, o `har` prevê volatilidade de 0,26 a 0,46 (em log) acima do realizado; a média exponencial erra de 0,03 a 0,16. O treino carrega o nível de 2020 para anos calmos. Já na virada do regime ele acerta mais que a baseline em vários folds. São erros diferentes, o caso clássico para combinar previsões ([revisão de Wang, Hyndman, Li e Kang](https://arxiv.org/abs/2205.04216), International Journal of Forecasting, 2023; resumo).
+
+**Candidatos novos, um por alvo:**
+
+- Volatilidade, `blend`: média geométrica, com pesos iguais e fixos, do `har` e da média exponencial.
+- Faixa, `blend`: o mesmo `scaled`, com essa volatilidade.
+
+Sem ajuste de pesos, porque pesos escolhidos nos folds seriam mais uma busca. A força relativa não ganha candidato novo. O teste estatístico passa a ser dividido por **4** nesses dois alvos. É a última rodada deste ciclo: o que não passar fica com a baseline.
