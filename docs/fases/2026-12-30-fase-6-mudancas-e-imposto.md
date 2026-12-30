@@ -271,7 +271,7 @@ Cada linha é um PR, depois do design aprovado.
 | 2 | `/mudancas`, detalhe e navegação | 1 e design |
 | 3 | `Step.realized` e `sales_tax.py`, com testes (**feito**) | — |
 | 4 | Rota, OpenAPI e tipos (**feito**) | 3 |
-| 5 | Tela de vendas e lembrete | 4 e design |
+| 5 | Tela de vendas e lembrete (**feito**) | 4 e design |
 | 6 | "Pode afetar sua carteira" e item no Início | 2 |
 | 7 | Coleta semanal que abre issue e guia curto de redação para a IA | 1 |
 
@@ -305,6 +305,17 @@ Entregas 3 e 4, em 30/12/2026. Nenhuma migration.
 - Units são reconhecidas pelo final 11 em ativo do tipo ação.
 - As alíquotas não estão no código: nada as usa enquanto o imposto não é mostrado.
 - Venda de cripto na carteira real fica fora da conta até a fase 7.
+
+## Front-end: o que foi decidido
+
+Entrega 5, em 30/12/2026.
+
+- **Uma linha por conta no resultado.** Com ganho em ações dentro do limite, "Ações" fica separada de "ETFs e BDRs", porque esse ganho não entra no grupo. Nos outros casos o grupo é uma conta só.
+- **Outros meses não somam grupos:** a soma esconderia que prejuízo de FII não abate ganho em ações.
+- **Lembrete de dezembro:** a tela abre em janeiro já no ano anterior, com uma segunda leitura.
+- **A linha em Posições consulta `/sales-tax`** só quando `has_sales` é verdadeiro. Se a consulta falhar, a linha continua com um texto fixo.
+- **"Já resolvi"** guarda pessoa e mês no aparelho e some ao sair da conta.
+- Textos dos motivos `unit`, `unknown_asset` e `missing_history` escritos e registrados na seção 10 do `Design.md`.
 
 ## Critérios de aceite
 
