@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
-from app.market_data.calendar import next_session, opening
+from app.market_data.calendar import first_session_after, opening
 from app.market_data.models import AssetClass, Market
 from app.orders.executors import OrderExecutor, PreparedExecutor, SimulatedExecutor
 from app.orders.models import ExecutorName, OrderDraft, OrderState, OrderType, Side
@@ -359,7 +359,7 @@ class OrdersService:
 
 
 def _first_open(market: Market, row: dict) -> datetime:
-    return opening(market, next_session(market, datetime.fromisoformat(row["confirmed_at"])))
+    return opening(market, first_session_after(market, datetime.fromisoformat(row["confirmed_at"])))
 
 
 def _lots(asset: dict, quantity: Decimal) -> tuple[str | None, list[out.BrokerLotOut]]:

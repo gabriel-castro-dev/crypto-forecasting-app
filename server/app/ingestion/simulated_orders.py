@@ -1,22 +1,22 @@
 """Executes simulated orders and pays simulated portfolios, right after prices are stored."""
 
 import logging
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Protocol
 
+from postgrest.exceptions import APIError
+
 from app.market_data.models import Market, Split
-from app.market_data.ports import SplitsProvider
 from app.orders.models import SessionBar
 from app.orders.simulation import SimulatedBook, settle, traded_bars
 from app.portfolio.ledger import positions_at
 from app.repositories.assets_repository import AssetsRepository
+from app.repositories.errors import is_missing_table
 from app.repositories.simulations_repository import SimulationsRepository
 
 logger = logging.getLogger(__name__)
-
-_SPLITS_WINDOW = timedelta(days=30)
 
 # (id do ativo, símbolo, início) -> barras, da mais antiga para a mais nova, com trade_date,
 # open, high e low.
@@ -40,7 +40,7 @@ def settle_simulations(
     assets_repo: AssetsRepository,
     read_bars: BarsReader,
     now: datetime,
-    splits_source: SplitsProvider | None = None,
+    splits: Mapping[int, Sequence[Split]] | None = None,
     payouts_source: PayoutSource | None = None,
 ) -> SettlementReport:
     """Bring every simulated portfolio of a market up to the prices already stored.
@@ -55,18 +55,15 @@ def settle_simulations(
         for asset_id, position in positions_at(book.transactions).items()
         if position.quantity
     }
+    splits = splits or {}
     waiting = {order.asset_id for book in books for order in book.orders}
     assets = {row["id"]: row for row in assets_repo.find_by_ids(held | waiting)}
     # Quem vendeu tudo ainda recebe o provento a que tinha direito.
     owned = {t.asset_id for book in books for t in book.transactions}
-    payouts = {}
-    if payouts_source is not None and owned:
-        payouts = payouts_source.list_for(assets_repo.find_by_ids(owned))
+    payouts = _read_payouts(payouts_source, assets_repo.find_by_ids(owned))
 
     bars: dict[int, list[SessionBar]] = {}
-    splits: dict[int, list[Split]] = {}
     unreadable = set()
-    splits_start = now.astimezone(timezone.utc).date() - _SPLITS_WINDOW
     for asset_id, asset in assets.items():
         starts = [
             order.confirmed_at.astimezone(timezone.utc).date() - timedelta(days=1)
@@ -75,8 +72,6 @@ def settle_simulations(
             if order.asset_id == asset_id
         ]
         try:
-            if splits_source is not None:
-                splits[asset_id] = splits_source.fetch_splits(asset["symbol"], splits_start)
             starts += [split.ex_date for split in splits.get(asset_id, [])]
             if starts:
                 rows = read_bars(asset_id, asset["symbol"], min(starts))
@@ -106,6 +101,19 @@ def settle_simulations(
         report.failed,
     )
     return report
+
+
+def _read_payouts(source: PayoutSource | None, assets: list[dict]) -> dict[int, list[dict]]:
+    if source is None or not assets:
+        return {}
+    try:
+        return source.list_for(assets)
+    except APIError as error:
+        # Provento atrasado entra na próxima vez; ordem não espera por ele.
+        if not is_missing_table(error):
+            raise
+        logger.warning("Simulação sem proventos: %s.", error.code)
+        return {}
 
 
 def _asset_ids(book: SimulatedBook) -> set[int]:

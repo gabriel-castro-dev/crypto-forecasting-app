@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Protocol
 
-from app.market_data.calendar import next_session, opening, session_open_or_next
+from app.market_data.calendar import first_session_after, opening, session_open_or_next
 from app.market_data.models import Market
 from app.orders.models import ExecutorName, OrderDraft, Side
 from app.orders.rules import DEFAULTS
@@ -66,10 +66,10 @@ class SimulatedExecutor:
         return account["cost_pct"] if account else DEFAULTS[market].cost_pct
 
     def first_session(self, market: Market, now: datetime) -> date:
-        return next_session(market, now)
+        return first_session_after(market, now)
 
     def market_order_validity(self, market: Market, now: datetime) -> date:
-        return next_session(market, now) + _MARKET_ORDER_WAIT
+        return first_session_after(market, now) + _MARKET_ORDER_WAIT
 
     def review(self, draft: OrderDraft, total: Decimal, now: datetime) -> Review:
         account = self._accounts.open(draft.market)
@@ -86,7 +86,7 @@ class SimulatedExecutor:
                 refusal = f"Faltam {money} de saldo simulado. Diminua a quantidade."
         return Review(
             available=available,
-            executes_at=opening(draft.market, next_session(draft.market, now)),
+            executes_at=opening(draft.market, first_session_after(draft.market, now)),
             balance_after=after,
             refusal=refusal,
         )

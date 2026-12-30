@@ -1,5 +1,6 @@
 """Trading sessions: B3 has a calendar; in crypto every UTC day is a session."""
 
+from bisect import bisect_right
 from datetime import date, datetime, time, timedelta, timezone
 from functools import lru_cache
 
@@ -29,6 +30,20 @@ def closed_sessions(now: datetime) -> list[date]:
     return [session.date() for session in closes.index[closes + _SETTLEMENT <= now]]
 
 
+def session_closes() -> dict[date, datetime]:
+    """Closing instant (UTC) of every session, past and scheduled (about a year ahead)."""
+    return {session.date(): close.to_pydatetime() for session, close in _closes().items()}
+
+
+def next_session(day: date) -> date | None:
+    """First session after ``day``; ``None`` outside the calendar."""
+    sessions = _closes().index
+    position = bisect_right(sessions, pd.Timestamp(day))
+    if day < HISTORY_START or position == len(sessions):
+        return None
+    return sessions[position].date()
+
+
 def session_after(day: date, count: int) -> date:
     """The ``count``-th session after the session ``day``, holidays included in the skip."""
     sessions = _closes().index
@@ -42,7 +57,7 @@ def opening(market: Market, day: date) -> datetime:
     return _calendar().opens[pd.Timestamp(day)].to_pydatetime()
 
 
-def next_session(market: Market, moment: datetime) -> date:
+def first_session_after(market: Market, moment: datetime) -> date:
     """First session that opens after ``moment``: its price is still unknown to everyone."""
     if market is Market.CRYPTO:
         return moment.astimezone(timezone.utc).date() + timedelta(days=1)

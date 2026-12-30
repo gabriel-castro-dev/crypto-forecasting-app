@@ -113,6 +113,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/{market}/{symbol}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Events
+         * @description Proventos anunciados e pagos, da data-com mais recente para a mais antiga.
+         *
+         *     O resumo de 12 meses não depende de `limit`. Cripto não tem proventos: a lista vem vazia.
+         */
+        get: operations["list_events_api_v1_assets__market___symbol__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets/{market}/{symbol}/forecast": {
         parameters: {
             query?: never;
@@ -380,7 +402,8 @@ export interface paths {
          * @description Data do último dado de cada fonte e se ela está atrasada.
          *
          *     `stale` indica coleta parada ou atrasada; os dados antigos continuam
-         *     disponíveis nas demais rotas.
+         *     disponíveis nas demais rotas. Na B3 a idade conta desde o fechamento do primeiro
+         *     pregão que falta, então fim de semana e feriado não contam como atraso.
          */
         get: operations["list_freshness_api_v1_freshness_get"];
         put?: never;
@@ -1048,6 +1071,56 @@ export interface components {
             /** Symbol */
             symbol: string;
             volatility_level?: components["schemas"]["VolatilityLevel"] | null;
+        };
+        /**
+         * AssetEventOut
+         * @description One cash payout per share or quota, in BRL.
+         *
+         *     ``record_date`` (data-com) is the last day that gives right to it. ``status`` follows
+         *     the calendar: ``paid`` from the payment date on, and ``announced`` before it or while
+         *     ``payment_date`` is ``null``. ``net_per_unit`` is ``null`` when ``tax_status`` is
+         *     ``unknown``. ``kind`` is ``other`` for amortization and while the source does not tell
+         *     dividend from JCP.
+         */
+        AssetEventOut: {
+            /** Ex Date */
+            ex_date?: string | null;
+            /** Gross Per Unit */
+            gross_per_unit: number;
+            kind: components["schemas"]["PayoutKind"];
+            /** Net Per Unit */
+            net_per_unit?: number | null;
+            /** Payment Date */
+            payment_date?: string | null;
+            /**
+             * Record Date
+             * Format: date
+             */
+            record_date: string;
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "announced" | "paid";
+            tax_status: components["schemas"]["TaxStatus"];
+        };
+        /**
+         * AssetEventsOut
+         * @description Payouts of an asset.
+         *
+         *     ``gross_per_unit_12m`` is what was paid per share or quota in the last twelve months,
+         *     of every kind and before tax; amounts from before a split are not adjusted.
+         *     ``yield_12m_pct`` divides it by the last close, and is ``null`` without a price.
+         */
+        AssetEventsOut: {
+            /** Events */
+            events: components["schemas"]["AssetEventOut"][];
+            /** Gross Per Unit 12M */
+            gross_per_unit_12m: number;
+            /** Yield 12M Pct */
+            yield_12m_pct?: number | null;
         };
         /**
          * AssetForecastOut
@@ -2189,6 +2262,12 @@ export interface components {
          */
         OrderType: "market" | "limit";
         /**
+         * PayoutKind
+         * @description Kind as the screens name it.
+         * @enum {string}
+         */
+        PayoutKind: "dividend" | "jcp" | "fii_income" | "other";
+        /**
          * PerformanceOut
          * @description Time-weighted return, so deposits and withdrawals do not change the comparison.
          *
@@ -2638,13 +2717,24 @@ export interface components {
          *
          *     Attributes:
          *         source: Stable identifier of the source.
-         *         last_data_at: Newest record, or ``null`` when there is none yet.
-         *         stale_after_hours: Age from which the source counts as stale.
+         *         last_data_at: Newest record, or ``null`` when there is none yet. For B3, the
+         *             closing time of the newest session stored.
+         *         stale_after_hours: Age from which the source counts as stale. For B3, hours since
+         *             the close of the oldest session still missing.
          *         status: ``empty`` when nothing was ever collected.
+         *         last_session: B3 only. Newest session stored.
+         *         expected_session: B3 only. Newest session that should be stored by now.
+         *         sessions_behind: B3 only. Sessions missing up to ``expected_session``.
          */
         SourceFreshnessOut: {
+            /** Expected Session */
+            expected_session?: string | null;
             /** Last Data At */
             last_data_at?: string | null;
+            /** Last Session */
+            last_session?: string | null;
+            /** Sessions Behind */
+            sessions_behind?: number | null;
             /** Source */
             source: string;
             /** Stale After Hours */
@@ -2710,6 +2800,11 @@ export interface components {
             /** Tracked */
             tracked: boolean;
         };
+        /**
+         * TaxStatus
+         * @enum {string}
+         */
+        TaxStatus: "exempt" | "estimated" | "unknown";
         /**
          * Ticker24hOut
          * @description Latest 24-hour market snapshot from ticker_24hr_history.
@@ -3091,6 +3186,48 @@ export interface operations {
             };
         };
     };
+    list_events_api_v1_assets__market___symbol__events_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                market: components["schemas"]["Market"];
+                /** @description ex.: PETR4 */
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetEventsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dados ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_forecast_api_v1_assets__market___symbol__forecast_get: {
         parameters: {
             query?: never;
@@ -3122,7 +3259,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Previsões ainda não disponíveis. */
+            /** @description Dados ainda não disponíveis. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3198,7 +3335,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Previsões ainda não disponíveis. */
+            /** @description Dados ainda não disponíveis. */
             503: {
                 headers: {
                     [name: string]: unknown;

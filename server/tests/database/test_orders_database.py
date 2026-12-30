@@ -9,16 +9,19 @@ import pytest
 from postgrest.exceptions import APIError
 
 from app.ingestion.simulated_orders import settle_simulations
-from app.market_data.calendar import next_session, opening
+from app.market_data.calendar import first_session_after, opening
 from app.market_data.models import Market, Split
 from app.orders.models import ExecutorName, OrderDraft, OrderType, Side
 from app.orders.simulation import cash_balance
 from app.portfolio.ledger import positions_at
 from app.repositories.assets_repository import AssetsRepository
+from app.repositories.corporate_events_repository import CorporateEventsRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
+from app.repositories.ingestion_runs_repository import IngestionRunsRepository
 from app.repositories.orders_repository import OrdersRepository
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.repositories.simulations_repository import SimulationsRepository
+from app.services.payouts_service import PayoutsService
 
 BRASILIA = timezone(timedelta(hours=-3))
 TODAY = datetime.now(BRASILIA).date()
@@ -352,13 +355,13 @@ def store_bars(database, asset_id, start, *prices):
             "do update set open = excluded.open, high = excluded.high, low = excluded.low"
         )
         days.append(day)
-        day = next_session(Market.B3, opening(Market.B3, day))
+        day = first_session_after(Market.B3, opening(Market.B3, day))
     return days
 
 
 def test_execution_from_the_confirmation_to_the_balance(database, ana, assets):
     confirmed_at = datetime.now(timezone.utc) - timedelta(days=14)
-    first = next_session(Market.B3, confirmed_at)
+    first = first_session_after(Market.B3, confirmed_at)
     known = first - timedelta(days=1)
     database.sql(
         f"insert into daily_bars values ({assets['ABEV3']}, '{known}', 1, 1, 1, 1, 1, 1, 'teste')"
@@ -395,21 +398,34 @@ def test_execution_from_the_confirmation_to_the_balance(database, ana, assets):
 def test_split_reaches_the_simulated_portfolio_once(database, ana, assets):
     confirmed_at = datetime.now(timezone.utc) - timedelta(days=14)
     days = store_bars(
-        database, assets["EGIE3"], next_session(Market.B3, confirmed_at), 20.0, 21.0, 22.0
+        database, assets["EGIE3"], first_session_after(Market.B3, confirmed_at), 20.0, 21.0, 22.0
     )
     ana.backdate(ana.simulate(symbol="EGIE3"), confirmed_at)
 
-    class Splits:
-        def fetch_splits(self, symbol, _start):
-            return [Split(days[2], D(2))] if symbol == "EGIE3" else []
-
+    # Pago na mesma manhã, para quem tinha 100 na data-com, antes do desdobramento.
+    database.sql(
+        "insert into corporate_events (asset_id, event_type, amount, record_date, payment_date, "
+        f"source) values ({assets['EGIE3']}, 'dividend', 0.5, '{days[1]}', '{TODAY}', 'teste')"
+    )
+    payouts = PayoutsService(CorporateEventsRepository(database.client("service_role")))
     for _ in range(2):
-        settle(database, splits_source=Splits())
+        settle(database, splits={assets["EGIE3"]: [Split(days[2], D(2))]}, payouts_source=payouts)
     entries = ana.portfolios.transactions(ana.simulated)
     assert [(e.kind, e.quantity, e.price) for e in entries] == [
         ("buy", 100, 40),
         ("split", 100, None),
+        ("dividend", 100, D("0.5")),
     ]
+    assert entries[-1].amount == 50
+
+
+def test_splits_found_by_earlier_runs_are_read_again(database):
+    runs = IngestionRunsRepository(database.client("service_role"))
+    now = datetime.now(timezone.utc)
+    found = {"asset_id": 1, "ex_date": "2026-12-29", "ratio": "2"}
+    runs.record("b3-daily", now, now, details={"splits": [found]})
+    runs.record("b3-daily", now, now, details={"rows": 1})  # rodada anterior a esta versão
+    assert runs.splits_since(now - timedelta(minutes=1)) == [found]
 
 
 def test_the_database_refuses_a_price_known_before_the_confirmation(ana, job):

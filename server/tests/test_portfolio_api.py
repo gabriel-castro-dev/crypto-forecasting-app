@@ -165,5 +165,89 @@ class DeletedAccountTokenTests(unittest.TestCase):
                 verifier.verify("t")
 
 
+class PortfolioIncomeTests(ApiTestBase):
+    """The announced payouts of the assets reach the portfolio, multiplied by the position."""
+
+    _ASSET = {"id": 1, "market": "b3", "symbol": "WEGE3", "name": "Weg", "asset_class": "stock"}
+
+    def _income(self, payouts):
+        tables = {
+            "portfolios": [{"id": _ID}],
+            "portfolio_transactions": [
+                {
+                    "id": "t1",
+                    "asset_id": 1,
+                    "source_symbol": "WEGE3",
+                    "kind": "buy",
+                    "trade_date": "2026-01-05",
+                    "quantity": "100",
+                    "price": "40",
+                    "costs": "0",
+                    "amount": None,
+                    "source": "manual",
+                    "fingerprint": None,
+                    "matched_fingerprint": None,
+                    "import_batch_id": None,
+                    "created_at": "2026-01-05T12:00:00+00:00",
+                }
+            ],
+            "import_batches": [],
+            "assets": [self._ASSET],
+            "corporate_events": payouts,
+        }
+        client, supabase, _ = self._authed_client([])
+        builders = {name: MagicMock() for name in tables}
+        for name, builder in builders.items():
+            for method in ("select", "eq", "in_", "order", "limit", "range"):
+                getattr(builder, method).return_value = builder
+            if isinstance(tables[name], Exception):
+                builder.execute.side_effect = tables[name]
+            else:
+                builder.execute.return_value.data = tables[name]
+        supabase.table.side_effect = builders.__getitem__
+        return client.get(f"/api/v1/portfolios/{_ID}/income")
+
+    def _payout(self, event_type, record_date, payment_date):
+        return {
+            "id": 1,
+            "asset_id": 1,
+            "event_type": event_type,
+            "amount": "0.400000000000",
+            "record_date": record_date,
+            "ex_date": None,
+            "payment_date": payment_date,
+            "approved_on": None,
+            "source": "b3",
+            "source_ref": None,
+        }
+
+    def test_announced_payouts_are_multiplied_by_the_position_and_taxed(self):
+        response = self._income(
+            [
+                self._payout("jcp", "2026-06-01", "2999-01-01"),
+                self._payout("unspecified", "2026-06-02", None),
+                self._payout("dividend", "2026-03-02", "2026-03-20"),
+                self._payout("dividend", "2025-12-01", "2026-02-20"),  # antes da compra
+            ]
+        )
+        body = response.json()
+        self.assertEqual(response.status_code, 200, body)
+        self.assertTrue(body["has_announcements"])
+        self.assertEqual(
+            [(i["kind"], i["gross_amount"], i["net_amount"]) for i in body["upcoming"]],
+            [("jcp", 40, 33), ("other", 40, None)],
+        )
+        self.assertEqual(
+            [(i["kind"], i["net_amount"], i["tax_status"]) for i in body["received"]],
+            [("dividend", 40, "exempt")],
+        )
+
+    def test_before_the_migration_only_the_file_counts(self):
+        missing = APIError({"code": "PGRST205", "message": "Could not find the table"})
+        response = self._income(missing)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()["has_announcements"])
+
+
 if __name__ == "__main__":
     unittest.main()

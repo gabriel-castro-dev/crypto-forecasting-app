@@ -1,13 +1,12 @@
 """Yahoo Finance chart API: daily bars for B3 assets and the Ibovespa."""
 
 from datetime import date, datetime, timedelta, timezone
-from decimal import Decimal
 from urllib.parse import quote
 
 import httpx
 
 from app.market_data.http import get_json
-from app.market_data.models import BenchmarkPoint, DailyBar, MarketDataError, Split
+from app.market_data.models import BenchmarkPoint, DailyBar, MarketDataError
 
 _URL = "https://query1.finance.yahoo.com/v8/finance/chart/"
 _IBOV = "^BVSP"
@@ -22,10 +21,10 @@ class YahooDailyBars:
     def __init__(self, client: httpx.Client):
         self._client = client
 
-    def _fetch(self, symbol: str, start: date, **more: str) -> dict:
+    def fetch_bars(self, symbol: str, start: date) -> list[DailyBar]:
         ticker = symbol if symbol.startswith("^") else f"{symbol}.SA"
         now = datetime.now(timezone.utc)
-        return get_json(
+        payload = get_json(
             self._client,
             _URL + quote(ticker),
             {
@@ -34,27 +33,8 @@ class YahooDailyBars:
                 ),
                 "period2": int((now + timedelta(days=1)).timestamp()),
                 "interval": "1d",
-                **more,
             },
         )
-
-    def fetch_splits(self, symbol: str, start: date) -> list[Split]:
-        payload = self._fetch(symbol, start, events="split")
-        try:
-            events = payload["chart"]["result"][0].get("events", {}).get("splits", {})
-            splits = [
-                Split(
-                    datetime.fromtimestamp(event["date"], _SAO_PAULO).date(),
-                    Decimal(str(event["numerator"])) / Decimal(str(event["denominator"])),
-                )
-                for event in events.values()
-            ]
-        except (KeyError, IndexError, TypeError, AttributeError, ArithmeticError):
-            raise MarketDataError(f"Formato inesperado do Yahoo para {symbol}") from None
-        return sorted(splits, key=lambda split: split.ex_date)
-
-    def fetch_bars(self, symbol: str, start: date) -> list[DailyBar]:
-        payload = self._fetch(symbol, start)
         try:
             result = payload["chart"]["result"][0]
             quotes = result["indicators"]["quote"][0]

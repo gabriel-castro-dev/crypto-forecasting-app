@@ -1,11 +1,12 @@
 """Response schemas for assets of any market and for benchmarks."""
 
 from datetime import date
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict
 
 from app.market_data.models import AssetClass, Market, VolatilityLevel
+from app.services.payout_tax import PayoutKind, TaxStatus
 
 
 class _Row(BaseModel):
@@ -110,6 +111,40 @@ class AssetListOut(BaseModel):
 
     total: int
     items: list[AssetListItemOut]
+
+
+class AssetEventOut(_Row):
+    """One cash payout per share or quota, in BRL.
+
+    ``record_date`` (data-com) is the last day that gives right to it. ``status`` follows
+    the calendar: ``paid`` from the payment date on, and ``announced`` before it or while
+    ``payment_date`` is ``null``. ``net_per_unit`` is ``null`` when ``tax_status`` is
+    ``unknown``. ``kind`` is ``other`` for amortization and while the source does not tell
+    dividend from JCP.
+    """
+
+    kind: PayoutKind
+    status: Literal["announced", "paid"]
+    gross_per_unit: float
+    net_per_unit: Optional[float] = None
+    tax_status: TaxStatus
+    record_date: date
+    ex_date: Optional[date] = None
+    payment_date: Optional[date] = None
+    source: str
+
+
+class AssetEventsOut(BaseModel):
+    """Payouts of an asset.
+
+    ``gross_per_unit_12m`` is what was paid per share or quota in the last twelve months,
+    of every kind and before tax; amounts from before a split are not adjusted.
+    ``yield_12m_pct`` divides it by the last close, and is ``null`` without a price.
+    """
+
+    gross_per_unit_12m: float
+    yield_12m_pct: Optional[float] = None
+    events: list[AssetEventOut]
 
 
 class BenchmarkValueOut(_Row):

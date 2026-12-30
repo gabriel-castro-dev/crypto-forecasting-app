@@ -10,12 +10,15 @@ from app.controllers.deps import (
     AssetForecastsDep,
     AssetIndicatorsDep,
     AssetSummariesRepoDep,
+    PayoutsServiceDep,
     get_claims,
 )
 from app.market_data.models import AssetClass, Market
 from app.schemas.asset_forecast import AssetForecastOut, SignalOut
 from app.schemas.assets import (
     AssetDetailOut,
+    AssetEventOut,
+    AssetEventsOut,
     AssetIndicatorsOut,
     AssetListItemOut,
     AssetListOut,
@@ -29,6 +32,7 @@ from app.services.asset_indicators import (
     volatility_pct,
 )
 from app.services.asset_lists import AssetList, rank
+from app.services.payouts_service import paid_last_12_months
 
 router = APIRouter(
     prefix="/api/v1/assets",
@@ -36,7 +40,7 @@ router = APIRouter(
     dependencies=[Depends(get_claims)],
 )
 
-_NOT_READY = {503: {"description": "Previsões ainda não disponíveis."}}
+_NOT_READY = {503: {"description": "Dados ainda não disponíveis."}}
 _Symbol = Annotated[str, Path(pattern=r"^[A-Za-z0-9]{1,20}$", description="ex.: PETR4")]
 # Sem aspas nem barra invertida: o texto entra num filtro do PostgREST.
 _SearchText = Annotated[
@@ -115,6 +119,34 @@ def list_bars(
     """Barras diárias, da mais recente para a mais antiga."""
     asset = _find_or_404(catalog, market, symbol)
     return [DailyBarOut.model_validate(row) for row in catalog.bars(asset, limit, start, end)]
+
+
+@router.get(
+    "/{market}/{symbol}/events",
+    responses=_NOT_READY,
+)
+def list_events(
+    market: Market,
+    symbol: _Symbol,
+    catalog: AssetCatalogDep,
+    payouts: PayoutsServiceDep,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+) -> AssetEventsOut:
+    """Proventos anunciados e pagos, da data-com mais recente para a mais antiga.
+
+    O resumo de 12 meses não depende de `limit`. Cripto não tem proventos: a lista vem vazia.
+    """
+    asset = _find_or_404(catalog, market, symbol)
+    if market is not Market.B3:
+        return AssetEventsOut(gross_per_unit_12m=0, events=[])
+    events = payouts.list_for([asset])[asset["id"]]
+    paid = float(paid_last_12_months(events))
+    latest = catalog.bars(asset, limit=1)
+    return AssetEventsOut(
+        gross_per_unit_12m=paid,
+        yield_12m_pct=round(100 * paid / latest[0]["close"], 2) if latest else None,
+        events=[AssetEventOut.model_validate(event) for event in events[:limit]],
+    )
 
 
 @router.get("/{market}/{symbol}/indicators")

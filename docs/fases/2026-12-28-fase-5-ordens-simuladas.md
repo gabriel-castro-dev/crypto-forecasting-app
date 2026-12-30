@@ -52,9 +52,9 @@ Interface `OrderExecutor` em `app/orders/`, com `SimulatedExecutor` e `PreparedE
 - [x] Tabelas, funções, mapa de estados e permissões: `supabase/migrations/20261230160000_orders.sql`, depois de `20261230130000_portfolios.sql`.
 - [x] `POST /orders/preview`, `POST /orders`, `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/cancel`, `/executed`, `/not_executed`.
 - [x] `GET /simulations` e `PUT /simulations/{market}`: saldo livre, em ativos, resultado, posições, saldo inicial e custo.
-- [x] Execução da simulada no fim dos jobs `b3-daily` e `daily`, com desdobramento, grupamento e bonificação.
+- [x] Execução da simulada no fim dos jobs `b3-daily` e `daily`, com desdobramento, grupamento e bonificação deduzidos dos preços já coletados.
 - [x] `/account` conta as ordens; exportação e exclusão as incluem.
-- [ ] Ligar os proventos na simulada quando a fase 1 entrar: em `_run_b3_daily` (`server/jobs.py`), passar `payouts_source=PayoutsService(CorporateEventsRepository())` a `_settle_simulations`. Cálculo e testes já usam esse formato.
+- [x] Proventos pagos entram no saldo da simulada, conforme a quantidade na data-com, por `PayoutsService`.
 
 ### Decisões
 
@@ -88,7 +88,13 @@ Interface `OrderExecutor` em `app/orders/`, com `SimulatedExecutor` e `PreparedE
 
 - O resultado da B3 aparece na manhã seguinte à abertura, de terça a sábado.
 - O fracionário usa o preço do lote-padrão, que pode ser um pouco diferente.
-- Desdobramento vem do Yahoo, em uma janela de 30 dias. Ativo que não puder ser lido adia só as carteiras que o têm.
+- **Desdobramento, grupamento e bonificação não vêm de nenhuma fonte.** O `b3-daily` os deduz (`app/market_data/splits.py`): a fonte passa a dividir os fechamentos antigos pelo mesmo número. Consequências:
+  - só vale para mudança de ao menos 0,9% e para ativo com 3 pregões guardados;
+  - a data pode ficar alguns dias fora se a coleta tiver parado; quantidade e preço continuam coerentes entre si;
+  - cisão ou redução de capital que a fonte ajuste do mesmo jeito entra como desdobramento;
+  - o que foi deduzido fica em `ingestion_runs.details`, relido por 30 dias. Se a rodada for morta entre gravar os preços e gravar esse registro, o evento se perde;
+  - a carteira real não muda por essa dedução.
+- Ativo cujo preço não puder ser lido adia só as carteiras que o têm.
 - Falha da simulação em cripto fica só no log, para não parar as previsões; a ordem executa no dia seguinte, com o preço certo.
 - Não há "recomeçar a simulação".
 - `trading_limits` existe com o envio real desligado, e ninguém consegue ligar: a função para isso é da fase 7.

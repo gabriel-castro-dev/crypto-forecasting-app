@@ -12,11 +12,13 @@ from app.repositories.asset_forecasts_repository import AssetForecastsRepository
 from app.repositories.asset_summaries_repository import AssetSummariesRepository
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
+from app.repositories.corporate_events_repository import CorporateEventsRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
 from app.repositories.features_repository import FeaturesRepository
 from app.repositories.forecast_repository import ForecastRepository
 from app.repositories.freshness_repository import FreshnessRepository
 from app.repositories.klines_repository import KlinesRepository
+from app.repositories.market_sessions_repository import MarketSessionsRepository
 from app.repositories.orders_repository import OrdersRepository
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.repositories.preferences_repository import PreferencesRepository
@@ -28,6 +30,7 @@ from app.services.asset_forecasts import AssetForecasts
 from app.services.asset_indicators import AssetIndicators
 from app.services.firebase_identity import FirebaseIdentityService
 from app.services.orders_service import OrdersService
+from app.services.payouts_service import PayoutsService
 from app.services.portfolio_import_service import PortfolioImportService
 from app.services.portfolio_service import PortfolioService
 from app.services.quotes import Quotes
@@ -106,6 +109,10 @@ def get_freshness_repo(supabase: SupabaseDep) -> FreshnessRepository:
     return FreshnessRepository(supabase=supabase)
 
 
+def get_market_sessions_repo(supabase: SupabaseDep) -> MarketSessionsRepository:
+    return MarketSessionsRepository(supabase=supabase)
+
+
 def get_asset_catalog(supabase: SupabaseDep) -> AssetCatalog:
     return AssetCatalog(
         assets=AssetsRepository(supabase=supabase),
@@ -113,6 +120,10 @@ def get_asset_catalog(supabase: SupabaseDep) -> AssetCatalog:
         symbols=SymbolsRepository(supabase=supabase),
         klines=KlinesRepository(supabase=supabase),
     )
+
+
+def get_payouts_service(supabase: SupabaseDep) -> PayoutsService:
+    return PayoutsService(CorporateEventsRepository(supabase=supabase))
 
 
 def get_asset_forecasts(supabase: SupabaseDep) -> AssetForecasts:
@@ -154,6 +165,8 @@ SymbolsRepoDep = Annotated[SymbolsRepository, Depends(get_symbols_repo)]
 TickersRepoDep = Annotated[TickersRepository, Depends(get_tickers_repo)]
 ForecastRepoDep = Annotated[ForecastRepository, Depends(get_forecast_repo)]
 FreshnessRepoDep = Annotated[FreshnessRepository, Depends(get_freshness_repo)]
+MarketSessionsRepoDep = Annotated[MarketSessionsRepository, Depends(get_market_sessions_repo)]
+PayoutsServiceDep = Annotated[PayoutsService, Depends(get_payouts_service)]
 AssetForecastsDep = Annotated[AssetForecasts, Depends(get_asset_forecasts)]
 AssetIndicatorsDep = Annotated[AssetIndicators, Depends(get_asset_indicators)]
 AssetSummariesRepoDep = Annotated[AssetSummariesRepository, Depends(get_asset_summaries_repo)]
@@ -174,6 +187,7 @@ def get_portfolio_service(
     portfolios: PortfolioRepoDep,
     benchmarks: BenchmarksRepoDep,
     forecasts: AssetForecastsDep,
+    payouts: PayoutsServiceDep,
 ) -> PortfolioService:
     return PortfolioService(
         portfolios=portfolios,
@@ -181,6 +195,7 @@ def get_portfolio_service(
         bars=DailyBarsRepository(supabase=supabase),
         benchmarks=benchmarks,
         forecasts=forecasts,
+        payouts=payouts,
     )
 
 

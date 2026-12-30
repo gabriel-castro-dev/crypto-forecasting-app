@@ -30,7 +30,8 @@ def create_app() -> FastAPI:
             {"name": "health", "description": "Liveness da API (público)."},
             {
                 "name": "assets",
-                "description": "Ativos da B3 e de cripto no mesmo formato, com barras diárias.",
+                "description": "Ativos da B3 e de cripto no mesmo formato, com barras diárias "
+                "e proventos.",
             },
             {"name": "benchmarks", "description": "CDI e Ibovespa, para comparação."},
             {"name": "symbols", "description": "Pares de cripto rastreados pela plataforma."},

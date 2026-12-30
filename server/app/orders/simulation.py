@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from math import prod
 
-from app.market_data.calendar import last_session, next_session, opening
+from app.market_data.calendar import first_session_after, last_session, opening
 from app.market_data.models import Market, Split
 from app.orders.models import OrderState, PendingOrder, RejectReason, SessionBar, Side
 from app.orders.rules import cents, trade_costs
@@ -187,7 +187,7 @@ def _outcome(
     """The session and price of the execution, the end of the order, or nothing yet."""
     cancelled_at = order.cancel_requested_at
     ending = Closed(order.id, OrderState.CANCELLED if cancelled_at else OrderState.EXPIRED)
-    first = next_session(market, order.confirmed_at)
+    first = first_session_after(market, order.confirmed_at)
     last = last_session(market, order.valid_until, cancelled_at)
     if last is None or last < first:
         return ending

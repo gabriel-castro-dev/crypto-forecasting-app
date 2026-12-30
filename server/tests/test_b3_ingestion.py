@@ -238,8 +238,10 @@ class B3DailyJobTests(unittest.TestCase):
             patch.object(jobs, "ingest_bars", return_value=BarsReport(assets=1, rows=5)),
             patch.object(jobs, "ingest_benchmark", side_effect=benchmarks),
             patch.object(jobs, "SimulationsRepository"),
+            patch.object(jobs, "CorporateEventsRepository"),
             patch.object(jobs, "settle_simulations", side_effect=[simulation]),
         ):
+            runs.return_value.splits_since.return_value = []
             code = jobs.main()
         return code, runs.return_value.record.call_args.kwargs
 
