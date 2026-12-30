@@ -45,7 +45,7 @@ const scorecard = useScorecard()
                     v-for="i in 100"
                     :key="i"
                     class="aspect-square rounded-full"
-                    :class="i <= hitsPer100(data)! ? 'bg-c1' : 'border-2 border-(--ic-text-3)'"
+                    :class="i <= hitsPer100(data)! ? 'bg-c1' : 'border-2 border-(--ic-text-2)'"
                   />
                 </div>
                 <p
@@ -105,7 +105,7 @@ const scorecard = useScorecard()
                 <InfoRow
                   v-for="row in data.latest"
                   :key="`${row.symbol}:${row.horizon_sessions}:${row.target_date}`"
-                  :icon="row.hit ? 'i-lucide-check' : 'i-lucide-x'"
+                  :icon="row.hit ? 'i-ph-check-bold' : 'i-ph-x-bold'"
                   :title="`${row.symbol}: ${row.hit ? 'dentro' : 'fora'} da faixa`"
                 >
                   {{ endedText(row) }}

@@ -1,78 +1,46 @@
 <script setup lang="ts">
-import { useLocalStorage, useMediaQuery } from '@vueuse/core'
 import { ruleChanges } from '#build/mudancas'
 import { PROFILE_NAV, isNavActive, sidebarNav } from '~/utils/nav'
 
-/** Barra lateral: 232 px, ou 72 px só com ícones (de 768 a 1099 px, ou recolhida pela pessoa). */
+/** Barra lateral de 104 px, a partir de 768: amarela no claro, petróleo no escuro. */
 const route = useRoute()
 const { name } = useAccountIdentity()
-const { isDark, toggleTheme } = useTheme()
 
-const collapsed = useLocalStorage<boolean>('ic:sidebar-collapsed', false)
-const narrow = useMediaQuery('(max-width: 1099px)')
-const compact = computed(() => narrow.value || collapsed.value)
 const items = sidebarNav(ruleChanges.length)
-const themeLabel = computed(() => (isDark.value ? 'Tema claro' : 'Tema escuro'))
+const firstName = computed(() => name.value.split(/\s+/)[0] ?? name.value)
 </script>
 
 <template>
-  <aside
-    class="hidden shrink-0 border-r border-line bg-nav md:block"
-    :class="compact ? 'w-[72px]' : 'w-[232px]'"
-  >
-    <div
-      class="sticky top-0 flex h-dvh flex-col gap-1 overflow-y-auto px-3 py-5"
-    >
+  <aside class="hidden w-[104px] shrink-0 bg-nav text-nav-text md:block">
+    <div class="sticky top-0 flex h-dvh flex-col items-center overflow-y-auto py-5 [scrollbar-width:none]">
       <NuxtLink
         to="/"
-        class="mb-5 self-start rounded-option"
-        :class="compact ? 'mx-1.5' : 'mx-2'"
+        class="mb-[22px] shrink-0 rounded-control dark:text-sun"
         aria-label="Investclaro, início"
       >
-        <AppBrand
-          :symbol="compact"
-          class="h-9"
-        />
+        <AppOwl class="size-[52px]" />
       </NuxtLink>
 
       <nav
         aria-label="Principal"
         class="grid gap-1"
       >
-        <AppSidebarItem
+        <AppNavLink
           v-for="item in items"
           :key="item.to"
-          :to="item.to"
-          :icon="item.icon"
+          :item="item"
           :label="item.label"
           :active="isNavActive(item, route.path)"
-          :compact="compact"
         />
       </nav>
 
-      <div class="mt-auto grid gap-1 border-t border-line pt-3">
-        <AppSidebarItem
-          v-if="!narrow"
-          :icon="collapsed ? 'i-lucide-panel-left-open' : 'i-lucide-panel-left-close'"
-          :label="collapsed ? 'Abrir menu' : 'Recolher menu'"
-          :compact="compact"
-          @click="collapsed = !collapsed"
-        />
-        <AppSidebarItem
-          :icon="isDark ? 'i-lucide-sun' : 'i-lucide-moon'"
-          :label="themeLabel"
-          :compact="compact"
-          @click="toggleTheme()"
-        />
-        <AppSidebarItem
-          :to="PROFILE_NAV.to"
-          :icon="PROFILE_NAV.icon"
-          :label="name"
-          :hint="PROFILE_NAV.label"
-          :active="isNavActive(PROFILE_NAV, route.path)"
-          :compact="compact"
-        />
-      </div>
+      <AppNavLink
+        class="mt-auto mb-1"
+        :item="PROFILE_NAV"
+        :label="firstName"
+        :spoken="`${PROFILE_NAV.label}: ${firstName}`"
+        :active="isNavActive(PROFILE_NAV, route.path)"
+      />
     </div>
   </aside>
 </template>

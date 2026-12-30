@@ -96,7 +96,7 @@ const EMPTY_TEXT = {
         ref="search"
         v-model="term"
         type="search"
-        icon="i-lucide-search"
+        icon="i-ph-magnifying-glass-bold"
         :placeholder="marketChoice === 'b3' ? 'Nome ou código, como ITUB4' : 'Nome ou código, como BTC'"
         aria-label="Buscar ativo por nome ou código"
         autocomplete="off"
@@ -110,7 +110,7 @@ const EMPTY_TEXT = {
           <UButton
             color="neutral"
             variant="ghost"
-            icon="i-lucide-x"
+            icon="i-ph-x-bold"
             aria-label="Limpar busca"
             @click="clearSearch"
           />

@@ -309,7 +309,7 @@ async function remove() {
           <UButton
             v-else
             variant="ghost"
-            icon="i-lucide-plus"
+            icon="i-ph-plus-bold"
             class="-ml-2.5 justify-self-start"
             label="Incluir taxas"
             @click="showCosts = true"

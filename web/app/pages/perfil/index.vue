@@ -106,7 +106,7 @@ async function leave() {
 
       <ProfileSection title="Aparência">
         <div class="grid gap-1.5">
-          <p class="text-[0.9375rem] font-[550]">
+          <p class="text-[0.9375rem] font-semibold">
             Tema
           </p>
           <SegmentedControl
@@ -120,7 +120,7 @@ async function leave() {
 
         <template v-if="preferences">
           <div class="grid gap-1.5">
-            <p class="text-[0.9375rem] font-[550]">
+            <p class="text-[0.9375rem] font-semibold">
               Mercado que abre primeiro
             </p>
             <SegmentedControl
@@ -169,7 +169,7 @@ async function leave() {
           <UButton
             color="neutral"
             variant="outline"
-            icon="i-lucide-download"
+            icon="i-ph-download-simple-bold"
             :loading="exporting"
             :label="exporting ? 'Baixando…' : 'Baixar arquivo'"
             @click="exportData"
@@ -195,7 +195,7 @@ async function leave() {
         <div>
           <UButton
             variant="ghost"
-            icon="i-lucide-log-out"
+            icon="i-ph-sign-out-bold"
             class="-ml-2.5"
             :loading="leaving"
             :label="leaving ? 'Saindo…' : 'Sair'"

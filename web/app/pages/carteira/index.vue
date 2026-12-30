@@ -8,19 +8,22 @@ import { SPLITS_SETTLED_KEY } from '~/utils/splits'
 useHead({ title: 'Carteira' })
 
 const TABS = [
-  { key: 'posicoes', label: 'Posições' },
+  { key: 'posicoes', label: 'O que tenho' },
   { key: 'desempenho', label: 'Desempenho' },
   { key: 'proventos', label: 'Proventos' },
-  { key: 'raio-x', label: 'Raio-X' },
+  { key: 'risco', label: 'Risco' },
 ] as const
 
 const route = useRoute()
-const tab = computed(() => TABS.find(item => item.key === route.query.aba)?.key ?? 'posicoes')
-const tabs = computed(() => TABS.map(item => ({
-  label: item.label,
-  to: { path: '/carteira', query: item.key === 'posicoes' ? {} : { aba: item.key } },
-  active: item.key === tab.value,
-})))
+const tab = computed(() => TABS.find(item => item.key === (route.query.aba === 'raio-x' ? 'risco' : route.query.aba))?.key ?? 'posicoes')
+const tabs = computed(() => [
+  ...TABS.map(item => ({
+    label: item.label,
+    to: { path: '/carteira', query: item.key === 'posicoes' ? {} : { aba: item.key } },
+    active: item.key === tab.value,
+  })),
+  { label: 'Vendas e imposto', to: '/carteira/imposto', active: false },
+])
 
 const portfolio = usePortfolioSummary()
 const summary = computed(() => portfolio.data.value?.summary ?? null)
@@ -75,8 +78,13 @@ async function undo() {
 
 <template>
   <div>
-    <ScreenHeader title="Carteira">
-      <PortfolioAddMenu v-if="summary" />
+    <ScreenHeader
+      title="Carteira"
+      portfolio
+    >
+      <template #actions>
+        <PortfolioAddMenu v-if="summary" />
+      </template>
     </ScreenHeader>
 
     <AppNotice

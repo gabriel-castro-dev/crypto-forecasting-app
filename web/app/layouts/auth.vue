@@ -18,10 +18,10 @@ const showPitch = computed(() => ['/login', '/signup'].includes(route.path))
         class="m-auto hidden w-[min(300px,70%)] md:block"
       >
       <div class="hidden md:block">
-        <p class="max-w-[22ch] text-2xl leading-[1.3] font-[550] tracking-[-0.01em]">
+        <p class="max-w-[22ch] text-2xl leading-[1.3] font-semibold tracking-[-0.01em]">
           {{ PITCH }}
         </p>
-        <p class="mt-3.5 text-[0.8125rem] opacity-80">
+        <p class="mt-3.5 text-sm opacity-80">
           Gratuito e de código aberto.
         </p>
       </div>
@@ -30,7 +30,7 @@ const showPitch = computed(() => ['/login', '/signup'].includes(route.path))
     <main class="grid content-start justify-items-center px-5 py-7 md:content-center md:px-6 md:py-10">
       <p
         v-if="showPitch"
-        class="mb-6 w-full max-w-[380px] text-lg leading-[1.35] font-[550] md:hidden"
+        class="mb-6 w-full max-w-[380px] text-lg leading-[1.35] font-semibold md:hidden"
       >
         {{ PITCH }}
       </p>

@@ -109,7 +109,7 @@ function confirmShown() {
       v-if="unavailable"
       class="mb-7 max-w-[720px]"
       kind="next"
-      icon="i-lucide-hourglass"
+      icon="i-ph-hourglass-bold"
       title="Ordens ainda não estão disponíveis"
       description="Por enquanto, não dá para simular nem preparar. Estamos preparando esta parte."
     />

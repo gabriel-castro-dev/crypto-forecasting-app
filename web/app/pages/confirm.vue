@@ -15,7 +15,7 @@ async function finish(target: string, toastTitle?: string) {
   if (done) return
   done = true
   clearTimeout(timer)
-  if (toastTitle) toast.add({ title: toastTitle, color: 'neutral', icon: 'i-lucide-check' })
+  if (toastTitle) toast.add({ title: toastTitle, color: 'neutral', icon: 'i-ph-check-bold' })
   await navigateTo(target, { replace: true })
 }
 
@@ -45,7 +45,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       role="status"
     >
       <UIcon
-        name="i-lucide-loader-circle"
+        name="i-ph-circle-notch-bold"
         class="size-5 animate-spin"
         aria-hidden="true"
       />

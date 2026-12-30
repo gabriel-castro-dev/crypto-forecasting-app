@@ -48,13 +48,15 @@ const { busy, problem, notExecuted } = useOrderActions(() => orders.refresh())
 <template>
   <div>
     <ScreenHeader title="Ordens">
-      <HideValuesButton />
-      <UButton
-        v-if="orders.phase.value !== 'unavailable'"
-        :to="newOrder"
-        icon="i-lucide-plus"
-        label="Nova ordem"
-      />
+      <template #actions>
+        <HideValuesButton />
+        <UButton
+          v-if="orders.phase.value !== 'unavailable'"
+          :to="newOrder"
+          icon="i-ph-plus-bold"
+          label="Nova ordem"
+        />
+      </template>
     </ScreenHeader>
 
     <DataState
@@ -150,7 +152,7 @@ const { busy, problem, notExecuted } = useOrderActions(() => orders.refresh())
           class="ic-panel"
         >
           <EmptyState
-            icon="i-lucide-receipt-text"
+            icon="i-ph-receipt-bold"
             title="Nenhuma ordem para a corretora"
             description="Escolha um ativo e montamos os dados para você digitar no app da sua corretora."
             :actions="[{ label: 'Escolher um ativo', to: '/descobrir' }]"
@@ -204,7 +206,7 @@ const { busy, problem, notExecuted } = useOrderActions(() => orders.refresh())
             class="ic-sim"
           >
             <EmptyState
-              icon="i-lucide-flask-conical"
+              icon="i-ph-flask-bold"
               title="Nenhuma simulação ainda"
               description="Escolha um ativo e treine com dinheiro fictício. Nada é enviado à corretora."
               :actions="[{ label: 'Escolher um ativo', to: { path: '/descobrir', query: { mercado: market } } }]"

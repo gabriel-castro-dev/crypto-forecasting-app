@@ -5,8 +5,8 @@ import { ChangeValue, MoneyValue, PersonalNumber } from '#components'
 const text = async (component: Parameters<typeof mountSuspended>[0], props: object) => (await mountSuspended(component, { props })).text().replaceAll('\u00a0', ' ')
 
 describe('valores na tela', () => {
-  it('variação tem seta, sinal e leitura; zero e ausência não têm seta', async () => {
-    expect(await text(ChangeValue, { value: 1.12 })).toBe('▲ +1,12%alta de 1,12%')
+  it('variação tem sinal e leitura; zero não tem sinal', async () => {
+    expect(await text(ChangeValue, { value: 1.12 })).toBe('+1,12%alta de 1,12%')
     expect(await text(ChangeValue, { value: -0.001 })).toBe('0,00%sem variação, 0,00%')
     expect(await text(ChangeValue, { value: null })).toBe('Sem dado')
   })

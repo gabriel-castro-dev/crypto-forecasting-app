@@ -286,7 +286,7 @@ function restart() {
             :lines="preview.lines"
           />
           <template v-if="papers.length">
-            <h3 class="mt-5 mb-2 font-[550]">
+            <h3 class="mt-5 mb-2 font-semibold">
               Renda fixa
             </h3>
             <ImportPapers :lines="papers" />

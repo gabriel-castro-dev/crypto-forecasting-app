@@ -11,14 +11,14 @@ const [DefineOptions, AddOptions] = createReusableTemplate()
   <div>
     <DefineOptions>
       <InfoRow
-        icon="i-lucide-plus"
+        icon="i-ph-plus-bold"
         title="Lançar compra ou venda"
         to="/carteira/lancar"
       >
         Uma operação por vez, à mão.
       </InfoRow>
       <InfoRow
-        icon="i-lucide-file-spreadsheet"
+        icon="i-ph-file-xls-bold"
         title="Atualizar pelo arquivo da B3"
         to="/carteira/importar"
       >
@@ -34,10 +34,9 @@ const [DefineOptions, AddOptions] = createReusableTemplate()
       :ui="{ description: 'sr-only', body: '-mx-4', container: 'pb-6' }"
     >
       <UButton
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-plus"
-        label="Adicionar"
+        size="xl"
+        icon="i-ph-plus-bold"
+        aria-label="Adicionar"
       />
       <template #body>
         <AddOptions />
@@ -50,9 +49,7 @@ const [DefineOptions, AddOptions] = createReusableTemplate()
       :ui="{ content: 'w-[380px]' }"
     >
       <UButton
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-plus"
+        icon="i-ph-plus-bold"
         label="Adicionar"
       />
       <template #content>

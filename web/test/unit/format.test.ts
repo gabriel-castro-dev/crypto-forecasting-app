@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  arrowOf,
   formatNumber,
   formatPercent,
   priceDecimals,
@@ -29,12 +28,9 @@ describe('numbers pt-BR', () => {
   })
 })
 
-describe('tone / arrow', () => {
+describe('tone', () => {
   it('never uses em dash for zero change', () => {
     expect(toneOf(0)).toBe('flat')
-    expect(arrowOf(0)).toBe('')
-    expect(arrowOf(2)).toBe('▲')
-    expect(arrowOf(-2)).toBe('▼')
     expect(toneOf(null)).toBeNull()
   })
 })

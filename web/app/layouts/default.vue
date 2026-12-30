@@ -1,5 +1,6 @@
 <script setup lang="ts">
 useThemeFromAccount()
+provideNotifications()
 </script>
 
 <template>
@@ -14,9 +15,9 @@ useThemeFromAccount()
     <main
       id="conteudo"
       tabindex="-1"
-      class="min-w-0 flex-1 px-4 pt-5 pb-[calc(var(--ic-tab-bar)+32px)] outline-none md:px-7 md:pt-7 md:pb-18 wide:px-10"
+      class="min-w-0 flex-1 px-4 pt-2.5 pb-[calc(var(--ic-tab-bar)+28px)] outline-none md:px-8 md:pt-[22px] md:pb-12 desk:px-10"
     >
-      <div class="mx-auto w-full max-w-[1128px]">
+      <div class="mx-auto w-full max-w-[1256px]">
         <ServerWaking />
         <slot />
       </div>

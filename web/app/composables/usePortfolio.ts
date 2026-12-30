@@ -1,43 +1,70 @@
 import type { MaybeRefOrGetter } from 'vue'
+import type { components } from '~/types/openapi'
 import type { Period } from '~/types/portfolio'
 import { dropCopies } from '~/utils/local-copy'
 import { isEmptyPortfolio } from '~/utils/portfolio'
 
+type PortfolioItem = components['schemas']['PortfolioOut']
+
 /** Todas as leituras de carteira usam chaves com este começo. */
 const KEY = 'portfolio:'
 
-let finding: { sub: string | null, id: Promise<string | null> } | null = null
+/** Carteira aberta neste aparelho, quando a pessoa tem mais de uma. */
+export const PORTFOLIO_CHOICE_KEY = 'ic:portfolio'
 
-/** A carteira real da pessoa. Várias telas perguntam ao mesmo tempo; a API responde uma vez. */
+let listing: { sub: string | null, list: Promise<PortfolioItem[]> } | null = null
+
+/** As carteiras reais e a que está aberta. Várias telas perguntam ao mesmo tempo; a API responde uma vez. */
 export function useRealPortfolio() {
   const api = useApi()
   const { id: accountId } = useAccount()
 
-  /** `null` quando a pessoa ainda não tem carteira. */
-  function find(): Promise<string | null> {
+  function all(): Promise<PortfolioItem[]> {
     const sub = accountId.value
-    if (finding?.sub === sub) return finding.id
-    const id = api.get('/api/v1/portfolios').then(list => list.find(portfolio => portfolio.kind === 'real')?.id ?? null)
-    const search = { sub, id }
-    finding = search
+    if (listing?.sub === sub) return listing.list
+    const list = api.get('/api/v1/portfolios').then(found => found.filter(portfolio => portfolio.kind === 'real'))
+    const search = { sub, list }
+    listing = search
     // Falha ou "não tem" não ficam guardados: a próxima tela pergunta de novo.
     const forget = () => {
-      if (finding === search) finding = null
+      if (listing === search) listing = null
     }
-    id.then(found => found ?? forget(), forget)
-    return id
+    list.then(found => found.length || forget(), forget)
+    return list
   }
 
-  /** Cria a carteira na primeira importação ou no primeiro lançamento. */
-  async function ensure(): Promise<string> {
-    const found = await find()
-    if (found) return found
-    const created = await api.post('/api/v1/portfolios', { body: { name: 'Minha carteira', kind: 'real' } })
-    finding = { sub: accountId.value, id: Promise.resolve(created.id) }
+  /** `null` quando a pessoa ainda não tem carteira. */
+  async function current(): Promise<PortfolioItem | null> {
+    const list = await all()
+    const chosen = localStorage.getItem(PORTFOLIO_CHOICE_KEY)
+    return list.find(portfolio => portfolio.id === chosen) ?? list[0] ?? null
+  }
+
+  const find = async () => (await current())?.id ?? null
+
+  async function create(name: string): Promise<string> {
+    const created = await api.post('/api/v1/portfolios', { body: { name, kind: 'real' } })
+    listing = null
     return created.id
   }
 
-  return { find, ensure }
+  /** Cria a carteira na primeira importação ou no primeiro lançamento. */
+  const ensure = async () => await find() ?? await create('Minha carteira')
+
+  /** Abre outra carteira. A página recarrega para nenhum valor da anterior ficar na tela. */
+  function open(id: string) {
+    localStorage.setItem(PORTFOLIO_CHOICE_KEY, id)
+    if (accountId.value) dropCopies(localStorage, accountId.value, KEY)
+    window.location.assign('/carteira')
+  }
+
+  return { all, current, find, ensure, create, open }
+}
+
+/** Nome da carteira aberta e as outras, para o topo do Início e da Carteira. */
+export function usePortfolioList() {
+  const { all, current } = useRealPortfolio()
+  return useApiData(`${KEY}list`, async () => ({ list: await all(), current: await current() }))
 }
 
 /** Valor, posições e pendências. `data` com `summary: null` é quem ainda não tem carteira. */

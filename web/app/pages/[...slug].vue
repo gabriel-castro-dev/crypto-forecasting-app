@@ -6,7 +6,6 @@ useHead({ title: 'Página não encontrada' })
   <div>
     <ScreenHeader
       title="Não encontramos esta página"
-      search
     />
     <p class="mb-5 max-w-[60ch] text-toned">
       O endereço pode ter mudado. Busque um ativo ou volte para o começo.

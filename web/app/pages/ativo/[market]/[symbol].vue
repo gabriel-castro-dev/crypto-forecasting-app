@@ -53,7 +53,6 @@ const indicators = useApiData<AssetIndicators>(
       :title="code"
       :back="back"
       hide-title
-      search
     />
 
     <div class="grid grid-cols-[minmax(0,1fr)] gap-7 md:gap-9">

@@ -187,7 +187,7 @@ test('uma parte que falha não derruba as outras', async ({ page, api }) => {
   await expect(page.getByRole('heading', { name: 'Proventos ainda não estão disponíveis' })).toBeVisible()
   await page.goto('/carteira?aba=proventos')
   await expect(page.getByRole('heading', { name: 'Proventos ainda não estão disponíveis' })).toBeVisible()
-  await page.getByRole('link', { name: 'Posições' }).click()
+  await page.getByRole('link', { name: 'O que tenho' }).click()
   await expect(page.getByText('ITUB4').filter({ visible: true })).toBeVisible()
 })
 
@@ -432,7 +432,7 @@ test('telas da carteira em claro e escuro, sem falha de acesso nem rolagem later
   }
   for (const theme of ['light', 'dark']) {
     api.preferences.theme = theme
-    for (const path of ['/', '/carteira', '/carteira?aba=desempenho', '/carteira?aba=proventos', '/carteira?aba=raio-x', '/carteira/conferir', '/carteira/lancar', '/perfil/apagar', '/carteira/importar']) {
+    for (const path of ['/', '/carteira', '/carteira?aba=desempenho', '/carteira?aba=proventos', '/carteira?aba=risco', '/carteira/conferir', '/carteira/lancar', '/perfil/apagar', '/carteira/importar']) {
       await page.goto(path)
       await expect(page.locator('html')).toHaveClass(new RegExp(theme))
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)

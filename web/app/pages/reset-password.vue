@@ -51,7 +51,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       error.value = r.message ?? AUTH_COPY.passwordUpdateFailed
       return
     }
-    toast.add({ title: AUTH_COPY.passwordUpdated, color: 'neutral', icon: 'i-lucide-check' })
+    toast.add({ title: AUTH_COPY.passwordUpdated, color: 'neutral', icon: 'i-ph-check-bold' })
     await navigateTo('/', { replace: true })
   } finally {
     submitting.value = false
@@ -85,7 +85,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       role="status"
     >
       <UIcon
-        name="i-lucide-loader-circle"
+        name="i-ph-circle-notch-bold"
         class="size-5 animate-spin"
         aria-hidden="true"
       />
