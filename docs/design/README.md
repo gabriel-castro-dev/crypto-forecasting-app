@@ -1,18 +1,22 @@
 # Design do produto
 
-O design atual de **CRYPTO FORECASTING** é o v3 — **Observatório Vivo**.
+O design atual do **Investclaro** é a v4.
 
-## Fonte normativa
+| O quê | Onde |
+|---|---|
+| Regras de interface (fonte única) | [Design.md](Design.md) |
+| Marca | [brand/](brand/) |
+| Telas em imagem | [mockups/v4/](mockups/v4/) |
+| Protótipo navegável e tokens | [prototypes/v4/](prototypes/v4/) |
+| Versões antigas | [archive/](archive/) e `mockups/current/` (telas da v3, até a v4 entrar no ar) |
 
-[Design.md](Design.md) é a única fonte de verdade de UI/UX. Ele reúne direção de arte, tokens, tipografia, movimento, vídeo do Login, telas, estados, visualização de dados, responsividade, acessibilidade e critérios de aceite.
+## Implementar uma tela
 
-Os PNGs em [mockups/current/](mockups/current/) são referências visuais. Quando imagem e texto divergirem, `Design.md` vence.
+1. Ler o `Design.md` inteiro.
+2. Abrir o mockup e o HTML da tela.
+3. Conferir na seção 13 se a API já entrega os dados.
+4. Validar com a seção 15.
 
-## Fluxo para implementação
+## Mudar o protótipo
 
-1. Ler `Design.md` por inteiro.
-2. Abrir o mockup da tela em `mockups/current/`.
-3. Implementar preservando o comportamento existente e as regras normativas.
-4. Validar os critérios de aceite da seção 18 de `Design.md`.
-
-Mockups ou documentos anteriores ao v3 não pertencem à especificação atual.
+Editar `prototypes/v4/src/` e rodar `node docs/design/prototypes/v4/src/build.mjs`. Os `.html` são gerados: não editar à mão. Se a tela mudar, atualizar também a imagem em `mockups/v4/`.
