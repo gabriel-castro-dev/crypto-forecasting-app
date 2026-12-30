@@ -1,10 +1,10 @@
 {
-  "approved": false,
+  "approved": true,
   "id": "2026-01-troca-de-corretora",
   "title": "Trocar de corretora sem resgatar ficou mais simples",
   "topic": "bolsa",
   "effective_date": "2026-01-02",
-  "published_on": "2026-12-31",
+  "published_on": "2026-12-30",
   "checked_on": "2026-12-30",
   "what_changes": "O pedido para levar investimentos a outra corretora (portabilidade) pode ser feito na corretora de origem, na de destino ou na depositária. Ações, FII, ETF e BDR guardados na B3 têm prazo máximo de 2 dias úteis; cotas de outros fundos, 9.",
   "who": "Quem quer mudar de corretora ou juntar investimentos em um só lugar. Corretoras com menos de 200 clientes pessoa física podem não oferecer o pedido digital.",

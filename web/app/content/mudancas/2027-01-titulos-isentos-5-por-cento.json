@@ -1,11 +1,11 @@
 {
-  "approved": false,
-  "review_note": "A lei só diz que o imposto é definitivo no caso dos fundos. Para a pessoa física, não diz como o valor entra na declaração, e o texto não afirma nada sobre isso. Procurar regulamentação da Receita antes de publicar.",
+  "approved": true,
+  "review_note": "Até 30/12/2026 não achamos norma da Receita que regulamente os 5%. A lei não diz como o valor entra na declaração da pessoa física, e o texto não afirma nada sobre isso. Conferir de novo quando a Receita publicar a norma.",
   "id": "2027-01-titulos-isentos-5-por-cento",
   "title": "LCI, LCA, CRI, CRA e LIG novos passam a pagar 5% de imposto",
   "topic": "renda_fixa",
   "effective_date": "2027-01-01",
-  "published_on": "2026-12-31",
+  "published_on": "2026-12-30",
   "checked_on": "2026-12-30",
   "what_changes": "O rendimento desses títulos, hoje isento para pessoa física, passa a ter 5% de imposto de renda, retido na fonte.",
   "who": "Pessoas físicas com títulos emitidos **ou** integralizados (pagos ao emissor) a partir de 2027. O que foi emitido **e** integralizado até 31/12/2026 segue a regra antiga, mesmo se for negociado depois.",
@@ -14,7 +14,17 @@
   "affects": {
     "asset_classes": [],
     "crypto_mode": false,
-    "note": "O app ainda não acompanha renda fixa."
+    "papers": {
+      "kinds": [
+        "lci",
+        "lca",
+        "cri",
+        "cra",
+        "lig"
+      ],
+      "issued_from": "2027-01-01"
+    },
+    "note": "Não sabemos a data de emissão de todos os títulos."
   },
   "sources": [
     {

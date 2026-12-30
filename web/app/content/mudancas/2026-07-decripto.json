@@ -1,11 +1,11 @@
 {
-  "approved": false,
-  "review_note": "O texto foi lido em cópia, porque o site de normas da Receita não abriu no nosso leitor. Abrir no navegador, conferir os quatro artigos e trocar a primeira fonte pelo link direto.",
+  "approved": true,
+  "review_note": "Os quatro artigos foram conferidos em 30/12/2026 no site de normas da Receita, que não mostra alteração neles.",
   "id": "2026-07-decripto",
   "title": "Cripto fora de corretora brasileira: a declaração mensal agora é a DeCripto",
   "topic": "cripto",
   "effective_date": "2026-07-01",
-  "published_on": "2026-12-31",
+  "published_on": "2026-12-30",
   "checked_on": "2026-12-30",
   "what_changes": "A DeCripto substitui a declaração mensal antiga. O limite que obriga a enviar passou de R$ 30 mil para R$ 35 mil em operações no mês.",
   "who": "Quem soma mais de R$ 35 mil no mês em operações por empresa no exterior, por plataforma descentralizada ou sem intermediário, como entre duas pessoas. Quando a operação é feita por empresa brasileira, quem informa é ela.",
@@ -17,8 +17,8 @@
   },
   "sources": [
     {
-      "label": "IN RFB 2.291/2025, arts. 5º, 12, 13 e 19 (busca de normas da Receita)",
-      "url": "https://normas.receita.fazenda.gov.br/sijut2consulta/consulta.action?termoBusca=criptoativos"
+      "label": "IN RFB 2.291/2025, arts. 5º, 12, 13 e 19",
+      "url": "https://normasinternet2.receita.fazenda.gov.br/#/consulta/externa/147709"
     },
     {
       "label": "Perguntas e Respostas IRPF 2026, pergunta 473",

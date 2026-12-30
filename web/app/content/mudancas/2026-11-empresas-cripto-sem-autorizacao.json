@@ -1,11 +1,11 @@
 {
-  "approved": false,
-  "review_note": "O voto diz que o BC publicaria uma lista das empresas em transição. Não a localizamos: achar o link antes de publicar. \"Podem deixar de funcionar\" é conclusão nossa.",
+  "approved": true,
+  "review_note": "A lista do BC foi localizada em 30/12/2026 e entrou nas fontes. \"Podem deixar de funcionar\" é conclusão nossa, apoiada no art. 91, parágrafo único, que inclui contas e transações de pagamento na proibição. Quem pediu autorização no prazo pode continuar até a decisão (art. 88, § 6º).",
   "id": "2026-11-empresas-cripto-sem-autorizacao",
   "title": "Bancos e corretoras não podem operar com empresa de cripto sem autorização",
   "topic": "cripto",
   "effective_date": "2026-11-06",
-  "published_on": "2026-12-31",
+  "published_on": "2026-12-30",
   "checked_on": "2026-12-30",
   "what_changes": "Instituições autorizadas pelo Banco Central ficam proibidas de fazer ou viabilizar operações de cripto com empresas que não têm autorização, salvo exceções da norma.",
   "who": "Quem usa empresa de cripto que não tem autorização do Banco Central nem está nas exceções. Depósitos e saques por banco brasileiro podem deixar de funcionar.",
@@ -27,6 +27,10 @@
     {
       "label": "Voto 108/2026 do Banco Central",
       "url": "https://normativos.bcb.gov.br/Votos/BCB/2026108/Voto_do_BC_108_2026.pdf"
+    },
+    {
+      "label": "Banco Central: empresas de cripto com pedido de autorização e instituições autorizadas",
+      "url": "https://www.bcb.gov.br/estabilidadefinanceira/autorizabc?modalAberto=spsavs-pedido-fase"
     }
   ]
 }
