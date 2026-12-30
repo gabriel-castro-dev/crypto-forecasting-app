@@ -90,7 +90,7 @@ app/types/openapi.d.ts  GERADO por `pnpm api:types`; nunca editar
 - `ssr: false` (ADR-0001): nada de `window` ou `localStorage` fora de `onMounted` ou plugin `.client`.
 - Tudo que é dinheiro fictício leva o selo "Simulado" e a classe `ic-sim`. Quem grava na carteira real chama `usePortfolioChanged()`.
 - `pnpm dev`, `pnpm lint`, `pnpm typecheck`, `pnpm test` e `pnpm test:e2e` (Playwright, com API e login simulados; defina `E2E_PORT` se a 4173 estiver em uso).
-- A Vercel só gera o site quando `web/` mudou desde o último deploy que deu certo.
+- A Vercel publica só a `main`, e só quando `web/` mudou desde o último deploy que deu certo. Branches não têm prévia: o plano grátis permite 100 deploys por dia, e cada push contava um.
 
 ## Agent skills
 
