@@ -261,6 +261,7 @@ Cada entrega é um PR pequeno e útil sozinho.
 - [x] **1. Coleta:** `news_items`, `news_item_assets`, `news_sources`, adaptadores RSS, B3 e CVM, job `news` e retenção.
 - [x] **2. Notícias no app:** rotas de notícias e bloco na página do ativo.
 - [x] **3. "Por que mexeu?"**: rotas `moves` e `news-highlights` e telas.
+- [x] **Notícias por assunto**, resumo do pregão e proventos do mercado (30/12/2026, seção própria).
 - [ ] **4. Sentimento:** quatro semanas de coleta, 300 rótulos, comparação e, **só se passar**, tabelas, job, rotas e tela.
 
 ## Back-end entregue (30/12/2026)
@@ -320,6 +321,146 @@ Primeira coleta de 30 dias, com 47 ativos da B3 e o Bitcoin: 737 textos, 664 kB.
 | Se as notícias falham no Início, a lista segue sem elas e sem aviso | conteúdo de apoio, como na página do ativo |
 
 O link do fato relevante abre sempre em "Notícias e documentos", como no design. Se o documento estiver em "Por que mexeu?", ele fica mais acima na mesma página.
+
+## Notícias por assunto (30/12/2026)
+
+Pedido do mantenedor: dividendos anunciados, resumo do pregão, opinião dos analistas e notícias do mundo que mexem com preço. Desenho em `docs/design/Design.md`, "Notícias". Migration: `20261230210000_news_topics.sql`.
+
+### Fontes conferidas
+
+| Fonte | Decisão | Motivo |
+|---|---|---|
+| [Bora Investir](https://borainvestir.b3.com.br/feed/), da B3 | **ligada** | `robots.txt` libera o feed. Usa os [termos da B3](https://www.b3.com.br/pt_br/termos-de-uso-e-protecao-de-dados/termos-de-uso/): uso pessoal, vedada a reprodução para fins comerciais. É a mesma regra já aceita no Plantão, e o app não é comercial |
+| [Agência Brasil, internacional](https://agenciabrasil.ebc.com.br/rss/internacional/feed.xml) | **ligada** | mesma [autorização com crédito](https://agenciabrasil.ebc.com.br/sobre) do feed de economia. O `robots.txt` pede 10 s entre pedidos: os dois feeds são lidos longe um do outro |
+| [Money Times](https://www.moneytimes.com.br/termos-de-uso/) | fora | proíbe reproduzir "no todo ou em parte" sem autorização |
+| [Seu Dinheiro](https://www.seudinheiro.com/termos-de-uso) | fora | mesmo texto |
+| Investidor 10 | fora | não tem feed; seria raspagem |
+
+### Como o assunto é escolhido
+
+Listas em `server/app/news/config/topics.yml`; a primeira regra que serve decide: opinião, pregão, imposto, provento e, sem empresa acompanhada no título, economia do Brasil, mundo, economia e empresas. Título que cita um ativo acompanhado é sempre guardado.
+
+**Medida.** Um agente de IA rotulou à mão manchetes reais, que não estão no repositório. As de cripto ficaram fora da conta.
+
+| Conjunto | Manchetes | Papel |
+|---|---|---|
+| A | 262 | ajustar |
+| B | 252 | primeira medição, com as regras paradas; depois, segundo ajuste |
+| C | 153, de 18/11 a 30/12 | medição final, rotulado antes de ver a resposta |
+
+Resultado em C, sem ajuste depois de ver:
+
+| Assunto | Marcadas | Certas | Precisão | Reais | Cobertura |
+|---|---|---|---|---|---|
+| `market_close` | 17 | 16 | 94% | 16 | 100% |
+| `payouts` | 10 | 9 | 90% | 9 | 100% |
+| `companies` | 8 | 8 | 100% | 9 | 89% |
+| `analysts` | 4 | 4 | 100% | 8 | 50% |
+| `economy` | 17 | 13 | 76% | 19 | 68% |
+| `world` | 12 | 8 | 67% | 17 | 47% |
+| `tax` | 1 | 1 | 100% | 4 | 25% |
+
+- **Das 69 guardadas, 64 (93%) interessam** a quem investe e 59 (86%) estão no assunto certo. Na primeira medição, em B, foram 90% e 80%.
+- Depois de C entraram poucas palavras, para erros vistos ali ("vê XP", "reforma tributária", "ações nos EUA"). **Essa versão final não foi medida em conjunto novo.**
+- São poucas por assunto: um erro muda muitos pontos. Quem rotulou também escreveu as regras, e a semana é de festas. Falta uma pessoa conferir 100.
+- O rótulo fino só foi conferido por leitura, sem medida.
+- Fica de fora: notícia de guerra sem palavra conhecida, opinião escrita sem dizer de quem. O ataque a Cuba dominou a semana: a mesma história aparece por vários jornais.
+
+### Contrato
+
+Tudo exige login. Valores inventados.
+
+`GET /api/v1/news?market=b3&topic=economy&topic=world&limit=10&before=` — `topic` pode repetir; sem ele, tudo. `updated_at` é a hora da última coleta.
+
+```json
+{"items": [{"id": 91, "kind": "news", "filing_type": null, "title": "Copom Exemplo mantém juros",
+  "source_name": "Jornal Exemplo", "url": "https://exemplo.test/a", "published_at": "2027-01-12T21:40:00Z",
+  "time_known": true, "topic": "economy", "label": {"id": "rates", "name": "Juros"}, "symbols": []}],
+ "updated_at": "2027-01-13T00:10:00Z", "sources": ["Jornal Exemplo"], "next_before": "1799790000-91"}
+```
+
+`topic`: `market_close`, `payouts`, `companies`, `analysts`, `economy`, `world`, `tax`. Rótulos: Dólar, Petróleo, Guerra, Juros, Inflação, Emprego, Contas, Crédito, EUA, China, Bolsa; sem nenhum deles, Brasil ou Mundo.
+
+`GET /api/v1/portfolios/{id}/news?limit=&before=` — o mesmo formato, com jornais e documentos que citam o que a pessoa tem.
+
+`GET /api/v1/portfolios/{id}/news-labels` — uma vez por visita. O site junta pelo `label.id`: "Pode mexer com EXEM3".
+
+```json
+{"effects": [{"label": {"id": "oil", "name": "Petróleo"}, "symbols": ["EXEM3"], "papers": []},
+             {"label": {"id": "rates", "name": "Juros"}, "symbols": ["EXEM11"], "papers": ["CDB Banco Exemplo"]}],
+ "has_fixed_income": true}
+```
+
+Rótulo fora da lista: a linha não diz nada. Fundos de investimento não entram, porque a classe da CVM não diz o que há dentro.
+
+`GET /api/v1/market/session?portfolio_id=` — resumo do pregão.
+
+```json
+{"status": "complete", "closed_session": "2027-01-12",
+ "today": {"date": "2027-01-13", "has_session": true, "closed_reason": null, "next_opening": "2027-01-13T13:00:00Z"},
+ "numbers": {"session_date": "2027-01-12", "ibovespa": {"points": 100210, "change_pct": 0.21},
+   "dollar": {"rate": 5.1, "change_pct": -0.35},
+   "gainers": [{"symbol": "EXEM3", "name": "Exemplo", "asset_class": "stock", "close": 10.5, "change_pct": 5.0}],
+   "losers": [],
+   "portfolio": {"session_date": "2027-01-12", "previous_date": "2027-01-11", "change": 12.5, "change_pct": 0.26,
+     "items": [{"symbol": "EXEM3", "name": "Exemplo", "asset_class": "stock", "change": 12.5, "change_pct": 5.0}], "without_close": []}},
+ "headlines": []}
+```
+
+| `status` | Quando | O que vem |
+|---|---|---|
+| `complete` | da manhã seguinte em diante | números e manchetes de `closed_session` |
+| `headlines_only` | na noite do pregão | manchetes de `closed_session`. `numbers` ainda são do pregão anterior, com a data deles em `session_date`; nunca misture os dois |
+
+Sem pregão: `has_session=false` e `closed_reason` pronto para mostrar ("Feriado de Ano-Novo", "Fim de semana"). O dólar é a PTAX de venda do Banco Central, de perto das 13h, e não o fechamento; se ela não responder, vem `null`. As 4 altas e 4 baixas só contam acima de R$ 1 milhão no dia. O resumo não usa IA; o texto de `/insights/daily-reading` continua à parte, com a trava de números que já tinha.
+
+`GET /api/v1/market/indexes` — a linha do Início, com uma ida ao banco. Se `session_date` não for o dia dos valores mostrados, a linha some.
+
+```json
+{"session_date": "2027-01-12", "ibovespa": {"points": 100210, "change_pct": 0.21}, "dollar": {"rate": 5.1, "change_pct": -0.35}}
+```
+
+`GET /api/v1/market/payouts?portfolio_id=&owner=all|mine|others&days=&limit=&offset=` — proventos a pagar, do anúncio mais novo.
+
+```json
+{"total": 1, "items": [{"symbol": "EXEM3", "name": "Exemplo", "asset_class": "stock", "kind": "jcp",
+  "gross_per_unit": 0.5, "net_per_unit": 0.4125, "record_date": "2027-01-20", "payment_date": null, "announced_on": "2027-01-12",
+  "is_held": true, "you_receive": 41.25, "tax_status": "estimated"}]}
+```
+
+`net_per_unit` é nulo quando não há regra para calcular o imposto. `you_receive` nulo com `is_held`: comprou depois da data-com.
+
+**Idas ao banco** no ensaio local: 9 no resumo com carteira e 3 sem; 6 nos proventos com carteira e 1 sem; 2 nas manchetes por assunto; 8 em `news-labels`.
+
+**Antes da migration:** a coleta grava sem assunto e avisa no log; as rotas antigas não mudam; só `?topic=` responde 503, e o resumo do pregão vem sem manchetes.
+
+### Sino
+
+- Opinião de analista nunca entra.
+- Provento de uma empresa que a pessoa tem entra com um jornal só. Agenda com várias empresas, não.
+- Inflação, petróleo e guerra entram quando dois jornais de redações diferentes contam a mesma história. Petróleo e guerra só para quem tem bolsa. Continua o limite de 2 manchetes por dia.
+
+### O anúncio entra no mesmo dia?
+
+| | Antes | Agora |
+|---|---|---|
+| Rendimento de FII | manhã seguinte | mesma noite: `b3-events` ganhou uma rodada às 18h40 de Brasília |
+| Dividendo e JCP de empresa, com valor e datas | até uma semana, porque o índice da CVM é semanal, ou quando a B3 lista | **não mudou** |
+| Dividendo e JCP de empresa, como manchete | só se citasse um ativo | mesma noite, em `payouts` e no sino de quem tem |
+
+O valor a receber no sino depende da primeira fonte, então nas empresas ele pode chegar dias depois da manchete. Não achamos outra fonte grátis com os valores no mesmo dia.
+
+### Horário
+
+O pregão fecha às 18h. As coletas de notícias são às 17h23 e às 20h23 de Brasília.
+
+| Atraso do GitHub | Primeira coleta depois do fechamento |
+|---|---|
+| nenhum | 20h23 |
+| 3h30, o visto hoje | 20h53 |
+| 6h50, o pior já medido | depois da meia-noite |
+
+Em 29/12, as três manchetes de fechamento saíram entre 18h35 e 18h55. **O resumo por manchetes aparece na mesma noite com o atraso de hoje**, e por isso o agendamento não mudou. Se faltar em mais de uma noite, o caminho é mais uma rodada às 18h53 (`53 21 * * 1-5`). Os números chegam de manhã, com o `b3-daily`.
 
 ## Critérios de aceite
 

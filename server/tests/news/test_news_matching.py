@@ -7,7 +7,7 @@ import pytest
 from app.market_data.models import Market
 from app.news.matching import AssetMatcher
 from app.news.models import AssetKey, FilingType, NewsItem, NewsKind
-from app.news.sources import company_names
+from app.news.sources import company_names, topic_rules
 
 _B3 = """ABEV3 AMER3 AZUL4 B3SA3 BBAS3 BBDC4 BBSE3 BPAC11 CMIN3 CSNA3 EMBJ3 EQTL3 HGBS11 ITUB3
 ITUB4 KNCR11 LIGT3 LREN3 MGLU3 MOTV3 OIBR3 PETR3 PETR4 RAIL3 SANB11 SUZB3 TEND3 TIMS3 VALE3 VAMO3
@@ -19,7 +19,7 @@ _CNPJ = {"PETR3": "33000167000101", "PETR4": "33000167000101"}
 def matcher():
     followed = [(AssetKey(Market.B3, symbol), _CNPJ.get(symbol)) for symbol in _B3]
     followed += [(AssetKey(Market.CRYPTO, symbol), None) for symbol in ("BTCUSDT", "ETHUSDT")]
-    return AssetMatcher(followed, company_names())
+    return AssetMatcher(followed, company_names(), topic_rules())
 
 
 def _item(title, **changes):
@@ -95,10 +95,21 @@ def test_common_word_or_analyst_is_not_linked(matcher, title):
         ("Roubo de criptomoedas bate recorde", Market.CRYPTO),
         ("Bitcoin cai com juros nos EUA", Market.CRYPTO),
         ("Petrobras estuda usar Bitcoin", Market.B3),
+        ("Ibovespa sobe e Bitcoin cai", Market.B3),
     ],
 )
 def test_market_of_the_headline(matcher, title, market):
     assert matcher.link(_item(title)).market is market
+
+
+def test_topic_and_label_only_in_the_exchange_market(matcher):
+    def subject(title):
+        linked = matcher.link(_item(title))
+        return linked.topic, linked.label
+
+    assert subject("Copom mantém a Selic") == ("economy", "rates")
+    assert subject("Petrobras corta preço do diesel") == ("companies", None)
+    assert subject("Bitcoin cai com guerra na Ucrânia") == (None, None)
 
 
 def test_headline_outside_the_subject_is_dropped(matcher):

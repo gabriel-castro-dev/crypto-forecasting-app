@@ -54,6 +54,8 @@ after:
   - tem prejuízo
   - anuncia
   - conclui
+  - antecipa
+  - faz acordo
   - vende
   - aprova
   - paga dividendos
@@ -182,29 +184,14 @@ crypto:
   XRPUSDT: {names: [XRP]}
   DOGEUSDT: {names: [Dogecoin, dogecoin]}
 
-# Notícia sem ativo só é guardada se falar do mercado. Aqui, maiúsculas não contam.
-market_terms:
-  b3:
-    - Ibovespa
-    - bolsa brasileira
-    - dólar
-    - Selic
-    - Copom
-    - juros
-    - inflação
-    - IPCA
-    - IGP-M
-    - PIB
-    - Banco Central
-    - Tesouro Direto
-    - fundos imobiliários
-    - CVM
-  crypto:
-    - bitcoin
-    - ethereum
-    - criptomoeda
-    - criptomoedas
-    - cripto
-    - criptoativos
-    - stablecoin
-    - stablecoins
+# Manchete de cripto que não cita uma moeda acompanhada. Aqui, maiúsculas não contam. O que
+# vale para a bolsa e a economia está em `topics.yml`.
+crypto_terms:
+  - bitcoin
+  - ethereum
+  - criptomoeda
+  - criptomoedas
+  - cripto
+  - criptoativos
+  - stablecoin
+  - stablecoins
