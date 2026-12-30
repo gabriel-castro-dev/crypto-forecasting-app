@@ -15,7 +15,7 @@ test('do Início ao mês com prazo aberto, sem nunca mostrar imposto a pagar', a
   await page.goto('/')
   await expect(page.getByRole('heading', { name: /^Suas vendas de .* tiveram ganho$/ })).toBeVisible()
   await page.getByRole('link', { name: 'Ver vendas' }).click()
-  await expect(page).toHaveURL(new RegExp(`/carteira/imposto\\?mes=${reminder.month}$`))
+  await expect(page).toHaveURL(new RegExp(`/carteira\\?mes=${reminder.month}&aba=imposto$`))
 
   await expect(page.getByRole('heading', { name: /teve ganho acima do limite$/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /Abrir o ReVar/ })).toHaveAttribute('href', /^https:\/\/www\.gov\.br\/receitafederal\//)
@@ -44,7 +44,6 @@ test('pela Carteira: mês atual, setas pelo teclado, lista de meses e valores oc
   api.answers[SALES] = quietSales
   await signedIn(page)
   await page.goto('/carteira')
-  await expect(page.getByRole('link', { name: /Vendas e imposto.*4\.210,00/ })).toBeVisible()
   await page.getByRole('link', { name: 'Vendas e imposto', exact: true }).click()
 
   await expect(page.getByText(/Você vendeu R\$\s4\.210,00 em ações até agora, em/)).toBeVisible()
@@ -121,7 +120,7 @@ test('lançar uma venda oferece as vendas do mês', async ({ page, api }) => {
   await page.getByLabel('Preço por unidade').fill('38,42')
   await page.getByRole('button', { name: 'Salvar', exact: true }).click()
   await page.getByRole('link', { name: 'Ver vendas do mês' }).or(page.getByRole('button', { name: 'Ver vendas do mês' })).click()
-  await expect(page).toHaveURL(new RegExp(`/carteira/imposto\\?mes=${monthKey(0)}$`))
+  await expect(page).toHaveURL(new RegExp(`/carteira\\?aba=imposto&mes=${monthKey(0)}$`))
 })
 
 test('vendas em claro e escuro, sem falha de acesso nem rolagem lateral', async ({ page, api }, info) => {

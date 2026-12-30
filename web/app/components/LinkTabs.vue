@@ -6,13 +6,23 @@ const props = defineProps<{
   label: string
   items: readonly { label: string, to: RouteLocationRaw, active: boolean }[]
 }>()
+
+const bar = useTemplateRef<HTMLElement>('bar')
+/** No celular as abas não cabem: a atual fica à vista. Só a faixa rola, nunca a página. */
+function showActive() {
+  const tab = bar.value?.querySelector<HTMLElement>('[aria-current]')
+  if (tab) bar.value!.scrollLeft = tab.offsetLeft - (bar.value!.clientWidth - tab.offsetWidth) / 2
+}
+onMounted(showActive)
+watch(() => props.items.findIndex(item => item.active), showActive, { flush: 'post' })
 </script>
 
 <template>
   <!-- O respiro de 5 px é do anel de foco, que a rolagem cortaria. -->
   <nav
+    ref="bar"
     :aria-label="props.label"
-    class="-mx-4 mt-[13px] mb-[9px] flex gap-1.5 overflow-x-auto px-4 py-[5px] [scrollbar-width:none] md:-mx-[5px] md:px-[5px]"
+    class="relative -mx-4 mt-[13px] mb-[9px] flex gap-1.5 overflow-x-auto px-4 py-[5px] [scrollbar-width:none] md:-mx-[5px] md:px-[5px]"
   >
     <NuxtLink
       v-for="item in props.items"

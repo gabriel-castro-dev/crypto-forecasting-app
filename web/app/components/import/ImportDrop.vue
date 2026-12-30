@@ -1,51 +1,41 @@
 <script setup lang="ts">
-import { useDropZone, useFileDialog } from '@vueuse/core'
+import { useDropZone } from '@vueuse/core'
 
-/** Escolher ou soltar os arquivos já envia. No celular não se fala em soltar. */
-const props = defineProps<{ busy: boolean }>()
-const emit = defineEmits<{ files: [files: File[]] }>()
+/** Escolher ou soltar os arquivos já lê. No celular não se fala em soltar. */
+const props = defineProps<{ busy: boolean, hasFiles: boolean }>()
+const emit = defineEmits<{ files: [files: File[]], choose: [] }>()
 
-const send = (files: FileList | File[] | null) => {
-  if (files?.length && !props.busy) emit('files', [...files])
-}
 const zone = useTemplateRef<HTMLElement>('zone')
-const { isOverDropZone } = useDropZone(zone, { onDrop: send })
-const { open, onChange } = useFileDialog({
-  accept: '.xlsx,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf',
-  multiple: true,
-  reset: true,
+const { isOverDropZone } = useDropZone(zone, {
+  onDrop: (files) => {
+    if (files?.length && !props.busy) emit('files', files)
+  },
 })
-onChange(send)
 </script>
 
 <template>
   <section
     ref="zone"
-    class="grid justify-items-center gap-3 rounded-panel border-2 border-dashed border-strong px-6 py-11 text-center"
-    :class="isOverDropZone ? 'bg-surface-2' : 'bg-surface'"
+    class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-panel border-2 border-dashed border-strong p-5 transition-colors duration-160 md:px-[30px] md:py-7"
+    :class="isOverDropZone ? 'bg-surface-2' : ''"
     :aria-busy="props.busy"
   >
-    <UIcon
-      name="i-ph-file-xls-bold"
-      class="size-5"
-      aria-hidden="true"
-    />
-    <h2 class="ic-h2">
-      <span class="max-md:hidden">Solte aqui os arquivos da B3</span>
-      <span class="md:hidden">Escolha o arquivo da B3</span>
-    </h2>
-    <p class="text-toned">
-      Excel (.xlsx) de Movimentação ou de Posição. Pode enviar vários, de até 5 MB cada.
-      Fundos de investimento não aparecem na B3: envie aqui o extrato de fundos do Inter, em PDF.
-    </p>
+    <div>
+      <h2 class="ic-h2">
+        <span class="max-md:hidden">Solte os arquivos aqui, todos juntos</span>
+        <span class="md:hidden">Escolha os arquivos, todos juntos</span>
+      </h2>
+      <p class="mt-1.5 max-w-[60ch] text-toned">
+        Juntos, eles se completam: um conta a história, outro diz quanto vale, outro traz os fundos. Você confere tudo antes de salvar.
+      </p>
+    </div>
     <UButton
       icon="i-ph-upload-simple-bold"
+      :color="props.hasFiles ? 'neutral' : 'primary'"
+      :variant="props.hasFiles ? 'outline' : 'solid'"
       :loading="props.busy"
-      :label="props.busy ? 'Lendo os arquivos…' : 'Escolher arquivos'"
-      @click="open()"
+      :label="props.busy ? 'Lendo os arquivos…' : props.hasFiles ? 'Escolher mais arquivos' : 'Escolher arquivos'"
+      @click="emit('choose')"
     />
-    <p class="ic-meta max-w-[44ch]">
-      Lemos o arquivo e descartamos em seguida. Ele nunca é guardado, nem o CPF e o número de conta que estão nele.
-    </p>
   </section>
 </template>

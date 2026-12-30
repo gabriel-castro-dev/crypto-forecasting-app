@@ -11,6 +11,7 @@ describe('endereços antigos', () => {
   it('mercado e preferências', () => {
     expect(legacyTarget('/mercado', { symbol: 'BTCUSDT', tf: '1h' })).toEqual({ path: '/descobrir', query: { symbol: 'BTCUSDT', tf: '1h', mercado: 'crypto' } })
     expect(legacyTarget('/preferencias', {})).toEqual({ path: '/perfil' })
+    expect(legacyTarget('/carteira/imposto', { mes: '2026-11' })).toEqual({ path: '/carteira', query: { mes: '2026-11', aba: 'imposto' } })
   })
 })
 

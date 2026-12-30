@@ -6,11 +6,14 @@ import type { FormErrorEvent } from '@nuxt/ui'
  * o botão sobe e o toque se perde.
  */
 
-/** `@error` do UForm: o foco vai para o primeiro campo errado. */
+/** `@error` do UForm: o foco vai para o primeiro campo errado na ordem da tela, não na das regras. */
 export function focusFirstError(event: FormErrorEvent): void {
-  const id = event.errors[0]?.id
   // Os campos ficam bloqueados até o UForm terminar o envio.
-  if (id) setTimeout(() => document.getElementById(id)?.focus())
+  setTimeout(() => {
+    const fields = event.errors.flatMap(({ id }) => (id && document.getElementById(id)) || [])
+    fields.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+    fields[0]?.focus()
+  })
 }
 
 /** `@input` do UForm. */

@@ -74,6 +74,11 @@ export default defineAppConfig({
       slots: { base: FIELD, content: FLOAT, item: 'px-3 py-2.5 text-[0.9375rem] data-highlighted:not-data-disabled:before:bg-surface-2' },
       variants: { size: fieldSizes },
     },
+    select: {
+      compoundVariants: [FIELD_OUTLINE],
+      slots: { base: FIELD, content: FLOAT },
+      variants: { size: fieldSizes },
+    },
     selectMenu: {
       compoundVariants: [FIELD_OUTLINE],
       slots: { base: FIELD, content: FLOAT },
