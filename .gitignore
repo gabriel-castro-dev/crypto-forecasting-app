@@ -84,8 +84,6 @@ dmypy.json
 server/**/*.json
 # Config declarativa do Firebase (nao e segredo; o deploy das regras depende dela)
 !server/firebase.json
-# Config de deploy do Railway (nao e segredo)
-!server/railway.json
 *.bak
 *.tmp
 

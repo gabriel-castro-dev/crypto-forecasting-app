@@ -21,5 +21,5 @@ O produto nasceu como previsor de criptomoedas. O público que queremos atender 
 
 ## Consequências
 
-- O nome atual deixa de servir; o novo nome ainda será escolhido e precisa sair antes do design da Fase 2.
+- O nome atual deixa de servir; o novo é Investclaro (30/12/2026), aplicado na interface na Fase 2.
 - `Design.md` v3 (dark-only, header no topo, narrativa antes dos dados) será substituído por uma v4.

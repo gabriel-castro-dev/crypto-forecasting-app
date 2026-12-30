@@ -6,7 +6,7 @@ Para o agente de design da Fase 2. Este briefing **não substitui** o `Design.md
 
 Um copiloto de carteira para quem investe no longo prazo na B3, com cripto como segundo modo. A pessoa quer saber o que tem, o que mudou e o que pode acontecer, sem precisar ler gráfico técnico.
 
-O nome está **a definir** e precisa existir antes de marca, logo e cores finais.
+O nome é **Investclaro**: investir de um jeito claro, sem linguagem técnica.
 
 ## O que muda em relação à v3
 
