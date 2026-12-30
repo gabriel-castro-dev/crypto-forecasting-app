@@ -256,7 +256,7 @@ class NotificationsService:
             after_tax = "" if before_tax else after_tax
             if is_paid:
                 known = all(entry.tax_status == "reported" for entry in entries)
-                start = "Você recebeu " if known else "Valor calculado para a sua posição: "
+                start = "Você recebeu " if known else "Você deve ter recebido "
                 detail = [
                     start,
                     MoneyPart(money=amount),
