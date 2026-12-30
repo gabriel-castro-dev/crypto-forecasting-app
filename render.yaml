@@ -1,7 +1,7 @@
 # API no Render, plano grátis (ADR-0012). Referência: https://render.com/docs/blueprint-spec
 services:
   - type: web
-    name: crypto-forecasting-api
+    name: investclaro-api
     runtime: docker
     plan: free
     region: virginia # não dá para mudar depois de criado
