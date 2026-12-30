@@ -7,7 +7,15 @@ adapter in ``providers/`` and changing where it is built in ``jobs.py``.
 from datetime import date
 from typing import Protocol
 
-from app.market_data.models import BenchmarkPoint, DailyBar, ListedAsset
+from app.market_data.models import (
+    AssetClass,
+    AssetProfile,
+    BenchmarkPoint,
+    CorporateEvent,
+    DailyBar,
+    ListedAsset,
+    NoticeBatch,
+)
 
 
 class DailyBarsProvider(Protocol):
@@ -29,4 +37,30 @@ class BenchmarkProvider(Protocol):
 class AssetCatalogProvider(Protocol):
     def list_assets(self) -> list[ListedAsset]:
         """Tradable assets, in no particular order."""
+        ...
+
+
+class PayoutNoticesProvider(Protocol):
+    """Announcements in the order they are published, for every issuer at once."""
+
+    source: str
+
+    def fetch_notices(self, since: date) -> NoticeBatch:
+        """Notices delivered from ``since`` until now, amendments already applied.
+
+        The adapter widens the period by itself when the source publishes late.
+        """
+        ...
+
+
+class AssetRegistryProvider(Protocol):
+    """What the exchange has on record for one asset."""
+
+    source: str
+
+    def fetch_profile(self, symbol: str, asset_class: AssetClass) -> AssetProfile: ...
+
+    def fetch_events(self, symbol: str) -> list[CorporateEvent]:
+        """Payouts of the last twelve months and the announced ones, of any share
+        class of the same issuer. Within that period the list is complete."""
         ...
