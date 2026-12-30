@@ -403,17 +403,29 @@ class JobsTests(unittest.TestCase):
         intervals = [call.args[2] for call in ingest_klines.call_args_list]
         self.assertEqual(intervals, ["1d", "1h", "15m"])
 
-    def test_failure_returns_exit_code_1(self):
+    def test_hourly_ingests_summaries_and_order_book(self):
+        code, mocks = self._run(["jobs.py", "hourly"])
+        self.assertEqual(code, 0)
+        mocks["ingest_ticker"].assert_called_once()
+        mocks["ingest_orderbook"].assert_called_once()
+        mocks["ingest_klines"].assert_not_called()
+
+    def test_hourly_failure_in_one_source_does_not_stop_the_other(self):
         import jobs
 
-        with (
-            patch.object(sys, "argv", ["jobs.py", "five-minutes"]),
-            patch.object(jobs, "setup_logging"),
-            patch.object(jobs, "BinanceMarketService"),
-            patch.object(jobs, "TickersRepository"),
-            patch.object(jobs, "ingest_orderbook_tickers", side_effect=RuntimeError("boom")),
-        ):
-            self.assertEqual(jobs.main(), 1)
+        sources = ("ingest_ticker_24hr", "ingest_orderbook_tickers")
+        for broken, healthy in (sources, sources[::-1]):
+            with (
+                self.subTest(broken=broken),
+                patch.object(sys, "argv", ["jobs.py", "hourly"]),
+                patch.object(jobs, "setup_logging"),
+                patch.object(jobs, "BinanceMarketService"),
+                patch.object(jobs, "TickersRepository"),
+                patch.object(jobs, broken, side_effect=RuntimeError("boom")),
+                patch.object(jobs, healthy) as other,
+            ):
+                self.assertEqual(jobs.main(), 1)
+                other.assert_called_once()
 
     def test_unknown_job_returns_exit_code_2_without_connecting(self):
         code, mocks = self._run(["jobs.py", "bogus"])

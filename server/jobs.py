@@ -65,12 +65,21 @@ class IncompleteJobError(Exception):
     """The job ran to the end, but part of it failed."""
 
 
-def _run_five_minutes() -> None:
-    ingest_orderbook_tickers(BinanceMarketService(), TickersRepository())
-
-
 def _run_hourly() -> None:
-    ingest_ticker_24hr(BinanceMarketService(), TickersRepository())
+    """Ingest the 24-hour summaries and the order book, isolating failures."""
+    market_service, tickers_repo = BinanceMarketService(), TickersRepository()
+    failed: list[str] = []
+    for name, ingest in (
+        ("ticker 24h", ingest_ticker_24hr),
+        ("livro de ofertas", ingest_orderbook_tickers),
+    ):
+        try:
+            ingest(market_service, tickers_repo)
+        except Exception:
+            logger.exception("Ingestão de %s falhou.", name)
+            failed.append(name)
+    if failed:
+        raise IncompleteJobError(", ".join(failed))
 
 
 def _settle_simulations(
@@ -319,7 +328,6 @@ def _run_funds() -> None:
 
 
 _JOBS: dict[str, Callable[[], None]] = {
-    "five-minutes": _run_five_minutes,
     "hourly": _run_hourly,
     "daily": _run_daily,
     "b3-universe": _run_b3_universe,
@@ -334,8 +342,8 @@ def main() -> int:
     """Run the scheduled ingestion job named by the CLI argument.
 
     Supported job types:
-    - 'five-minutes': persist order book tickers.
-    - 'hourly': persist 24-hour ticker summaries.
+    - 'hourly': persist 24-hour ticker summaries and order book tickers. One failing
+      does not stop the other, but still yields exit code 1.
     - 'daily': persist klines for the 1d, 1h, and 15m timeframes. One failing
       timeframe does not stop the others, but still yields exit code 1.
     - 'b3-universe': choose which B3 assets are followed (quarterly).
