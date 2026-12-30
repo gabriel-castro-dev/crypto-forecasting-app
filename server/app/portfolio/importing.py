@@ -101,7 +101,7 @@ def plan_import(
 
     plan.periods = [(s.first_day, s.last_day) for s in statements if s.first_day]
     _add_holdings(plan, statements, existing, known)
-    plan.unknown = _describe_unknown(plan.pending, asset_ids)
+    plan.unknown = describe_unknown(plan.pending, asset_ids)
     symbols = {t.source_symbol for t in plan.new} | plan.holdings.keys()
     plan.assets = {symbol: known[symbol] for symbol in symbols if symbol in known}
     return plan
@@ -197,9 +197,10 @@ def _add_holdings(
         (plan.new if asset_id else plan.pending).append(opening)
 
 
-def _describe_unknown(
+def describe_unknown(
     pending: list[Transaction], asset_ids: Mapping[str, int]
 ) -> list[UnknownSymbol]:
+    """Sum up what waits for the person, by symbol."""
     unknown = []
     for symbol in sorted({t.source_symbol for t in pending}):
         rows = [t for t in pending if t.source_symbol == symbol]

@@ -198,7 +198,7 @@ class PortfolioRepository(BaseRepository):
 
     def delete_account(self) -> None:
         """Delete the signed-in person and, by cascade, every row of theirs."""
-        self.supabase.rpc("delete_own_account").execute()
+        self.supabase.rpc("delete_own_account", {}).execute()
 
 
 def _editable_values(transaction: Transaction) -> dict:

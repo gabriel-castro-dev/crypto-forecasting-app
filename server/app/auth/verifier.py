@@ -56,6 +56,16 @@ class TokenVerifier:
             lifespan=600,
         )
 
+        self._deleted_accounts: set[str] = set()
+
+    def forget(self, sub: str) -> None:
+        """Refuse the tokens still valid of an account that was just deleted.
+
+        Without this, another open tab would create its mirrored data again. It lasts while
+        the process does; the tokens last one hour.
+        """
+        self._deleted_accounts.add(sub)
+
     def verify(self, token: str) -> UserClaims:
         """Validate signature, exp, aud and iss; return the user claims.
 
@@ -93,6 +103,8 @@ class TokenVerifier:
             raise
         except jwt.PyJWTError as error:
             raise TokenError(f"Invalid token: {error}") from error
+        if payload["sub"] in self._deleted_accounts:
+            raise TokenError("The account was deleted")
         return UserClaims.model_validate(payload)
 
 

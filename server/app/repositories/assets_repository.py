@@ -91,7 +91,7 @@ class AssetsRepository(BaseRepository):
 
     def activate_held(self) -> int:
         """Start collecting the price of assets that entered some portfolio."""
-        return self.supabase.rpc("activate_held_assets").execute().data
+        return self.supabase.rpc("activate_held_assets", {}).execute().data
 
     def replace_forecast_universe(self, market: Market, universe: list[ListedAsset]) -> list[str]:
         """Make ``universe`` the only assets of ``market`` with forecasts.

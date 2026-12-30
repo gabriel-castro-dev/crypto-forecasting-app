@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from postgrest.exceptions import APIError
 
 from app.repositories.errors import is_missing_table
+from app.services.portfolio_service import NotFoundError, PortfolioError
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +40,12 @@ def _handle_database_error(request: Request, error: APIError) -> JSONResponse:
     return JSONResponse({"detail": "Internal Server Error"}, status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+def _handle_portfolio_error(_request: Request, error: PortfolioError) -> JSONResponse:
+    not_found = isinstance(error, NotFoundError)
+    status_code = status.HTTP_404_NOT_FOUND if not_found else status.HTTP_409_CONFLICT
+    return JSONResponse({"detail": str(error)}, status_code)
+
+
 def register_error_handlers(application: FastAPI) -> None:
     """Answer 503 on any route that reads a table the database does not have yet.
 
@@ -47,3 +54,4 @@ def register_error_handlers(application: FastAPI) -> None:
     the values that caused them.
     """
     application.add_exception_handler(APIError, _handle_database_error)
+    application.add_exception_handler(PortfolioError, _handle_portfolio_error)
