@@ -1,8 +1,13 @@
 """Export and deletion of everything the app keeps about a person."""
 
+from collections.abc import Callable
 from datetime import datetime, timezone
 
+from postgrest.exceptions import APIError
+
 from app.auth.verifier import UserClaims
+from app.repositories.errors import is_missing_table
+from app.repositories.orders_repository import OrdersRepository
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.repositories.preferences_repository import PreferencesRepository
 from app.schemas.portfolio import AccountOut
@@ -15,10 +20,12 @@ class AccountService:
         portfolios: PortfolioRepository,
         preferences: PreferencesRepository,
         identity: FirebaseIdentityService,
+        orders: OrdersRepository,
     ):
         self._portfolios = portfolios
         self._preferences = preferences
         self._identity = identity
+        self._orders = orders
 
     def describe(self, claims: UserClaims) -> AccountOut:
         assets = set()
@@ -29,6 +36,7 @@ class AccountService:
             email=claims.email,
             assets_count=len(assets - {None}),
             transactions_count=self._portfolios.count_transactions(),
+            orders_count=_unless_missing(self._orders.count, 0),
         )
 
     def export(self, claims: UserClaims) -> dict:
@@ -37,6 +45,7 @@ class AccountService:
             "account": {"id": claims.sub, "email": claims.email},
             "preferences": self._preferences.get(claims.sub),
             **self._portfolios.export(),
+            **_unless_missing(self._orders.export, {}),
         }
 
     def delete(self, claims: UserClaims) -> None:
@@ -50,3 +59,13 @@ class AccountService:
         self._preferences.delete(claims.sub)
         self._identity.delete_user(claims.sub)
         self._portfolios.delete_account()
+
+
+def _unless_missing[T](read: Callable[[], T], default: T) -> T:
+    """What ``read`` returns, or ``default`` while the orders migration is not applied."""
+    try:
+        return read()
+    except APIError as error:
+        if not is_missing_table(error):
+            raise
+        return default

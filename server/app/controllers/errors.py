@@ -14,14 +14,24 @@ logger = logging.getLogger(__name__)
 _NOT_READY = "Estes dados ainda não estão disponíveis. Tente novamente mais tarde."
 
 
-# Recusas escritas nas funções SQL da carteira: o código PTxxx carrega o status HTTP.
+# Recusas escritas nas funções SQL: o código PTxxx carrega o status HTTP, e a mensagem, o motivo.
+_REFUSAL_STATUS = {"PT404": status.HTTP_404_NOT_FOUND, "PT409": status.HTTP_409_CONFLICT}
 _REFUSALS = {
-    "PT404": (status.HTTP_404_NOT_FOUND, "Carteira não encontrada."),
-    "PT409": (
-        status.HTTP_409_CONFLICT,
-        "Você chegou ao limite de lançamentos guardados. Apague os que não usa.",
-    ),
+    "portfolio_not_found": "Carteira não encontrada.",
+    "portfolio_limit": "Você chegou ao limite de lançamentos guardados. Apague os que não usa.",
+    "asset_not_found": "Não encontramos este código.",
+    "order_not_found": "Ordem não encontrada.",
+    "order_state": "A situação desta ordem mudou. Atualize a página.",
+    "order_limit": "Você chegou ao limite de ordens. Cancele as que não usa.",
+    "order_validity": "A validade vai de hoje até 90 dias.",
+    "idempotency_mismatch": "Esta confirmação já foi usada em outra ordem. Revise e envie de novo.",
+    "simulation_started": "O saldo inicial não muda depois da primeira ordem simulada.",
+    "simulation_missing": "Escolha o saldo da simulação antes da primeira ordem.",
+    "crypto_only_simulated": "Em cripto, por enquanto, só simulação.",
+    "whole_units": "Informe uma quantidade inteira.",
+    "execution_date": "A data vai do dia em que você preparou a ordem até hoje.",
 }
+_REFUSED = "Não foi possível concluir. Atualize a página e tente de novo."
 # Dado inválido e restrição violada: a mensagem do Postgres pode trazer o valor da pessoa.
 _PRIVATE_ERROR_CLASSES = ("22", "23")
 
@@ -31,9 +41,9 @@ def _handle_database_error(request: Request, error: APIError) -> JSONResponse:
         logger.error("Falta aplicar uma migration no banco: %s", error.message)
         return JSONResponse({"detail": _NOT_READY}, status.HTTP_503_SERVICE_UNAVAILABLE)
     code = error.code or ""
-    if code in _REFUSALS:
-        status_code, detail = _REFUSALS[code]
-        return JSONResponse({"detail": detail}, status_code)
+    if code in _REFUSAL_STATUS:
+        detail = _REFUSALS.get(error.message, _REFUSED)
+        return JSONResponse({"detail": detail}, _REFUSAL_STATUS[code])
     # Sem traceback de propósito: ele imprimiria o campo "details", com a linha recusada.
     message = "(omitida)" if code.startswith(_PRIVATE_ERROR_CLASSES) else error.message
     logger.error("Erro %s do banco em %s: %s", code, request.scope["route"].path, message)

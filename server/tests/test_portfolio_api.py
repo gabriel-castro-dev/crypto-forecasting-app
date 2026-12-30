@@ -117,7 +117,9 @@ class PortfolioApiTests(ApiTestBase):
         self.assertIn("/{portfolio_id}/summary", logs.output[0])
 
     def test_storage_limit_is_explained(self):
-        response = self._failing_client("PT409").post("/api/v1/portfolios", json={})
+        response = self._failing_client("PT409", "portfolio_limit").post(
+            "/api/v1/portfolios", json={}
+        )
         self.assertEqual(response.status_code, 409)
         self.assertIn("limite", response.json()["detail"])
 

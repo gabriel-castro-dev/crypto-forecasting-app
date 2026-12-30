@@ -8,9 +8,12 @@ from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from postgrest.exceptions import APIError
+
 from app.ingestion import b3_universe
 from app.ingestion.b3_daily import BarsReport, ingest_bars, ingest_benchmark
 from app.ingestion.b3_universe import refresh_universe, select_universe
+from app.ingestion.simulated_orders import SettlementReport
 from app.market_data.calendar import HISTORY_START, closed_sessions
 from app.market_data.models import (
     AssetClass,
@@ -221,7 +224,8 @@ class RepositoryTests(unittest.TestCase):
 
 
 class B3DailyJobTests(unittest.TestCase):
-    def test_benchmark_failure_is_recorded_and_fails_the_job(self):
+    def _run(self, benchmarks, simulation):
+        """Exit code and what was recorded about the run."""
         import jobs
 
         with (
@@ -232,12 +236,28 @@ class B3DailyJobTests(unittest.TestCase):
             patch.object(jobs, "BenchmarksRepository"),
             patch.object(jobs, "IngestionRunsRepository") as runs,
             patch.object(jobs, "ingest_bars", return_value=BarsReport(assets=1, rows=5)),
-            patch.object(jobs, "ingest_benchmark", side_effect=[MarketDataError("x"), 3]),
+            patch.object(jobs, "ingest_benchmark", side_effect=benchmarks),
+            patch.object(jobs, "SimulationsRepository"),
+            patch.object(jobs, "CorporateEventsRepository"),
+            patch.object(jobs, "settle_simulations", side_effect=[simulation]),
         ):
-            self.assertEqual(jobs.main(), 1)
-        recorded = runs.return_value.record.call_args.kwargs
-        self.assertEqual(recorded["rows_written"], 8)
+            runs.return_value.splits_since.return_value = []
+            code = jobs.main()
+        return code, runs.return_value.record.call_args.kwargs
+
+    def test_benchmark_failure_is_recorded_and_fails_the_job(self):
+        code, recorded = self._run([MarketDataError("x"), 3], SettlementReport())
+        self.assertEqual((code, recorded["rows_written"]), (1, 8))
         self.assertEqual(recorded["error"], "CDI: MarketDataError")
+
+    def test_simulation_without_its_migration_changes_nothing(self):
+        code, recorded = self._run([2, 3], APIError({"code": "PGRST202"}))
+        self.assertEqual((code, recorded["error"]), (0, None))
+
+    def test_simulation_failure_is_visible_after_everything_was_stored(self):
+        code, recorded = self._run([2, 3], SettlementReport(portfolios=2, failed=1))
+        self.assertEqual((code, recorded["rows_written"]), (1, 10))
+        self.assertEqual(recorded["error"], "simulação: 1 carteiras")
 
 
 if __name__ == "__main__":

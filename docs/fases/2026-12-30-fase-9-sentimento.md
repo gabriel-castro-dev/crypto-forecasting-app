@@ -247,6 +247,10 @@ Tabela ausente responde 503 só nessas rotas. Com `insufficient_data`, a API man
 | Ligação errada entre texto e ativo | Conferência manual e lista de nomes versionada |
 | Pessoa confundir tom com recomendação | Textos da seção 6 e revisão na etapa de design |
 
+## Design
+
+Entregue em 30/12/2026, no [Design.md](../design/Design.md): notícias no Início (seção 2), blocos da página do ativo e componente futuro de tom (seção 8), rotas e campos (seção 13, Fase 9). Duas pendências para este plano: a rota `/portfolios/{id}/news-highlights` e o fim da janela de "Por que mexeu?".
+
 ## Ordem de implementação
 
 Cada entrega é um PR pequeno e útil sozinho.
