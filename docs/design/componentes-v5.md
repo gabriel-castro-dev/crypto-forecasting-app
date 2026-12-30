@@ -23,7 +23,8 @@ O que existe em `web/app` e como usar. Regras visuais: [Design.md](Design.md). T
 | `ClassTile` | `assetClass`, `date` ou `code`, `size`: `md`, `sm`, `bell`, `bell-short` | |
 | `ClassTag` | `assetClass`, `code` | |
 | `ClassBlock` | `assetClass`, `value`, `result`, `weight`, `compact`, `v-model:pressed` | |
-| `GroupedTable` | `label`, `nameLabel`, `columns`, `groups`, `selected`, `compact`, `v-model:filter` | `cell`, `total`, `mobile`; `select` |
+| `GroupedTable` | `label`, `nameLabel`, `columns`, `groups`, `selected`, `compact`, `problems` (parte que não carregou), `v-model:filter` | `cell`, `total`, `mobile`, `note`; `select`, `retry` |
+| `FundQuestion` | `fundName`, `options`, `busy`, `problem`, `confirm` | padrão; `answer` (CNPJ ou `null`) |
 | `DetailPanel` | `title`, `assetClass`, `v-model:open` | `value`, `note`, padrão, `actions` |
 | `MonthBars` | `months` (`month`, `value`, `total`, `pct`: aparece com valores ocultos), `height`, `startNote`, `mobileCount` | |
 | `AssetBars` | `items` (`symbol`, `assetClass`, `value`, `pct`) | |
@@ -50,6 +51,11 @@ O que existe em `web/app` e como usar. Regras visuais: [Design.md](Design.md). T
 ```
 
 `const beside = computed(() => open.value && isDesk.value)`, com `useMediaQuery('(min-width: 1361px)')`.
+
+## Carteira
+
+- `useHoldings()` junta bolsa, renda fixa e fundos: `rows`, `groups`, `totals`, `problems`. O total é a soma das linhas, então fecha também quando uma parte falha.
+- `/carteira?papel={código ou chave do fundo}` abre a ficha; `/carteira/taxas?papel=` corrige a taxa; `/carteira/lancar?tipo=renda-fixa` ou `fundo` lança à mão. O código é o mesmo `key` de `/wealth`.
 
 ## Avisos
 

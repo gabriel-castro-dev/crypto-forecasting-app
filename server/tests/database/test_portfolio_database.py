@@ -121,6 +121,22 @@ def test_creating_a_portfolio_twice_gives_the_same_one(ana):
     assert ana.repo.get_or_create("Minha carteira", "real")["id"] == ana.portfolio
 
 
+def test_only_the_owner_renames_a_portfolio(ana, bruno):
+    assert bruno.repo.rename(ana.portfolio, "Invadida") is None
+    assert ana.repo.find(ana.portfolio)["name"] == "Minha carteira"
+
+    renamed = ana.repo.rename(ana.portfolio, "Aposentadoria")
+    assert (renamed["id"], renamed["name"]) == (ana.portfolio, "Aposentadoria")
+    # O nome só não repete entre as carteiras da mesma pessoa.
+    assert bruno.repo.rename(bruno.portfolio, "Aposentadoria")["name"] == "Aposentadoria"
+    ana.repo.get_or_create("Viagem", "real")
+    with pytest.raises(APIError) as repeated:
+        ana.repo.rename(ana.portfolio, "Viagem")
+    assert repeated.value.code == "23505"
+    update = ana.client.table("portfolios").update({"kind": "simulated"})
+    refused(update.eq("id", ana.portfolio), "42501")
+
+
 def test_nobody_sees_or_changes_what_belongs_to_someone_else(ana, bruno, assets):
     for table in TABLES:
         assert ana.client.table(table).select("*").execute().data, table

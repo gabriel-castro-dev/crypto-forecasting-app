@@ -1,5 +1,4 @@
-import type { Income, Position, Summary } from '~/types/portfolio'
-import { CLASS_LOOK, WEALTH_CLASSES } from './asset-class'
+import type { Income, Summary } from '~/types/portfolio'
 import { dayOf, formatDay } from './br-format'
 
 export const MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
@@ -13,25 +12,6 @@ export function isEmptyPortfolio(summary: Summary): boolean {
 export function sessionPhrase(sessionDate: string, late: boolean, now = new Date()): string {
   if (sessionDate === dayOf(now)) return 'hoje'
   return late ? `no pregão de ${formatDay(sessionDate, now)}` : 'no último pregão'
-}
-
-/** Divisão por tipo, em ordem fixa. A cor sai de `classFill(key)`. */
-export function classWeights(positions: readonly Position[]) {
-  return WEALTH_CLASSES
-    .map(key => ({ key, label: CLASS_LOOK[key].plural, weight: positions.filter(p => p.asset_class === key).reduce((sum, p) => sum + (p.weight_pct ?? 0), 0) }))
-    .filter(c => c.weight > 0)
-}
-
-export type PositionSort = 'symbol' | 'quantity' | 'average_price' | 'price' | 'day_change_pct' | 'value' | 'result_pct' | 'weight_pct'
-
-/** Quem não tem o dado fica no fim, nos dois sentidos. */
-export function sortPositions(positions: readonly Position[], by: PositionSort, descending: boolean): Position[] {
-  return [...positions].sort((a, b) => {
-    const [x, y] = [a[by] ?? null, b[by] ?? null]
-    if (x === null || y === null) return Number(x === null) - Number(y === null) || a.symbol.localeCompare(b.symbol)
-    const order = typeof x === 'string' ? x.localeCompare(String(y)) : x - Number(y)
-    return (descending ? -order : order) || a.symbol.localeCompare(b.symbol)
-  })
 }
 
 export const INCOME_LABEL: Record<Income['kind'], string> = {

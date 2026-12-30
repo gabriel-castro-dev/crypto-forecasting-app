@@ -14,6 +14,7 @@ A pessoa importa o arquivo da B3 e vê também CDB, LCI, LCA, LIG e Tesouro, com
 - [x] Conferência da importação lista a renda fixa e o motivo de cada linha que ficou de fora.
 - [x] `GET /portfolios/{id}/fixed-income`, mais lançar, corrigir e apagar papéis e movimentos.
 - [x] Exportação e exclusão da conta incluem a renda fixa.
+- [x] Telas: lista e ficha na Carteira, taxas (`/carteira/taxas`), lançar papel, resgate e juros à mão.
 - [x] Sem a migration, só a rota nova responde 503; a importação da bolsa continua e avisa.
 
 ## Formato do arquivo
@@ -30,6 +31,5 @@ Ainda sem arquivo real: **Posição** e **Tesouro**. O formato veio de [invest-b
 ## Falta
 
 - [ ] Conferir a Posição e o Tesouro com arquivos reais.
-- [ ] Telas de renda fixa, no desenho novo.
 - [ ] IPCA+ estimado, quando o IPCA existir como índice.
 - [ ] Amortização e incorporação de juros: hoje aparecem como linha não lida.

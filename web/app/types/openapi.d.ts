@@ -806,6 +806,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portfolios/{portfolio_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename Portfolio
+         * @description Muda o nome da carteira. Só o nome: nada do que está dentro dela é tocado.
+         */
+        patch: operations["rename_portfolio_api_v1_portfolios__portfolio_id__patch"];
+        trace?: never;
+    };
     "/api/v1/portfolios/{portfolio_id}/differences": {
         parameters: {
             query?: never;
@@ -3390,7 +3410,8 @@ export interface components {
         };
         /**
          * NoticeTargetOut
-         * @description Where the touch goes. ``symbol`` in ``asset`` and ``asset_news``; ``order_id`` in
+         * @description Where the touch goes. ``symbol`` in ``asset`` and
+         *     ``asset_news``, and the code of the paper in the ``fixed_income`` of a ``maturity``; ``order_id`` in
          *     ``order``; ``orders``, ``payouts``, ``differences`` and ``fixed_income`` are lists;
          *     ``external`` opens ``url``, an https page of the newspaper. ``portfolio_id`` is ``null``
          *     when the notice is about more than one portfolio, or about none.
@@ -4095,6 +4116,11 @@ export interface components {
              * @enum {string}
              */
             kind: "real" | "simulated";
+            /** Name */
+            name: string;
+        };
+        /** PortfolioRenameIn */
+        PortfolioRenameIn: {
             /** Name */
             name: string;
         };
@@ -6823,6 +6849,62 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    rename_portfolio_api_v1_portfolios__portfolio_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortfolioRenameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

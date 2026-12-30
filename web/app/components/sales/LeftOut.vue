@@ -14,11 +14,12 @@ const note = computed(() => leftOutNote(props.sales))
     <h2 class="ic-h2 mb-3">
       Ficou fora da conta
     </h2>
-    <div class="ic-panel">
+    <ul>
       <SalesRow
         v-for="(sale, i) in rows"
         :key="i"
-        :title="`${sale.symbol}, vendida em ${formatDay(sale.trade_date)}`"
+        :code="sale.symbol"
+        :title="`Vendida em ${formatDay(sale.trade_date)}`"
         :value="sale.amount"
       >
         {{ sale.text }}
@@ -33,7 +34,7 @@ const note = computed(() => leftOutNote(props.sales))
           text="Compra e venda do mesmo ativo no mesmo dia. Tem regra própria, que o app não calcula."
         />
       </SalesRow>
-    </div>
+    </ul>
     <p
       v-if="note"
       class="ic-meta mt-2"

@@ -1,29 +1,42 @@
 <script setup lang="ts">
 import { createReusableTemplate, useMediaQuery } from '@vueuse/core'
 
-/** "Adicionar": menu no computador, folha no celular, com as mesmas duas opções. */
+/** "Adicionar": menu no computador, folha no celular, com as mesmas opções. */
 const open = ref(false)
 const isMobile = useMediaQuery('(max-width: 767px)')
 const [DefineOptions, AddOptions] = createReusableTemplate()
+
+const OPTIONS = [
+  { label: 'Enviar arquivos', detail: 'Da B3 e do banco, sem repetir o que já está aqui', icon: 'i-ph-upload-simple-bold', to: '/carteira/importar' },
+  { label: 'Lançar compra ou venda', detail: 'Ação, FII, ETF ou BDR', icon: 'i-ph-plus-bold', to: '/carteira/lancar' },
+  { label: 'Lançar renda fixa ou fundo', detail: 'CDB, LCI, Tesouro ou fundo do banco', icon: 'i-ph-plus-bold', to: '/carteira/lancar?tipo=renda-fixa' },
+] as const
 </script>
 
 <template>
   <div>
     <DefineOptions>
-      <InfoRow
-        icon="i-ph-plus-bold"
-        title="Lançar compra ou venda"
-        to="/carteira/lancar"
-      >
-        Uma operação por vez, à mão.
-      </InfoRow>
-      <InfoRow
-        icon="i-ph-file-xls-bold"
-        title="Atualizar pelo arquivo da B3"
-        to="/carteira/importar"
-      >
-        Várias de uma vez, sem repetir as que já estão aqui.
-      </InfoRow>
+      <ul>
+        <li
+          v-for="option in OPTIONS"
+          :key="option.label"
+        >
+          <NuxtLink
+            :to="option.to"
+            class="flex min-h-14 items-center gap-3.5 rounded-control px-3 py-2 -outline-offset-3! transition-colors duration-160 hover:bg-surface-2"
+          >
+            <UIcon
+              :name="option.icon"
+              class="size-5 shrink-0"
+              aria-hidden="true"
+            />
+            <span>
+              <span class="block font-semibold">{{ option.label }}</span>
+              <span class="block text-sm text-toned">{{ option.detail }}</span>
+            </span>
+          </NuxtLink>
+        </li>
+      </ul>
     </DefineOptions>
 
     <UDrawer
@@ -31,7 +44,7 @@ const [DefineOptions, AddOptions] = createReusableTemplate()
       v-model:open="open"
       title="Adicionar"
       description="Escolha como atualizar sua carteira."
-      :ui="{ description: 'sr-only', body: '-mx-4', container: 'pb-6' }"
+      :ui="{ description: 'sr-only', body: '-mx-3', container: 'pb-6' }"
     >
       <UButton
         size="xl"
@@ -46,7 +59,7 @@ const [DefineOptions, AddOptions] = createReusableTemplate()
       v-else
       v-model:open="open"
       :content="{ align: 'end' }"
-      :ui="{ content: 'w-[380px]' }"
+      :ui="{ content: 'w-[380px] p-2' }"
     >
       <UButton
         icon="i-ph-plus-bold"

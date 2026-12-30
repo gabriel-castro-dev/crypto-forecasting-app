@@ -327,7 +327,9 @@ class NotificationsService:
             date=paper.maturity - ahead,
             title=f"{paper.name} vence {when}",
             detail=detail,
-            target=NoticeTargetOut(screen="fixed_income", portfolio_id=portfolio_id),
+            target=NoticeTargetOut(
+                screen="fixed_income", symbol=paper.key, portfolio_id=portfolio_id
+            ),
             label=f"{paper.maturity:%d/%m}",
             asset_class=OffExchangeClass.FIXED_INCOME,
             event_date=paper.maturity,

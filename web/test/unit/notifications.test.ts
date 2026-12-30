@@ -61,6 +61,9 @@ describe('painel do sino', () => {
     expect(link({ screen: 'external', url: 'https://exemplo.com/a' })).toEqual({ to: 'https://exemplo.com/a', external: true })
     expect(link({ screen: 'external', url: 'javascript:alert(1)' })).toBeNull()
     expect(link({ screen: 'asset', symbol: 'PETR4' })?.to).toBe('/ativo/b3/PETR4')
+    expect(link({ screen: 'fixed_income', symbol: 'CDB 1' })?.to).toBe('/carteira?papel=CDB%201')
+    expect(link({ screen: 'fixed_income' })?.to).toBe('/carteira')
+    expect(noticeLink(item({ kind: 'missing_rate', target: { screen: 'fixed_income' } }))?.to).toBe('/carteira/taxas')
     expect(link({ screen: 'order', order_id: 'abc' })?.to).toBe('/ordens/abc')
   })
 

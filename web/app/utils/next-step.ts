@@ -4,8 +4,7 @@ import { isEmptyPortfolio } from './portfolio'
 import { splitId } from './splits'
 
 export type NextStep
-  = | { kind: 'start' }
-    | { kind: 'sales', month: string, deadline: string }
+  = | { kind: 'sales', month: string, deadline: string }
     | { kind: 'unrecognized', items: Unrecognized[] }
     | { kind: 'split', items: MissingSplit[] }
     | { kind: 'difference', items: Difference[] }
@@ -29,7 +28,7 @@ interface Pending {
 /** Tudo que a carteira de bolsa espera da pessoa, na ordem do Design.md, seção 6. */
 export function pendingSteps(input: Pending): NextStep[] {
   const { summary, unchangedUntil = null, salesResolved = null, splitsSettled = [], now = new Date() } = input
-  if (!summary || isEmptyPortfolio(summary)) return [{ kind: 'start' }]
+  if (!summary || isEmptyPortfolio(summary)) return []
 
   const steps: NextStep[] = []
   const { unrecognized, differences, missing_splits: missing = [], sales_deadline: due } = summary.open_issues
@@ -48,11 +47,6 @@ export function pendingSteps(input: Pending): NextStep[] {
     steps.push({ kind: 'outdated', since: last })
   }
   return steps
-}
-
-/** Só o primeiro. */
-export function nextStep(input: Pending): NextStep | null {
-  return pendingSteps(input)[0] ?? null
 }
 
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']

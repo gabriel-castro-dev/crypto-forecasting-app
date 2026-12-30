@@ -96,7 +96,9 @@ export function noticeLink(notice: Notice): { to: RouteLocationRaw, external: bo
     case 'orders': return { to: '/ordens', external: false }
     case 'payouts': return { to: '/carteira?aba=proventos', external: false }
     case 'differences': return { to: '/carteira/conferir', external: false }
-    case 'fixed_income': return { to: '/carteira', external: false }
+    case 'fixed_income':
+      if (notice.kind === 'missing_rate') return { to: '/carteira/taxas', external: false }
+      return { to: target.symbol ? `/carteira?papel=${encodeURIComponent(target.symbol)}` : '/carteira', external: false }
     default: return null
   }
 }

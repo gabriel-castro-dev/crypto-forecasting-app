@@ -41,7 +41,7 @@ export function useSeeNow() {
     if (notice.kind === 'issue') {
       const step = steps.value.find(({ kind }) => kind === notice.key)
       switch (step?.kind) {
-        case 'sales': return [link('Ver vendas', `/carteira/imposto?mes=${step.month}`), { label: 'Já resolvi', onClick: () => resolve(step.month) }]
+        case 'sales': return [link('Ver vendas', `/carteira?aba=imposto&mes=${step.month}`), { label: 'Já resolvi', onClick: () => resolve(step.month) }]
         case 'unrecognized': return [link('Responder', '/carteira/conferir')]
         case 'split': return [link('Conferir', '/carteira/conferir'), link('Importar da B3', '/carteira/importar')]
         case 'outdated': return [link('Atualizar', '/carteira/importar'), { label: 'Não mudou', onClick: hideOutdated }]

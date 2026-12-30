@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { checkFiles, importAction, importForm, leftOutReasons, newEntries, toResolutions } from '../../app/utils/import-files'
-import { dateLabels, monthColumns, niceTicks, performanceChart, spreadLabels, tableRows } from '../../app/utils/line-chart'
+import { alreadyThere, checkFiles, importAction, importForm, importParts, leftOutReasons, mergeFiles, missingTitle, newEntries, sentFiles, toResolutions } from '../../app/utils/import-files'
+import { dateLabels, niceTicks, performanceChart, spreadLabels, tableRows } from '../../app/utils/line-chart'
 import { emptyEntry, entryFrom, entrySchema, entryTotal, toTransaction, type EntryState } from '../../app/utils/transaction-form'
 import type { ImportPreview, Transaction } from '../../app/types/portfolio'
 
@@ -34,6 +34,24 @@ describe('arquivos da B3', () => {
     const fund = { fund_name: 'FUNDO FICTICIO', candidates: [], new: 0, existing: 2, is_new_balance: true }
     expect(importAction(preview({ funds: [fund] }))).toBe('import')
     expect(importAction(preview({ funds: [{ ...fund, is_new_balance: false }] }))).toBe('nothing')
+  })
+  it('valor de renda fixa na Posição é novidade mesmo sem lançamento novo', () => {
+    const preview = { files: [{ file_name: 'p', ignored: 0, rejected: [], report_type: 'position' as const }], new: 0, existing: 34, unrecognized: 0, lines: [], unrecognized_symbols: [], fixed_income: { new: 0, existing: 4, reported: 4, lines: [] } }
+    expect(importAction(preview)).toBe('import')
+    expect(importParts(preview).map(part => part.detail)).toEqual(['Tudo já estava na carteira', 'Valor de 4 papéis'])
+    expect(alreadyThere(preview)).toBe(38)
+  })
+  it('os cartões dizem o que chegou e o que falta', () => {
+    const file = (file_name: string, report_type: 'movements' | 'position' | 'funds', error?: string) => ({ file_name, report_type, error, ignored: 0, rejected: [] })
+    const preview = (files: ReturnType<typeof file>[]): ImportPreview => ({ files, new: 0, existing: 0, unrecognized: 0, lines: [], unrecognized_symbols: [] })
+    expect(missingTitle(sentFiles(null))).toBe('Onde baixar cada um')
+    expect(missingTitle(sentFiles(preview([file('m.xlsx', 'movements'), file('p.xlsx', 'position')])))).toBe('Falta só o extrato de fundos')
+    expect(missingTitle(sentFiles(preview([file('m.xlsx', 'movements'), file('p.xlsx', 'position', 'ruim')])))).toBe('Faltam a Posição e o extrato de fundos')
+    expect(mergeFiles([{ name: 'a', v: 1 }, { name: 'b', v: 1 }], [{ name: 'a', v: 2 }])).toEqual([{ name: 'b', v: 1 }, { name: 'a', v: 2 }])
+  })
+  it('manda o fundo escolhido junto', () => {
+    expect(JSON.parse(String(importForm([], [], [{ fund_name: 'FUNDO UM', cnpj: '1' }]).get('fund_choices')))).toEqual([{ fund_name: 'FUNDO UM', cnpj: '1' }])
+    expect(importForm([], []).has('fund_choices')).toBe(false)
   })
   it('soma por motivo o que ficou de fora em cada arquivo', () => {
     const file = (count: number) => ({ file_name: 'a', ignored: count, rejected: [], left_out: [{ reason: 'Troca de corretora', count, rows: [2] }] })
@@ -87,10 +105,5 @@ describe('gráficos', () => {
     expect(dateLabels(dates, i => i * 30).map(label => label.text)).toEqual(['2025', '2026'])
     expect(tableRows(points)).toHaveLength(40)
     expect(tableRows(points, 10).map(row => row.date)).toEqual(['2026-02-09', '2026-01-31'])
-  })
-  it('colunas: só os dois maiores meses levam número', () => {
-    const { columns, indexAt } = monthColumns([10, 50, 0, 40, 5, 5, 5, 5, 5, 5, 5, 5], 500, 220)
-    expect(columns.filter(column => column.labelled).map(column => column.value)).toEqual([50, 40])
-    expect(indexAt(columns[3]!.center)).toBe(3)
   })
 })

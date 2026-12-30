@@ -264,6 +264,8 @@ def test_maturity_is_told_a_month_and_a_week_before():
     assert (month.importance, week.importance) == ("medium", "high")
     assert (month.date, week.date) == (date(2026, 12, 21), date(2026, 12, 29))
     assert week.title == "CDB Exemplo vence em 6 dias"
+    # O site abre a ficha deste papel.
+    assert (week.target.screen, week.target.symbol) == ("fixed_income", "CDB2027-01-05")
     assert (week.event_date, week.asset_class) == (date(2027, 1, 5), "fixed_income")
     assert text(week).startswith("Vale <1010> hoje.")
     assert month.key != week.key

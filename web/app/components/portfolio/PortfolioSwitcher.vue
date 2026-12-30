@@ -2,12 +2,14 @@
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { messageOf } from '~/utils/api-errors'
 
-/** Nome da carteira aberta no topo do Início e da Carteira; o menu troca de carteira e cria outra. */
-const { create, open: openPortfolio } = useRealPortfolio()
+/** Nome da carteira aberta no topo do Início e da Carteira; o menu troca de carteira, muda o nome e cria outra. */
+const { create, rename, open: openPortfolio } = useRealPortfolio()
 const portfolios = usePortfolioList()
 const current = computed(() => portfolios.data.value?.current ?? null)
 
-const creating = ref(false)
+/** O mesmo formulário dá nome à carteira nova e muda o da que está aberta. */
+const naming = ref<'new' | 'rename'>('new')
+const asking = ref(false)
 const name = ref('')
 const saving = ref(false)
 const problem = ref<string | null>(null)
@@ -22,13 +24,18 @@ const items = computed<DropdownMenuItem[][]>(() => {
         onSelect: () => openPortfolio(portfolio.id),
       }))
     : []
-  return [others, [{ label: 'Nova carteira', icon: 'i-ph-plus-bold', onSelect: startCreating }]].filter(group => group.length) as DropdownMenuItem[][]
+  const actions: DropdownMenuItem[] = [
+    { label: 'Renomear', icon: 'i-ph-pencil-simple-bold', onSelect: () => ask('rename') },
+    { label: 'Nova carteira', icon: 'i-ph-plus-bold', onSelect: () => ask('new') },
+  ]
+  return [others, actions].filter(group => group.length)
 })
 
-function startCreating() {
-  name.value = ''
+function ask(what: typeof naming.value) {
+  naming.value = what
+  name.value = what === 'rename' ? current.value?.name ?? '' : ''
   problem.value = null
-  creating.value = true
+  asking.value = true
 }
 
 async function save() {
@@ -40,11 +47,17 @@ async function save() {
   saving.value = true
   problem.value = null
   try {
-    openPortfolio(await create(wanted))
+    if (naming.value === 'new') {
+      // A página recarrega: o botão continua girando até lá.
+      openPortfolio(await create(wanted))
+      return
+    }
+    if (current.value && wanted !== current.value.name) await rename(current.value.id, wanted)
+    asking.value = false
   } catch (error) {
     problem.value = messageOf(error)
-    saving.value = false
   }
+  saving.value = false
 }
 </script>
 
@@ -65,7 +78,7 @@ async function save() {
         class="size-[18px] shrink-0"
         aria-hidden="true"
       />
-      <span class="sr-only">, trocar de carteira</span>
+      <span class="sr-only">, trocar ou renomear a carteira</span>
     </button>
   </UDropdownMenu>
   <span
@@ -74,9 +87,9 @@ async function save() {
     translate="no"
   >Investclaro</span>
   <UModal
-    v-model:open="creating"
-    title="Nova carteira"
-    description="Cada carteira tem os próprios papéis e o próprio total."
+    v-model:open="asking"
+    :title="naming === 'new' ? 'Nova carteira' : 'Renomear carteira'"
+    :description="naming === 'new' ? 'Cada carteira tem os próprios papéis e o próprio total.' : 'Só o nome muda. Seus papéis continuam iguais.'"
   >
     <template #body>
       <form
@@ -100,7 +113,7 @@ async function save() {
           type="submit"
           class="justify-self-start"
           :loading="saving"
-          :label="saving ? 'Criando…' : 'Criar carteira'"
+          :label="naming === 'new' ? (saving ? 'Criando…' : 'Criar carteira') : (saving ? 'Salvando…' : 'Salvar nome')"
         />
       </form>
     </template>
