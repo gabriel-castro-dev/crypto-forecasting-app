@@ -38,6 +38,18 @@ class AssetsRepository(BaseRepository):
         )
         return sorted({row["cnpj"] for row in rows})
 
+    def list_followed(self, market: Market) -> list[dict]:
+        """Symbol and issuer CNPJ, when known, of the assets that receive a price."""
+        return self._fetch_all(
+            lambda: (
+                self.supabase.table(self._TABLE)
+                .select("symbol,cnpj")
+                .eq("market", market)
+                .eq("is_active", True)
+                .order("symbol")
+            )
+        )
+
     def save_profile(self, asset_id: int, profile: AssetProfile) -> None:
         """Store what the source informed; what it did not inform stays as it was."""
         known = {name: value for name, value in asdict(profile).items() if value is not None}

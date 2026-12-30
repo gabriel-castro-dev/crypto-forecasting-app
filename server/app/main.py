@@ -34,6 +34,11 @@ def create_app() -> FastAPI:
                 "e proventos.",
             },
             {"name": "benchmarks", "description": "CDI e Ibovespa, para comparação."},
+            {
+                "name": "news",
+                "description": "Manchetes por mercado, com fonte e link. As de um ativo ficam em "
+                "`/assets/{market}/{symbol}/news`.",
+            },
             {"name": "symbols", "description": "Pares de cripto rastreados pela plataforma."},
             {"name": "klines", "description": "Candles OHLCV por timeframe (15m, 1h, 1d)."},
             {

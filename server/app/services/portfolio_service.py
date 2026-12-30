@@ -340,6 +340,11 @@ class PortfolioService:
         ]
         return sorted(rows, key=lambda row: (not row.is_new, row.symbol))
 
+    def held_assets(self, portfolio_id: str) -> list[dict]:
+        """Registry of every asset with quantity today."""
+        book = self._open(portfolio_id)
+        return [book.assets[i] for i, p in positions_at(book.transactions).items() if p.quantity]
+
     # Diferenças com a B3 e códigos sem ativo
 
     def differences(self, portfolio_id: str) -> list[out.DifferenceOut]:

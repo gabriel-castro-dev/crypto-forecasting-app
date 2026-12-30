@@ -1,6 +1,7 @@
 """Ensemble por média simples de modelos já ajustados (regra do ADR-0004)."""
 
 import pandas as pd
+from sklearn.base import BaseEstimator
 
 
 def mean_predictions(predictions: list[pd.DataFrame]) -> pd.DataFrame:
@@ -11,23 +12,17 @@ def mean_predictions(predictions: list[pd.DataFrame]) -> pd.DataFrame:
     return stacked / len(predictions)
 
 
-class MeanEnsemble:
+class MeanEnsemble(BaseEstimator):
     """Média das previsões dos membros; segue o protocolo fit/predict do projeto."""
 
     def __init__(self, members: list):
         if len(members) < 2:
             raise ValueError("MeanEnsemble exige ao menos dois membros.")
-        self.members = list(members)
+        self.members = members
 
-    def fit(
-        self,
-        train_frame: pd.DataFrame,
-        feature_columns: tuple[str, ...],
-        target_columns: tuple[str, ...],
-    ) -> "MeanEnsemble":
-        for member in self.members:
-            member.fit(train_frame, feature_columns, target_columns)
+    def fit(self, X: pd.DataFrame, y: pd.DataFrame) -> "MeanEnsemble":
+        self.fitted_members_ = [member.fit(X, y) for member in self.members]
         return self
 
-    def predict(self, frame: pd.DataFrame) -> pd.DataFrame:
-        return mean_predictions([member.predict(frame) for member in self.members])
+    def predict(self, X: pd.DataFrame) -> pd.DataFrame:
+        return mean_predictions([member.predict(X) for member in self.fitted_members_])

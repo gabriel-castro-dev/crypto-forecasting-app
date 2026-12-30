@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 @import "./tokens.css";
-@import "./legacy.css";
 
 /* Investclaro v4. Regras de uso: docs/design/Design.md. Valores: tokens.css. */
 
@@ -198,6 +197,12 @@
 @utility ic-panel {
   background: var(--ic-surface);
   border: 1px solid var(--ic-border);
+  border-radius: var(--ic-r-l);
+}
+
+/* Tudo que é dinheiro fictício fica dentro desta borda, com <SimulatedTag>. Nunca no real. */
+@utility ic-sim {
+  border: 2px dashed var(--ic-border-strong);
   border-radius: var(--ic-r-l);
 }
 

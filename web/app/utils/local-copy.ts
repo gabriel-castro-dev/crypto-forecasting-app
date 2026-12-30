@@ -44,3 +44,10 @@ export function clearCopies(storage: Storage, keepSub: string | null = null): vo
     storage.removeItem(key)
   }
 }
+
+/** Apaga as cópias de uma tela depois de mudar o que ela mostra: o valor velho não pode reaparecer. */
+export function dropCopies(storage: Storage, sub: string, prefix: string): void {
+  for (const key of Object.keys(storage)) {
+    if (key.startsWith(keyOf(sub, prefix))) storage.removeItem(key)
+  }
+}

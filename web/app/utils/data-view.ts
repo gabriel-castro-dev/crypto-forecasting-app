@@ -1,6 +1,7 @@
 import type { ApiError } from './api-errors'
-import type { AsyncStatus } from './async-state'
 
+/** Situação de um `useAsyncData`. */
+export type AsyncStatus = 'idle' | 'pending' | 'success' | 'error'
 export type DataPhase = 'loading' | 'ready' | 'missing' | 'unavailable' | 'error'
 
 export interface DataView<T> {

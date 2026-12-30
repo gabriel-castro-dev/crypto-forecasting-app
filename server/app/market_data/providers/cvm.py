@@ -6,7 +6,7 @@ import logging
 import re
 import time
 import zipfile
-from collections.abc import Collection
+from collections.abc import Collection, Iterator
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
@@ -86,28 +86,16 @@ class CvmPayoutNotices:
     def _links(self, since: date) -> list[str]:
         """Documents to read; none while the index is the one read before ``since``."""
         first_delivery = since - _INDEX_DELAY
-        today = date.today()
         links = []
-        for year in range(first_delivery.year, today.year + 1):
-            try:
-                archive = get_bytes(self._client, _INDEX_URL.format(year=year))
-            except MarketDataError:
-                if year == today.year and today.month == 1:  # o arquivo do ano novo demora
-                    logger.warning("Índice da CVM de %s ainda não publicado.", year)
-                    continue
-                raise
-            generated_on, rows = _read_index(archive)
+        for generated_on, rows in delivered_documents(self._client, first_delivery, {_CATEGORY}):
             if generated_on < since:
                 continue
             links += [
                 row["Link_Download"]
                 for row in rows
-                if row["Categoria"] == _CATEGORY
-                and row["Data_Entrega"] >= first_delivery.isoformat()
-                and re.sub(r"\W", "", row["CNPJ_Companhia"]) in self._issuers
+                if re.sub(r"\W", "", row["CNPJ_Companhia"]) in self._issuers
             ]
-        # O endereço vem de um arquivo externo: só o site da CVM é aceito.
-        return [link for link in links if link.startswith(_DOCUMENT_URL)]
+        return links
 
     def _document(self, link: str) -> bytes:
         """Download one PDF.
@@ -124,8 +112,37 @@ class CvmPayoutNotices:
         raise MarketDataError("CVM respondeu sem o documento")
 
 
-def _read_index(archive: bytes) -> tuple[date, list[dict]]:
-    """Generation date of the index and its payout notices."""
+def delivered_documents(
+    client: httpx.Client, since: date, categories: Collection[str]
+) -> Iterator[tuple[date, list[dict]]]:
+    """Generation date and rows of each yearly index with documents delivered from ``since``.
+
+    Only rows of ``categories`` whose link is on the CVM site: the address comes from an
+    external file.
+    """
+    today = date.today()
+    for year in range(since.year, today.year + 1):
+        try:
+            archive = get_bytes(client, _INDEX_URL.format(year=year))
+        except MarketDataError:
+            if year == today.year and today.month == 1:  # o arquivo do ano novo demora
+                logger.warning("Índice da CVM de %s ainda não publicado.", year)
+                continue
+            raise
+        generated_on, rows = _read_index(archive, categories)
+        yield (
+            generated_on,
+            [
+                row
+                for row in rows
+                if row["Data_Entrega"] >= since.isoformat()
+                and row["Link_Download"].startswith(_DOCUMENT_URL)
+            ],
+        )
+
+
+def _read_index(archive: bytes, categories: Collection[str]) -> tuple[date, list[dict]]:
+    """Generation date of the index and its rows of ``categories``."""
     try:
         with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
             member = bundle.infolist()[0]
@@ -133,7 +150,7 @@ def _read_index(archive: bytes) -> tuple[date, list[dict]]:
                 raise MarketDataError("Índice da CVM grande demais")
             with bundle.open(member) as table:
                 reader = csv.DictReader(io.TextIOWrapper(table, "latin-1"), delimiter=";")
-                rows = [row for row in reader if row["Categoria"] == _CATEGORY]
+                rows = [row for row in reader if row["Categoria"] in categories]
                 if not {"CNPJ_Companhia", "Data_Entrega", "Link_Download"} <= set(
                     reader.fieldnames or ()
                 ):

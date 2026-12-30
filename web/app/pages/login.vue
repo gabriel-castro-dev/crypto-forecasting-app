@@ -24,6 +24,7 @@ const hint = ref<string | null>(null)
 const notice = computed(() => {
   if (route.query.reason === 'expired') return AUTH_COPY.sessionExpired
   if (route.query.reason === 'confirm-failed') return AUTH_COPY.linkExpired
+  if (route.query.reason === 'deleted') return AUTH_COPY.accountDeleted
   return null
 })
 
@@ -56,8 +57,8 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     <AppNotice
       v-if="notice && !error"
       class="mt-4"
-      kind="next"
-      icon="i-lucide-clock"
+      :kind="route.query.reason === 'deleted' ? 'done' : 'next'"
+      :icon="route.query.reason === 'deleted' ? undefined : 'i-lucide-clock'"
       :title="notice"
     />
 

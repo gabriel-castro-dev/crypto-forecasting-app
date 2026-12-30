@@ -136,9 +136,8 @@ def build_monte_carlo_rows(
 
 
 def _fitted_naive(outcome: TrainingOutcome) -> NaiveZeroReturn:
-    return NaiveZeroReturn().fit(
-        outcome.final.frame, outcome.final.feature_columns, outcome.final.target_columns
-    )
+    final = outcome.final
+    return NaiveZeroReturn().fit(final.inputs(final.frame), final.targets(final.frame))
 
 
 def _naive_predictions(outcome: TrainingOutcome) -> pd.DataFrame:
@@ -150,8 +149,7 @@ def _naive_predictions(outcome: TrainingOutcome) -> pd.DataFrame:
 
 def _predict_origins(model: object, outcome: TrainingOutcome) -> tuple[pd.DataFrame, pd.DataFrame]:
     origins = latest_origin_rows(outcome.dataset, outcome.final.feature_columns)
-    scaled = outcome.scaler.transform(origins)
-    return origins, model.predict(scaled)
+    return origins, model.predict(outcome.final.inputs(origins))
 
 
 def _compact(paths: np.ndarray) -> list[list[float]]:
