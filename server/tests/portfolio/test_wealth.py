@@ -332,7 +332,7 @@ def test_the_year_in_one_account_and_the_same_money_at_the_cdi():
     paid = payout("dividend", "1", date(2026, 6, 1), date(2026, 6, 10))
     answer = year_of(*moves, payouts={1: [paid]})
     year = answer.year
-    assert (year.start_date, year.start_value) == (date(2025, 12, 31), 3200)
+    assert (year.start_date, year.previous_value) == (date(2025, 12, 31), 3200)
     assert (year.contributions, year.earned, year.income, year.value) == (1750, 1800, 150, 6600)
     assert (year.cdi.earned, year.cdi.difference) == (515.2, 1284.8)
     assert year.cdi.until == date(2026, 12, 30)
@@ -345,7 +345,7 @@ def test_the_year_in_one_account_and_the_same_money_at_the_cdi():
 
 def test_the_year_of_a_portfolio_that_began_in_it():
     answer = year_of(move(1, date(2026, 9, 10), "100", "40"), months=12)
-    assert (answer.year.start_date, answer.year.start_value) == (date(2026, 9, 10), 0)
+    assert (answer.year.start_date, answer.year.previous_value) == (date(2026, 9, 10), 0)
     # 4.000 aplicados em setembro: 10% no fim do ano.
     assert (answer.year.earned, answer.year.cdi.earned) == (400, 400)
     assert [m.exists for m in answer.months] == [False] * 8 + [True] * 4
@@ -363,7 +363,7 @@ def test_the_bars_of_the_year_add_up_to_the_account():
     year = answer.year
     earned = sum(m.earned for m in answer.months if m.exists)
     assert round(earned, 2) == year.earned
-    assert round(year.start_value + year.contributions + year.earned - year.income, 2) == year.value
+    assert round(year.previous_value + year.contributions + year.earned - year.income, 2) == year.value
     assert year.value == answer.total
 
 

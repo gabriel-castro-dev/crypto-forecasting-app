@@ -122,8 +122,8 @@ class CdiComparisonOut(BaseModel):
     until: dt.date
 
 
-class YearAccountOut(BaseModel):
-    """``start_value + contributions + earned - income = value``, to the cent.
+class WealthYearOut(BaseModel):
+    """``previous_value + contributions + earned - income = value``, to the cent.
 
     ``earned`` includes ``income``, the payouts that went to the bank account, after tax.
     ``income_has_gross``: some of them has no known tax rule and is before tax.
@@ -133,7 +133,8 @@ class YearAccountOut(BaseModel):
 
     year: int
     start_date: dt.date = Field(description="31/12 anterior, ou o dia em que a carteira começou")
-    start_value: float
+    first_month: MonthOut
+    previous_value: float
     contributions: float
     earned: float
     income: float
@@ -246,6 +247,6 @@ class WealthOut(BaseModel):
     months: list[WealthMonthOut | MonthBeforeStartOut]
     history_left_out: list[str]
     day: Optional[DayChangeOut] = None
-    year: Optional[YearAccountOut] = None
+    year: Optional[WealthYearOut] = None
     upcoming: list[UpcomingOut]
     projections: list[ProjectionOut]

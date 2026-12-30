@@ -193,7 +193,7 @@ class WealthService:
         months: list[out.WealthMonthOut],
         flows: list[Flow],
         cdi: CdiIndex,
-    ) -> out.YearAccountOut | None:
+    ) -> out.WealthYearOut | None:
         """The months of this year added up: the bars and the account tell the same story."""
         year = [month for month in months if month.month[:4] == str(self._today.year)]
         if not year:
@@ -207,10 +207,11 @@ class WealthService:
         start_value = year[0].previous_value
         earned = _money(sum(month.earned for month in year))
         moves = flows + [(entry.payment_date, -float(entry.known_amount)) for entry in paid]
-        return out.YearAccountOut(
+        return out.WealthYearOut(
             year=self._today.year,
             start_date=max(before, min(day for day, _ in flows)),
-            start_value=start_value,
+            first_month=year[0].month,
+            previous_value=start_value,
             contributions=_money(sum(month.contributions for month in year)),
             earned=earned,
             income=_money(sum(month.income for month in year)),

@@ -171,7 +171,7 @@ def test_wealth_and_bell_from_stored_data(database, person):
     assert wealth["months"][-1]["value"] == wealth["total"] > 0
     assert len(wealth["months"]) == 12
     year, day = wealth["year"], wealth["day"]
-    joined = year["start_value"] + year["contributions"] + year["earned"] - year["income"]
+    joined = year["previous_value"] + year["contributions"] + year["earned"] - year["income"]
     assert joined == pytest.approx(year["value"], abs=0.001) and year["value"] == wealth["total"]
     assert year["cdi"]["earned"] > 0
     assert sum(i["change"] for i in day["items"]) == pytest.approx(day["change"], abs=0.001)

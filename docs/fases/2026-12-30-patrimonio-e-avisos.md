@@ -179,7 +179,7 @@ O Início abre com **três chamadas**: `/portfolios`, `/portfolios/{id}/wealth` 
 | Quanto rendeu em cada mês | `months[].earned` | Sempre um item por mês pedido. `exists: false` é mês antes da carteira: sem barra e sem número. "Sua carteira começou em…" vem de `started_on`. |
 | Para onde pode ir | `months[].value`, `months[].contributions_total`, `projections[].whole` | `whole` já está na escala do total, com porcentagem sobre ele; o que não tem projeção entra parado. `whole` nulo ou lista vazia: gráfico sem faixa. |
 | Vai cair na conta | `upcoming` | Proventos e vencimentos até um ano à frente. |
-| 2026 em uma conta | `year` | `start_value + contributions + earned − income = value`, no centavo. |
+| 2026 em uma conta | `year` | `previous_value + contributions + earned − income = value`, no centavo. |
 | "A 100% do CDI" | `year.cdi` | `difference` negativo: o CDI teria rendido mais. Nulo: a frase some. |
 | Para ver agora | `see_now` de `/notifications` | Chaves de até 3 avisos de `items`, já em ordem. Não é outra regra. |
 | Sino | `items` de `/notifications` | Três blocos: `see_now`, o resto, e "Nos jornais" (`kind: "news"`). |
