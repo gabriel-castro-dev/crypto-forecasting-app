@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { closingLabel, copyLabel, dayOf, formatDay, formatMoney, formatNearDay, formatShare, hiddenMoney, relativeDay, spokenChange, staleLabel, updatedLabel } from '../../app/utils/br-format'
+import { closedOn, closingLabel, copyLabel, dayOf, formatDay, formatMoney, formatNearDay, formatShare, hiddenMoney, relativeDay, spokenChange, staleLabel, updatedLabel } from '../../app/utils/br-format'
 
 // 30/12/2026, 09:30 em Brasília
 const now = new Date('2026-12-30T12:30:00Z')
@@ -53,6 +53,7 @@ describe('datas em Brasília', () => {
     expect(relativeDay('2026-12-23', now)).toBe('')
   })
   it('frases do Design.md, seção 10', () => {
+    expect(closedOn('2026-12-29', now)).toBe('Fechamento de ontem, 29/12.')
     expect(closingLabel('2026-12-29', now)).toBe('Preços do fechamento de ontem, 29/12')
     expect(closingLabel('2027-01-08', new Date('2027-01-11T12:00:00Z'))).toBe('Preços do fechamento de sexta, 08/01')
     expect(staleLabel('2026-12-23', 2, now)).toBe('Preços parados em 23/12, 2 pregões atrás. O valor pode ter mudado.')

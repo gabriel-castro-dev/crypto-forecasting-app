@@ -1,5 +1,9 @@
 import { publicSupabaseKey } from './config/supabase-key'
 
+const DESCRIPTION = 'Copiloto de carteira para quem investe no longo prazo. Veja o que você tem, o que mudou e o que pode acontecer. Gratuito e de código aberto.'
+/** Quem mostra a prévia do link só aceita imagem com endereço completo. A Vercel informa o domínio no build. */
+const SITE_URL = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'crypto-forecasting-app.vercel.app'}`
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   modules: [
@@ -34,8 +38,19 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'pt-BR' },
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-        { name: 'description', content: 'Copiloto de carteira para quem investe no longo prazo. Veja o que você tem, o que mudou e o que pode acontecer. Gratuito e de código aberto.' },
+        { name: 'description', content: DESCRIPTION },
         { name: 'color-scheme', content: 'light dark' },
+        // Prévia do link compartilhado.
+        { property: 'og:type', content: 'website' },
+        { property: 'og:site_name', content: 'Investclaro' },
+        { property: 'og:title', content: 'Investclaro' },
+        { property: 'og:description', content: DESCRIPTION },
+        { property: 'og:locale', content: 'pt_BR' },
+        { property: 'og:image', content: `${SITE_URL}/brand/compartilhar.png` },
+        { property: 'og:image:width', content: '1200' },
+        { property: 'og:image:height', content: '630' },
+        { property: 'og:image:alt', content: 'Investclaro: veja o que você tem, o que mudou e o que pode acontecer.' },
+        { name: 'twitter:card', content: 'summary_large_image' },
       ],
       link: [
         { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },

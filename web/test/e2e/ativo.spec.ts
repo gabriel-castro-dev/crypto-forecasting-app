@@ -25,8 +25,7 @@ test('Descobrir: mercado lembrado, filtros no endereço e abrir um ativo', async
 
   await page.getByRole('radio', { name: 'FIIs' }).click()
   await expect(page.getByText('1 de 1 ativos')).toBeVisible()
-  await page.getByRole('combobox', { name: 'Mostrar' }).click()
-  await page.getByRole('option', { name: 'Maiores altas' }).click()
+  await page.getByRole('radio', { name: 'Maiores altas' }).click()
   await expect(page).toHaveURL(/tipo=fiis&lista=altas/)
 
   await page.getByRole('radio', { name: 'Cripto' }).click()
@@ -57,7 +56,7 @@ test('Descobrir sem as listas: a busca e alguns ativos continuam', async ({ page
   api.answers['GET /assets/lists'] = reply(503, { detail: 'Listas ainda não disponíveis.' })
   await page.goto('/descobrir')
   await expect(page.getByRole('heading', { name: 'As listas ainda não estão prontas' })).toBeVisible()
-  await expect(page.getByRole('combobox', { name: 'Mostrar' })).toHaveCount(0)
+  await expect(page.getByRole('radio', { name: 'Mais negociados' })).toHaveCount(0)
   await expectAccessible(page)
   await page.getByRole('main').getByRole('link', { name: /PETR4/ }).click()
   await expect(page).toHaveURL(/\/ativo\/b3\/PETR4$/)
@@ -80,7 +79,7 @@ test('Ativo: o prazo muda a frase, o acerto e o gráfico', async ({ page, api })
   await page.keyboard.press('ArrowLeft')
   await expect(chart.locator('[aria-live]')).toHaveText(/^29\/12: Preço R\$\s38,42$/)
   await page.keyboard.press('End')
-  await expect(chart.locator('[aria-live]')).toHaveText(/Faixa provável, próx. 3 meses: De R\$\s33,60, Até R\$\s44,10/)
+  await expect(chart.locator('[aria-live]')).toHaveText(/Faixa provável, até \d\d\/\d\d: De R\$\s33,60, Até R\$\s44,10/)
 
   // Carteira, proventos e, sem a rota de ordens, nenhum botão que leve a lugar nenhum.
   await expect(page.getByText('200 ações')).toBeVisible()
@@ -93,7 +92,7 @@ test('Ativo: o prazo muda a frase, o acerto e o gráfico', async ({ page, api })
 
 test('Ativo: modo avançado grava na conta e a tabela tem os mesmos dados', async ({ page, api }) => {
   await page.goto('/ativo/b3/ITUB4')
-  await expect(page.getByRole('heading', { name: 'Faixa histórica' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Faixa histórica', level: 2 })).toBeVisible()
   await page.getByRole('switch', { name: 'Modo avançado' }).click()
   await expect(page.getByRole('heading', { name: 'Indicadores' })).toBeVisible()
   await expect.poll(() => api.saved.at(-1)).toMatchObject({ advanced_mode: true, phone: '+5511912345678' })

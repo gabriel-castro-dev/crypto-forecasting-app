@@ -17,7 +17,7 @@ const signals = useApiData(
 
 <template>
   <section v-if="['ready', 'error'].includes(signals.phase.value)">
-    <h2 class="ic-h2 mb-3">
+    <h2 class="ic-h2 mb-1.5">
       Sinais
     </h2>
     <DataState
@@ -27,16 +27,16 @@ const signals = useApiData(
       unavailable-title="Os sinais ainda não estão disponíveis"
     >
       <template #default="{ data }">
-        <div class="ic-panel">
-          <InfoRow
+        <ul>
+          <TileRow
             v-for="(signal, i) in data"
             :key="i"
-            :icon="signal.icon"
+            :code="signal.tile"
             :title="signal.title"
           >
             {{ signal.text }}
-          </InfoRow>
-        </div>
+          </TileRow>
+        </ul>
       </template>
     </DataState>
   </section>

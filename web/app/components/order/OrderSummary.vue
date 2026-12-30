@@ -55,12 +55,12 @@ const show = computed(() => props.preview !== null && !props.error)
 
 <template>
   <section
-    :class="simulated ? 'ic-sim' : 'ic-panel'"
-    class="p-5"
+    :class="simulated ? 'ic-sim' : 'ic-block'"
+    class="px-[22px] pt-5 pb-[22px]"
     aria-labelledby="resumo-da-ordem"
     :aria-busy="props.updating || props.sending"
   >
-    <div class="mb-3 flex items-center justify-between gap-3">
+    <div class="flex items-center justify-between gap-3">
       <h2
         id="resumo-da-ordem"
         class="ic-h2"
@@ -96,19 +96,15 @@ const show = computed(() => props.preview !== null && !props.error)
       class="transition-opacity duration-160"
       :class="props.updating ? 'opacity-60' : ''"
     >
-      <p class="mb-1 text-lg font-semibold">
+      <p class="mt-2.5 mb-1 text-[1.3125rem] leading-tight font-bold">
         {{ orderAction(props.preview) }} <span translate="no">{{ code }}</span>
       </p>
       <OrderFacts>
-        <OrderFact :label="limited ? `Preço ${bound}` : 'Preço de referência'">
+        <OrderFact :label="limited ? `Preço ${bound}` : `Preço de referência${referenceAt ? `, ${referenceAt}` : ''}`">
           <MoneyValue
             :value="limited ? props.preview.limit_price : props.preview.reference_price"
             :currency="currency"
           />
-          <span
-            v-if="!limited"
-            class="ic-meta ml-1 font-normal"
-          >{{ referenceAt }}</span>
         </OrderFact>
         <OrderFact label="Custos estimados">
           <template #help>
@@ -155,13 +151,13 @@ const show = computed(() => props.preview !== null && !props.error)
 
       <p
         v-if="simulated && props.preview.weight_before_pct != null && props.preview.weight_after_pct != null"
-        class="border-t border-line pt-3 text-[0.9375rem] text-toned"
+        class="ic-meta mt-3"
       >
         Se fosse de verdade, <span translate="no">{{ code }}</span> iria de {{ formatShare(props.preview.weight_before_pct) }} para {{ formatShare(props.preview.weight_after_pct) }} da sua carteira.
       </p>
       <p
         v-if="!simulated && props.preview.lot_kind === 'mixed'"
-        class="border-t border-line pt-3 text-[0.9375rem] text-toned"
+        class="ic-meta mt-3"
       >
         Na corretora são duas ordens: <template
           v-for="(lot, i) in props.preview.broker_lots"
@@ -172,7 +168,7 @@ const show = computed(() => props.preview !== null && !props.error)
       </p>
       <p
         v-else-if="!simulated && props.preview.lot_kind === 'fractional'"
-        class="border-t border-line pt-3 text-[0.9375rem] text-toned"
+        class="ic-meta mt-3"
       >
         Vai pelo mercado fracionário. O código na corretora é <b translate="no">{{ props.preview.broker_symbol }}</b>.
       </p>

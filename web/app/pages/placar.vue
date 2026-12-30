@@ -27,7 +27,7 @@ const scorecard = useScorecard()
       >
         <template #default="{ data }">
           <div class="grid grid-cols-[minmax(0,1fr)] gap-7 md:gap-9">
-            <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-7 wide:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] wide:gap-10">
+            <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-7 wide:grid-cols-[minmax(0,1fr)_400px] wide:gap-14">
               <section>
                 <h2 class="max-w-[28ch] text-2xl leading-[1.3]">
                   {{ scoreHeadline(data).title }}
@@ -45,7 +45,7 @@ const scorecard = useScorecard()
                     v-for="i in 100"
                     :key="i"
                     class="aspect-square rounded-full"
-                    :class="i <= hitsPer100(data)! ? 'bg-c1' : 'border-2 border-(--ic-text-2)'"
+                    :class="i <= hitsPer100(data)! ? 'bg-(--ic-line)' : 'border-2 border-(--ic-text-2)'"
                   />
                 </div>
                 <p
@@ -60,7 +60,7 @@ const scorecard = useScorecard()
                 <h2 class="ic-h2 mb-3">
                   Por prazo
                 </h2>
-                <div class="ic-panel">
+                <div>
                   <table class="ic-table">
                     <thead>
                       <tr>
@@ -101,16 +101,23 @@ const scorecard = useScorecard()
               <h2 class="ic-h2 mb-3">
                 Últimas que terminaram
               </h2>
-              <div class="ic-panel">
-                <InfoRow
+              <ul>
+                <TileRow
                   v-for="row in data.latest"
                   :key="`${row.symbol}:${row.horizon_sessions}:${row.target_date}`"
-                  :icon="row.hit ? 'i-ph-check-bold' : 'i-ph-x-bold'"
-                  :title="`${row.symbol}: ${row.hit ? 'dentro' : 'fora'} da faixa`"
+                  :code="row.symbol"
+                  :title="`${row.hit ? 'Dentro' : 'Fora'} da faixa`"
                 >
                   {{ endedText(row) }}
-                </InfoRow>
-              </div>
+                  <template #end>
+                    <UIcon
+                      :name="row.hit ? 'i-ph-check-bold' : 'i-ph-x-bold'"
+                      class="size-5"
+                      aria-hidden="true"
+                    />
+                  </template>
+                </TileRow>
+              </ul>
             </section>
           </div>
         </template>

@@ -97,6 +97,11 @@ export function closingLabel(tradeDate: string, now = new Date()): string {
   return `Preços do fechamento de ${relative ? `${relative}, ` : ''}${formatDay(tradeDate, now)}`
 }
 
+/** Embaixo de um preço ou de uma lista: `Fechamento de ontem, 29/12.` */
+export function closedOn(tradeDate: string, now = new Date()): string {
+  return `${closingLabel(tradeDate, now).replace('Preços do fechamento', 'Fechamento')}.`
+}
+
 /** Preços parados em 23/12, 2 pregões atrás. O valor pode ter mudado. */
 export function staleLabel(tradeDate: string, sessionsBehind?: number | null, now = new Date()): string {
   const behind = sessionsBehind ? `, ${sessionsBehind} ${sessionsBehind === 1 ? 'pregão' : 'pregões'} atrás` : ''

@@ -13,6 +13,8 @@ const props = defineProps<{
   tradeDate?: string | null
   updatedAt?: string | null
   liveNote?: string | null
+  /** A frase inteira, já pronta, quando o valor junta datas diferentes. */
+  text?: string | null
   /** Falta um fechamento que já devia ter chegado. */
   stale?: boolean
   sessionsBehind?: number | null
@@ -29,6 +31,7 @@ const failed = computed(() => props.source?.updateFailed.value ?? false)
 const label = computed(() => {
   if (props.liveNote) return props.liveNote
   if (copy.value) return copyLabel(copy.value.dataDate, copy.value.seenAt)
+  if (props.text) return props.text
   if (props.tradeDate) return props.stale ? staleLabel(props.tradeDate, props.sessionsBehind) : closingLabel(props.tradeDate)
   if (props.updatedAt) {
     return props.stale ? `Dados parados em ${formatDay(props.updatedAt)}. O valor pode ter mudado.` : updatedLabel(props.updatedAt)
@@ -50,6 +53,7 @@ const icon = computed(() => {
     :role="props.liveNote ? undefined : 'status'"
   >
     <UIcon
+      v-if="!props.text || copy || failed"
       :name="icon"
       class="mt-0.5 size-4 shrink-0"
       aria-hidden="true"

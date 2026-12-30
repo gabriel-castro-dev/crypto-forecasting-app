@@ -18,6 +18,11 @@ export function safeUrl(url: string): string | null {
   return /^https:\/\//i.test(url) ? url : null
 }
 
+/** `Documento oficial, CVM` ou o nome do jornal. */
+export function newsSource(item: Pick<NewsItem, 'kind' | 'source_name'>): string {
+  return item.kind === 'filing' ? `Documento oficial, ${item.source_name}` : item.source_name
+}
+
 /** O que o leitor de tela diz no link inteiro. */
 export function newsLinkLabel(item: NewsItem, now = new Date()): string {
   const source = item.kind === 'filing' ? `documento oficial, ${item.source_name}` : item.source_name

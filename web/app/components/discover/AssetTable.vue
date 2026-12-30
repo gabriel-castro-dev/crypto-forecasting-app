@@ -15,27 +15,35 @@ const rows = computed(() => props.items.map(item => ({ item, label: assetLabel(i
 </script>
 
 <template>
-  <div class="ic-panel hidden md:block">
+  <div class="hidden md:block">
     <table class="ic-table">
       <caption class="sr-only">
         {{ props.caption }}
       </caption>
       <thead>
         <tr>
-          <th data-left>
+          <th
+            data-left
+            class="wide:w-[24%]"
+          >
             Ativo
           </th>
           <th
             v-if="props.market === 'b3'"
             data-left
+            class="wide:w-[12%]"
           >
             Tipo
           </th>
-          <th>{{ props.market === 'b3' ? 'Preço' : 'Preço em dólar' }}</th>
-          <th>{{ props.market === 'b3' ? 'No dia' : 'No último dia fechado' }}</th>
+          <th class="wide:w-[15%]">
+            {{ props.market === 'b3' ? 'Preço' : 'Preço em dólar' }}
+          </th>
+          <th class="wide:w-[15%]">
+            {{ props.market === 'b3' ? 'No dia' : 'No último dia fechado' }}
+          </th>
           <th
             data-left
-            class="pl-8!"
+            class="wide:pl-14!"
           >
             Oscilação
             <HelpTip
@@ -50,7 +58,7 @@ const rows = computed(() => props.items.map(item => ({ item, label: assetLabel(i
         <tr
           v-for="{ item, label, to } in rows"
           :key="item.symbol"
-          class="group relative hover:bg-surface-2"
+          class="relative transition-colors duration-160 hover:bg-surface-2"
         >
           <td
             data-left
@@ -59,17 +67,20 @@ const rows = computed(() => props.items.map(item => ({ item, label: assetLabel(i
             <!-- O link cobre a linha inteira. -->
             <NuxtLink
               :to="to"
-              class="block font-semibold after:absolute after:inset-0"
+              class="block font-bold after:absolute after:inset-0"
               translate="no"
             >{{ label.code }}</NuxtLink>
-            <span class="block truncate text-sm text-toned">{{ label.name }}</span>
+            <span class="block truncate text-sm leading-[1.2] text-toned">{{ label.name }}</span>
           </td>
           <td
             v-if="props.market === 'b3'"
             data-left
-            class="text-toned"
           >
-            {{ CLASS_LOOK[item.asset_class].label }}
+            <ClassTag
+              class="min-w-[58px]!"
+              :asset-class="item.asset_class"
+              :code="CLASS_LOOK[item.asset_class].label"
+            />
           </td>
           <td>
             <MoneyValue
@@ -77,10 +88,15 @@ const rows = computed(() => props.items.map(item => ({ item, label: assetLabel(i
               :currency="currency"
             />
           </td>
-          <td><ChangeValue :value="item.change_pct" /></td>
+          <td>
+            <ChangeValue
+              class="font-semibold"
+              :value="item.change_pct"
+            />
+          </td>
           <td
             data-left
-            class="pl-8!"
+            class="wide:pl-14!"
           >
             {{ item.volatility_level ? VOLATILITY_LABEL[item.volatility_level] : NO_DATA }}
           </td>
@@ -90,19 +106,23 @@ const rows = computed(() => props.items.map(item => ({ item, label: assetLabel(i
     </table>
   </div>
 
-  <div class="ic-panel md:hidden">
+  <div class="md:hidden">
     <AssetRow
       v-for="{ item, label, to } in rows"
       :key="item.symbol"
       :symbol="label.code"
       :name="label.name"
+      :asset-class="props.market === 'b3' ? item.asset_class : undefined"
       :to="to"
     >
       <MoneyValue
         :value="item.close"
         :currency="currency"
       />
-      <ChangeValue :value="item.change_pct" />
+      <ChangeValue
+        class="font-semibold"
+        :value="item.change_pct"
+      />
     </AssetRow>
   </div>
 </template>
