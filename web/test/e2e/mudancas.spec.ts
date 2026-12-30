@@ -1,0 +1,115 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
+import { NOTICES_PORT } from '../../playwright.config'
+import { readRuleChanges } from '../../config/rule-changes'
+import { expect, signedIn, test } from './fixtures'
+
+const root = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url))
+const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 768
+
+/** Todo o texto publicado, com os códigos `\xe3` e `\u00e3` desfeitos. */
+function siteText(dir: string): string {
+  return readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .filter(name => /\.(js|mjs|html|json|css|map|txt|webmanifest)$/.test(name))
+    .map(name => readFileSync(`${dir}/${name}`, 'utf8'))
+    .join('\n')
+    .replace(/\\u([0-9a-f]{4})|\\x([0-9a-f]{2})/gi, (_, u, x) => String.fromCharCode(parseInt(u ?? x, 16)))
+    .replaceAll('\\"', '"')
+}
+
+const SITES = [
+  { name: 'o site publicado', notices: 'app/content/mudancas', dir: '.output/public' },
+  { name: 'o site de teste', notices: 'test/e2e/mudancas', dir: '.cache/avisos-ficticios/public' },
+]
+
+for (const site of SITES) {
+  test(`${site.name} tem os avisos aprovados e nada dos rascunhos`, () => {
+    const text = siteText(root(site.dir))
+    // Controle: a busca enxerga os textos das telas.
+    expect(text).toContain('Nenhuma mudança publicada')
+    for (const notice of readRuleChanges(root(site.notices))) {
+      for (const part of [`"${notice.id}"`, notice.title, notice.what_changes]) {
+        const found = text.includes(part) || text.includes(part.replaceAll('"', '`')) || text.includes(part.replaceAll('"', '\''))
+        expect(found, `${notice.id}: ${part}`).toBe(notice.approved)
+      }
+      if (notice.review_note) expect(text.includes(notice.review_note), `${notice.id}: nota de revisão`).toBe(false)
+    }
+  })
+}
+
+test('site publicado: a entrada em Mudanças só existe com aviso aprovado', async ({ page }) => {
+  const published = readRuleChanges(root('app/content/mudancas')).filter(notice => notice.approved)
+  await signedIn(page)
+  await page.goto('/perfil')
+  await expect(page.getByRole('heading', { name: 'Perfil', level: 1 })).toBeVisible()
+  await expect(page.locator('a[href="/mudancas"]').filter({ visible: true })).toHaveCount(published.length ? 1 : 0)
+
+  await page.goto('/mudancas')
+  await expect(page.getByRole('heading', { name: 'Mudanças nas regras', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Nenhuma mudança publicada' })).toHaveCount(published.length ? 0 : 1)
+})
+
+test.describe('com avisos fictícios', () => {
+  test.use({ baseURL: `http://localhost:${NOTICES_PORT}` })
+
+  test('achar um aviso, ler e voltar, com a API fora do ar', async ({ page }) => {
+    await page.route('http://localhost:8000/**', route => route.abort())
+    await signedIn(page)
+    await page.goto('/perfil')
+    await page.getByRole('link', { name: /^Mudanças/ }).filter({ visible: true }).click()
+    await expect(page.getByRole('heading', { name: 'Mudanças nas regras' })).toBeFocused()
+
+    const rows = page.locator('main a[href^="/mudancas/"]')
+    await expect(rows).toHaveText([/títulos imaginários\s*Vai valer em 01\/01\/2099/, /ainda mais distante\s*Vai valer em 01\/06\/2099/, /1% para 2%\s*Vale desde 02\/01\/2020/])
+    await rows.first().focus()
+    await page.keyboard.press('Enter')
+
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['O que muda', 'Para quem', 'A partir de quando', 'O que fazer', 'Fonte oficial'])
+    await expect(page.getByText('Quem tem cotas do fundo inventado. Não sabemos quais fundos inventados têm esses títulos.')).toBeVisible()
+    await expect(page.locator('strong')).toHaveText('fundo inventado')
+    await expect(page.getByText('Conferido em 30/12/2026.')).toBeVisible()
+    const source = page.getByRole('link', { name: /^Lei fictícia 1\/2099, art\. 1º\s+abre em outra aba$/ })
+    await expect(source).toHaveAttribute('target', '_blank')
+    await expect(source).toHaveAttribute('rel', /noopener/)
+
+    await page.getByRole('link', { name: isMobile(page) ? 'Voltar para Mudanças' : 'Mudanças' }).last().click()
+    await expect(page).toHaveURL(/\/mudancas$/)
+  })
+
+  test('aviso corrigido diz o que mudou; rascunho e endereço errado não abrem', async ({ page }) => {
+    await signedIn(page)
+    await page.goto('/mudancas/regra-vigente')
+    await expect(page.getByText('Corrigido em 03/02/2020: a alíquota de teste era 2%, e não 3%.')).toBeVisible()
+    for (const id of ['regra-rascunho', 'nao-existe']) {
+      await page.goto(`/mudancas/${id}`)
+      await expect(page.getByRole('heading', { name: 'Não encontramos este aviso' })).toBeVisible()
+    }
+    await page.getByRole('link', { name: 'Ver as mudanças' }).click()
+    await expect(page).toHaveURL(/\/mudancas$/)
+  })
+
+  test('claro e escuro, sem falha de acesso nem rolagem lateral', async ({ page, api }) => {
+    await signedIn(page)
+    for (const theme of ['light', 'dark']) {
+      api.preferences.theme = theme
+      await page.emulateMedia({ colorScheme: theme as 'light' | 'dark' })
+      for (const path of ['/mudancas', '/mudancas/regra-futura', '/mudancas/regra-vigente', '/mudancas/nao-existe', '/perfil']) {
+        await page.goto(path)
+        await expect(page.locator('html')).toHaveClass(new RegExp(theme))
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+        expect(violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(' | ')}`)).toEqual([])
+      }
+    }
+    if (!isMobile(page)) return
+    await page.setViewportSize({ width: 320, height: 640 })
+    for (const path of ['/mudancas', '/mudancas/regra-futura']) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    }
+  })
+})

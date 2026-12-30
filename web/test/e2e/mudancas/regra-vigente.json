@@ -1,0 +1,30 @@
+{
+  "approved": true,
+  "review_note": "Nota fictícia para quem revisa, em aviso aprovado.",
+  "id": "regra-vigente",
+  "title": "Aviso de teste: o imposto imaginário subiu de 1% para 2%",
+  "topic": "bolsa",
+  "effective_date": "2020-01-02",
+  "published_on": "2026-12-31",
+  "checked_on": "2026-12-30",
+  "what_changes": "Frase de teste para ocupar o espaço de um aviso comum, com duas ou três linhas no celular e uma ou duas no computador.",
+  "who": "Frase de teste para ocupar o espaço de um aviso comum, com duas ou três linhas no celular e uma ou duas no computador.",
+  "when": "2 de janeiro de 2020.",
+  "what_to_do": "Frase de teste para ocupar o espaço de um aviso comum, com duas ou três linhas no celular e uma ou duas no computador.",
+  "affects": {
+    "asset_classes": [
+      "stock"
+    ],
+    "crypto_mode": false
+  },
+  "sources": [
+    {
+      "label": "Lei fictícia 1/2099, art. 1º",
+      "url": "https://www.planalto.gov.br/lei-ficticia-1"
+    }
+  ],
+  "correction": {
+    "date": "2020-02-03",
+    "text": "a alíquota de teste era 2%, e não 3%."
+  }
+}

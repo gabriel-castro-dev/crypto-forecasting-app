@@ -51,7 +51,9 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm generate
-      # Navegador com Supabase e API simulados; usa o site estático gerado acima.
+      # Só para os testes: o site com avisos fictícios aprovados.
+      - run: pnpm generate:avisos-ficticios
+      # Navegador com Supabase e API simulados; usa os sites estáticos gerados acima.
       - run: pnpm exec playwright install --with-deps --only-shell chromium
       - run: pnpm test:e2e
         env:

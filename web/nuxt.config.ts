@@ -14,6 +14,15 @@ export default defineNuxtConfig({
   // Ver docs/adr/0001-frontend-spa-static.md.
   ssr: false,
 
+  // Site de teste com avisos fictícios, em pastas próprias: `pnpm generate:avisos-ficticios`.
+  $env: {
+    'avisos-ficticios': {
+      buildDir: '.nuxt/avisos-ficticios',
+      mudancas: { dir: 'test/e2e/mudancas' },
+      nitro: { output: { dir: '.cache/avisos-ficticios' } },
+    },
+  },
+
   devtools: {
     enabled: true,
   },
