@@ -48,10 +48,9 @@ describe('painel do sino', () => {
     expect(keys(['b', 'sumiu', 'a'])).toEqual([['b', 'a'], [], ['c']])
   })
 
-  it('quadradinho: data no vencimento e na regra; senão o rótulo, o código ou uma palavra', () => {
+  it('quadradinho: data no vencimento e na regra; senão o rótulo', () => {
     expect(noticeTile(item({ kind: 'maturity', asset_class: 'fixed_income', event_date: '2027-01-22', label: 'LCI' }))).toEqual({ assetClass: 'fixed_income', date: '2027-01-22', code: 'LCI' })
-    expect(noticeTile(item({ kind: 'payout_announced', label: '', event_date: '2027-01-14', target: { screen: 'asset', symbol: 'KNCR11' } }))).toEqual({ assetClass: null, date: null, code: 'KNCR11' })
-    expect(noticeTile(item({ kind: 'missing_rate', label: '', target: { screen: 'fixed_income' } })).code).toBe('Taxa')
+    expect(noticeTile(item({ kind: 'payout_announced', event_date: '2027-01-14', label: 'KNCR11' }))).toEqual({ assetClass: null, date: null, code: 'KNCR11' })
     const rule = withRuleChange(bell(), [change], fii, now).items[1]!
     expect(noticeTile(rule)).toEqual({ assetClass: 'fii', date: '2027-01-01', code: 'Regra' })
     expect([tileDate('2027-01-01'), tileDate('2027-01-22')]).toEqual([{ day: '1º', month: 'jan' }, { day: '22', month: 'jan' }])

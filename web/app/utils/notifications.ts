@@ -42,16 +42,16 @@ export function withRuleChange(
     kind: 'rule_change',
     importance: 'medium',
     date: change.correction?.date ?? change.published_on,
+    event_date: change.effective_date,
+    // A cor só entra quando a regra é de uma classe só.
+    asset_class: classes.size === 1 ? [...classes][0] : null,
+    label: 'Regra',
     symbol: null,
     source_name: null,
     title: change.title,
     detail: [`${isInEffect(change, now) ? 'Vale desde' : 'Vai valer em'} ${fullDate(change.effective_date)}. ${mayAffectLabel(symbols)}.`],
     target: { screen: 'rule_change', id: change.id },
     is_read: isRead,
-    // A cor só entra quando a regra é de uma classe só.
-    asset_class: classes.size === 1 ? [...classes][0] : null,
-    label: 'Regra',
-    event_date: change.effective_date,
   }
   // Depois do que pede resposta, antes do resto.
   const position = bell.items.filter(item => item.importance === 'high').length
@@ -59,7 +59,10 @@ export function withRuleChange(
   return { items, unread: bell.unread_count + Number(!isRead) }
 }
 
-/** Os três grupos do painel do sino, na ordem da tela (Design.md, seção 6). */
+/**
+ * Os três grupos do painel do sino, na ordem da tela (Design.md, seção 6). `seeNow` falta enquanto a
+ * API publicada estiver atrás do site: aí vale o que pede resposta.
+ */
 export function noticeGroups(items: readonly Notice[], seeNow?: readonly string[]): { now: Notice[], portfolio: Notice[], press: Notice[] } {
   const now = seeNow
     ? seeNow.map(key => items.find(item => item.key === key)).filter(item => item !== undefined)
@@ -72,29 +75,12 @@ export function noticeGroups(items: readonly Notice[], seeNow?: readonly string[
   }
 }
 
-/** Palavra do quadradinho quando a API não manda `label` nem o código do papel. */
-const KIND_WORD: Record<Notice['kind'], string> = {
-  order_answer: 'Ordem',
-  quantity_difference: 'Saldo',
-  maturity: 'Prazo',
-  missing_rate: 'Taxa',
-  payout_paid: 'Pago',
-  payout_announced: 'Provento',
-  material_fact: 'Fato',
-  out_of_range: 'Preço',
-  risk_change: 'Risco',
-  news: 'Bolsa',
-  rule_change: 'Regra',
-  issue: 'Carteira',
-}
-
 /** O que o quadradinho mostra: a data do que vai acontecer; senão, o código do papel ou uma palavra. */
 export function noticeTile(notice: Notice): { assetClass: WealthClass | null, date: string | null, code: string } {
-  const symbol = notice.symbol ?? ('symbol' in notice.target ? notice.target.symbol : null)
   return {
     assetClass: notice.asset_class ?? null,
     date: ['maturity', 'rule_change', 'issue'].includes(notice.kind) ? notice.event_date ?? null : null,
-    code: notice.label || symbol || KIND_WORD[notice.kind],
+    code: notice.label || notice.symbol || 'Aviso',
   }
 }
 
