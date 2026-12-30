@@ -5,9 +5,9 @@ import type { Page, Route } from '@playwright/test'
 import { NOTICES_PORT } from '../../playwright.config'
 import { readRuleChanges } from '../../config/rule-changes'
 import { expect, signedIn, test } from './fixtures'
-import { withHoldings } from './holdings-data'
+import { fixedIncome, withHoldings } from './holdings-data'
 import { NOW } from './orders-data'
-import { withPortfolio } from './portfolio-data'
+import { PORTFOLIO, withPortfolio } from './portfolio-data'
 
 const root = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url))
 const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 768
@@ -107,8 +107,21 @@ test.describe('com avisos fictícios', () => {
     expect(read).toEqual([expect.stringMatching(/^rule_change:/)])
   })
 
+  test('regra de renda fixa que ainda não começou: o título que a pessoa já tem não muda', async ({ page, api }) => {
+    withHoldings(api)
+    await signedIn(page)
+    await page.goto('/noticias?assunto=regras')
+    const row = page.locator('main a[href="/mudancas/regra-futura-distante"]')
+    await expect(row).toContainText('O que você já tem não muda.')
+    await row.click()
+    await expect(page.getByRole('heading', { name: 'O que você já tem não muda' })).toBeVisible()
+    await expect(page.getByText('LCI Banco Litoral: emitido antes desta regra. Ela vale para títulos novos.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Pode afetar sua carteira' })).toHaveCount(0)
+  })
+
   test('regra de renda fixa: na lista e no detalhe, só o título do tipo afetado', async ({ page, api }) => {
     withHoldings(api)
+    api.answers[`GET ${PORTFOLIO}/fixed-income`] = { ...fixedIncome, papers: fixedIncome.papers.map(paper => ({ ...paper, issued_on: '2099-07-01' })) }
     await signedIn(page)
     await page.goto('/noticias?assunto=regras')
     const row = page.locator('main a[href="/mudancas/regra-futura-distante"]')
