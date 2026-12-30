@@ -2,10 +2,10 @@
  * Nuxt UI com a cara do Investclaro (v5). As cores vêm de
  * `assets/css/main.css`; aqui ficam tamanho, forma e estados.
  */
-const DISABLED = 'disabled:bg-surface-2 aria-disabled:bg-surface-2 disabled:text-dimmed aria-disabled:text-dimmed disabled:ring disabled:ring-inset disabled:ring-line disabled:opacity-100 aria-disabled:opacity-100'
+const DISABLED = 'disabled:bg-surface-2 aria-disabled:bg-surface-2 disabled:text-dimmed aria-disabled:text-dimmed disabled:opacity-100 aria-disabled:opacity-100'
 const FIELD = 'text-default text-base'
 const FIELD_OUTLINE = { variant: 'outline', class: { base: 'bg-surface ring-strong' } } as const
-const FLOAT = 'bg-surface rounded-panel ring-0 shadow-[var(--ic-shadow)]'
+const FLOAT = 'bg-surface rounded-panel ring-0 [box-shadow:var(--ic-shadow)]!'
 
 const fieldSizes = {
   md: { base: 'min-h-12 px-3.5 text-base' },
@@ -40,8 +40,8 @@ export default defineAppConfig({
           // só ícone no topo da tela: 48 px
           xl: { base: 'min-h-12 px-4 text-base gap-2', leadingIcon: 'size-[22px]', trailingIcon: 'size-[22px]' },
           sm: { base: 'min-h-9 px-3 text-sm gap-1.5', leadingIcon: 'size-4', trailingIcon: 'size-4' },
-          md: { base: 'min-h-11 px-4 text-base gap-[7px]', leadingIcon: 'size-5', trailingIcon: 'size-5' },
-          lg: { base: 'min-h-11 px-4 text-base gap-[7px]', leadingIcon: 'size-5', trailingIcon: 'size-5' },
+          md: { base: 'min-h-11 px-4 text-base gap-[7px]', leadingIcon: 'size-[18px]', trailingIcon: 'size-[18px]' },
+          lg: { base: 'min-h-11 px-4 text-base gap-[7px]', leadingIcon: 'size-[18px]', trailingIcon: 'size-[18px]' },
         },
       },
       compoundVariants: [
@@ -50,7 +50,7 @@ export default defineAppConfig({
         { color: 'neutral', variant: 'outline', class: 'bg-(--ic-soft) ring-0 text-default hover:bg-surface-2-hover active:bg-surface-2-hover disabled:bg-surface-2' },
         { color: 'primary', variant: 'ghost', class: 'px-2.5 text-default underline underline-offset-3 hover:bg-surface-2 active:bg-surface-2' },
         { color: 'primary', variant: 'link', class: 'text-default hover:text-default underline underline-offset-3' },
-        { color: 'error', variant: 'outline', class: 'bg-transparent ring-fall text-fall hover:bg-error-soft active:bg-error-soft' },
+        { color: 'error', variant: 'outline', class: 'bg-(--ic-soft) ring-0 text-fall hover:bg-error-soft active:bg-error-soft' },
         { color: 'neutral', variant: 'ghost', class: 'text-toned hover:text-default hover:bg-surface-2 active:bg-surface-2' },
         // enviando: bloqueado, mas com a cara de sempre
         { loading: true, color: 'primary', variant: 'solid', class: 'disabled:bg-primary aria-disabled:bg-primary disabled:text-inverted disabled:ring-0' },
@@ -106,8 +106,8 @@ export default defineAppConfig({
     drawer: { slots: { content: 'bg-surface ring-0', overlay: 'bg-(--ic-veil)' } },
     popover: { slots: { content: FLOAT } },
     dropdownMenu: { slots: { content: FLOAT } },
-    tooltip: { slots: { content: 'h-auto bg-surface rounded-control ring-0 px-3 py-1.5 text-sm shadow-[var(--ic-shadow)]' } },
-    toast: { slots: { root: 'bg-surface rounded-panel ring-0 shadow-[var(--ic-shadow)]' } },
+    tooltip: { slots: { content: 'h-auto bg-surface rounded-control ring-0 px-3 py-1.5 text-sm [box-shadow:var(--ic-shadow)]!' } },
+    toast: { slots: { root: 'bg-surface rounded-panel ring-0 [box-shadow:var(--ic-shadow)]!' } },
     skeleton: { base: 'animate-none rounded-option bg-surface-2' },
   },
 })

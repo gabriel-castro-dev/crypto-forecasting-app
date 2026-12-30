@@ -83,7 +83,7 @@ onKeyStroke('Escape', (event) => {
     ref="panel"
     tabindex="-1"
     :aria-label="props.title"
-    class="ic-block sticky top-5 max-h-[calc(100dvh-40px)] overflow-y-auto outline-none max-desk:fixed max-desk:right-5 max-desk:z-20 max-desk:w-[340px] max-desk:shadow-(--ic-shadow)"
+    class="ic-block sticky top-5 max-h-[calc(100dvh-40px)] overflow-y-auto outline-none max-desk:fixed max-desk:right-5 max-desk:z-20 max-desk:w-[340px] max-desk:[box-shadow:var(--ic-shadow)]"
   >
     <DetailPanelContent
       :title="props.title"

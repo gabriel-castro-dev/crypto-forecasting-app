@@ -5,6 +5,7 @@ O design atual do **Investclaro** é a v5.
 | O quê | Onde |
 |---|---|
 | Regras de interface (fonte única) | [Design.md](Design.md) |
+| Componentes prontos do site | [componentes-v5.md](componentes-v5.md) |
 | Marca | [brand/](brand/) |
 | Telas em imagem | [mockups/v5/final/](mockups/v5/final/) |
 | Protótipo navegável e tokens | [prototypes/v5/final/](prototypes/v5/final/) |

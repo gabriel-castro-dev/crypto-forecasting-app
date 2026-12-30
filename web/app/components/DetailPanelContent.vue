@@ -11,13 +11,13 @@ const emit = defineEmits<{ close: [] }>()
     class="px-[18px] pt-4 pb-[18px]"
     :class="classFill(props.assetClass)"
   >
-    <div class="mb-[14px] flex items-center justify-between gap-3">
+    <div class="mb-[22px] flex items-center justify-between gap-3">
       <h2 class="ic-h2-2">
         {{ props.title }}
       </h2>
       <button
         type="button"
-        class="-mt-2 -mr-3 grid size-11 shrink-0 place-items-center rounded-control outline-current!"
+        class="-my-2 -mr-3 grid size-11 shrink-0 place-items-center rounded-control outline-current!"
         aria-label="Fechar"
         @click="emit('close')"
       >
