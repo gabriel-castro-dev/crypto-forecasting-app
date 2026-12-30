@@ -18,8 +18,13 @@ class AccountApiTests(ApiTestBase):
         self.calls.portfolios.export.return_value = {"portfolios": [], "portfolio_transactions": []}
         self.calls.preferences.get.return_value = {"theme": "dark"}
         self.calls.orders.export.return_value = {"orders": []}
+        self.calls.notifications.export.return_value = {"notification_reads": []}
         service = AccountService(
-            self.calls.portfolios, self.calls.preferences, self.calls.identity, self.calls.orders
+            self.calls.portfolios,
+            self.calls.preferences,
+            self.calls.identity,
+            self.calls.orders,
+            self.calls.notifications,
         )
         self.client, _, _ = self._authed_client([])
         self.app.dependency_overrides[get_account_service] = lambda: service
@@ -76,6 +81,7 @@ class AccountApiTests(ApiTestBase):
         self.assertEqual(body["preferences"], {"theme": "dark"})
         self.assertIn("portfolio_transactions", body)
         self.assertIn("orders", body)
+        self.assertIn("notification_reads", body)
 
     def test_the_account_works_without_the_orders_migration(self):
         missing = APIError({"code": "PGRST205"})

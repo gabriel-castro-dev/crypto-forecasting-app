@@ -63,6 +63,10 @@ def create_app() -> FastAPI:
                 "description": "Ordens simuladas, com dinheiro fictício, e preparadas, que a "
                 "pessoa executa na corretora. Nenhuma ordem é enviada a uma corretora.",
             },
+            {
+                "name": "notifications",
+                "description": "Avisos do sino, calculados na hora. Só o que foi lido é gravado.",
+            },
             {"name": "account", "description": "Cópia e exclusão dos dados da pessoa."},
             {
                 "name": "freshness",

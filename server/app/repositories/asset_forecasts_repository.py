@@ -72,6 +72,37 @@ class AssetForecastsRepository(BaseRepository):
         """Forecasts of these assets for the session ``day``, with ``outcome`` (or ``None``)."""
         return self._of_assets(f"*,outcome:{self._OUTCOMES}(*)", asset_ids, "target_date", day)
 
+    def missed_ranges(self, asset_ids: list[int], start: date, until: date) -> list[dict]:
+        """Forecasts that ended in the period with the price out of the range, oldest first,
+        with ``outcome``."""
+        return self._fetch_all(
+            lambda: (
+                self.supabase.table(self._FORECASTS)
+                .select(f"*,outcome:{self._OUTCOMES}!inner(*)")
+                .in_("asset_id", asset_ids)
+                .gte("target_date", start.isoformat())
+                .lte("target_date", until.isoformat())
+                .eq("outcome.in_range", False)
+                .order("target_date")
+                .order("horizon_sessions")
+                .order("asset_id")
+            )
+        )
+
+    def since(self, asset_ids: list[int], start: date, horizon: int) -> list[dict]:
+        """Forecasts of one horizon made from ``start`` on, by asset, oldest first."""
+        return self._fetch_all(
+            lambda: (
+                self.supabase.table(self._FORECASTS)
+                .select("*")
+                .in_("asset_id", asset_ids)
+                .eq("horizon_sessions", horizon)
+                .gte("origin_date", start.isoformat())
+                .order("asset_id")
+                .order("origin_date")
+            )
+        )
+
     def scorecard(self, market: Market) -> list[dict]:
         """Hits per horizon, shortest first."""
         return (

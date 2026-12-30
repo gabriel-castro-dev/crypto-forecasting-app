@@ -20,6 +20,7 @@ from app.repositories.freshness_repository import FreshnessRepository
 from app.repositories.klines_repository import KlinesRepository
 from app.repositories.market_sessions_repository import MarketSessionsRepository
 from app.repositories.news_repository import NewsRepository
+from app.repositories.notifications_repository import NotificationsRepository
 from app.repositories.orders_repository import OrdersRepository
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.repositories.preferences_repository import PreferencesRepository
@@ -32,6 +33,7 @@ from app.services.asset_forecasts import AssetForecasts
 from app.services.asset_indicators import AssetIndicators
 from app.services.firebase_identity import FirebaseIdentityService
 from app.services.news_service import NewsService
+from app.services.notifications_service import NotificationsService
 from app.services.orders_service import OrdersService
 from app.services.payouts_service import PayoutsService
 from app.services.portfolio_import_service import PortfolioImportService
@@ -266,6 +268,29 @@ OrdersRepoDep = Annotated[OrdersRepository, Depends(get_orders_repo)]
 QuotesDep = Annotated[Quotes, Depends(get_quotes)]
 
 
+def get_notifications_repo(supabase: SupabaseDep) -> NotificationsRepository:
+    return NotificationsRepository(supabase=supabase)
+
+
+NotificationsRepoDep = Annotated[NotificationsRepository, Depends(get_notifications_repo)]
+
+
+def get_notifications_service(
+    supabase: SupabaseDep,
+    reads: NotificationsRepoDep,
+    portfolios: PortfolioServiceDep,
+    orders: OrdersRepoDep,
+    forecasts: AssetForecastsDep,
+    books: OffExchangeBooksDep,
+) -> NotificationsService:
+    return NotificationsService(
+        reads, portfolios, orders, NewsRepository(supabase=supabase), forecasts, books
+    )
+
+
+NotificationsServiceDep = Annotated[NotificationsService, Depends(get_notifications_service)]
+
+
 def get_simulated_accounts(
     supabase: SupabaseDep, orders: OrdersRepoDep, portfolios: PortfolioRepoDep, quotes: QuotesDep
 ) -> SimulatedAccounts:
@@ -300,8 +325,9 @@ def get_account_service(
     preferences: PreferencesRepoDep,
     identity: FirebaseIdentityDep,
     orders: OrdersRepoDep,
+    notifications: NotificationsRepoDep,
 ) -> AccountService:
-    return AccountService(portfolios, preferences, identity, orders)
+    return AccountService(portfolios, preferences, identity, orders, notifications)
 
 
 PortfolioImportServiceDep = Annotated[PortfolioImportService, Depends(get_portfolio_import_service)]
