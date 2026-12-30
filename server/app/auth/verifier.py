@@ -13,6 +13,8 @@ from config import Settings, get_settings
 logger = logging.getLogger(__name__)
 
 _ASYMMETRIC_ALGS = ["ES256", "RS256"]
+# Sem folga, um relógio local poucos segundos atrasado recusa todo login recém-feito.
+_CLOCK_LEEWAY_SECONDS = 30
 
 
 class TokenError(Exception):
@@ -84,6 +86,7 @@ class TokenVerifier:
                 algorithms=algorithms,
                 audience="authenticated",  # aceita string ou lista
                 issuer=self._issuer,
+                leeway=_CLOCK_LEEWAY_SECONDS,
                 options={"require": ["exp", "iat", "sub", "aud", "iss"]},
             )
         except TokenError:
