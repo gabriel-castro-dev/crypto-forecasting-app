@@ -6,6 +6,7 @@ import { monthName, nextStep, type OrderToAnswer } from '../../app/utils/next-st
 import { classWeights, incomeAmounts, incomeYear, isEmptyPortfolio, sortPositions, splitUpcoming, taxNote } from '../../app/utils/portfolio'
 import { approximate, drawdownText, riskHeadline, sectorRows, weightText } from '../../app/utils/risk-text'
 import { whatChanged } from '../../app/utils/what-changed'
+import type { NewsHighlights } from '../../app/types/news'
 import type { Income, PortfolioSignal, Position, Risk, Summary } from '../../app/types/portfolio'
 
 const NOW = new Date('2026-12-30T12:00:00Z')
@@ -62,15 +63,53 @@ describe('o que mudou', () => {
       signals: [signal({ symbol: 'PETR4' }), signal({ is_new: false, symbol: 'VALE3' }), signal({ kind: 'stronger_than_ibovespa', symbol: 'BBAS3' }), signal()],
       now: NOW,
     })
-    expect(items.map(item => item.title)).toEqual(['KNCR11 pagou rendimento', 'PETR4 caiu 2,14%', 'O risco de WEGE3 subiu'])
-    expect(items[0]?.detail).toEqual(['Você recebeu ', { money: 52.5 }, '', ' em 29/12.'])
-    expect(items[1]?.detail).toContainEqual({ money: -101.88, sign: true })
+    expect(items.map(item => item.title)).toEqual(['PETR4 caiu 2,14%', 'KNCR11 pagou rendimento', 'O risco de WEGE3 subiu'])
+    expect(items[1]?.detail).toEqual(['Você recebeu ', { money: 52.5 }, '', ' em 29/12.'])
+    expect(items[0]?.detail).toContainEqual({ money: -101.88, sign: true })
   })
   it('movimento pequeno não entra; faixa diz os números', () => {
     const quiet = summary({ positions: [position({ day_contribution: 2 })] })
     expect(whatChanged({ summary: quiet, received: [], signals: [], now: NOW })).toEqual([])
     const [item] = whatChanged({ summary: quiet, received: [], signals: [signal({ kind: 'above_range', reason_values: { upper: 39.8, price: 40.15 } })], now: NOW })
     expect(String(item?.detail).replaceAll('\u00a0', ' ')).toBe('A faixa de 1 semana ia até R$ 39,80; fechou em R$ 40,15.')
+  })
+})
+
+describe('notícias em "o que mudou"', () => {
+  const petr = position({ symbol: 'PETR4', day_change_pct: -2.14, day_contribution: -101.88, weight_pct: 12 })
+  const weg = position({ symbol: 'WEGE3', day_contribution: 1, weight_pct: 14 })
+  const fact = (symbol: string, news_id: number, over = {}) => ({ symbol, news_id, published_at: '2026-12-29T22:05:00Z', time_known: true, ...over })
+  const move = { symbol: 'PETR4', session_date: '2026-12-29', items_count: 2 }
+  const changed = (news: NewsHighlights | null, over: Partial<Parameters<typeof whatChanged>[0]> = {}) =>
+    whatChanged({ summary: summary({ positions: [petr, weg] }), received: [], signals: [], news, now: NOW, ...over })
+
+  it('liga ao que saiu no dia só com variação forte, texto e o mesmo pregão', () => {
+    expect(changed({ moves: [move], material_facts: [] })[0]).toMatchObject({ to: '/ativo/b3/PETR4#por-que-mexeu' })
+    expect(changed({ moves: [move], material_facts: [] })[0]?.detail).toContain(' Veja o que saiu nesse dia.')
+    for (const other of [null, { ...move, items_count: 0 }, { ...move, session_date: '2026-12-28' }, { ...move, symbol: 'WEGE3' }]) {
+      const [item] = changed({ moves: other ? [other] : [], material_facts: [] })
+      expect(item?.to).toBe('/ativo/b3/PETR4')
+      expect(item?.detail).not.toContain(' Veja o que saiu nesse dia.')
+    }
+    expect(changed(null)).toHaveLength(1)
+  })
+  it('um fato relevante: o de maior peso fora da lista, com a hora só quando ela é conhecida', () => {
+    const items = changed({ moves: [], material_facts: [fact('PETR4', 1), fact('BBAS3', 2), fact('WEGE3', 3)] })
+    expect(items.map(item => item.title)).toEqual(['PETR4 caiu 2,14%', 'WEGE3 publicou um fato relevante'])
+    expect(items[1]).toMatchObject({ detail: ['Documento oficial de 29/12, 19:05.'], to: '/ativo/b3/WEGE3#noticias' })
+    const [, dayOnly] = changed({ moves: [], material_facts: [fact('WEGE3', 3, { published_at: '2026-12-29T03:00:00Z', time_known: false })] })
+    expect(dayOnly?.detail).toEqual(['Documento oficial de 29/12.'])
+  })
+  it('junta o mesmo documento em dois ativos e não repete nenhum deles', () => {
+    const quiet = summary({ positions: [position({ symbol: 'PETR3', weight_pct: 5, day_contribution: 0 }), { ...petr, day_contribution: 0 }] })
+    const facts = { moves: [], material_facts: [fact('PETR3', 1), fact('PETR4', 1)] }
+    expect(changed(facts, { summary: quiet, signals: [signal({ symbol: 'PETR3' })] }).map(item => item.title)).toEqual(['PETR4 e PETR3 publicaram um fato relevante'])
+    // PETR4 já está na lista: o documento é o mesmo, então PETR3 também não entra.
+    expect(changed(facts)).toHaveLength(1)
+  })
+  it('respeita o limite de 3 e fica à frente do sinal novo', () => {
+    const items = changed({ moves: [move], material_facts: [fact('WEGE3', 3)] }, { received: [income()], signals: [signal({ symbol: 'VALE3' })] })
+    expect(items.map(item => item.symbol)).toEqual(['PETR4', 'KNCR11', 'WEGE3'])
   })
 })
 

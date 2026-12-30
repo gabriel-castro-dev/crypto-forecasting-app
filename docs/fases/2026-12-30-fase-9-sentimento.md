@@ -259,8 +259,8 @@ Cada entrega é um PR pequeno e útil sozinho.
 
 - [ ] **0. Teste no GitHub Actions**, só leitura: as fontes da lista "Entram", 3 dias, 3 vezes por dia. Fonte que falhar sai antes de criar tabela. **Parcial:** duas rodadas em 30/12/2026, todas responderam.
 - [x] **1. Coleta:** `news_items`, `news_item_assets`, `news_sources`, adaptadores RSS, B3 e CVM, job `news` e retenção.
-- [ ] **2. Notícias no app:** rotas de notícias (feitas) e bloco na página do ativo (front-end).
-- [ ] **3. "Por que mexeu?"**: rotas `moves` e `news-highlights` (feitas) e telas (front-end).
+- [x] **2. Notícias no app:** rotas de notícias e bloco na página do ativo.
+- [x] **3. "Por que mexeu?"**: rotas `moves` e `news-highlights` e telas.
 - [ ] **4. Sentimento:** quatro semanas de coleta, 300 rótulos, comparação e, **só se passar**, tabelas, job, rotas e tela.
 
 ## Back-end entregue (30/12/2026)
@@ -306,6 +306,20 @@ Primeira coleta de 30 dias, com 47 ativos da B3 e o Bitcoin: 737 textos, 664 kB.
 - Título da B3 vem sem acento; só os assuntos mais comuns foram corrigidos.
 - Se a B3 ficar fora do ar por dias e a CVM publicar antes, um documento pode aparecer duas vezes.
 - Ativo que entra em uma carteira começa a ter notícia a partir daí, sem o histórico.
+
+## Telas entregues (30/12/2026)
+
+| Decisão | Por quê |
+|---|---|
+| Só sai de "Notícias e documentos" o que está **na tela** em "Por que mexeu?" | a API manda até 20 textos do período e a tela mostra 3; os outros sumiriam dos dois blocos |
+| Fato relevante no Início: o do ativo de maior peso **que ainda não está na lista** | a lista não repete ativo; assim a vaga não se perde |
+| O mesmo documento em dois ativos vira um item: "PETR4 e PETR3 publicaram um fato relevante" | é um documento só |
+| "Veja o que saiu nesse dia" exige que a variação seja do pregão mostrado no Início | a cópia do aparelho pode ser de outro dia |
+| Endereço sem `https` aparece como texto, sem link | a manchete e a fonte continuam úteis |
+| Sem nenhuma coleta concluída (`updated_at` nulo) e sem textos, "Notícias e documentos" não aparece | ainda não dá para dizer que não há notícia |
+| Se as notícias falham no Início, a lista segue sem elas e sem aviso | conteúdo de apoio, como na página do ativo |
+
+O link do fato relevante abre sempre em "Notícias e documentos", como no design. Se o documento estiver em "Por que mexeu?", ele fica mais acima na mesma página.
 
 ## Critérios de aceite
 

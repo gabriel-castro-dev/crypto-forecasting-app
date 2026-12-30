@@ -2,17 +2,20 @@
 import type { Summary } from '~/types/portfolio'
 import { whatChanged } from '~/utils/what-changed'
 
-/** "O que mudou no seu dinheiro". Espera proventos e sinais para a lista não pular. */
+/** "O que mudou no seu dinheiro". Espera proventos, sinais e notícias para a lista não pular. */
 const props = defineProps<{ summary: Summary }>()
 
 const income = usePortfolioIncome()
 const signals = usePortfolioSignals()
-const waiting = computed(() => income.phase.value === 'loading' || signals.phase.value === 'loading')
+const news = usePortfolioNews()
+const waiting = computed(() => [income, signals, news].some(source => source.phase.value === 'loading'))
+// Notícia é conteúdo de apoio: quando falta, a tela não avisa (Design.md, seção 8).
 const incomplete = computed(() => [income, signals].some(source => source.phase.value !== 'ready'))
 const items = computed(() => whatChanged({
   summary: props.summary,
   received: income.data.value?.received ?? [],
   signals: signals.data.value ?? [],
+  news: news.data.value,
 }))
 </script>
 
