@@ -68,4 +68,8 @@ Termos da virada de 2026-12-28 (ADR-0005). Os termos acima descrevem o pipeline 
 | **Vendido** | Quantidade vezes preço das vendas do mês, antes das taxas. É o que se compara ao limite de R$ 20 mil em ações. | "lucro", "ganho" |
 | **Prejuízo a compensar** | Perda de vendas passadas que ainda pode abater ganho do mesmo grupo: ações, ETFs e BDRs em um, FIIs em outro. | "crédito" |
 | **Venda não calculada** | Venda sem resultado conhecido, listada com o motivo. Nunca é resultado zero. | "erro" |
+| **Renda fixa** | CDB, LCI, LCA, LIG, Tesouro e outros títulos com taxa contratada, sem código de bolsa. Fica fora do resumo de bolsa. | "ativo" para o título |
+| **Papel** | Um título de renda fixa da pessoa, identificado pelo código na B3 ou, no Tesouro, pelo nome. | "ativo", "produto" |
+| **Aplicação** e **resgate** | Dinheiro que entra em um papel ou sai dele. | "compra", "venda" para CDB |
+| **Origem do valor** | De onde vem o valor de um papel: **informado** pela B3, **estimado** ou **valor aplicado**. Sempre aparece junto do valor. | "preço" |
 | **Mudança** | Aviso sobre regra ou imposto que afeta investimentos, com fonte oficial e aprovado por uma pessoa. | "notícia" |
