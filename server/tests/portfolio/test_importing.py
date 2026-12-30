@@ -97,6 +97,13 @@ def test_unknown_symbol_waits_for_the_person():
     assert later.new[0].asset_id == 3
 
 
+def test_changing_the_asset_of_one_entry_does_not_change_the_next_imports():
+    first = plan_import([moved(trade("11/12/2026", "WEGE3", 5, 45.0))], [], ASSETS)
+    changed = [replace(t, asset_id=2) for t in saved(first)]
+    plan = plan_import([moved(trade("14/12/2026", "WEGE3", 9, 45.0))], changed, ASSETS)
+    assert plan.new[0].asset_id == 1
+
+
 def test_position_opens_what_has_no_history_and_shows_the_difference_in_the_rest():
     files = [moved(trade("11/12/2026", "ITUB4", 180, 30.0)), held(ITUB4=200, WEGE3=10)]
     plan = plan_import(files, [], ASSETS)

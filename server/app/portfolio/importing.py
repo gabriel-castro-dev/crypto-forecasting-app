@@ -72,9 +72,10 @@ def plan_import(
     statements = list(statements)
     plan = ImportPlan(reports=sorted({statement.report for statement in statements}))
     known = {
-        **asset_ids,
-        # O que a pessoa já respondeu em outra importação vale de novo.
+        # O que a pessoa já respondeu em outra importação vale de novo, mas nunca no lugar
+        # do cadastro: ela pode ter trocado o ativo de um lançamento só.
         **{t.source_symbol: t.asset_id for t in existing if t.source_symbol and t.asset_id},
+        **asset_ids,
         **(chosen or {}),
     }
 
