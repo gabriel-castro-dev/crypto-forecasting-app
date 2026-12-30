@@ -5,8 +5,10 @@ from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 
-from app.controllers.deps import AssetCatalogDep, get_claims
+from app.controllers.deps import AssetCatalogDep, AssetForecastsDep, get_claims
+from app.controllers.missing_table import unavailable_without_table
 from app.market_data.models import AssetClass, Market
+from app.schemas.asset_forecast import AssetForecastOut, SignalOut
 from app.schemas.assets import AssetDetailOut, AssetOut, DailyBarOut
 
 router = APIRouter(
@@ -56,6 +58,36 @@ def list_bars(
     """Barras diárias, da mais recente para a mais antiga."""
     asset = _find_or_404(catalog, market, symbol)
     return [DailyBarOut.model_validate(row) for row in catalog.bars(asset, limit, start, end)]
+
+
+@router.get("/{market}/{symbol}/forecast")
+def get_forecast(
+    market: Market, symbol: _Symbol, catalog: AssetCatalogDep, forecasts: AssetForecastsDep
+) -> AssetForecastOut:
+    """Faixa provável, risco e força relativa em 5, 21 e 63 pregões.
+
+    `is_fallback=true` indica faixa **histórica**: nenhum modelo passou no gate.
+    404 quando o ativo não existe ou ainda não tem previsão (inclusive cripto,
+    que continua em `/forecasts`); 503 enquanto as tabelas não existem no banco.
+    """
+    asset = _find_or_404(catalog, market, symbol)
+    with unavailable_without_table("Forecasts"):
+        forecast = forecasts.latest(asset) if market is Market.B3 else None
+    if forecast is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Forecast not available")
+    return forecast
+
+
+@router.get("/{market}/{symbol}/signals")
+def list_signals(
+    market: Market, symbol: _Symbol, catalog: AssetCatalogDep, forecasts: AssetForecastsDep
+) -> list[SignalOut]:
+    """Fatos observáveis sobre o ativo, com motivo, data e horizonte. Nunca diz o que fazer."""
+    asset = _find_or_404(catalog, market, symbol)
+    if market is not Market.B3:
+        return []
+    with unavailable_without_table("Signals"):
+        return forecasts.signals(asset)
 
 
 def _find_or_404(catalog: AssetCatalogDep, market: Market, symbol: str) -> dict:

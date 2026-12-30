@@ -8,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from supabase import Client, ClientOptions, create_client
 
 from app.auth.verifier import TokenError, UserClaims, get_verifier
+from app.repositories.asset_forecasts_repository import AssetForecastsRepository
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
@@ -19,6 +20,7 @@ from app.repositories.preferences_repository import PreferencesRepository
 from app.repositories.symbols_repository import SymbolsRepository
 from app.repositories.tickers_repository import TickersRepository
 from app.services.asset_catalog import AssetCatalog
+from app.services.asset_forecasts import AssetForecasts
 from app.services.firebase_identity import FirebaseIdentityService
 from config import get_settings
 
@@ -103,6 +105,10 @@ def get_asset_catalog(supabase: SupabaseDep) -> AssetCatalog:
     )
 
 
+def get_asset_forecasts(supabase: SupabaseDep) -> AssetForecasts:
+    return AssetForecasts(AssetForecastsRepository(supabase=supabase))
+
+
 def get_benchmarks_repo(supabase: SupabaseDep) -> BenchmarksRepository:
     return BenchmarksRepository(supabase=supabase)
 
@@ -128,6 +134,7 @@ TickersRepoDep = Annotated[TickersRepository, Depends(get_tickers_repo)]
 ForecastRepoDep = Annotated[ForecastRepository, Depends(get_forecast_repo)]
 FreshnessRepoDep = Annotated[FreshnessRepository, Depends(get_freshness_repo)]
 AssetCatalogDep = Annotated[AssetCatalog, Depends(get_asset_catalog)]
+AssetForecastsDep = Annotated[AssetForecasts, Depends(get_asset_forecasts)]
 BenchmarksRepoDep = Annotated[BenchmarksRepository, Depends(get_benchmarks_repo)]
 PreferencesRepoDep = Annotated[PreferencesRepository, Depends(get_preferences_repo)]
 FirebaseIdentityDep = Annotated[FirebaseIdentityService, Depends(get_firebase_identity)]

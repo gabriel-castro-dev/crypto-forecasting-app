@@ -1,8 +1,14 @@
 from collections.abc import Callable
 
+from postgrest.exceptions import APIError
 from supabase import Client
 
 from app.clients.supabase_client import get_supabase_client
+
+
+def is_missing_table(error: APIError) -> bool:
+    """Tell whether PostgREST does not know the table: its migration was not applied yet."""
+    return error.code == "PGRST205"
 
 
 class BaseRepository:

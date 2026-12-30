@@ -5,9 +5,11 @@ from typing import Annotated, Optional
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from app.controllers.deps import ForecastRepoDep, KlinesRepoDep, get_claims
+from app.controllers.deps import AssetForecastsDep, ForecastRepoDep, KlinesRepoDep, get_claims
+from app.controllers.missing_table import unavailable_without_table
 from app.core.candles import drop_open_candles
 from app.core.timeframe import Timeframe
+from app.schemas.asset_forecast import ScorecardOut
 from app.schemas.forecast import (
     ForecastMetricsOut,
     ForecastOut,
@@ -41,6 +43,17 @@ def list_forecasts(
         return []
     model_type = repo.get_model_type(rows[0]["model_version"])
     return [ForecastOut.model_validate({**row, "model_type": model_type}) for row in rows]
+
+
+@router.get("/scorecard")
+def get_scorecard(forecasts: AssetForecastsDep) -> list[ScorecardOut]:
+    """Placar público: quantas vezes a faixa publicada acertou, por mercado e horizonte.
+
+    Modelo e faixa histórica (`is_fallback`) aparecem separados. `[]` até a primeira
+    previsão vencer; 503 enquanto as tabelas não existem no banco.
+    """
+    with unavailable_without_table("Scorecard"):
+        return forecasts.scorecard()
 
 
 @router.get("/metrics")
