@@ -17,7 +17,7 @@ from app.portfolio import risk
 from app.portfolio.b3_format import RENAMED
 from app.portfolio.importing import Difference, describe_unknown, find_differences
 from app.portfolio.income import Income, build_income
-from app.portfolio.ledger import Position, QuantityTimeline, positions_at
+from app.portfolio.ledger import Position, QuantityTimeline, positions_at, walk
 from app.portfolio.models import Transaction, TransactionKind, TransactionSource
 from app.portfolio.performance import (
     PortfolioHistory,
@@ -175,7 +175,9 @@ class PortfolioService:
         invested = float(sum(p.cost for p in complete.values()))
         market_value = sum(_value(p, prices[i]) for i, p in complete.items())
         realized = float(sum(p.realized for p in positions.values()))
-        received = float(sum(i.known_amount for i in income if i.status == "paid"))
+        # Amortização já baixou o custo: como provento, entraria duas vezes no resultado.
+        returned = sum(step.cost_returned for step in walk(book.transactions))
+        received = float(sum(i.known_amount for i in income if i.status == "paid") - returned)
         moves = [t for t in book.transactions if t.asset_id and not t.kind.is_cash]
         first_day = history.first_day
         return out.PerformanceOut(

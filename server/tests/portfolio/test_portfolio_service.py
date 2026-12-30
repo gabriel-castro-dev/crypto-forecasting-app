@@ -475,3 +475,15 @@ def test_sales_of_an_empty_portfolio():
     assert result.first_transaction_date is None
     with pytest.raises(NotFoundError):
         service(FakePortfolios()).sales_tax("outra")
+
+
+def test_amortization_is_not_counted_twice_in_the_total():
+    """Receber R$ 500 de volta e ver a cota cair o mesmo tanto não é lucro."""
+    book = FakePortfolios(
+        buy(1, 22, "100", "49"),
+        buy(1, 28, "100", None, kind="amortization", amount=D("500")),
+        buy(1, 28, "100", None, kind="dividend", amount=D("12.50")),
+    )
+    result = service(book).performance("p", "all")
+    assert (result.invested, result.market_value) == (4400, 4400)
+    assert (result.income_received, result.total_result) == (12.5, 12.5)
