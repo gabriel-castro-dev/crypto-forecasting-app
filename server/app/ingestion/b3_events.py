@@ -17,6 +17,8 @@ from app.repositories.corporate_events_repository import CorporateEventsReposito
 logger = logging.getLogger(__name__)
 
 _MAX_FAILURE_RATE = 0.1
+# Em dia de poucos avisos, um ou dois já passariam da taxa. A próxima rodada tenta de novo.
+_TOLERATED_FAILURES = 2
 
 
 @dataclass
@@ -38,7 +40,7 @@ class EventsReport:
 
     def add_source(self, source: str, read: int, failed: list[str]) -> None:
         self.failed[source] = failed
-        if len(failed) > _MAX_FAILURE_RATE * (read + len(failed)):
+        if len(failed) > max(_TOLERATED_FAILURES, _MAX_FAILURE_RATE * (read + len(failed))):
             self.problems.append(f"{source}: {len(failed)} falhas")
 
 

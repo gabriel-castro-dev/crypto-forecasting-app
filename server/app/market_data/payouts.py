@@ -66,6 +66,9 @@ def merge(
             answer and keeps payouts older than the period the exchange still shows.
     """
     oldest = today - _OFFICIAL_PERIOD
+    # Lista que tinha proventos recentes e volta vazia é falha da B3, não cancelamento geral.
+    if not official and any(e.record_date >= oldest for e in stored_official):
+        official = None
     if official is None:
         reference = stored_official
     else:

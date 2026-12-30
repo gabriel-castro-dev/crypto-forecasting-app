@@ -23,7 +23,9 @@ _DOCUMENT_URL = "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?"
 _CATEGORY = "Relatório Proventos"
 # O índice sai uma vez por semana.
 _INDEX_DELAY = timedelta(days=10)
-_ATTEMPTS = 5
+# O site da CVM passa minutos inteiros sem entregar documento. Em vez de insistir em um,
+# tenta todos e volta aos que faltaram; espera, em segundos, antes de cada rodada.
+_ROUNDS = (0, 15, 30, 45, 60, 60, 60, 60)
 _MAX_INDEX_BYTES = 500 * 1024 * 1024
 _MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
 _MAX_PAGES = 20
@@ -54,20 +56,30 @@ class CvmPayoutNotices:
         self._pause = pause
 
     def fetch_notices(self, since: date) -> NoticeBatch:
-        batch = NoticeBatch()
         current: dict[str, tuple[int, Notice]] = {}
-        for link in self._links(since - _INDEX_DELAY):
-            try:
-                version, notice = parse_notice(self._document(link))
-            except MarketDataError as error:
-                logger.warning("Aviso da CVM ilegível: %s (%s)", error, link)
-                batch.failed.append(link.partition("numProtocolo=")[2])
-            else:
-                if notice.ref not in current or version > current[notice.ref][0]:
-                    current[notice.ref] = (version, notice)
-            time.sleep(self._pause)
-        batch.notices = [notice for _, notice in current.values()]
-        return batch
+        pending = self._links(since - _INDEX_DELAY)
+        problems: dict[str, MarketDataError] = {}
+        for wait in _ROUNDS:
+            if not pending:
+                break
+            time.sleep(wait)
+            for link in pending:
+                try:
+                    version, notice = parse_notice(self._document(link))
+                except MarketDataError as error:
+                    problems[link] = error
+                else:
+                    problems.pop(link, None)
+                    if notice.ref not in current or version > current[notice.ref][0]:
+                        current[notice.ref] = (version, notice)
+                time.sleep(self._pause)
+            pending = list(problems)
+        for link, error in problems.items():
+            logger.warning("Aviso da CVM ilegível: %s (%s)", error, link)
+        return NoticeBatch(
+            notices=[notice for _, notice in current.values()],
+            failed=[link.partition("numProtocolo=")[2] for link in problems],
+        )
 
     def _links(self, since: date) -> list[str]:
         today = date.today()
@@ -93,17 +105,14 @@ class CvmPayoutNotices:
     def _document(self, link: str) -> bytes:
         """Download one PDF.
 
-        Some CVM servers answer HTTP 200 with an empty page, and the session cookie
-        ties us to the same one, so each attempt starts a new session.
+        Some CVM servers answer HTTP 200 with an empty page, and the session cookie ties
+        us to the same one, so each attempt starts a new session.
         """
-        for attempt in range(_ATTEMPTS):
-            if attempt:
-                time.sleep(2**attempt)
-            self._client.cookies.clear()
-            content = get_bytes(self._client, link, max_bytes=_MAX_DOCUMENT_BYTES)
-            if content.startswith(b"%PDF"):
-                return content
-        raise MarketDataError("CVM respondeu sem o documento")
+        self._client.cookies.clear()
+        content = get_bytes(self._client, link, max_bytes=_MAX_DOCUMENT_BYTES)
+        if not content.startswith(b"%PDF"):
+            raise MarketDataError("CVM respondeu sem o documento")
+        return content
 
 
 def _read_index(archive: bytes) -> list[dict]:

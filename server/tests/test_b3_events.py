@@ -416,8 +416,13 @@ class MergeTests(unittest.TestCase):
 
     def test_what_left_the_exchange_period_is_kept_and_what_it_removed_is_not(self):
         old, removed = _event("0.5", record=date(2025, 6, 2)), _event("0.7")
-        self.assertEqual(self._merge([], [], [old, removed]), [("b3", 0.5)])
+        self.assertEqual(
+            self._merge([_event("0.9")], [], [old, removed]), [("b3", 0.5), ("b3", 0.9)]
+        )
         self.assertEqual(self._merge(None, [], [old, removed]), [("b3", 0.5), ("b3", 0.7)])
+
+    def test_empty_answer_does_not_erase_recent_payouts(self):
+        self.assertEqual(self._merge([], [], [_event("0.7")]), [("b3", 0.7)])
 
 
 class CalendarTests(unittest.TestCase):
@@ -490,11 +495,17 @@ class IngestEventsTests(unittest.TestCase):
         self._run([_event("0.4")])
         self.assertEqual(self._stored(), [("b3", 0.4)])
 
+    def test_failures_above_the_limit_are_a_problem(self):
+        failed = NoticeBatch([Notice(str(n), ()) for n in range(20)], failed=["a", "b"])
+        self.assertEqual(self._run([], failed).problems, [])
+        failed.failed.append("c")
+        self.assertEqual(self._run([], failed).problems, ["cvm: 3 falhas"])
+
     def test_source_outage_keeps_what_is_stored_and_is_reported(self):
         self._run([_event("0.1")])
         report = self._run(MagicMock(side_effect=MarketDataError("x")), None, MarketDataError("y"))
         self.assertEqual(self._stored(), [("b3", 0.1)])
-        self.assertEqual(report.problems, ["cvm: MarketDataError", "b3: 2 falhas"])
+        self.assertEqual(report.problems, ["cvm: MarketDataError"])
 
 
 class CorporateEventsRepositoryTests(unittest.TestCase):
