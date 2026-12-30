@@ -7,10 +7,10 @@ function ticks(lo, hi, n) {
 }
 
 /** Preço de 1 ano com a faixa provável saindo do último fechamento. */
-export function preco({ s, faixa, w = 700, h = 300, meses, avancado = false, rot = 'ITUB4' }) {
+export function preco({ s, faixa, w = 700, h = 300, meses, avancado = false, rot = 'ITUB4', prazo }) {
   const L = 4, R = faixa ? 0 : 46, B = 26, T = 14, axis = 44
   const ult = s.at(-1), n = s.length, fw = faixa ? Math.round(w * .24) : 0
-  const lo = Math.min(...s, faixa ? faixa[0] : 1e9) * .985, hi = Math.max(...s, faixa ? faixa[1] : 0) * 1.015
+  const lo = Math.min(Math.min(...s) * .985, faixa ? faixa[0] * .94 : 1e9), hi = Math.max(...s, faixa ? faixa[1] : 0) * 1.015
   const x1 = w - fw - (faixa ? axis : R), X = i => L + (x1 - L) * i / (n - 1), Y = v => T + (h - T - B) * (1 - (v - lo) / (hi - lo))
   let o = ''
   for (const t of ticks(lo, hi, 4)) o += `<path class="g" d="M${L} ${p(Y(t))}H${w - axis}"/><text x="${w - 2}" y="${p(Y(t)) + 4}" text-anchor="end">${num(t, t < 10 ? 1 : 0)}</text>`
@@ -21,8 +21,8 @@ export function preco({ s, faixa, w = 700, h = 300, meses, avancado = false, rot
     const P = a => a.map((q, i) => (i ? 'L' : 'M') + p(q[0]) + ' ' + p(q[1])).join('')
     o += `<path d="${P(up)}L${[...dn].reverse().map(q => p(q[0]) + ' ' + p(q[1])).join('L')}Z" fill="var(--ic-band)"/><path d="${P(up)}M${P(dn).slice(1)}" fill="none" stroke="var(--ic-band-edge)" stroke-width="2"/>`
     o += `<path d="M${p(x1)} ${T}V${h - B}" stroke="var(--ic-text-3)" stroke-width="1.5" stroke-dasharray="6 4"/>`
-    o += `<text class="strong" x="${xe}" y="${p(up.at(-1)[1]) - 8}" text-anchor="end">${num(faixa[1])}</text><text class="strong" x="${xe}" y="${p(dn.at(-1)[1]) + 17}" text-anchor="end">${num(faixa[0])}</text>`
-    o += `<text x="${p((x1 + xe) / 2)}" y="${h - 6}" text-anchor="middle">${faixa[2] === 63 ? 'próx. 3 meses' : faixa[2] === 21 ? 'próximo mês' : 'próx. semana'}</text>`
+    o += `<text class="strong" x="${xe}" y="${p(up.at(-1)[1]) - 8}" text-anchor="end">${num(faixa[1], faixa[1] > 1000 ? 0 : 2)}</text><text class="strong" x="${xe}" y="${p(dn.at(-1)[1]) + 17}" text-anchor="end">${num(faixa[0], faixa[0] > 1000 ? 0 : 2)}</text>`
+    o += `<text x="${p((x1 + xe) / 2)}" y="${h - 6}" text-anchor="middle">${prazo || (faixa[2] === 63 ? 'próx. 3 meses' : faixa[2] === 21 ? 'próximo mês' : 'próx. semana')}</text>`
   }
   if (avancado) {
     const mm = (k) => s.map((_, i) => i < k - 1 ? null : s.slice(i - k + 1, i + 1).reduce((a, b) => a + b) / k)

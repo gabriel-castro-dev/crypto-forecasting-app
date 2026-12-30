@@ -125,16 +125,20 @@ tbody tr:first-child td{border-top:0}tbody tr:hover td{background:var(--ic-surfa
 .legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:.875rem;color:var(--ic-text-2)}
 
 /* faixa provável: 1, 8 e 1 em cada 10 */
+.menu{position:absolute;right:0;top:52px;width:380px;z-index:5;background:var(--ic-surface);border:1px solid var(--ic-border);border-radius:var(--ic-r-l);box-shadow:var(--ic-shadow);text-align:left}
+.folha{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--ic-surface);border-radius:20px 20px 0 0;padding:12px 0 20px;box-shadow:var(--ic-shadow)}
+.veu{position:fixed;inset:0;z-index:6;background:rgba(6,20,26,.5)}
+.frase{font-size:1.125rem;font-weight:550;line-height:1.35;max-width:380px;width:100%;margin-bottom:24px}
 .range{display:grid;gap:14px}
 .range .ans{font-size:1.25rem;font-weight:600;letter-spacing:-.01em;line-height:1.3}
-.dots{display:grid;grid-template-columns:1fr 4.2fr 1fr;gap:0}
-.dots>div{padding:12px 4px 10px;text-align:center;border-top:1px solid var(--ic-border)}
+.dots{display:grid;grid-template-columns:1.4fr 3.6fr 1.4fr;gap:0}
+.dots>div{padding:12px 2px 10px;text-align:center;border-top:1px solid var(--ic-border)}
 .dots .in{background:var(--ic-band);border-left:2px solid var(--ic-band-edge);border-right:2px solid var(--ic-band-edge);border-top-color:transparent}
-.dots .d{display:flex;justify-content:center;gap:5px;margin-bottom:8px}
-.dots .d i{width:13px;height:13px;border-radius:50%;background:var(--ic-band-edge)}
+.dots .d{display:flex;justify-content:center;gap:4px;margin-bottom:8px}
+.dots .d i{width:12px;height:12px;border-radius:50%;background:var(--ic-band-edge)}
 .dots .out .d i{background:none;border:2px solid var(--ic-text-3)}
-.dots span{font-size:.8125rem;line-height:1.3;display:block;color:var(--ic-text-2)}.dots .in span{color:var(--ic-text);font-weight:550}
-.ends{display:grid;grid-template-columns:1fr 4.2fr 1fr;font-size:.875rem;font-weight:600}
+.dots span{font-size:.8125rem;line-height:1.3;display:block;color:var(--ic-text-2)}.dots .out span{font-size:.75rem}.dots .in span{color:var(--ic-text);font-weight:550}
+.ends{display:grid;grid-template-columns:1.4fr 3.6fr 1.4fr;font-size:.875rem;font-weight:600}
 .ends b{grid-column:2;display:flex;justify-content:space-between;font-weight:600;margin:0 -28px}
 
 /* gráfico */
@@ -167,6 +171,7 @@ tbody tr:first-child td{border-top:0}tbody tr:hover td{background:var(--ic-surfa
 .auth .art p{font-size:1.5rem;line-height:1.3;font-weight:550;max-width:22ch;letter-spacing:-.01em}
 .auth .form{display:grid;place-items:center;padding:40px 24px}.auth form,.auth .box{width:100%;max-width:380px;display:grid;gap:18px}
 
+.ib .nao,.ib.on .ver{display:none}.ib.on .nao{display:block}
 [data-theme=dark] .so-claro,:root:not([data-theme=dark]) .so-escuro{display:none}
 @media (max-width:1099px){.lg-only{display:none}.cols{grid-template-columns:minmax(0,1fr)}.main{padding:24px 28px 72px}}
 @media (max-width:1099px) and (min-width:768px){.shell{grid-template-columns:72px minmax(0,1fr)}.side .nav span,.side .nav .n{display:none}.side .nav{justify-content:center;padding:0}.side .brand{padding:0 6px 20px;overflow:hidden;width:42px}}
@@ -189,7 +194,7 @@ tbody tr:first-child td{border-top:0}tbody tr:hover td{background:var(--ic-surfa
   .note .row{gap:4px}td,th{padding:10px 8px}td:first-child,th:first-child{padding-left:16px}td:last-child,th:last-child{padding-right:16px}
   .invite{grid-template-columns:1fr;padding:24px 20px}.invite img{width:96px;grid-row:1}.invite .btn{width:100%}
   .sect{grid-template-columns:minmax(0,1fr);padding:24px 0}
-  .auth{grid-template-columns:1fr;align-content:start}.auth .art{padding:20px;flex-direction:row;justify-content:flex-start;align-items:center;gap:0}.auth .art p,.auth .art .o,.auth .art .meta{display:none}.auth .form{padding:32px 20px;place-items:start center}
+  .auth{grid-template-columns:1fr;align-content:start}.auth .art{padding:20px;flex-direction:row;justify-content:flex-start;align-items:center;gap:0}.auth .art p,.auth .art .o,.auth .art .meta{display:none}.auth .form{padding:28px 20px;place-items:start center;align-content:start}
   .waffle{grid-template-columns:repeat(10,1fr);max-width:260px}
   .drop{padding:28px 16px}
   .ends b{margin:0 -20px}

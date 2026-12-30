@@ -31,7 +31,7 @@ ${body}</main>
 <nav class="tabbar" aria-label="Principal">${[...NAV, ['Perfil', 'user-round', 'perfil.html']].map(([t, ic, h]) => `<a href="${root(d)}${h}" ${on === t ? 'aria-current="page"' : ''}>${i(ic)}${t}</a>`).join('')}</nav></div></body></html>
 `
 }
-export function auth({ title, body }) {
-  return `${head(title)}<body><div class="proto">Protótipo com dados de exemplo</div><div class="auth"><div class="art"><img src="../../brand/horizontal-escuro.svg" alt="Investclaro" style="height:40px;align-self:flex-start"><img class="o" src="../../brand/simbolo-escuro.svg" alt=""><div><p>Veja o que você tem, o que mudou e o que pode acontecer.</p><div class="meta" style="color:#C9D8DB;margin-top:14px">Gratuito e de código aberto.</div></div></div><main class="form">${body}</main></div></body></html>\n`
+export function auth({ title, body, frase }) {
+  return `${head(title)}<body><div class="proto">Protótipo com dados de exemplo</div><div class="auth"><div class="art"><img src="../../brand/horizontal-escuro.svg" alt="Investclaro" style="height:40px;align-self:flex-start"><img class="o" src="../../brand/simbolo-escuro.svg" alt=""><div><p>Veja o que você tem, o que mudou e o que pode acontecer.</p><div class="meta" style="color:#C9D8DB;margin-top:14px">Gratuito e de código aberto.</div></div></div><main class="form">${frase ? '<p class="frase only-m">Veja o que você tem, o que mudou e o que pode acontecer.</p>' : ''}${body}</main></div></body></html>\n`
 }
 export const money = brl
