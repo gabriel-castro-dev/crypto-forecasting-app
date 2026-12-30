@@ -77,6 +77,7 @@ Arquivos em [`brand/`](brand/). Na barra lateral e na inferior, só o símbolo d
 
 - **Computador:** barra lateral de 104 px, ícone com nome embaixo. **Amarela no claro, petróleo no escuro.** Perfil no rodapé, com o primeiro nome. O tema troca no Perfil.
 - **Celular (até 767 px):** barra inferior de 74 px com os cinco primeiros itens, menos Mudanças, que fica no topo do Perfil.
+- Proposta em aberto: [Notícias](#notícias-noticias) no lugar de Mudanças, e Perfil no topo do Início no celular.
 - Mudanças só existe quando há aviso publicado. Nada de "em breve".
 - **Topo:** nome da carteira (abre a troca, "Renomear" e "Nova carteira"; com uma só carteira, o menu traz só "Renomear" e "Nova carteira"), buscar e avisos. Em tela interna: voltar e título.
 - **Voltar** leva à origem. Aberta por link direto, a página do ativo volta para Descobrir.
@@ -326,6 +327,77 @@ Ordem: lembrete (só com prazo aberto) · mês, com setas · vendido contra o li
 - **Notícias e documentos:** 3 itens, "Mostrar mais" de 10 em 10. Manchete inteira, jornal e data; abre em outra aba, com `rel="noopener noreferrer"`. Texto puro, nunca `v-html`.
 - 503 ou erro: os dois blocos somem.
 - **Tom das notícias e humor do mercado:** não existem até o sentimento passar no teste ([ADR 0013](../adr/0013-noticias-e-sentimento.md)).
+
+### Notícias `/noticias`
+
+> **Proposta de 30/12/2026, à espera da escolha do mantenedor.** Só vale como regra depois de aprovada.
+
+**Pergunta:** como foi o dia, o que mexeu com o meu dinheiro e o que mais está acontecendo?
+
+Mockups: [computador](mockups/v5/noticias/noticias.png) · [escuro](mockups/v5/noticias/noticias-escuro.png) · [celular](mockups/v5/noticias/noticias-celular.png) · [carteira pequena](mockups/v5/noticias/noticias-pequena.png) · [sem pregão](mockups/v5/noticias/noticias-sem-pregao.png) · [Dividendos](mockups/v5/noticias/noticias-dividendos.png) · [Início com o resumo](mockups/v5/noticias/inicio-resumo.png) · [no celular](mockups/v5/noticias/inicio-resumo-celular.png). HTML em [`prototypes/v5/noticias/`](prototypes/v5/noticias/).
+
+**Navegação, se aprovada:** Notícias (`newspaper`) ocupa o lugar de Mudanças na barra lateral e o de Perfil na barra do celular. Mudanças continua em `/mudancas`, aberta pelo assunto "Regras e impostos". No celular, Perfil vira o último botão do topo do Início.
+
+| Ordem | Bloco | Quantos | Celular |
+|---|---|---|---|
+| 1 | O dia: título, efeito na carteira, data, Ibovespa, dólar, altas e baixas | 4 altas e 4 baixas | 3 e 3 |
+| 2 | Assuntos: Tudo, Da sua carteira, Dividendos, Economia e mundo, Analistas, Regras e impostos | links com endereço próprio (`?assunto=`) | rolam para o lado |
+| 3 | Da sua carteira | 4 | 3 |
+| 4 | Dividendos anunciados, à direita | até 3 seus e 2 de outras | igual |
+| 5 | Economia e mundo | 6, em duas colunas | 3 |
+| 6 | O que dizem os analistas | 3 | 2 |
+| 7 | Regras e impostos, à direita | 2 | 2 |
+
+O resto fica no assunto, de 10 em 10, com "Mostrar mais". Os outros assuntos abrem sem o bloco do dia.
+
+**O dia em uma linha** (gráfico próprio; de 1200 px para cima)
+
+- Uma linha só, do vermelho ao verde, que se encontram no zero. O sol é o Ibovespa. Em cima, os extremos da bolsa; embaixo, até 6 papéis da pessoa, os que mais mudaram o valor da carteira em reais.
+- A posição é a variação. O ponto marca o lugar exato; a etiqueta se afasta só o bastante para não cobrir a vizinha, sem trocar a ordem, e um fio liga as duas. Sempre uma fileira de cada lado.
+- Papel repetido nos dois lados fica nos dois. Toda etiqueta traz o valor escrito e abre a página do ativo. São duas listas com nome para o leitor de tela, da maior alta à maior queda.
+- Abaixo de 1200 px, duas listas: "Subiram mais" e "Caíram mais".
+- Altas e baixas seguem o corte de Descobrir: só acima de R$ 1 milhão no dia.
+- O dólar leva sinal, mas não verde nem vermelho: subir ou cair não é ganho nem perda para todo mundo.
+
+| Situação | Título | Embaixo |
+|---|---|---|
+| Pregão de ontem | A bolsa subiu 0,21% ontem | "Pregão de terça, 29/12. O resumo de hoje sai depois do fechamento." |
+| Depois do fim de semana | A bolsa caiu 0,84% na sexta | "Pregão de sexta, 08/01." |
+| Dado do próprio dia já disponível | A bolsa subiu 0,21% hoje | "Pregão de hoje, 30/12, já fechado." |
+| Menos de 0,05% | A bolsa ficou parada ontem | |
+| Sem pregão | Hoje a bolsa não abre | motivo, quando volta e "Os números abaixo são do último pregão" |
+| Sem carteira, ou sem papel de bolsa | igual | a frase do efeito e a fileira de baixo somem |
+
+- **Efeito na carteira:** "A sua parte na bolsa subiu 0,26%: +R$ 106,48." Compara bolsa com bolsa; renda fixa e fundos ficam fora. Com um papel só: "O seu BOVA11 foi junto". Se foi ao contrário do índice: "O seu BOVA11 foi para o outro lado". Com valores ocultos, fica só a porcentagem.
+
+**Manchetes**
+
+- Manchete inteira, jornal, dia e hora. Abre em outra aba, com ícone, texto para leitor de tela e `rel="noopener noreferrer"`. Texto puro. Sem foto e sem resumo nosso.
+- **Quadradinho:** código do papel, na cor da classe; em economia e mundo, uma palavra: Juros, Inflação, Dólar, Petróleo, Guerra, EUA, China, Contas, Bolsa, Crédito, Bancos. Sem palavra reconhecida, "Mundo" ou "Brasil".
+- **Cor em economia:** só tem cor o assunto que costuma mexer com algo que a pessoa tem, e a linha diz o quê: "Pode mexer com PETR4." Sai de uma tabela fixa de assunto para classe ou papel, nunca da leitura da manchete. O resto é neutro. Sempre "pode mexer", nunca "vai", "por causa de" ou "por isso".
+- A mesma manchete aparece uma vez só, na primeira seção em que couber.
+- **Nenhuma cita a carteira** (só ETF, fundo e renda fixa): o bloco vira "O que pode mexer com o que você tem", explica que nada citou os papéis em 7 dias e traz os assuntos ligados às classes dela. Sem nenhum desses, o bloco some e Economia e mundo sobe.
+- **Analistas:** bloco `surface-2`, o jornal antes da manchete e o aviso "É a opinião deles, publicada pelos jornais. Não é recomendação do Investclaro." Nunca no sino nem no Início.
+
+**Dividendos anunciados**
+
+- Quadradinho com o dia do **pagamento**; sem data, "Sem data". "Para você" primeiro, com o valor por ação e o total, já sem o imposto. Depois, outras empresas, com o valor antes do imposto.
+- "Ter até" é informação, não convite: sem contagem de dias, sem destaque de cor, sem ordenar por quem paga mais. A nota diz que o preço costuma cair no dia seguinte.
+- O assunto Dividendos abre a tabela com tipo, valor, ter até, pagamento e o que a pessoa recebe; "Todas" ou "Só o que tenho". No celular, cada linha vira a do bloco.
+
+**Início:** uma linha embaixo da data dos valores: "Ibovespa +0,21%, dólar −0,35%. Ver o dia". Ocupa cerca de 30 px. Sem altas, baixas ou manchetes, que ficam em Notícias. Com dado de outro dia que não o dos valores, a linha some.
+
+**Estados:** cada seção carrega e falha sozinha. Sem preço do dia: o título vira "Notícias" e a tela começa nos assuntos. Sem notícia no assunto: "Nada novo sobre este assunto nos últimos 7 dias." Coleta parada há mais de 24 h: faixa "Notícias paradas desde 28/12, 20:40." Com 503: "Notícias ainda não estão disponíveis", e o bloco do dia continua.
+
+| Dado | Situação |
+|---|---|
+| Ibovespa, dólar, altas e baixas do último pregão, com a data | rota nova |
+| Data e motivo do dia sem pregão, próxima abertura | calendário da B3, rota nova |
+| Variação do dia por papel, em % e em reais | já existe em `/summary` |
+| Notícias com assunto, palavra do quadradinho, papéis citados, tipo (jornal ou documento) e hora da última coleta | `feat/noticias-mercado` |
+| Proventos anunciados de todo o mercado, com valor antes do imposto, ter até, pagamento e dia do anúncio | rota nova; "você recebe" vem de `/income` |
+
+**De onde veio:** a M1 separa [notícias dos papéis e notícias da economia](https://help.m1.com/en/articles/12315347-news-snapshot) e avisa que carteira de ETF vê mais economia; o Investidor 10 organiza as [notícias por assunto](https://investidor10.com.br/noticias/) e deixa ver os [dividendos](https://investidor10.com.br/acoes/dividendos/) só do que a pessoa tem. Só a organização serviu de referência.
 
 ### Mudanças
 
