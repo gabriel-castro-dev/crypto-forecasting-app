@@ -33,7 +33,9 @@ function facts(data: Risk): Fact[] {
       code: 'Bolsa',
       title: 'Se o Ibovespa cair 10%',
       value: formatPercent(data.drop_if_ibov_minus_10_pct, 1),
-      detail: [`É quanto ela costuma ${data.drop_if_ibov_minus_10_pct < 0 ? 'cair' : 'subir'} junto, pelos últimos 12 meses.`],
+      detail: [data.drop_if_ibov_minus_10_pct < 0
+        ? 'É quanto ela costuma cair junto, pelos últimos 12 meses.'
+        : 'Nos últimos 12 meses, ela costumou andar ao contrário dele.'],
       help: 'Estimativa pelos últimos 12 meses. Pode ser diferente na próxima queda.',
     })
   }
@@ -73,7 +75,7 @@ const isShort = (data: Risk) => data.drop_if_ibov_minus_10_pct == null || data.d
       </p>
     </section>
 
-    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-9 wide:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] wide:gap-14">
+    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-9 wide:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] wide:grid-rows-[auto_1fr] wide:gap-14">
       <section class="wide:order-1">
         <h2 class="ic-h2-2 mb-3">
           Peso por tipo
@@ -133,7 +135,7 @@ const isShort = (data: Risk) => data.drop_if_ibov_minus_10_pct == null || data.d
       </DataState>
 
       <section
-        v-if="risk.data.value?.sector_weights.length"
+        v-if="risk.data.value && risk.data.value.sector_weights.length > 1"
         class="wide:order-2"
       >
         <h2 class="ic-h2-2 mb-3">
