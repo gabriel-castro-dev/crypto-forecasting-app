@@ -20,7 +20,7 @@ from sklearn.model_selection import TimeSeriesSplit
 from app.ml.config import MLConfig, SplitsConfig
 from app.ml.dataset import MLDataset, finalize_training_frame
 from app.ml.evaluation.metrics import EvaluationReport, evaluate_predictions
-from app.ml.scaling import FeatureScaler
+from app.ml.scaling import with_scaling
 
 ModelFactory = Callable[[], object]
 
@@ -78,15 +78,9 @@ def evaluate_walk_forward(
         if train_frame.empty or eval_frame.empty:
             raise ValueError("Fold sem linhas de treino ou avaliação após o finalize.")
 
-        scaler = FeatureScaler(clip_sigma=config.training.clip_sigma).fit(
-            train_frame, final.feature_columns
-        )
-        scaled_train = scaler.transform(train_frame)
-        scaled_eval = scaler.transform(eval_frame)
-
-        model = model_factory()
-        model.fit(scaled_train, final.feature_columns, final.target_columns)
-        fold_predictions = model.predict(scaled_eval)
+        model = with_scaling(model_factory(), config.training.clip_sigma)
+        model.fit(final.inputs(train_frame), final.targets(train_frame))
+        fold_predictions = model.predict(final.inputs(eval_frame))
 
         fold_reports.append(
             evaluate_predictions(eval_frame, fold_predictions, final.target_columns)

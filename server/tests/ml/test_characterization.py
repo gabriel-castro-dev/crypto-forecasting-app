@@ -9,6 +9,7 @@ import json
 import unittest
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from app.ml.inference import build_forecast_rows, build_metrics_record
@@ -33,6 +34,9 @@ def _market() -> tuple[pd.DataFrame, pd.DataFrame]:
     late_features, late_klines = make_market(("DDDUSDT",), "2024-05-10", days=70, seed=3)
     features = pd.concat([features, late_features], ignore_index=True)
     klines = pd.concat([klines, late_klines], ignore_index=True)
+    # atr_14/close é constante em make_market a menos de arredondamento, e o scaler antigo
+    # ampliava esse ruído até desvio 1. O StandardScaler zera a coluna; aqui ela varia.
+    features["atr_14"] *= 1.0 + 0.1 * np.sin(np.arange(len(features)) / 5.0)
     gap = klines["open_time"].between("2024-03-10", "2024-03-14") & (klines["symbol"] == "BBBUSDT")
     return features, klines[~gap]
 

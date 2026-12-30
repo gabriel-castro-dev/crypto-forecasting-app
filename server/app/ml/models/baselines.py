@@ -1,81 +1,62 @@
 """Baselines: o régua que qualquer candidato precisa bater para ser publicado.
 
-Protocolo comum dos modelos do projeto (duck typing, sem ABC):
+Protocolo comum dos modelos do projeto, o do scikit-learn com DataFrames:
 
-- ``fit(train_frame, feature_columns, target_columns)`` — só linhas de treino.
-- ``predict(frame) -> pd.DataFrame`` — colunas = target_columns, índice = frame.
+- ``fit(X, y)`` — só linhas de treino; ``X`` tem ``symbol`` e as features, ``y`` uma
+  coluna por horizonte.
+- ``predict(X) -> pd.DataFrame`` — colunas de ``y``, índice de ``X``.
 """
 
 import pandas as pd
+from sklearn.base import BaseEstimator
 from sklearn.linear_model import Ridge
 
 
-class NaiveZeroReturn:
+class NaiveZeroReturn(BaseEstimator):
     """Random walk: o melhor palpite para o log-retorno futuro é zero."""
 
-    def fit(
-        self,
-        train_frame: pd.DataFrame,
-        feature_columns: tuple[str, ...],
-        target_columns: tuple[str, ...],
-    ) -> "NaiveZeroReturn":
-        self.target_columns = tuple(target_columns)
+    def fit(self, X: pd.DataFrame, y: pd.DataFrame) -> "NaiveZeroReturn":
+        self.target_columns_ = y.columns
         return self
 
-    def predict(self, frame: pd.DataFrame) -> pd.DataFrame:
-        return pd.DataFrame(0.0, index=frame.index, columns=list(self.target_columns))
+    def predict(self, X: pd.DataFrame) -> pd.DataFrame:
+        return pd.DataFrame(0.0, index=X.index, columns=self.target_columns_)
 
 
-class DriftBaseline:
+class DriftBaseline(BaseEstimator):
     """Drift por símbolo: prevê o log-retorno médio observado no treino."""
 
-    def fit(
-        self,
-        train_frame: pd.DataFrame,
-        feature_columns: tuple[str, ...],
-        target_columns: tuple[str, ...],
-    ) -> "DriftBaseline":
-        self.target_columns = tuple(target_columns)
-        self.symbol_means = train_frame.groupby("symbol")[list(target_columns)].mean()
-        self.global_means = train_frame[list(target_columns)].mean()
+    def fit(self, X: pd.DataFrame, y: pd.DataFrame) -> "DriftBaseline":
+        self.symbol_means_ = y.groupby(X["symbol"]).mean()
+        self.global_means_ = y.mean()
         return self
 
-    def predict(self, frame: pd.DataFrame) -> pd.DataFrame:
+    def predict(self, X: pd.DataFrame) -> pd.DataFrame:
         # Símbolo fora do treino (histórico curto) cai na média global.
-        aligned = self.symbol_means.reindex(frame["symbol"])
-        aligned = aligned.fillna(self.global_means)
-        aligned.index = frame.index
-        return aligned[list(self.target_columns)]
+        means = self.symbol_means_.reindex(X["symbol"]).fillna(self.global_means_)
+        return means.set_axis(X.index)
 
 
-class RidgeBaseline:
-    """Regressão linear regularizada sobre as features: um alvo por horizonte."""
+class RidgeBaseline(BaseEstimator):
+    """Regressão linear regularizada sobre as features, todos os horizontes de uma vez."""
 
     def __init__(self, alpha: float = 1.0):
         self.alpha = alpha
 
-    def fit(
-        self,
-        train_frame: pd.DataFrame,
-        feature_columns: tuple[str, ...],
-        target_columns: tuple[str, ...],
-    ) -> "RidgeBaseline":
-        self.feature_columns = tuple(feature_columns)
-        self.target_columns = tuple(target_columns)
-        self.model = Ridge(alpha=self.alpha).fit(
-            train_frame[list(feature_columns)], train_frame[list(target_columns)]
-        )
+    def fit(self, X: pd.DataFrame, y: pd.DataFrame) -> "RidgeBaseline":
+        self.target_columns_ = y.columns
+        self.ridge_ = Ridge(alpha=self.alpha).fit(X.drop(columns="symbol"), y)
         return self
 
-    def predict(self, frame: pd.DataFrame) -> pd.DataFrame:
-        predictions = self.model.predict(frame[list(self.feature_columns)])
-        return pd.DataFrame(predictions, index=frame.index, columns=list(self.target_columns))
+    def predict(self, X: pd.DataFrame) -> pd.DataFrame:
+        predictions = self.ridge_.predict(X.drop(columns="symbol"))
+        return pd.DataFrame(predictions, index=X.index, columns=self.target_columns_)
 
 
 def is_degenerate_prediction(predictions: pd.DataFrame, epsilon: float = 1e-12) -> bool:
     """True se o modelo colapsou no naive: variância ~zero em todos os horizontes.
 
-    Usado como sanity check em cima de candidatos "espertos" — um DL que produz
-    isso está apenas imitando o random walk com custo maior.
+    Sanity check em cima de candidatos "espertos": um modelo que produz isso está
+    apenas imitando o random walk com custo maior.
     """
     return bool((predictions.std(ddof=0) <= epsilon).all())

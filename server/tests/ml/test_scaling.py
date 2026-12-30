@@ -1,61 +1,51 @@
-"""Testes do scaler: estatísticas exclusivamente do treino."""
+"""Escala dentro do Pipeline: estatísticas só do treino e corte em ±sigma."""
 
-import sys
 import unittest
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 import pandas as pd
+from sklearn.base import BaseEstimator
 
-from app.ml.scaling import FeatureScaler
-
-
-def _frames() -> tuple[pd.DataFrame, pd.DataFrame]:
-    rng = np.random.default_rng(0)
-    train = pd.DataFrame({"a": rng.normal(10.0, 2.0, 200), "b": rng.normal(-5.0, 0.5, 200)})
-    val = pd.DataFrame({"a": rng.normal(50.0, 9.0, 80), "b": rng.normal(3.0, 4.0, 80)})
-    return train, val
+from app.ml.scaling import with_scaling
 
 
-class FeatureScalerTests(unittest.TestCase):
+class _Echo(BaseEstimator):
+    """Devolve o que o modelo recebe: deixa a escala visível para o teste."""
+
+    def fit(self, X, y):
+        self.fitted_ = True
+        return self
+
+    def predict(self, X):
+        return X
+
+
+def _frame(values) -> pd.DataFrame:
+    return pd.DataFrame({"symbol": "AAA", "a": np.asarray(values, dtype=float)})
+
+
+def _fitted(values, clip_sigma: float = 10.0):
+    train = _frame(values)
+    return with_scaling(_Echo(), clip_sigma).fit(train, train[["a"]])
+
+
+class WithScalingTests(unittest.TestCase):
     def test_statistics_come_from_train_only(self):
-        train, val = _frames()
-        scaler = FeatureScaler().fit(train, ("a", "b"))
-        pd.testing.assert_series_equal(scaler.means, train[["a", "b"]].mean())
-        # Transformar a validação usa média/desvio do TREINO: o resultado não é
-        # z-score da própria validação (que teria média ~0).
-        scaled_val = scaler.transform(val)
-        self.assertGreater(scaled_val["a"].mean(), 5.0)
-        # E o treino transformado fica de fato centrado.
-        scaled_train = scaler.transform(train)
-        self.assertAlmostEqual(scaled_train["a"].mean(), 0.0, places=10)
+        model = _fitted([8.0, 12.0])  # média 10, desvio populacional 2
+        self.assertEqual(model.predict(_frame([10.0, 14.0]))["a"].tolist(), [0.0, 2.0])
 
-    def test_transform_before_fit_raises(self):
-        train, _ = _frames()
-        with self.assertRaises(RuntimeError):
-            FeatureScaler().transform(train)
+    def test_symbol_and_index_reach_the_model_untouched(self):
+        rows = _frame([8.0, 12.0]).set_axis([7, 3])
+        result = _fitted([8.0, 12.0]).predict(rows)
+        self.assertEqual(result["symbol"].tolist(), ["AAA", "AAA"])
+        self.assertEqual(result.index.tolist(), [7, 3])
 
     def test_constant_column_does_not_explode(self):
-        train = pd.DataFrame({"a": [3.0, 3.0, 3.0, 3.0]})
-        scaler = FeatureScaler().fit(train, ("a",))
-        result = scaler.transform(train)
-        self.assertTrue(np.isfinite(result["a"]).all())
-        self.assertTrue((result["a"] == 0.0).all())
+        self.assertEqual(_fitted([3.0, 3.0]).predict(_frame([3.0]))["a"].tolist(), [0.0])
 
     def test_outliers_are_clipped_at_sigma(self):
-        train = pd.DataFrame({"a": np.concatenate([np.zeros(99), [1.0]])})
-        scaler = FeatureScaler(clip_sigma=3.0).fit(train, ("a",))
-        extreme = pd.DataFrame({"a": [1e9, -1e9]})
-        result = scaler.transform(extreme)
+        result = _fitted([8.0, 12.0], clip_sigma=3.0).predict(_frame([1e9, -1e9]))
         self.assertEqual(result["a"].tolist(), [3.0, -3.0])
-
-    def test_missing_column_raises(self):
-        train, _ = _frames()
-        scaler = FeatureScaler().fit(train, ("a", "b"))
-        with self.assertRaises(ValueError):
-            scaler.transform(train.drop(columns=["b"]))
 
 
 if __name__ == "__main__":

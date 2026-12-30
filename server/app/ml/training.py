@@ -19,6 +19,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from sklearn.pipeline import Pipeline
 
 from app.ml.config import MLConfig
 from app.ml.dataset import MLDataset, build_dataset, finalize_training_frame
@@ -32,7 +33,7 @@ from app.ml.evaluation.walkforward import (
 from app.ml.models.baselines import DriftBaseline, NaiveZeroReturn, RidgeBaseline
 from app.ml.models.ensemble import MeanEnsemble, mean_predictions
 from app.ml.models.gbm import LightGBMModel
-from app.ml.scaling import FeatureScaler
+from app.ml.scaling import with_scaling
 from app.ml.selection import ChampionSelection, select_champion
 
 logger = logging.getLogger(__name__)
@@ -45,8 +46,7 @@ _UPPER_QUANTILE = 0.9
 class TrainingOutcome:
     champion: ChampionSelection
     gate: GateResult
-    model: object  # campeão reajustado em todo o histórico
-    scaler: FeatureScaler
+    model: Pipeline  # scaler + campeão, reajustados em todo o histórico
     dataset: MLDataset  # dataset completo (build_dataset), para a inferência
     final: MLDataset  # dataset finalizado do refit (colunas podadas)
     validation_report: EvaluationReport
@@ -106,16 +106,13 @@ def run_training(
 
     # Refit final com todo o histórico (linhas com target completo).
     final = finalize_training_frame(dataset, dataset.frame["timestamp"], config.dataset)
-    scaler = FeatureScaler(clip_sigma=config.training.clip_sigma).fit(
-        final.frame, final.feature_columns
-    )
-    scaled_train = scaler.transform(final.frame)
     model: object
     if len(champion.members) > 1:
         model = MeanEnsemble([factories[name]() for name in champion.members])
     else:
         model = factories[champion.members[0]]()
-    model.fit(scaled_train, final.feature_columns, final.target_columns)
+    model = with_scaling(model, config.training.clip_sigma)
+    model.fit(final.inputs(final.frame), final.targets(final.frame))
 
     slug = champion.name.replace(":", "-").replace("+", "-")
     model_version = f"{run_date:%Y%m%d}-{git_sha[:7]}-{slug}"
@@ -123,7 +120,6 @@ def run_training(
         champion=champion,
         gate=gate,
         model=model,
-        scaler=scaler,
         dataset=dataset,
         final=final,
         validation_report=champion_report,
