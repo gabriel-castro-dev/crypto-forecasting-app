@@ -100,7 +100,7 @@ const inicioCel = (d) => pagina({ dir: 'final', titulo: 'Início no celular', cl
 const carteiraCel = (d) => pagina({ dir: 'final', titulo: 'Carteira no celular', classe: 'cel', corpo: `<main>${topo(d, `<button class="rd ad" aria-label="Adicionar">${ic('plus', 22, 'bold')}</button>`)}${valor(d, `<b class="${cls(d.res)}">${rsS(d.res)}</b> desde que você comprou.`, true)}${abas}
 ${d.classes.map((c) => `<section class="gr" id="${c.id}">${bl(c, 'header')}<ul>${c.falhou ? `<li class="fa"><p>Não conseguimos carregar seus fundos. Seus dados estão salvos.</p><button class="bt s">${ic('arrows-clockwise', 18, 'bold')}Tentar de novo</button></li>` : c.itens.map((i) => `<li><a href="#"><span class="n"><b>${i.cod}</b><small>${sub(i)}</small></span><span>${i.valor === null ? '<b class="sp">Sem preço ainda</b>' : `<b>${num(i.valor)}</b>`}${i.valor === null ? '<small>fora do total</small>' : i.res === null ? '<small class="tx">Informar taxa</small>' : `<small class="${cls(i.res)}">${nS(i.res)}</small>`}</span></a></li>`).join('')}</ul></section>`).join('')}<p class="ob">Embaixo de cada valor, o resultado em reais desde a compra, sem contar proventos nem imposto.</p></main>${barra(1)}` })
 
-const H = { trilho, barra, topo, abas, valor, u, bloco, nb, pagina, ic, pct, pS, mil, cls, marca, rs, rsS, num, nS, conta, cair, barras }
+export const H = { trilho, barra, topo, abas, valor, u, bloco, nb, pagina, ic, pct, pS, mil, cls, marca, rs, rsS, num, nS, conta, cair, barras }
 const pagCel = (titulo, corpo, at) => pagina({ dir: 'final', titulo, classe: 'cel', corpo: `<main>${corpo}</main>${at === undefined ? '' : barra(at)}` })
 
 export default {

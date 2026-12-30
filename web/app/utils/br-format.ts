@@ -67,6 +67,12 @@ export function formatDay(value: string | Date, now = new Date()): string {
   return year === dayOf(now).slice(0, 4) ? `${day}/${month}` : `${day}/${month}/${year}`
 }
 
+/** `04/01` também na virada do ano: o ano só entra a mais de dez meses, onde o dia e o mês confundem. */
+export function formatNearDay(value: string | Date, now = new Date()): string {
+  const day = dayOf(value)
+  return Math.abs(daysBetween(day, dayOf(now))) > 300 ? formatDay(day, now) : formatDay(day, new Date(`${day}T15:00:00Z`))
+}
+
 /** `09:12`, horário de Brasília. */
 export function formatTime(value: string | Date): string {
   const date = new Date(value)

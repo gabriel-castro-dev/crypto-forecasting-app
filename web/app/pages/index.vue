@@ -65,6 +65,7 @@ function hideOutdated() {
     <ScreenHeader
       title="Início"
       portfolio
+      profile
     />
 
     <DataState
@@ -95,6 +96,10 @@ function hideOutdated() {
               :summary="live.summary.value ?? summary"
               :live-note="live.note.value"
               :source="portfolio"
+            />
+            <HomeMarketLine
+              class="-mt-5 md:-mt-7"
+              :session-date="summary.session_date"
             />
             <PortfolioNextStep
               v-if="step && !wide"

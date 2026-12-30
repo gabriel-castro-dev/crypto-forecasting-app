@@ -34,6 +34,8 @@ test('entrar, navegar pelo menu e trocar o tema', async ({ page, api }) => {
   await menu(page).getByRole('link', { name: 'Descobrir' }).click()
   await expect(page.getByRole('heading', { name: 'Descobrir', level: 1 })).toBeFocused()
 
+  // No celular, a entrada do Perfil é um botão no topo do Início.
+  if (isMobile(page)) await menu(page).getByRole('link', { name: 'Início' }).click()
   await page.getByRole('link', { name: /Perfil/ }).click()
   await page.getByRole('radio', { name: 'Escuro' }).click()
   await expect(page.locator('html')).toHaveClass(/dark/)
