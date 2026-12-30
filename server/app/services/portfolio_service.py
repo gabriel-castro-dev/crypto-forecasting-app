@@ -32,6 +32,7 @@ from app.repositories.daily_bars_repository import DailyBarsRepository
 from app.repositories.errors import is_missing_table
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.schemas import portfolio as out
+from app.services.asset_forecasts import AssetForecasts
 
 _BRASILIA = timezone(timedelta(hours=-3))
 # Folga para achar o último fechamento antes do começo, mesmo com feriados seguidos.
@@ -79,6 +80,7 @@ class PortfolioService:
         assets: AssetsRepository,
         bars: DailyBarsRepository,
         benchmarks: BenchmarksRepository,
+        forecasts: AssetForecasts,
         payouts: PayoutSource | None = None,
         now: datetime | None = None,
     ):
@@ -86,6 +88,7 @@ class PortfolioService:
         self._assets = assets
         self._bars = bars
         self._benchmarks = benchmarks
+        self._forecasts = forecasts
         self._payouts = payouts
         self._now = now or datetime.now(timezone.utc)
         self._today = self._now.astimezone(_BRASILIA).date()
@@ -224,7 +227,7 @@ class PortfolioService:
     def risk(self, portfolio_id: str) -> out.RiskOut:
         book = self._open(portfolio_id)
         year_ago = self._period_start("12m")
-        bars = self._bars.history(book.assets.keys(), year_ago - _PRICE_LOOKBACK)
+        bars = self._bars.closes_by_asset(book.assets.keys(), year_ago - _PRICE_LOOKBACK)
         prices = {i: [(day, close) for day, close, _ in rows] for i, rows in bars.items()}
         values = {
             asset_id: _value(position, prices[asset_id])
@@ -247,7 +250,7 @@ class PortfolioService:
         # Preço ajustado: provento pago não é queda.
         adjusted = {i: [(day, adj) for day, _, adj in bars[i]] for i in values}
         changes = risk.daily_changes(values, adjusted)
-        ibov = self._benchmarks.history(Benchmark.IBOV, year_ago - _PRICE_LOOKBACK)
+        ibov = self._benchmark(Benchmark.IBOV, year_ago - _PRICE_LOOKBACK)
         beta, move = risk.beta(changes, ibov), risk.typical_move(changes)
 
         income, _ = self._income(book)
@@ -275,6 +278,23 @@ class PortfolioService:
                 to_recover_pct=_percent(fall.to_recover),
             ),
         )
+
+    def signals(self, portfolio_id: str) -> list[out.PortfolioSignalOut]:
+        """Signals of what is held, new ones first."""
+        book = self._open(portfolio_id)
+        held = [i for i, p in positions_at(book.transactions).items() if p.quantity]
+        found = self._forecasts.signals_since_previous(held)
+        rows = [
+            out.PortfolioSignalOut(
+                symbol=book.assets[asset_id]["symbol"],
+                name=book.assets[asset_id]["name"],
+                is_new=is_new,
+                **signal.model_dump(),
+            )
+            for asset_id, signals in found.items()
+            for signal, is_new in signals
+        ]
+        return sorted(rows, key=lambda row: (not row.is_new, row.symbol))
 
     # Diferenças com a B3 e códigos sem ativo
 
@@ -432,7 +452,7 @@ class PortfolioService:
         first = min(days) if start is None else max(min(days), start)
         # Compra de hoje ainda precisa do último fechamento.
         first = min(first, self._today)
-        bars = self._bars.history(book.assets.keys(), first - _PRICE_LOOKBACK)
+        bars = self._bars.closes_by_asset(book.assets.keys(), first - _PRICE_LOOKBACK)
         return {
             asset_id: [(day, close) for day, close, _ in rows] for asset_id, rows in bars.items()
         }
@@ -471,15 +491,19 @@ class PortfolioService:
         if position and (begin > first_day or bought_on_first_session):
             position -= 1
         sessions = sessions[position:]
-        cdi = self._benchmarks.history(Benchmark.CDI, sessions[0])
+        cdi = self._benchmark(Benchmark.CDI, sessions[0])
         if ibov is None:
-            ibov = self._benchmarks.history(Benchmark.IBOV, sessions[0] - _PRICE_LOOKBACK)
+            ibov = self._benchmark(Benchmark.IBOV, sessions[0] - _PRICE_LOOKBACK)
         return _Curve(
             sessions=sessions,
             portfolio=accumulate(day.change for day in history.results(sessions)),
             cdi=cdi_accumulated(cdi, sessions),
             ibov=index_accumulated(ibov, sessions),
         )
+
+    def _benchmark(self, code: Benchmark, start: date) -> Prices:
+        rows = self._benchmarks.history(code, start)
+        return [(date.fromisoformat(row["date"]), row["value"]) for row in rows]
 
     def _income(self, book: _Book) -> tuple[list[Income], bool]:
         """Payouts of the portfolio and whether the announcements could be read."""

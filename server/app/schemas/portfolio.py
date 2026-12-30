@@ -7,6 +7,7 @@ from typing import Annotated, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.market_data.models import AssetClass, Market
+from app.schemas.asset_forecast import SignalOut
 
 PortfolioKind = Literal["real", "simulated"]
 Period = Literal["6m", "ytd", "12m", "all"]
@@ -232,6 +233,15 @@ class PortfolioIncomeOut(BaseModel):
     upcoming: list[IncomeOut]
     received: list[IncomeOut]
     received_by_month: list[IncomeMonthOut]
+
+
+class PortfolioSignalOut(SignalOut):
+    """A signal of an asset the person holds. ``is_new``: the previous session did not have
+    it, for the same asset, kind and horizon."""
+
+    symbol: str
+    name: str
+    is_new: bool
 
 
 class TopPositionOut(BaseModel):

@@ -459,6 +459,138 @@
         }
       }
     },
+    "/api/v1/assets/{market}/{symbol}/forecast": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "Get Forecast",
+        "description": "Faixa provável, risco e força relativa: um item por horizonte (5, 21 e 63 pregões).\n\n`is_fallback=true` indica faixa **histórica**: nenhum modelo passou no gate.\n404 quando o ativo não existe ou ainda não tem previsão (inclusive cripto,\nque continua em `/forecasts`).",
+        "operationId": "get_forecast_api_v1_assets__market___symbol__forecast_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Market"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,20}$",
+              "description": "ex.: PETR4",
+              "title": "Symbol"
+            },
+            "description": "ex.: PETR4"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssetForecastOut"
+                  },
+                  "title": "Response Get Forecast Api V1 Assets  Market   Symbol  Forecast Get"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Previsões ainda não disponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{market}/{symbol}/signals": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "List Signals",
+        "description": "Fatos observáveis sobre o ativo, com os números do motivo, data e horizonte.\n\nNunca diz o que fazer. `[]` quando nada se destaca.",
+        "operationId": "list_signals_api_v1_assets__market___symbol__signals_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Market"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,20}$",
+              "description": "ex.: PETR4",
+              "title": "Symbol"
+            },
+            "description": "ex.: PETR4"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SignalOut"
+                  },
+                  "title": "Response List Signals Api V1 Assets  Market   Symbol  Signals Get"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Previsões ainda não disponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/benchmarks/{code}": {
       "get": {
         "tags": [
@@ -993,6 +1125,57 @@
         }
       }
     },
+    "/api/v1/forecasts/scorecard": {
+      "get": {
+        "tags": [
+          "forecasts"
+        ],
+        "summary": "Get Scorecard",
+        "description": "Placar público: quantas vezes a faixa publicada acertou, no total e por horizonte.\n\n`total` é 0 até a primeira previsão vencer.",
+        "operationId": "get_scorecard_api_v1_forecasts_scorecard_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Market",
+              "default": "b3"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScorecardOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Placar ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/forecasts/metrics": {
       "get": {
         "tags": [
@@ -1415,6 +1598,65 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RiskOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/signals": {
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "List Portfolio Signals",
+        "description": "Sinais dos ativos que a pessoa tem, os novos primeiro. Nunca diz o que fazer.",
+        "operationId": "list_portfolio_signals_api_v1_portfolios__portfolio_id__signals_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PortfolioSignalOut"
+                  },
+                  "title": "Response List Portfolio Signals Api V1 Portfolios  Portfolio Id  Signals Get"
                 }
               }
             }
@@ -2596,6 +2838,92 @@
         "title": "AssetDetailOut",
         "description": "An asset with its most recent session (``null`` before the first load).\n\n``change_pct`` is in points, against the previous session. ``volatility_level`` is\n``null`` with less than 60 returns of history."
       },
+      "AssetForecastOut": {
+        "properties": {
+          "horizon_sessions": {
+            "type": "integer",
+            "title": "Horizon Sessions"
+          },
+          "reference_price": {
+            "type": "number",
+            "title": "Reference Price"
+          },
+          "reference_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Reference Date"
+          },
+          "target_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Target Date"
+          },
+          "lower": {
+            "type": "number",
+            "title": "Lower"
+          },
+          "median": {
+            "type": "number",
+            "title": "Median"
+          },
+          "upper": {
+            "type": "number",
+            "title": "Upper"
+          },
+          "is_fallback": {
+            "type": "boolean",
+            "title": "Is Fallback"
+          },
+          "volatility": {
+            "type": "number",
+            "title": "Volatility"
+          },
+          "usual_volatility": {
+            "type": "number",
+            "title": "Usual Volatility"
+          },
+          "volatility_level": {
+            "$ref": "#/components/schemas/VolatilityLevel"
+          },
+          "volatility_is_fallback": {
+            "type": "boolean",
+            "title": "Volatility Is Fallback"
+          },
+          "relative_percentile": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relative Percentile"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "horizon_sessions",
+          "reference_price",
+          "reference_date",
+          "target_date",
+          "lower",
+          "median",
+          "upper",
+          "is_fallback",
+          "volatility",
+          "usual_volatility",
+          "volatility_level",
+          "volatility_is_fallback",
+          "model_version"
+        ],
+        "title": "AssetForecastOut",
+        "description": "Forecast of one horizon, made from the close of ``reference_date``.\n\n``lower`` to ``upper`` should hold the price 8 times out of 10, counting payouts\nreceived in the period. ``is_fallback`` means no model passed the gate: it is then\nthe historical range of the asset, not a model forecast.\n\n``volatility`` is expected in the horizon, in points per year (``32.5`` = 32.5%), next\nto the ``usual_volatility`` of the last 252 sessions; it has its own ``volatility_is_fallback``.\n``relative_percentile`` (100 = strongest against the Ibovespa) is ``null`` while no\nmodel passes the gate."
+      },
       "AssetIndicatorsOut": {
         "properties": {
           "trade_date": {
@@ -3172,6 +3500,62 @@
         "title": "DrawdownOut",
         "description": "Largest fall in 12 months. ``to_recover_pct`` is zero when it was recovered."
       },
+      "EndedForecastOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "horizon_sessions": {
+            "type": "integer",
+            "title": "Horizon Sessions"
+          },
+          "reference_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Reference Date"
+          },
+          "target_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Target Date"
+          },
+          "lower": {
+            "type": "number",
+            "title": "Lower"
+          },
+          "upper": {
+            "type": "number",
+            "title": "Upper"
+          },
+          "final_price": {
+            "type": "number",
+            "title": "Final Price"
+          },
+          "hit": {
+            "type": "boolean",
+            "title": "Hit"
+          },
+          "is_fallback": {
+            "type": "boolean",
+            "title": "Is Fallback"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "horizon_sessions",
+          "reference_date",
+          "target_date",
+          "lower",
+          "upper",
+          "final_price",
+          "hit",
+          "is_fallback"
+        ],
+        "title": "EndedForecastOut",
+        "description": "``final_price`` includes payouts of the period, to compare with the range."
+      },
       "FeatureRowOut": {
         "properties": {
           "symbol": {
@@ -3668,6 +4052,68 @@
         ],
         "title": "HealthOut",
         "description": "Service liveness response."
+      },
+      "HorizonHitsOut": {
+        "properties": {
+          "hits": {
+            "type": "integer",
+            "title": "Hits"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "historical": {
+            "type": "integer",
+            "title": "Historical"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions"
+          },
+          "is_conclusive": {
+            "type": "boolean",
+            "title": "Is Conclusive"
+          },
+          "from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To"
+          },
+          "horizon_sessions": {
+            "type": "integer",
+            "title": "Horizon Sessions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hits",
+          "total",
+          "historical",
+          "sessions",
+          "is_conclusive",
+          "horizon_sessions"
+        ],
+        "title": "HorizonHitsOut"
       },
       "HorizonMetricsOut": {
         "properties": {
@@ -4649,6 +5095,58 @@
         ],
         "title": "PortfolioOut"
       },
+      "PortfolioSignalOut": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SignalKind"
+          },
+          "reason_values": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Reason Values"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "horizon_sessions": {
+            "type": "integer",
+            "title": "Horizon Sessions"
+          },
+          "is_fallback": {
+            "type": "boolean",
+            "title": "Is Fallback"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_new": {
+            "type": "boolean",
+            "title": "Is New"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "reason_values",
+          "date",
+          "horizon_sessions",
+          "is_fallback",
+          "symbol",
+          "name",
+          "is_new"
+        ],
+        "title": "PortfolioSignalOut",
+        "description": "A signal of an asset the person holds. ``is_new``: the previous session did not have\nit, for the same asset, kind and horizon."
+      },
       "PositionOut": {
         "properties": {
           "market": {
@@ -5132,6 +5630,137 @@
         ],
         "title": "RiskOut",
         "description": "Concentration and usual movement of what is held now.\n\n``daily_move`` and ``drop_if_ibov_minus_10_pct`` apply today's weights to the prices of\nthe last 12 months, and need 60 sessions. ``drawdown`` is of the real portfolio."
+      },
+      "ScorecardOut": {
+        "properties": {
+          "hits": {
+            "type": "integer",
+            "title": "Hits"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "historical": {
+            "type": "integer",
+            "title": "Historical"
+          },
+          "sessions": {
+            "type": "integer",
+            "title": "Sessions"
+          },
+          "is_conclusive": {
+            "type": "boolean",
+            "title": "Is Conclusive"
+          },
+          "from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To"
+          },
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          },
+          "expected_rate": {
+            "type": "number",
+            "title": "Expected Rate"
+          },
+          "horizons": {
+            "items": {
+              "$ref": "#/components/schemas/HorizonHitsOut"
+            },
+            "type": "array",
+            "title": "Horizons"
+          },
+          "latest": {
+            "items": {
+              "$ref": "#/components/schemas/EndedForecastOut"
+            },
+            "type": "array",
+            "title": "Latest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hits",
+          "total",
+          "historical",
+          "sessions",
+          "is_conclusive",
+          "market",
+          "expected_rate",
+          "horizons",
+          "latest"
+        ],
+        "title": "ScorecardOut"
+      },
+      "SignalKind": {
+        "type": "string",
+        "enum": [
+          "below_range",
+          "above_range",
+          "stronger_than_ibovespa",
+          "weaker_than_ibovespa",
+          "risk_up",
+          "risk_down"
+        ],
+        "title": "SignalKind"
+      },
+      "SignalOut": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SignalKind"
+          },
+          "reason_values": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Reason Values"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "horizon_sessions": {
+            "type": "integer",
+            "title": "Horizon Sessions"
+          },
+          "is_fallback": {
+            "type": "boolean",
+            "title": "Is Fallback"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "reason_values",
+          "date",
+          "horizon_sessions",
+          "is_fallback"
+        ],
+        "title": "SignalOut",
+        "description": "An observable fact about an asset. It never says what to do.\n\n``reason_values`` brings the numbers that explain it, by ``kind``:\n\n- range: ``lower``, ``upper``, ``reference_price``, ``price``;\n- risk: ``volatility``, ``usual_volatility``, in points per year;\n- strength: ``relative_percentile``."
       },
       "SourceFreshnessOut": {
         "properties": {

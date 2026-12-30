@@ -58,7 +58,7 @@ Conta: `GET /account/export` e `DELETE /account`, que apaga Supabase **e** Fires
 - [x] `/account`, `/account/export` e `DELETE /account`.
 - [x] Preço diário para ativo de carteira fora do universo.
 - [ ] Validar com arquivos reais da B3.
-- [ ] `/portfolios/{id}/signals`: depende da fase 4 na `main`.
+- [x] `/portfolios/{id}/signals`: `is_new` compara com o pregão anterior que teve previsão, por ativo, tipo e prazo.
 
 ### Formato dos arquivos
 

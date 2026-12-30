@@ -194,7 +194,7 @@ def test_closes_of_many_assets_come_in_one_answer(database, bruno, assets):
         "insert into daily_bars select {}, d, 10, 11, 9, 10.5, 10.4, 100, 'teste' from "
         "generate_series('2020-01-01'::date, '2026-12-30', '1 day') d".format(assets["PETR4"])
     )
-    history = DailyBarsRepository(supabase=bruno.client).history
+    history = DailyBarsRepository(supabase=bruno.client).closes_by_asset
     bars = history([assets["PETR4"], assets["AXIA3"]], date(2021, 1, 1))
     assert len(bars[assets["PETR4"]]) == 2190  # o limite do PostgREST é de 1.000 linhas
     assert bars[assets["PETR4"]][0] == (date(2021, 1, 1), 10.5, 10.4)

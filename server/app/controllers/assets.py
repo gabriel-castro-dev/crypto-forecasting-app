@@ -7,11 +7,13 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 
 from app.controllers.deps import (
     AssetCatalogDep,
+    AssetForecastsDep,
     AssetIndicatorsDep,
     AssetSummariesRepoDep,
     get_claims,
 )
 from app.market_data.models import AssetClass, Market
+from app.schemas.asset_forecast import AssetForecastOut, SignalOut
 from app.schemas.assets import (
     AssetDetailOut,
     AssetIndicatorsOut,
@@ -34,6 +36,7 @@ router = APIRouter(
     dependencies=[Depends(get_claims)],
 )
 
+_NOT_READY = {503: {"description": "Previsões ainda não disponíveis."}}
 _Symbol = Annotated[str, Path(pattern=r"^[A-Za-z0-9]{1,20}$", description="ex.: PETR4")]
 # Sem aspas nem barra invertida: o texto entra num filtro do PostgREST.
 _SearchText = Annotated[
@@ -129,6 +132,37 @@ def get_indicators(
     """
     asset = _find_or_404(catalog, market, symbol)
     return AssetIndicatorsOut.model_validate(indicators.calculate(asset, limit))
+
+
+@router.get("/{market}/{symbol}/forecast", responses=_NOT_READY)
+def get_forecast(
+    market: Market, symbol: _Symbol, catalog: AssetCatalogDep, forecasts: AssetForecastsDep
+) -> list[AssetForecastOut]:
+    """Faixa provável, risco e força relativa: um item por horizonte (5, 21 e 63 pregões).
+
+    `is_fallback=true` indica faixa **histórica**: nenhum modelo passou no gate.
+    404 quando o ativo não existe ou ainda não tem previsão (inclusive cripto,
+    que continua em `/forecasts`).
+    """
+    asset = _find_or_404(catalog, market, symbol)
+    found = forecasts.latest([asset["id"]]) if market is Market.B3 else {}
+    if not found:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Forecast not available")
+    return found[asset["id"]]
+
+
+@router.get("/{market}/{symbol}/signals", responses=_NOT_READY)
+def list_signals(
+    market: Market, symbol: _Symbol, catalog: AssetCatalogDep, forecasts: AssetForecastsDep
+) -> list[SignalOut]:
+    """Fatos observáveis sobre o ativo, com os números do motivo, data e horizonte.
+
+    Nunca diz o que fazer. `[]` quando nada se destaca.
+    """
+    asset = _find_or_404(catalog, market, symbol)
+    if market is not Market.B3:
+        return []
+    return forecasts.signals([asset["id"]]).get(asset["id"], [])
 
 
 def _find_or_404(catalog: AssetCatalogDep, market: Market, symbol: str) -> dict:

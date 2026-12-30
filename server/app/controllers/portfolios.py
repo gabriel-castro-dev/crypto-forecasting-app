@@ -66,6 +66,14 @@ def get_risk(portfolio_id: UUID, service: PortfolioServiceDep) -> schemas.RiskOu
     return service.risk(str(portfolio_id))
 
 
+@router.get("/{portfolio_id}/signals")
+def list_portfolio_signals(
+    portfolio_id: UUID, service: PortfolioServiceDep
+) -> list[schemas.PortfolioSignalOut]:
+    """Sinais dos ativos que a pessoa tem, os novos primeiro. Nunca diz o que fazer."""
+    return service.signals(str(portfolio_id))
+
+
 @router.get("/{portfolio_id}/transactions")
 def list_transactions(
     portfolio_id: UUID,

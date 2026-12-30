@@ -10,6 +10,7 @@ from test_income import payout
 
 from app.portfolio.models import Transaction, TransactionKind, TransactionSource
 from app.schemas.portfolio import ResolutionIn, TransactionIn
+from app.services.asset_forecasts import AssetForecasts
 from app.services.portfolio_import_service import PortfolioImportService, UploadedFile
 from app.services.portfolio_service import NotFoundError, PortfolioError, PortfolioService
 
@@ -108,7 +109,7 @@ class FakeBars:
             for symbol, values in closes.items()
         }
 
-    def history(self, ids, start):
+    def closes_by_asset(self, ids, start):
         return {
             i: [r for r in rows if r[0] >= start] for i, rows in self.series.items() if i in ids
         }
@@ -117,7 +118,11 @@ class FakeBars:
 class FakeBenchmarks:
     def history(self, code, start):
         values = {"CDI": [0.05] * 5, "IBOV": [100.0, 101.0, 102.0, 101.0, 103.0]}[code]
-        return [(day, value) for day, value in zip(SESSIONS, values) if day >= start]
+        return [
+            {"date": day.isoformat(), "value": value}
+            for day, value in zip(SESSIONS, values)
+            if day >= start
+        ]
 
 
 class FakePayouts:
@@ -126,6 +131,31 @@ class FakePayouts:
 
     def list_for(self, assets):
         return {a["id"]: self.payouts.get(a["id"], []) for a in assets}
+
+
+class FakeForecasts:
+    """WEGE3 já tinha o aviso de risco no pregão anterior; KNCR11, não."""
+
+    def _row(self, asset_id, day, volatility):
+        return {
+            "asset_id": asset_id,
+            "origin_date": day,
+            "horizon_sessions": 21,
+            "volatility": volatility,
+            "usual_volatility": 0.30,
+            "volatility_is_fallback": True,
+            "relative_percentile": None,
+        }
+
+    def latest(self, ids):
+        return [self._row(i, "2026-12-29", 0.45) for i in ids]
+
+    def latest_before(self, ids, day):
+        assert day == "2026-12-29"
+        return [self._row(i, "2026-12-28", 0.45 if i == 1 else 0.30) for i in ids]
+
+    def ended_on(self, _ids, _day):
+        return []
 
 
 def buy(asset_id, day, quantity, price, kind="buy", **extra):
@@ -146,6 +176,7 @@ def service(portfolios, payouts=None, **closes):
         FakeAssets(),
         FakeBars(**closes),
         FakeBenchmarks(),
+        AssetForecasts(FakeForecasts()),
         payouts and FakePayouts(payouts),
         now=NOW,
     )
@@ -253,6 +284,21 @@ def test_risk_by_sector_and_class():
     ]
     assert risk.daily_move_pct is None  # cinco pregões não descrevem um dia comum
     assert (risk.drawdown.start_date, risk.drawdown.end_date) == (SESSIONS[2], SESSIONS[3])
+
+
+def test_signals_only_of_what_is_held_and_new_ones_first():
+    book = FakePortfolios(
+        buy(1, 21, "10", "40"),
+        buy(2, 21, "10", "100"),
+        buy(3, 21, "10", "50"),
+        buy(3, 22, "10", "50", kind="sell"),
+    )
+    signals = service(book).signals("p")
+    assert [(s.symbol, s.kind, s.is_new) for s in signals] == [
+        ("KNCR11", "risk_up", True),
+        ("WEGE3", "risk_up", False),
+    ]
+    assert service(FakePortfolios()).signals("p") == []
 
 
 def test_import_preview_then_result_then_difference():

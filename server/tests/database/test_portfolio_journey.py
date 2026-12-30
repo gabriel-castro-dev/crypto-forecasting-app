@@ -104,6 +104,8 @@ def test_import_adjust_and_read_every_screen(database, api):
     risk = client.get(f"{base}/risk").json()
     assert risk["positions_count"] == 2 and risk["daily_move_pct"] > 0
 
+    assert client.get(f"{base}/signals").json() == []
+
     sale = {"symbol": "HGLG11", "kind": "sell", "quantity": 11, "price": 30}
     assert client.post(f"{base}/transactions", json=sale).status_code == 409
     added = client.post(f"{base}/transactions", json=sale | {"quantity": 4}).json()

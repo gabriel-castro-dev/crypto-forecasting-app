@@ -23,6 +23,12 @@ def closed_sessions(now: datetime) -> list[date]:
     return [session.date() for session in closes.index[closes + _SETTLEMENT <= now]]
 
 
+def session_after(day: date, count: int) -> date:
+    """The ``count``-th session after the session ``day``, holidays included in the skip."""
+    sessions = _closes().index
+    return sessions[sessions.get_loc(pd.Timestamp(day)) + count].date()
+
+
 # A B3 liquida ações, FIIs, ETFs e BDRs em D+2 desde 27/05/2019; antes era D+3. A mudança
 # para D+1 está prevista para fevereiro de 2028, ainda sem data oficial.
 _TWO_DAY_SETTLEMENT_START = date(2019, 5, 27)

@@ -21,9 +21,9 @@ class BenchmarksRepository(BaseRepository):
         self._upsert_in_batches(self._TABLE, rows, on_conflict="code,date")
         return len(rows)
 
-    def history(self, code: Benchmark, start: date) -> list[tuple[date, float]]:
+    def history(self, code: Benchmark, start: date) -> list[dict]:
         """Every value since ``start``, oldest first."""
-        rows = self._fetch_all(
+        return self._fetch_all(
             lambda: (
                 self.supabase.table(self._TABLE)
                 .select("date,value")
@@ -32,7 +32,6 @@ class BenchmarksRepository(BaseRepository):
                 .order("date")
             )
         )
-        return [(date.fromisoformat(row["date"]), row["value"]) for row in rows]
 
     def query(
         self, code: Benchmark, limit: int, start: date | None = None, end: date | None = None

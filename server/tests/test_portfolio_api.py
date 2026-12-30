@@ -17,6 +17,7 @@ _ROUTES = (
     ("GET", f"/{_ID}/performance"),
     ("GET", f"/{_ID}/income"),
     ("GET", f"/{_ID}/risk"),
+    ("GET", f"/{_ID}/signals"),
     ("GET", f"/{_ID}/transactions"),
     ("POST", f"/{_ID}/transactions"),
     ("PUT", f"/{_ID}/transactions/{_ID}"),

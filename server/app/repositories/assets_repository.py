@@ -16,9 +16,21 @@ class AssetsRepository(BaseRepository):
         return self._fetch_all(
             lambda: (
                 self.supabase.table(self._TABLE)
-                .select("id,symbol,forecast_enabled")
+                .select("id,symbol,asset_class,forecast_enabled")
                 .eq("market", market)
                 .eq("is_active", True)
+                .order("symbol")
+            )
+        )
+
+    def list_forecast_universe(self, market: Market) -> list[dict]:
+        """Assets that receive forecasts."""
+        return self._fetch_all(
+            lambda: (
+                self.supabase.table(self._TABLE)
+                .select("id,symbol,asset_class")
+                .eq("market", market)
+                .eq("forecast_enabled", True)
                 .order("symbol")
             )
         )
