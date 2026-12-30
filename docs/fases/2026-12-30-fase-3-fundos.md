@@ -70,7 +70,8 @@ Fontes: [Receita, Nova legislação sobre fundos de investimento](https://www.go
 - **Lançamento à mão** que o extrato depois confirma (mesmo fundo, tipo e valor, até 5 dias de diferença) deixa de contar. Desfazer a importação o traz de volta.
 - **Extrato que começa depois da primeira compra:** o custo fica desconhecido, e a API responde `has_missing_history`, sem inventar rendimento. No contrato comum, o custo vale o próprio valor.
 - **Entre o pedido e a cota**, o dinheiro conta pelo valor aplicado, para o patrimônio não cair por um dia.
-- **Planilha e PDF enviados juntos** formam uma importação só: desfazer tira os dois.
+- **Planilha e PDF enviados juntos** formam uma importação só, gravada em uma transação (`import_statements`): ou entra tudo, ou nada. Desfazer tira os dois.
+- **Antes da migration de fundos**, a prévia recusa só o PDF, com o motivo, e a planilha segue.
 
 ## Limites conhecidos
 

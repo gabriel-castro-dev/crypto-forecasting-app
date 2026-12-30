@@ -51,7 +51,7 @@ Responde a três perguntas do Início: quanto tenho ao todo, como cheguei aqui m
 O que a tela precisa respeitar:
 
 - **Classe só aparece se tem algo dentro.** Ordem: maior valor primeiro. `asset_class`: `stock`, `etf`, `fii`, `bdr`, `fixed_income`, `fund`.
-- **`unavailable_classes`** não pôde ser lida e não está em valor nenhum. Dizer isso ao lado do total. Hoje traz as duas, até renda fixa e fundos serem ligados (seção 5).
+- **`unavailable_classes`** não pôde ser lida e não está em valor nenhum. Dizer isso ao lado do total. Vem preenchido enquanto a migration daquela classe não é aplicada.
 - **`incomplete`**: `no_price` está fora do total ("R$ 500 aplicados, ainda sem preço"); `no_cost` está no total e fora do resultado; `no_rate` conta pelo valor aplicado.
 - **Mês:** `previous_value + contributions + result = value`, no centavo. O último mês termina em `total`. `is_partial`: escrever "até 30/12".
 - **`income`** é o provento recebido no mês. Fica fora da conta porque foi para o banco, e o preço cai quando ele é pago. Mostrar ao lado do resultado, senão um FII parece só perder.
@@ -61,7 +61,7 @@ O que a tela precisa respeitar:
 - Texto sugerido: "Em 8 de cada 10 vezes, o valor deve ficar nesta faixa. Não é promessa, e não conta aportes novos." Com `uses_historical_ranges`: "calculada da oscilação passada".
 - Desdobramento sem lançamento derruba o valor do ativo. O aviso disso continua em `/summary` (`open_issues`).
 
-**Idas ao banco:** 8 (carteira, lançamentos, importações, ativos, fechamentos, proventos e 2 de previsão), mais 1 do CDI se houver renda fixa sem taxa, mais as dos livros. As contas gastam cerca de 0,08 s de CPU neste PC com 30 ativos e 1.500 lançamentos; no servidor de 0,1 CPU, espere perto de 1 s, além da rede. Não cresce com o número de ativos; cresce uma ida a cada 1.000 lançamentos ou proventos.
+**Idas ao banco:** 13 sem renda fixa nem fundos (carteira, lançamentos, importações, ativos, fechamentos, proventos, 2 de previsão, 3 da renda fixa e 2 dos fundos), mais as de CDI, cadastro e cotas quando há papéis. As contas gastam cerca de 0,08 s de CPU neste PC com 30 ativos e 1.500 lançamentos; no servidor de 0,1 CPU, espere perto de 1 s, além da rede. Não cresce com o número de ativos; cresce uma ida a cada 1.000 lançamentos ou proventos.
 
 ## 2. `GET /api/v1/notifications`
 
@@ -100,7 +100,7 @@ Ordem: importância, data, peso no que foi aplicado. Fora os de importância alt
 
 **Mudança de regra.** Os textos aprovados existem só no pacote do site, e a API não os vê. `withRuleChange()`, em `web/app/utils/notifications.ts`, recebe a resposta, `ruleChanges` de `#build/mudancas` e as posições, e devolve a lista e a contagem finais. Rascunho nunca entra, porque o build o descarta. Hoje "já aberta" também é guardado no aparelho (`CHANGES_OPENED_KEY`); ao ligar o sino, use só a leitura da API.
 
-**Idas ao banco:** 10 com uma carteira (leituras, carteiras, lançamentos, importações, ativos, proventos, ordens, notícias e 2 de previsão), mais 1 se houver Posição importada, mais as da renda fixa. Chamar ao abrir o app e depois de marcar; não fazer consulta repetida: os dados mudam uma vez por dia.
+**Idas ao banco:** 10 com uma carteira (leituras, carteiras, lançamentos, importações, ativos, proventos, ordens, notícias e 2 de previsão), mais 1 se houver Posição importada, mais 3 da renda fixa. Chamar ao abrir o app e depois de marcar; não fazer consulta repetida: os dados mudam uma vez por dia.
 
 ## 3. `POST /api/v1/notifications/read`
 
@@ -138,7 +138,7 @@ Foram duas rodadas. Na primeira, a correlação medida ficou dentro da margem em
 
 ## 5. Ligar renda fixa e fundos
 
-Um ponto só: `get_off_exchange_books`, em `server/app/controllers/deps.py`. Devolver, por classe, uma função que recebe o id da carteira e entrega o `OffExchangeBook`. O patrimônio e o sino usam o mesmo.
+Feito. Um ponto só: `get_off_exchange_books`, em `server/app/controllers/deps.py`. Ele devolve, por classe, uma função que recebe o id da carteira e entrega o `OffExchangeBook`. O patrimônio e o sino usam o mesmo.
 
 O contrato ganhou dois campos **opcionais** em `OffExchangePosition`, porque sem eles não há projeção pela taxa nem aviso de vencimento:
 
@@ -164,5 +164,5 @@ O contrato ganhou dois campos **opcionais** em `OffExchangePosition`, porque sem
 - [x] Projeção com cobertura, confiança e o que ficou de fora
 - [x] Avisos com leitura, limite e agrupamento
 - [x] RLS, limite de linhas, exclusão da conta e número de consultas no Postgres local
-- [ ] Ligar os livros reais (integração)
+- [x] Ligar os livros reais (integração)
 - [ ] Telas

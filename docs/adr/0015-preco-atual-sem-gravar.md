@@ -1,4 +1,4 @@
-# ADR-0015 — Preço atual pedido na hora, com 15 minutos de atraso e sem gravar
+# ADR-0015 — Preço pedido na hora, sem gravar; o do dia da B3 vem desligado
 
 Data: 2026-12-30 · Status: aceito · Altera o ADR-0006 (a API passa a consultar uma fonte externa durante a requisição, só para o preço atual)
 
@@ -28,6 +28,21 @@ Em 30/12/2026, das 10h06 às 10h38 de Brasília, com PETR4 (ação), BOVA11 (ETF
 - O último negócio de um ETF saiu às 18h19 de 29/12, com o pregão encerrado às 18h.
 
 ## Decisão
+
+**O preço do dia da B3 fica desligado por padrão** (`B3_PRICES_OF_THE_DAY=false`, no servidor). A B3 informa que mostrar preço do dia, mesmo com 15 minutos de atraso, exige contrato de distribuição, e que dado de dia anterior é livre. O app não tem esse contrato.
+
+| | Desligado (padrão) | Ligado |
+|---|---|---|
+| `/quotes` | último fechamento de um dia **anterior**, `kind=close`, com a data | negócio mais recente, `kind=delayed`, com a hora; sem ele, o fechamento |
+| `/summary` e `/wealth` | idem. Um fechamento de hoje, se a coleta já o gravou, espera o dia virar | fechamento gravado; em `/summary`, ativo que ainda não está no banco vale o preço do momento |
+| Site | pergunta uma vez ao abrir a tela; a API manda voltar às 8h do dia seguinte | pergunta a cada 60 s, com a aba visível e o pregão aberto |
+
+**Ativo recém-importado não fica sem preço.** Enquanto a coleta da manhã não o traz, a API busca na fonte os fechamentos de até dois anos, sem gravar: até 20 ativos por chamada, memória comum a todos por 1 hora, uma tentativa de até 4 s. Como vem a série, os meses do patrimônio e o rendimento do ano também saem certos desde a importação. O dia em andamento é descartado na leitura, para um preço parcial não virar "fechamento de ontem" depois da meia-noite. Se a fonte falhar, o ativo aparece sem preço, como antes.
+
+Cripto continua em tempo real nos dois casos: a Binance é aberta e não passa pela API.
+
+Os itens abaixo descrevem o preço do dia, quando ligado. O 4 vale sempre.
+
 
 1. **B3: o site pergunta à API, que pergunta ao Yahoo.** `GET /api/v1/quotes?symbols=…`, até 40 códigos, com login. A fonte fica atrás da porta `LiveQuotesProvider`.
 2. **Cache em memória, igual para todos, por 60 s** com o pregão aberto e até 30 min com ele fechado. Quem pede o mesmo ativo ao mesmo tempo espera a mesma busca. Com o cache quente, a API nem abre o banco. Nada é gravado.
@@ -64,7 +79,8 @@ Uma tela visível mantém a API acordada. Mesmo ligada o mês inteiro, seriam 74
 ## Riscos
 
 - **O Yahoo proíbe acesso automatizado sem permissão** (ver ADR-0006) e pode bloquear o endereço do Render, que é compartilhado. Sinal no log: `Cotações de yahoo falharam`. O app volta ao fechamento sozinho.
-- **O app não tem contrato com a B3 para mostrar preço do dia**, nem com atraso. O fechamento do dia anterior, que o app já mostrava, não precisa de um. Aceito por ora, num app gratuito e pequeno; o mantenedor decide se continua assim. Para desligar, basta tirar a rota `/quotes` (o site desiste ao receber 404) e o `live` de `get_portfolio_service`: tudo volta ao fechamento.
+- **Ligar `B3_PRICES_OF_THE_DAY` sem contrato com a B3 contraria a política dela.** Só o mantenedor decide isso.
+- Os fechamentos buscados na fonte não têm o ajuste por proventos. A diferença só aparece no Raio-X e some com a coleta da manhã.
 - O limite do Yahoo não é publicado. Se crescer o uso, o próximo passo é renovar numa chamada só todos os ativos pedidos no último minuto.
 - O cache é por processo: com mais de um, cada um faz as próprias buscas.
 
