@@ -23,6 +23,7 @@ _REFUSAL_STATUS = {"PT404": status.HTTP_404_NOT_FOUND, "PT409": status.HTTP_409_
 _REFUSALS = {
     "portfolio_not_found": "Carteira não encontrada.",
     "portfolio_limit": "Você chegou ao limite de lançamentos guardados. Apague os que não usa.",
+    "fixed_income_exists": "Este papel já está na carteira. Lance a nova aplicação nele.",
     "asset_not_found": "Não encontramos este código.",
     "order_not_found": "Ordem não encontrada.",
     "order_state": "A situação desta ordem mudou. Atualize a página.",

@@ -7,6 +7,7 @@ from decimal import Decimal
 from app.portfolio.importing import ImportPlan
 from app.portfolio.models import Transaction, TransactionKind, TransactionSource
 from app.repositories.base import BaseRepository
+from app.repositories.fixed_income_repository import imported_rows
 
 # Como texto, o numeric chega sem passar por ponto flutuante.
 _TRANSACTION_COLUMNS = (
@@ -97,40 +98,40 @@ class PortfolioRepository(BaseRepository):
         """Write an import in one database transaction.
 
         Returns:
-            ``batch_id`` and how many transactions were ``imported``.
+            ``batch_id``, how many transactions were ``imported`` and, with fixed income, how
+            many movements of it in ``fixed_income``.
         """
         rows = [*plan.new, *plan.pending]
+        fixed_income = plan.fixed_income
         batch = {
             "reports": plan.reports,
-            "accepted": len(rows),
+            "accepted": len(rows) + (len(fixed_income.new) if fixed_income else 0),
             "rejected": rejected,
             "periods": [[start.isoformat(), end.isoformat()] for start, end in plan.periods],
             "snapshot_date": plan.holdings_date and plan.holdings_date.isoformat(),
         }
-        return (
-            self.supabase.rpc(
-                "import_into_portfolio",
+        function = "import_into_portfolio"
+        parameters = {
+            "p_portfolio_id": portfolio_id,
+            "p_batch": batch,
+            "p_transactions": [_imported_row(row) for row in rows],
+            "p_matches": [
+                {"id": transaction_id, "fingerprint": fingerprint}
+                for transaction_id, fingerprint in plan.matches
+            ],
+            "p_snapshot": [
                 {
-                    "p_portfolio_id": portfolio_id,
-                    "p_batch": batch,
-                    "p_transactions": [_imported_row(row) for row in rows],
-                    "p_matches": [
-                        {"id": transaction_id, "fingerprint": fingerprint}
-                        for transaction_id, fingerprint in plan.matches
-                    ],
-                    "p_snapshot": [
-                        {
-                            "source_symbol": symbol,
-                            "asset_id": plan.assets.get(symbol),
-                            "quantity": str(quantity),
-                        }
-                        for symbol, quantity in plan.holdings.items()
-                    ],
-                },
-            )
-            .execute()
-            .data
-        )
+                    "source_symbol": symbol,
+                    "asset_id": plan.assets.get(symbol),
+                    "quantity": str(quantity),
+                }
+                for symbol, quantity in plan.holdings.items()
+            ],
+        }
+        if fixed_income:
+            function = "import_b3_reports"
+            parameters["p_fixed_income"] = imported_rows(fixed_income)
+        return self.supabase.rpc(function, parameters).execute().data
 
     def delete_import(self, portfolio_id: str, batch_id: str) -> bool:
         """Undo an import; its transactions and informed quantities go along."""

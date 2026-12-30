@@ -59,6 +59,11 @@ def create_app() -> FastAPI:
                 "lançamentos e importação dos relatórios da B3. Só a dona vê e altera.",
             },
             {
+                "name": "fixed-income",
+                "description": "Renda fixa de uma carteira: papéis, movimentos e valor, com a "
+                "origem do valor de cada um.",
+            },
+            {
                 "name": "orders",
                 "description": "Ordens simuladas, com dinheiro fictício, e preparadas, que a "
                 "pessoa executa na corretora. Nenhuma ordem é enviada a uma corretora.",

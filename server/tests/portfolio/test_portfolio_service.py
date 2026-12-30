@@ -208,8 +208,24 @@ def service(portfolios, payouts=None, splits=None, **closes):
     )
 
 
-def importer(portfolios):
-    return PortfolioImportService(portfolios, FakeAssets(), service(portfolios), date(2026, 12, 30))
+class FakeFixedIncome:
+    def __init__(self, error=None):
+        self.error = error
+
+    def movements(self, _portfolio_id):
+        if self.error:
+            raise self.error
+        return []
+
+
+def importer(portfolios, fixed_income=None):
+    return PortfolioImportService(
+        portfolios,
+        FakeAssets(),
+        service(portfolios),
+        fixed_income or FakeFixedIncome(),
+        date(2026, 12, 30),
+    )
 
 
 def test_summary():
@@ -633,3 +649,30 @@ def test_two_executions_that_b3_summed_in_one_row():
     )
     executed = buy(1, 28, "50", "41", source=TransactionSource.ORDER)
     assert service(book).check_entry("p", executed, REGISTRY[0]) == "t0"
+
+
+def _with_a_paper():
+    return UploadedFile(
+        "movimentacao.xlsx",
+        movements(
+            trade("30/12/2026", "WEGE3", 20, 45.8),
+            ("Credito", "01/12/2026", "APLICAÇÃO", "CDB - CDB0000TEST", 500, 1, 500),
+        ),
+    )
+
+
+def test_import_shows_fixed_income():
+    preview = importer(FakePortfolios()).preview("p", [_with_a_paper()], [])
+    assert (preview.new, preview.fixed_income.new, preview.files[0].ignored) == (1, 1, 0)
+    line = preview.fixed_income.lines[0]
+    assert (line.code, line.kind, line.amount) == ("CDB0000TEST", "application", 500)
+
+
+def test_import_of_shares_works_before_the_fixed_income_migration():
+    book = FakePortfolios()
+    imports = importer(book, FakeFixedIncome(APIError({"code": "PGRST205"})))
+    preview = imports.preview("p", [_with_a_paper()], [])
+    assert (preview.new, preview.fixed_income) == (1, None)
+    (left_out,) = preview.files[0].left_out
+    assert left_out.count == 1 and "ainda não disponível" in left_out.reason
+    assert imports.run("p", [_with_a_paper()], []).imported == 1

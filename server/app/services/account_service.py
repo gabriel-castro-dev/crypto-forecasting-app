@@ -7,6 +7,7 @@ from postgrest.exceptions import APIError
 
 from app.auth.verifier import UserClaims
 from app.repositories.errors import is_missing_table
+from app.repositories.fixed_income_repository import FixedIncomeRepository
 from app.repositories.orders_repository import OrdersRepository
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.repositories.preferences_repository import PreferencesRepository
@@ -21,11 +22,13 @@ class AccountService:
         preferences: PreferencesRepository,
         identity: FirebaseIdentityService,
         orders: OrdersRepository,
+        fixed_income: FixedIncomeRepository,
     ):
         self._portfolios = portfolios
         self._preferences = preferences
         self._identity = identity
         self._orders = orders
+        self._fixed_income = fixed_income
 
     def describe(self, claims: UserClaims) -> AccountOut:
         assets = set()
@@ -37,6 +40,7 @@ class AccountService:
             assets_count=len(assets - {None}),
             transactions_count=self._portfolios.count_transactions(),
             orders_count=_unless_missing(self._orders.count, 0),
+            fixed_income_count=_unless_missing(self._fixed_income.count, 0),
         )
 
     def export(self, claims: UserClaims) -> dict:
@@ -46,6 +50,7 @@ class AccountService:
             "preferences": self._preferences.get(claims.sub),
             **self._portfolios.export(),
             **_unless_missing(self._orders.export, {}),
+            **_unless_missing(self._fixed_income.export, {}),
         }
 
     def delete(self, claims: UserClaims) -> None:
@@ -62,7 +67,7 @@ class AccountService:
 
 
 def _unless_missing[T](read: Callable[[], T], default: T) -> T:
-    """What ``read`` returns, or ``default`` while the orders migration is not applied."""
+    """What ``read`` returns, or ``default`` while its migration is not applied."""
     try:
         return read()
     except APIError as error:

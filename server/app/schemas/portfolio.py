@@ -440,13 +440,25 @@ class ImportRowErrorOut(BaseModel):
     reason: str
 
 
+class ImportLeftOutOut(BaseModel):
+    """Rows left out on purpose, by reason. ``rows`` has the first ones."""
+
+    reason: str
+    count: int
+    rows: list[int]
+
+
 class ImportFileOut(BaseModel):
-    """``error`` explains why the whole file was refused; ``rejected`` lists single rows."""
+    """``error`` explains why the whole file was refused; ``rejected`` lists single rows.
+
+    ``ignored`` is the total of ``left_out``.
+    """
 
     file_name: str
     report_type: Optional[Literal["movements", "position"]] = None
     error: Optional[str] = None
     ignored: int = 0
+    left_out: list[ImportLeftOutOut] = []
     rejected: list[ImportRowErrorOut] = []
 
 
@@ -464,8 +476,31 @@ class ImportLineOut(BaseModel):
     possible_duplicate_of: Optional[dt.date] = None
 
 
+class ImportPaperLineOut(BaseModel):
+    """A movement of fixed income. ``amount`` is ``null`` when B3 does not tell the cost."""
+
+    movement_date: dt.date
+    kind: Literal["application", "opening", "redemption", "sale", "interest"]
+    code: str
+    name: str
+    amount: Optional[float] = None
+
+
+class ImportFixedIncomeOut(BaseModel):
+    """``reported`` counts the papers whose current value came in Posição."""
+
+    new: int
+    existing: int
+    reported: int
+    lines: list[ImportPaperLineOut]
+
+
 class ImportPreviewOut(BaseModel):
-    """``new`` counts known assets only; ``unrecognized`` counts the rows that wait."""
+    """``new`` counts known assets only; ``unrecognized`` counts the rows that wait.
+
+    ``new`` and ``existing`` are about the exchange; ``fixed_income`` has its own. It is
+    ``null`` while the app cannot store fixed income, and its rows come in ``left_out``.
+    """
 
     files: list[ImportFileOut]
     new: int
@@ -473,6 +508,7 @@ class ImportPreviewOut(BaseModel):
     unrecognized: int
     lines: list[ImportLineOut]
     unrecognized_symbols: list[UnrecognizedOut]
+    fixed_income: Optional[ImportFixedIncomeOut] = None
 
 
 class ImportResultOut(BaseModel):
@@ -480,6 +516,7 @@ class ImportResultOut(BaseModel):
 
     batch_id: Optional[str] = None
     imported: int
+    fixed_income_imported: int = 0
     existing: int
     unrecognized: int
     rejected: int
@@ -503,3 +540,4 @@ class AccountOut(BaseModel):
     assets_count: int
     transactions_count: int
     orders_count: int = 0
+    fixed_income_count: int = 0
