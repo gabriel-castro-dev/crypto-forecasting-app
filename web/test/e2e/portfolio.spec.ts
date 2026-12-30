@@ -122,6 +122,29 @@ test('importar: a renda fixa aparece na conferência, com o motivo do que ficou 
   expect(violations.map(v => v.id)).toEqual([])
 })
 
+test('importar: planilha e extrato de fundos entram juntos, em um envio', async ({ page, api }) => {
+  withPortfolio(api)
+  const line = { movement_date: '2020-12-01', kind: 'application', code: 'CDB0000TEST', name: 'CDB Banco Fictício', amount: 500 }
+  const fund = { fund_name: 'FUNDO FICTICIO FIA', cnpj: '11222333000181', candidates: [], new: 2, existing: 0, is_new_balance: true, balance_date: '2020-12-29', gross: 420 }
+  api.answers[`POST ${PORTFOLIO}/imports/preview`] = {
+    ...preview, unrecognized: 0, unrecognized_symbols: [], fixed_income: { new: 1, existing: 0, reported: 0, lines: [line] }, funds: [fund],
+  }
+  let sent = 0
+  api.answers[`POST ${PORTFOLIO}/imports`] = async (route: Route) => {
+    sent += 1
+    await reply(201, { batch_id: 'b1', imported: 34, fixed_income_imported: 1, existing: 0, unrecognized: 0, rejected: 0, fund_movements: 2 })(route)
+  }
+  await signedIn(page)
+  await page.goto('/carteira/importar')
+  await pickFiles(page, [xlsx('movimentacao.xlsx'), { ...xlsx('extrato.pdf'), mimeType: 'application/pdf' }])
+  await expect(page.getByRole('heading', { name: '1 fundo no extrato' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '35 lançamentos novos' })).toBeVisible()
+  await expect(page.getByText('Aplicação · CDB Banco Fictício')).toBeVisible()
+  await page.getByRole('button', { name: 'Importar tudo' }).click()
+  await expect(page).toHaveURL(/\/carteira$/)
+  expect(sent).toBe(1)
+})
+
 test('importação indisponível não culpa o arquivo', async ({ page, api }) => {
   api.answers['GET /portfolios'] = reply(503, { detail: 'Carteira ainda não disponível.' })
   await signedIn(page)

@@ -22,6 +22,8 @@ const what = computed(() => {
   if (!found) return 'Vamos apagar sua carteira, suas ordens e suas preferências.'
   const parts = [
     ...(found.assets_count ? [`sua carteira com ${countOf(found.assets_count, 'ativo', 'ativos')}`] : ['sua carteira']),
+    ...(found.fixed_income_count ? [countOf(found.fixed_income_count, 'papel de renda fixa', 'papéis de renda fixa')] : []),
+    ...(found.fund_movements_count ? [countOf(found.fund_movements_count, 'movimento de fundos', 'movimentos de fundos')] : []),
     ...(found.orders_count ? [countOf(found.orders_count, 'ordem', 'ordens')] : []),
   ]
   return `Vamos apagar ${parts.join(', ')} e suas preferências.`
