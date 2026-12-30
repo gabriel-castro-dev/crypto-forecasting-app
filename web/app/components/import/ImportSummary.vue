@@ -48,7 +48,7 @@ const outside = computed(() => leftOut.value.reduce((sum, { count }) => sum + co
       class="mt-1"
     >
       <summary class="min-h-11 cursor-pointer content-center font-semibold">
-        {{ outside === 1 ? '1 linha ficou de fora' : `${outside} linhas ficaram de fora` }}
+        {{ outside === 1 ? '1 linha ficou de fora' : `${outside} linhas ficaram de fora` }}{{ rejected.length ? '' : ', sem mudar nada' }}
       </summary>
       <ul class="grid max-h-72 gap-1.5 overflow-y-auto pb-2 text-sm text-toned">
         <li
