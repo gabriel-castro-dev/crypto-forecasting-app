@@ -27,7 +27,7 @@ _Symbols = Annotated[
 def list_quotes(quotes: CurrentQuotesDep, symbols: _Symbols) -> QuotesOut:
     """Preço atual de um ou mais ativos da B3, com o atraso da fonte.
 
-    Volte a perguntar só depois de `refresh_at`. Se a fonte não responder, vem o último
+    Volte a perguntar só depois de `refresh_in_seconds`. Se a fonte não responder, vem o último
     fechamento, com `kind=close`. Preço de cripto não passa por aqui: o site lê da Binance.
     """
     return quotes.get(symbols.upper().split(","))

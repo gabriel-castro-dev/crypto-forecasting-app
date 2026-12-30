@@ -85,12 +85,12 @@ class LiveQuotes:
         opens_at, closes_at = session_hours(session_open_or_next(now))
         return opens_at <= now < closes_at
 
-    def next_refresh(self) -> datetime:
-        """When a new price may exist: in a minute, or after the next opening."""
+    def next_refresh(self) -> timedelta:
+        """How long until a new price may exist: a minute, or after the next opening."""
         now = self._clock()
         late = self.delay + _LAST_PRICES
         opens_at, _ = session_hours(session_open_or_next(now - late))
-        return max(now + REFRESH_EVERY, opens_at + self.delay)
+        return max(REFRESH_EVERY, opens_at + self.delay - now)
 
     def _is_fresh(self, symbol: str, now: datetime) -> bool:
         entry = self._entries.get(symbol)
@@ -98,7 +98,7 @@ class LiveQuotes:
 
     def _read(self, symbols: list[str], done: Future) -> None:
         now = self._clock()
-        expires_at = min(self.next_refresh(), now + _CLOSED_TTL)
+        expires_at = now + min(self.next_refresh(), _CLOSED_TTL)
         try:
             quotes = self._provider.fetch_quotes(symbols)
             entries = {s: _Entry(quotes.get(s), now, expires_at) for s in symbols}

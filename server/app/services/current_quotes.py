@@ -1,5 +1,6 @@
 """Current price of B3 assets for the screens, or the last close when there is none."""
 
+import math
 from collections.abc import Callable
 from datetime import date, datetime, timedelta, timezone
 
@@ -48,7 +49,7 @@ class CurrentQuotes:
         return QuotesOut(
             market_open=self._live.is_open(),
             delay_minutes=int(self._live.delay.total_seconds() // 60),
-            refresh_at=self._live.next_refresh(),
+            refresh_in_seconds=math.ceil(self._live.next_refresh().total_seconds()),
             quotes=[
                 self._delayed(symbol, live[symbol])
                 if symbol in live

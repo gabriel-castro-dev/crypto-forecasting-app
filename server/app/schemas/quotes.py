@@ -28,11 +28,12 @@ class QuoteOut(BaseModel):
 class QuotesOut(BaseModel):
     """``delay_minutes`` is how late the source publishes a trade.
 
-    ``refresh_at`` is when a new price may exist: asking before it gives the same answer.
+    ``refresh_in_seconds`` is how long until a new price may exist: asking before that gives
+    the same answer. It is a wait, not an instant, because device clocks may be wrong.
     Assets that do not exist or never had a price are left out of ``quotes``.
     """
 
     market_open: bool
     delay_minutes: int
-    refresh_at: datetime
+    refresh_in_seconds: int
     quotes: list[QuoteOut]

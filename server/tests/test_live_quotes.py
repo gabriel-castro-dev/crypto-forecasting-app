@@ -163,7 +163,7 @@ def test_a_failing_source_rests_and_the_last_price_stays_for_an_hour():
 )
 def test_when_to_ask_again(now, is_open, refresh_at):
     live = LiveQuotes(FakeSource(), Clock(now))
-    assert (live.is_open(), live.next_refresh()) == (is_open, refresh_at)
+    assert (live.is_open(), now + live.next_refresh()) == (is_open, refresh_at)
 
 
 def test_with_the_market_closed_the_price_is_kept_longer():
@@ -202,6 +202,7 @@ def test_delayed_price_with_the_change_of_the_day():
     answer = current(FakeSource(PETR4="42")).get(["PETR4"])
     (quote,) = answer.quotes
     assert (answer.market_open, answer.delay_minutes) == (True, 15)
+    assert answer.refresh_in_seconds == 60
     assert (quote.kind, quote.source, quote.price, quote.change_pct) == ("delayed", "yahoo", 42, 5)
     assert (quote.traded_at, quote.trade_date) == (brasilia(11, 40), date(2026, 12, 30))
 
