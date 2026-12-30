@@ -3,19 +3,15 @@ import { useMediaQuery } from '@vueuse/core'
 import type { FeatureRow, Kline, Timeframe } from '~/types/api'
 import { LIMIT_BY_TF, STALE_AFTER_HOURS_BY_TF, STORAGE_KEYS, symbolName } from '~/utils/constants'
 import { latestOpenTime } from '~/utils/chart-mapping'
-import { latestSnapshotAt, sortTickers, trackedSymbols } from '~/utils/tickers'
+import { latestSnapshotAt } from '~/utils/tickers'
 import { formatUtc } from '~/utils/format'
 
-/**
- * Gráficos (Design.md §10): paisagem full-width dentro das margens, dock funcional
- * de indicadores e resumo 24h aberto abaixo. Sem card, sem moldura luminosa.
- */
-const { symbol, tf, ensureSymbol } = useDashboardQuery()
+/** Gráficos da v3, dentro da página do ativo até a tela nova entrar. */
+const { symbol, tf } = useDashboardQuery()
 const indicators = useIndicatorPrefs()
 const hollow = useHollowCandles()
 const scenarios = useScenarioPref()
 const drawerOpen = useIndicatorsDrawer()
-const lastSymbol = useLastSymbol()
 const toast = useToast()
 const api = useApi()
 
@@ -23,22 +19,6 @@ const symbols = useSymbols()
 const tickers = useTickers24h()
 const klines = useKlines(symbol, tf)
 const features = useFeatures(symbol, tf)
-
-// ---- Ativo inicial: primeiro por volume 24h (fallback alfabético), escrito na URL ----
-watch([() => symbols.data.value, () => tickers.status.value], () => {
-  if (symbol.value || !symbols.data.value.length) return
-  if (tickers.status.value === 'pending') return
-  const byVolume = sortTickers(tickers.data.value, 'quote_volume', 'desc').map(t => t.symbol)
-  const tracked = trackedSymbols(symbols.data.value)
-  const known = new Set(tracked.map(s => s.symbol))
-  const first = byVolume.find(s => known.has(s)) ?? tracked[0]?.symbol ?? null
-  void ensureSymbol(first)
-}, { immediate: true })
-
-// Atalho "Continuar no gráfico" no Início
-watch(symbol, (s) => {
-  if (s) lastSymbol.value = s
-}, { immediate: true })
 
 // ---- Páginas mais antigas (só 1d pode passar de 1000 velas) ----
 const olderKlines = ref<Kline[]>([])
@@ -120,23 +100,17 @@ function focusSelector() {
   btn?.click()
 }
 
-const title = computed(() => (symbol.value ? `${symbol.value} · ${tf.value} · CRYPTO FORECASTING` : 'Gráficos · CRYPTO FORECASTING'))
-useHead({ title })
-
 function switchTf(next: Timeframe) {
   tf.value = next
 }
 </script>
 
 <template>
-  <div class="cf-gutter cf-shell pt-10 pb-16 md:pt-12 md:pb-20">
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-6">
     <!-- Cabeçalho + toolbar: ativo, timeframe, snapshot e atualizar -->
     <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div class="min-w-0">
-        <h1 class="cf-h2 uppercase">
-          Gráficos
-        </h1>
-        <p class="num mt-2 truncate text-[13px] text-muted">
+        <p class="num truncate text-[13px] text-muted">
           <span translate="no">{{ symbol ?? '—' }}</span>
           <template v-if="symbol && symbolName(symbol)">
             · {{ symbolName(symbol) }}

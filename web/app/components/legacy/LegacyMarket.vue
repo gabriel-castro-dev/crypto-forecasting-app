@@ -5,11 +5,7 @@ import { filterTickers, latestSnapshotAt } from '~/utils/tickers'
 import { asyncView } from '~/utils/async-state'
 import { describeError, messageOf } from '~/utils/api-errors'
 
-/**
- * Mercado (Design.md §12.1): tabela full-bleed com hairlines e wash na linha
- * ativa; nenhum card externo. Ordem padrão: volume USDT decrescente, nulls no fim.
- */
-useHead({ title: 'Mercado · CRYPTO FORECASTING' })
+/** Resumo de cripto da v3, até a tela Descobrir nova entrar. */
 
 const { symbol, tf } = useDashboardQuery()
 const tickers = useTickers24h()
@@ -38,13 +34,10 @@ const errorMessage = computed(() => messageOf(tickers.error.value))
 </script>
 
 <template>
-  <div class="cf-gutter cf-shell pt-10 pb-16 md:pt-12 md:pb-20">
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-6">
     <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
       <div>
-        <h1 class="cf-h1 uppercase">
-          Mercado
-        </h1>
-        <p class="mt-2.5 text-[15px] text-muted">
+        <p class=" text-[15px] text-muted">
           Resumo 24h dos top 20 pares USDT por volume. Abra um ativo para ver o gráfico.
         </p>
       </div>

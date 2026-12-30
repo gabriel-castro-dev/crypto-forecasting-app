@@ -69,7 +69,7 @@ const sortLabel = computed(() => {
 })
 
 function chartLink(symbol: string) {
-  return { path: '/graficos', query: { symbol } }
+  return assetPath('crypto', symbol)
 }
 </script>
 
@@ -79,7 +79,7 @@ function chartLink(symbol: string) {
       <div>
         <h2
           id="cenarios-titulo"
-          class="cf-h2 uppercase"
+          class="cf-h2"
         >
           Cenários por ativo
         </h2>

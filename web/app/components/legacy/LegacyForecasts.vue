@@ -2,12 +2,7 @@
 import { HORIZONS, type HorizonSummary } from '~/types/forecast'
 import { formatNumber, formatUtc } from '~/utils/format'
 
-/**
- * Previsões (Design.md §11): resumo da rodada, horizontes, tabela de cenários e
- * Monte Carlo. A rodada vem de `GET /api/v1/forecasts`; o Monte Carlo segue no
- * estado honesto até a API expor trajetórias — nenhum número é inventado.
- */
-useHead({ title: 'Previsões · CRYPTO FORECASTING' })
+/** Previsões da v3, dentro da página do ativo até a tela nova entrar. */
 
 const forecasts = useForecasts()
 
@@ -65,13 +60,13 @@ const DISCLAIMER = 'Leia as previsões como cenários, não como recomendação 
 </script>
 
 <template>
-  <div class="cf-gutter cf-shell pt-10 pb-16 md:pt-12 md:pb-24">
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-6">
     <!-- Cabeçalho + faixa de versão/MAE/direção -->
     <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div>
-        <h1 class="cf-h1 uppercase">
+        <h2 class="cf-h2">
           Previsões do modelo
-        </h1>
+        </h2>
         <p class="num mt-2.5 text-[13px] text-muted">
           {{ roundSubtitle }}
         </p>
@@ -85,7 +80,7 @@ const DISCLAIMER = 'Leia as previsões como cenários, não como recomendação 
       aria-label="Resumo da rodada e horizontes"
     >
       <ForecastRoundSummary :round="forecasts.round.value" />
-      <div v-reveal="{ y: 28, delay: 120 }">
+      <div>
         <ForecastHorizonArcs :horizons="horizons" />
       </div>
     </section>
@@ -102,7 +97,6 @@ const DISCLAIMER = 'Leia as previsões como cenários, não como recomendação 
     <!-- Tabela de cenários (Design.md §11.2) -->
     <section class="cf-section">
       <ForecastScenarioTable
-        v-reveal="{ y: 28 }"
         :rows="forecasts.rows.value"
         :refreshing="refreshing"
         @refresh="refresh"
@@ -115,13 +109,12 @@ const DISCLAIMER = 'Leia as previsões como cenários, não como recomendação 
       aria-labelledby="monte-carlo-titulo"
     >
       <div
-        v-reveal="{ y: 24 }"
         class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"
       >
         <div>
           <h2
             id="monte-carlo-titulo"
-            class="cf-h2 uppercase"
+            class="cf-h2"
           >
             Simulação Monte Carlo
           </h2>
