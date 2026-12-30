@@ -98,7 +98,7 @@ test('preparar 150: duas ordens para copiar, e só "Já executei" muda a carteir
   expect(executed).toHaveLength(0)
 
   await page.getByRole('link', { name: 'Já executei' }).click()
-  await expect(page.getByLabel('Quantidade')).toHaveValue('150')
+  await expect(page.getByRole('textbox', { name: 'Quantidade' })).toHaveValue('150')
   await expect(page.getByLabel('Preço por unidade')).toHaveValue('38,00')
   await page.getByLabel('Preço por unidade').fill('')
   await page.getByRole('button', { name: 'Atualizar carteira' }).click()

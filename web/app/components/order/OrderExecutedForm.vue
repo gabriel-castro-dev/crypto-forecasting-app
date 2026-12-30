@@ -8,6 +8,7 @@ import { orderNoun } from '~/utils/orders'
 /** Como a ordem foi executada na corretora. Só daqui a carteira real muda. */
 const props = defineProps<{ order: OrderDetail }>()
 const api = useApi()
+const { data: cached } = useNuxtData<OrderDetail>(`order:${props.order.id}`)
 
 const state = reactive(executedFrom(props.order))
 const schema = executedSchema(props.order)
@@ -25,7 +26,8 @@ async function save() {
   saving.value = true
   problem.value = null
   try {
-    await api.post('/api/v1/orders/{order_id}/executed', { params: { path: { order_id: props.order.id } }, body: toExecuted(state) })
+    // A tela da ordem usa a mesma chave: sem isto, abriria com o estado de antes.
+    cached.value = await api.post('/api/v1/orders/{order_id}/executed', { params: { path: { order_id: props.order.id } }, body: toExecuted(state) })
     await navigateTo(`/ordens/${props.order.id}?feito=1`, { replace: true })
   } catch (error) {
     const kind = unwrapApiError(error)?.kind
