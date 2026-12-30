@@ -1,30 +1,35 @@
 <script setup lang="ts">
-import type { InsightRow } from '~/utils/insights'
-import { formatCompact, formatNumber, formatPercent } from '~/utils/format'
-import { splitReading } from '~/utils/insights'
+import { useLocalStorage, useMediaQuery } from '@vueuse/core'
 import { legacyTarget } from '~/utils/legacy-routes'
-import { latestSnapshotAt } from '~/utils/tickers'
+import { nextStep, OUTDATED_AFTER_DAYS } from '~/utils/next-step'
 
-/**
- * Início provisório: a leitura do dia e os rankings de cripto da v3 no layout novo.
- * A fase 3 troca pelo resumo da carteira (Design.md, seções 2 e 8).
- */
+/** Início: como está meu dinheiro? Valor, o que mudou, um próximo passo, o ano e o que vai receber. */
 const route = useRoute()
 // Links muito antigos abriam o gráfico em `/?symbol=`.
 if (route.query.symbol) await navigateTo(legacyTarget('/graficos', route.query), { replace: true })
 
 useHead({ title: 'Início' })
 
-const api = useApi()
-const reading = useApiData('daily-reading', () => api.get('/api/v1/insights/daily-reading'))
-const insights = useHomeInsights()
-const forecasts = useForecasts()
-const parts = computed(() => splitReading(reading.data.value?.text))
-const updatedAt = computed(() => latestSnapshotAt(insights.tickers.data.value))
+const portfolio = usePortfolioSummary()
+const income = usePortfolioIncome()
+const summary = computed(() => portfolio.data.value?.summary ?? null)
+/** Cópia de quando ainda não havia carteira: esperar a resposta em vez de mostrar o convite. */
+const doubtful = computed(() => portfolio.copy.value !== null && !summary.value)
 
-const fmtAtr = (row: InsightRow) => `${formatNumber(row.value, 1)}%`
-const fmtVolume = (row: InsightRow) => `${formatCompact(row.value)} USDT`
-const fmtGap = (row: InsightRow) => formatPercent(row.value, 1)
+const wide = useMediaQuery('(min-width: 1100px)')
+
+const { id: accountId } = useAccount()
+const unchanged = useLocalStorage(UNCHANGED_KEY, { sub: '', until: '' })
+const step = computed(() => {
+  const found = nextStep({
+    summary: summary.value,
+    unchangedUntil: unchanged.value.sub === accountId.value ? unchanged.value.until : null,
+  })
+  return found?.kind === 'start' ? null : found
+})
+function hideOutdated() {
+  unchanged.value = { sub: accountId.value ?? '', until: new Date(Date.now() + OUTDATED_AFTER_DAYS * 86_400_000).toISOString() }
+}
 </script>
 
 <template>
@@ -35,67 +40,67 @@ const fmtGap = (row: InsightRow) => formatPercent(row.value, 1)
       search
     />
 
-    <div class="grid grid-cols-[minmax(0,1fr)] gap-9">
-      <DataState
-        :source="reading"
-        loading-label="Carregando a leitura do dia…"
-        error-title="Não conseguimos carregar a leitura do dia"
-        unavailable-title="A leitura do dia ainda não está disponível"
-      >
-        <template #default="{ data }">
-          <p class="text-toned">
-            Leitura do dia em cripto
-          </p>
-          <h2
-            v-if="parts?.headline"
-            class="mt-1 max-w-[40ch] text-2xl leading-[1.3]"
-          >
-            {{ parts.headline }}
-          </h2>
-          <p class="mt-3 max-w-[65ch] text-toned">
-            {{ parts?.body }}
-          </p>
-          <p class="ic-meta mt-3 max-w-[65ch]">
-            {{ data.disclaimer }}
-          </p>
-        </template>
-      </DataState>
-
-      <div class="grid gap-9 wide:grid-cols-3">
-        <HomeMarketBand
-          title="Maior oscilação"
-          subtitle="Quanto o preço varia por dia, em média"
-          :rows="insights.volatility.value"
-          :status="insights.status.value"
-          :format-value="fmtAtr"
-          @retry="insights.refresh()"
+    <DataState
+      :source="portfolio"
+      loading-label="Carregando sua carteira…"
+      error-title="Não conseguimos carregar sua carteira"
+      unavailable-title="Sua carteira ainda não está disponível"
+    >
+      <template #skeleton>
+        <PortfolioHomeSkeleton />
+      </template>
+      <template #unavailable>
+        <PortfolioUnavailable />
+      </template>
+      <template #default>
+        <PortfolioHomeSkeleton v-if="doubtful" />
+        <PortfolioInvite
+          v-else-if="!summary"
+          heading-level="h2"
         />
-        <HomeMarketBand
-          title="Previsão de 1 dia"
-          subtitle="Diferença entre a previsão e o preço atual"
-          :rows="forecasts.gap.value"
-          :status="forecasts.status.value"
-          :format-value="fmtGap"
-          @retry="forecasts.refresh()"
-        />
-        <HomeMarketBand
-          title="Mais negociados"
-          subtitle="Volume em 24 horas"
-          :rows="insights.volume.value"
-          :status="insights.status.value"
-          :format-value="fmtVolume"
-          @retry="insights.refresh()"
-        />
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <DataDate :updated-at="updatedAt" />
-        <UButton
-          to="/descobrir"
-          variant="ghost"
-          label="Olhar o mercado"
-        />
-      </div>
-    </div>
+        <div
+          v-else
+          class="grid grid-cols-[minmax(0,1fr)] items-start gap-7 md:gap-9 wide:grid-cols-[minmax(0,1.75fr)_minmax(300px,1fr)] wide:gap-10"
+        >
+          <div class="grid grid-cols-[minmax(0,1fr)] gap-7 md:gap-9">
+            <PortfolioValue
+              label="Sua carteira"
+              :summary="summary"
+              :source="portfolio"
+            />
+            <PortfolioNextStep
+              v-if="step && !wide"
+              :step="step"
+              @unchanged="hideOutdated"
+            />
+            <PortfolioChanges :summary="summary" />
+            <PortfolioComparison
+              v-if="summary.year"
+              :year="summary.year"
+            />
+          </div>
+          <div class="grid grid-cols-[minmax(0,1fr)] gap-7 md:gap-9">
+            <PortfolioNextStep
+              v-if="step && wide"
+              :step="step"
+              @unchanged="hideOutdated"
+            />
+            <DataState
+              :source="income"
+              loading-label="Carregando seus proventos…"
+              error-title="Não conseguimos carregar seus proventos"
+              unavailable-title="Proventos ainda não estão disponíveis"
+            >
+              <template #default="{ data }">
+                <PortfolioUpcoming
+                  :income="data"
+                  :limit="5"
+                />
+              </template>
+            </DataState>
+          </div>
+        </div>
+      </template>
+    </DataState>
   </div>
 </template>
