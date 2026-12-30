@@ -135,7 +135,9 @@ def main() -> int:
         return 0
     results = yaml.safe_load(_DEVELOPMENT_FILE.read_text(encoding="utf-8"))
     cycle = confirm(dataset, results)
-    CYCLE_FILE.write_text(yaml.safe_dump(cycle, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    CYCLE_FILE.write_text(
+        yaml.safe_dump(cycle, sort_keys=False, allow_unicode=True), encoding="utf-8"
+    )
     return 0
 
 
