@@ -82,7 +82,9 @@ export function describeError(error: unknown): string | undefined {
   const err = unwrapApiError(error)
   if (!err) return undefined
   if (!err.request) return err.status ? `HTTP ${err.status}` : undefined
-  return err.status ? `${err.request} · ${err.status}` : `${err.request} · rede`
+  // O código da carteira não ajuda a ler e não cabe no celular.
+  const request = err.request.replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, '…')
+  return `${request} · ${err.status ?? 'rede'}`
 }
 
 /** Mensagem amigável (do ApiError) ou fallback. */

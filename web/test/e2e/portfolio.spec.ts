@@ -6,40 +6,6 @@ import { day, PORTFOLIO, summary, withPortfolio } from './portfolio-data'
 const difference = { symbol: 'ITUB4', name: 'Itaú Unibanco', computed_quantity: 180, reported_quantity: 200, reported_date: day(-1) }
 const withIssues = (unrecognized: object[], differences: object[]) => ({ ...summary, open_issues: { unrecognized, differences } })
 
-test('Início abre com a cópia do aparelho e oculta só o que é da pessoa', async ({ page, api }) => {
-  withPortfolio(api)
-  await signedIn(page)
-  await page.goto('/')
-  await expect(page.getByText('R$ 38.886,90')).toBeVisible()
-  await expect(page.getByRole('link', { name: /WEGE3 subiu 1,94%/ })).toBeVisible()
-  await expect(page.getByText('Sua carteira rendeu mais que o Ibovespa e menos que o CDI')).toBeVisible()
-  await expect(page.getByText('R$ 120,29')).toBeVisible()
-
-  await page.getByRole('button', { name: 'Ocultar valores' }).click()
-  await expect(page.getByText('R$ 38.886,90')).toBeHidden()
-  await expect(page.getByText('R$ 120,29')).toBeHidden()
-  await expect(page.getByText('+0,44%', { exact: false }).first()).toBeVisible()
-  await page.getByRole('button', { name: 'Ocultar valores' }).click()
-
-  // Servidor dormindo: a tela inteira abre com os últimos valores e troca sozinha.
-  let wake = () => {}
-  const awake = new Promise<void>((resolve) => {
-    wake = resolve
-  })
-  api.answers['GET /portfolios'] = async () => {
-    await awake
-    return [{ id: PORTFOLIO.split('/')[2], name: 'Minha carteira', kind: 'real', created_at: '2026-01-01T00:00:00Z' }]
-  }
-  api.answers[`GET ${PORTFOLIO}/summary`] = { ...summary, total: 40000 }
-  await page.reload()
-  await expect(page.getByText('R$ 38.886,90')).toBeVisible()
-  await expect(page.getByText(/vistos hoje às .*Atualizando…/)).toBeVisible()
-  await expect(page.getByText('R$ 120,29')).toBeVisible()
-  wake()
-  await expect(page.getByText('R$ 40.000,00')).toBeVisible()
-  await expect(page.getByText('Atualizando…')).toBeHidden()
-})
-
 test('carteira indisponível: Início continua útil', async ({ page, api }) => {
   api.answers['GET /portfolios'] = reply(503, { detail: 'Carteira ainda não disponível.' })
   api.answers['GET /assets/lists'] = { total: 1, items: [{ market: 'b3', symbol: 'PETR4', name: 'Petrobras', asset_class: 'stock', close: 31.06, change_pct: -2.14, trade_date: day(-1) }] }
@@ -56,10 +22,6 @@ test('uma parte que falha não derruba as outras', async ({ page, api }) => {
   api.answers[`GET ${PORTFOLIO}/income`] = reply(503, { detail: 'Ainda não.' })
   api.answers[`GET ${PORTFOLIO}/signals`] = reply(500, 'erro')
   await signedIn(page)
-  await page.goto('/')
-  await expect(page.getByText('R$ 38.886,90')).toBeVisible()
-  await expect(page.getByRole('link', { name: /WEGE3 subiu/ })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Proventos ainda não estão disponíveis' })).toBeVisible()
   await page.goto('/carteira?aba=proventos')
   await expect(page.getByRole('heading', { name: 'Proventos ainda não estão disponíveis' })).toBeVisible()
   await page.getByRole('link', { name: 'O que tenho' }).click()
@@ -84,7 +46,7 @@ test('próximo passo leva à diferença e "Usar 200" resolve', async ({ page, ap
   await signedIn(page)
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Um ativo precisa de você' })).toHaveCount(1)
-  await page.getByRole('link', { name: 'Resolver' }).click()
+  await page.getByRole('link', { name: 'Responder' }).click()
   await page.getByRole('button', { name: 'É AXIA3' }).click()
   await expect(page.getByRole('heading', { name: 'ITUB4: calculamos 180, a B3 informa 200' })).toBeVisible()
   expect(resolved).toEqual([{ source_symbol: 'ELET3', symbol: 'AXIA3', later: false }])

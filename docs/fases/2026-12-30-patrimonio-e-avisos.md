@@ -21,7 +21,7 @@ O que a tela precisa respeitar:
 - **`has_informed_positions`:** o aporte inclui posição informada sem compra (a planilha de Posição da B3). Não chamar de "você aplicou".
 - **`is_estimated`** no mês: algum ativo ainda não tinha fechamento, e vale o preço do negócio ou o primeiro conhecido.
 - **Projeção:** `lower`, `middle` e `upper` são só da parte coberta. **Comparar com `covered_value`, nunca com `total`**; o mais seguro é mostrar a variação: "de −R$ 800 a +R$ 1.100 em 1 mês, para 90% da carteira". Se `represents_portfolio` for falso, não apresentar como a faixa da carteira. Lista vazia: nada pode ser projetado. Para o gráfico, usar `whole` (seção 9).
-- Texto sugerido: "Em 8 de cada 10 vezes, o valor deve ficar nesta faixa. Não é promessa, e não conta aportes novos." Com `uses_historical_ranges`: "calculada da oscilação passada".
+- Texto sugerido: "Estimativa, não promessa: nos testes com o passado, os preços ficaram dentro da faixa em cerca de 3 de cada 4 vezes. Não conta depósitos novos." O alvo é 80%, mas o medido em 3 meses foi 75%. Com `uses_historical_ranges`: "calculada da oscilação passada".
 - Desdobramento sem lançamento derruba o valor do ativo. O aviso disso continua em `/summary` (`open_issues`).
 
 **Idas ao banco:** 14 sem renda fixa nem fundos (carteira, lançamentos, importações, ativos, fechamentos, proventos, 2 de previsão, 3 da renda fixa, 2 dos fundos e o CDI do ano); 15 com renda fixa; com fundos, mais o cadastro e as cotas. Era 13 antes do Início v5: a única nova é o CDI do ano. As contas gastam cerca de 0,1 s de CPU neste PC com 30 ativos e 1.500 lançamentos; no servidor de 0,1 CPU, espere perto de 1 s, além da rede. Não cresce com o número de ativos; cresce uma ida a cada 1.000 lançamentos ou proventos.
@@ -128,7 +128,8 @@ O contrato ganhou dois campos **opcionais** em `OffExchangePosition`, porque sem
 - [x] RLS, limite de linhas, exclusão da conta e número de consultas no Postgres local
 - [x] Ligar os livros reais (integração)
 - [x] Início v5: conta do ano, último pregão, meses antes da carteira, o que vai cair, manchetes e "Para ver agora"
-- [ ] Telas
+- [x] Tela do Início e acabamento do sino (branch `feat/telas-inicio`)
+- [ ] Outras telas
 
 ## 9. O que o Início v5 usa (branch `feat/dados-das-telas`)
 
@@ -315,3 +316,11 @@ Carteira que começou em março, com ação, FII, ETF, LCI que vence em janeiro,
   "read_rule_changes": []
 }
 ```
+
+## 11. Como o Início usa isto (branch `feat/telas-inicio`)
+
+- **Chamadas ao abrir:** `/portfolios`, `/wealth`, `/notifications` e um `/summary`, que o sino já fazia para saber se uma mudança de regra pode afetar a carteira. O Início aproveita a mesma resposta. Depois dela vem um `/quotes`, para o preço do dia quando ele está ligado. `/freshness` só é chamada se passou um dia útil inteiro desde o último pregão.
+- **"Para ver agora"** mostra o que `see_now` manda e, sobrando lugar, o que só o `/summary` sabe: vendas com prazo, código não reconhecido, desdobramento fora da carteira e carteira sem lançamento há 45 dias. Essas entram depois, para nenhum botão mudar de lugar.
+- **Porcentagem do mês** (só com valores ocultos): `earned / (previous_value + depósitos do mês)`.
+- **Curva da faixa:** passa exatamente por hoje, 1 mês e 3 meses. Entre eles, a largura cresce com a raiz do tempo; é só o traço, e a leitura mostra apenas os pontos da API.
+- **Rótulos da faixa:** "Se cair" e "Se subir" só quando os números têm esses sinais em todos os prazos. Senão, "No pior caso provável" e "No melhor caso provável", com o aviso de que o valor pode sair da área e cair. Meio em zero vira "igual a hoje".

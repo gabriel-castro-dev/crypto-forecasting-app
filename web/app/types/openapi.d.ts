@@ -3410,7 +3410,8 @@ export interface components {
         };
         /**
          * NoticeTargetOut
-         * @description Where the touch goes. ``symbol`` in ``asset`` and ``asset_news``; ``order_id`` in
+         * @description Where the touch goes. ``symbol`` in ``asset`` and
+         *     ``asset_news``, and the code of the paper in the ``fixed_income`` of a ``maturity``; ``order_id`` in
          *     ``order``; ``orders``, ``payouts``, ``differences`` and ``fixed_income`` are lists;
          *     ``external`` opens ``url``, an https page of the newspaper. ``portfolio_id`` is ``null``
          *     when the notice is about more than one portfolio, or about none.

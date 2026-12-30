@@ -5,6 +5,7 @@
 import type { MarketSession, NewsItem, SessionNumbers } from '~/types/news'
 import { dayOf, formatNearDay, formatTime, relativeDay } from './br-format'
 import { formatNumber, formatPercent } from './format'
+import { dayPull } from './home'
 
 type PortfolioDay = NonNullable<SessionNumbers['portfolio']>
 
@@ -123,23 +124,6 @@ export interface PortfolioEffect {
   held: string
 }
 
-const joinNames = (names: readonly string[]) => new Intl.ListFormat('pt-BR').format(names)
-
-/** Os até três papéis que mais pesaram; quem puxou aparece sempre. */
-function reasonOf(day: PortfolioDay): Pick<PortfolioEffect, 'pulled' | 'held'> {
-  const rises = day.change > 0
-  const heaviest = day.items.filter(item => item.change).sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
-  const leader = heaviest.find(item => (item.change > 0) === rises)
-  if (!leader) return { pulled: '', held: '' }
-  const shown = [leader, ...heaviest.filter(item => item !== leader).slice(0, 2)]
-  const side = (same: boolean) => heaviest.filter(item => shown.includes(item) && ((item.change > 0) === rises) === same).map(item => item.symbol)
-  const [pulled, held] = [side(true), side(false)]
-  return {
-    pulled: `${joinNames(pulled)} ${pulled.length > 1 ? 'puxaram' : 'puxou'} para ${rises ? 'cima' : 'baixo'}`,
-    held: held.length ? `${joinNames(held)} ${held.length > 1 ? 'seguraram' : 'segurou'}` : '',
-  }
-}
-
 /** Bolsa com bolsa: renda fixa e fundos ficam de fora. */
 export function portfolioEffect(numbers: SessionNumbers): PortfolioEffect | null {
   const day = numbers.portfolio
@@ -165,7 +149,7 @@ export function portfolioEffect(numbers: SessionNumbers): PortfolioEffect | null
     text: `A sua parte na bolsa ${day.change_pct == null ? 'mudou' : moved(day.change_pct)}`,
     change: day.change,
     pct: null,
-    ...reasonOf(day),
+    ...dayPull(day),
   }
 }
 

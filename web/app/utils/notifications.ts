@@ -7,13 +7,19 @@ import { MONTHS_SHORT } from './portfolio'
 import { fullDate, isInEffect, mayAffectLabel, noticeVersion, ruleChangeForHome, type Holdings, type RuleChange } from './rule-changes'
 
 type Schemas = components['schemas']
-export type Notifications = Schemas['NotificationsOut']
 export type BellNotice = Schemas['NoticeOut']
+/** `see_now`: chaves do que está em "Para ver agora" no Início, na ordem de lá. */
+export type Notifications = Schemas['NotificationsOut']
 export interface RuleChangeNotice extends Omit<BellNotice, 'kind' | 'target'> {
   kind: 'rule_change'
   target: { screen: 'rule_change', id: string }
 }
-export type Notice = BellNotice | RuleChangeNotice
+/** Pendência que a API não manda como aviso; só aparece em "Para ver agora", no Início. */
+export interface IssueNotice extends Omit<BellNotice, 'kind' | 'target'> {
+  kind: 'issue'
+  target: { screen: 'issue' }
+}
+export type Notice = BellNotice | RuleChangeNotice | IssueNotice
 
 const RULE_CHANGE = 'rule_change:'
 
@@ -39,8 +45,8 @@ export function withRuleChange(
     event_date: change.effective_date,
     // A cor só entra quando a regra é de uma classe só.
     asset_class: classes.size === 1 ? [...classes][0] : null,
-    symbol: null,
     label: 'Regra',
+    symbol: null,
     source_name: null,
     title: change.title,
     detail: [`${isInEffect(change, now) ? 'Vale desde' : 'Vai valer em'} ${fullDate(change.effective_date)}. ${mayAffectLabel(symbols)}.`],
@@ -73,7 +79,7 @@ export function noticeGroups(items: readonly Notice[], seeNow?: readonly string[
 export function noticeTile(notice: Notice): { assetClass: WealthClass | null, date: string | null, code: string } {
   return {
     assetClass: notice.asset_class ?? null,
-    date: notice.kind === 'maturity' || notice.kind === 'rule_change' ? notice.event_date ?? null : null,
+    date: ['maturity', 'rule_change', 'issue'].includes(notice.kind) ? notice.event_date ?? null : null,
     code: notice.label || notice.symbol || 'Aviso',
   }
 }
@@ -90,7 +96,9 @@ export function noticeLink(notice: Notice): { to: RouteLocationRaw, external: bo
     case 'orders': return { to: '/ordens', external: false }
     case 'payouts': return { to: '/carteira?aba=proventos', external: false }
     case 'differences': return { to: '/carteira/conferir', external: false }
-    case 'fixed_income': return { to: '/carteira', external: false }
+    case 'fixed_income':
+      if (notice.kind === 'missing_rate') return { to: '/carteira/taxas', external: false }
+      return { to: target.symbol ? `/carteira?papel=${encodeURIComponent(target.symbol)}` : '/carteira', external: false }
     default: return null
   }
 }

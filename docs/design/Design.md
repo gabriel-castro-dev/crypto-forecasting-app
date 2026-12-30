@@ -156,9 +156,9 @@ Uma linha do tempo: o passado, o sol no hoje e a faixa provável até 3 meses.
 - **O que você tem:** linha `line` com ponto em cada mês. **O que você colocou:** linha `line-2`. Entre as duas, área `area`: é o que rendeu.
 - **Hoje:** círculo amarelo com halo e uma linha vertical.
 - **Faixa:** de `range-from` a `range-to`, borda `range-edge`, e o meio pontilhado. Passa pelos pontos de 1 e de 3 meses.
-- **Na ponta:** "Se subir, +7,0%", "No meio, +2,0%", "Se cair, −4,5%", com o valor em reais. No celular, os três ficam embaixo.
+- **Na ponta:** "Se subir, +7,0%", "No meio, +2,0%", "Se cair, −4,5%", com o valor em reais. Meio em zero: "No meio, igual a hoje". Se o limite de baixo não é queda em algum prazo: "No pior caso provável" e "No melhor caso provável". No celular, os três ficam embaixo.
 - **Conta:** total de hoje + `lower_change`, `middle_change` ou `upper_change`. O que não tem projeção entra parado. A porcentagem é sobre o total.
-- **Texto, sempre:** é estimativa e não promessa; 8 de cada 10 vezes; faixa e data de 1 mês; quanto da carteira cobre e o que ficou parado; não conta depósitos novos.
+- **Texto, sempre:** é estimativa e não promessa; o acerto medido ("nos testes com o passado, os preços ficaram dentro da faixa em cerca de 3 de cada 4 vezes"), e não o alvo de 80%; faixa e data de 1 mês; quanto da carteira cobre e o que ficou parado; não conta depósitos novos.
 
 | Situação | O que fazer |
 |---|---|
@@ -170,7 +170,7 @@ Uma linha do tempo: o passado, o sol no hoje e a faixa provável até 3 meses.
 
 ### Faixa provável de um ativo
 
-Na página do ativo, nesta ordem: a **frase** ("Daqui a 1 mês, o preço deve estar entre R$ 35,90 e R$ 41,20"), os **dez pontos** (1 abaixo, 8 dentro, 1 acima) e o **gráfico**. Embaixo, o acerto daquele prazo, com link para o Placar. Prazos: 1 semana, 1 mês e 3 meses; em cripto, 1, 3 e 7 dias, sem acerto. Com `is_fallback`, o título é **Faixa histórica** e a frase começa por "Pelo histórico".
+Na página do ativo, nesta ordem: a **frase** ("Daqui a 1 mês, o preço deve estar entre R$ 35,90 e R$ 41,20"), os **dez pontos** (1 abaixo, 8 dentro, 1 acima; em ações, no prazo de 3 meses, quatro pontos com o acerto medido: 3 dentro, 1 fora) e o **gráfico**. Embaixo, o acerto daquele prazo, com link para o Placar. Prazos: 1 semana, 1 mês e 3 meses; em cripto, 1, 3 e 7 dias, sem acerto. Com `is_fallback`, o título é **Faixa histórica** e a frase começa por "Pelo histórico".
 
 ## 6. Início
 
@@ -451,7 +451,7 @@ Nunca "ao vivo" nem "tempo real". Horário de Brasília, sem escrever o fuso. "H
 | Aporte | O que você colocou | |
 | Rentabilidade | Rendeu; Resultado | "Resultado: valor de hoje menos o que você aplicou. Rendeu: inclui os proventos." |
 | Volatilidade | Oscilação: baixa, média, alta, muito alta | "Quanto o preço costuma variar." |
-| Intervalo de previsão | Faixa provável | "Onde o preço deve estar no fim do prazo, em 8 de cada 10 casos, segundo nosso modelo." |
+| Intervalo de previsão | Faixa provável | "Onde o preço deve estar no fim do prazo, em 8 de cada 10 casos, segundo nosso modelo." Em ações, no prazo de 3 meses: "Nos testes com o passado, terminou dentro dela em cerca de 3 de cada 4 vezes." |
 | Data-com | Para receber, ter até | "Quem tem o ativo no fim deste dia recebe o provento." |
 | Drawdown · Beta | Maior queda · Se o Ibovespa cair 10% | "Do ponto mais alto ao mais baixo no período." |
 | Ordem a mercado · limitada | Preço do momento · Definir um limite | |

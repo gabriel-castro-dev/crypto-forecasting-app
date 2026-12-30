@@ -4,7 +4,8 @@ import type { OrderIn } from '../../app/types/orders'
 import { expect, reply, signedIn, test } from './fixtures'
 import { withMarketData } from './market-data'
 import { NOW, notReady, ORDERS, serveOrders } from './orders-data'
-import { PORTFOLIO, summary as portfolioSummary, withPortfolio } from './portfolio-data'
+import { bell, notices } from './home-data'
+import { PORTFOLIO, summary as portfolioSummary, wealthOf, withPortfolio } from './portfolio-data'
 
 const summary = (page: Page) => page.getByRole('region', { name: 'Resumo' })
 const simulatedTag = (page: Page) => page.getByRole('main').getByText('Simulado', { exact: true })
@@ -135,9 +136,13 @@ test('do Início: ordem pendente, "Já executei" e a carteira atualizada', async
   // A Carteira soma os papéis: o que a ordem mudou aparece no papel e no total.
   const [first, ...others] = portfolioSummary.positions
   const after = { ...portfolioSummary, total: 98_765.43, positions: [{ ...first!, value: first!.value + 98_765.43 - portfolioSummary.total }, ...others] }
-  api.answers[`GET ${PORTFOLIO}/summary`] = () => (executed.length ? after : portfolioSummary)
+  const now = () => (executed.length ? after : portfolioSummary)
+  api.answers[`GET ${PORTFOLIO}/summary`] = now
+  api.answers[`GET ${PORTFOLIO}/wealth`] = () => wealthOf(now())
+  const waiting = { ...notices[0]!, target: { screen: 'order', order_id: ORDERS[0]!.id } }
+  api.answers['GET /notifications'] = () => (executed.length ? bell([], []) : bell([waiting] as typeof notices, [waiting.key]))
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Você já executou esta ordem?' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Você executou a ordem de WEGE3?' })).toBeVisible()
   await expect(page.getByRole('main')).not.toContainText(/simulad/i)
 
   await page.getByRole('link', { name: 'Já executei' }).click()
@@ -152,7 +157,7 @@ test('do Início: ordem pendente, "Já executei" e a carteira atualizada', async
   await expect(page.getByRole('main')).not.toContainText(/simulad/i)
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Início' }).click()
   await expect(page.getByText('R$ 98.765,43')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Você já executou esta ordem?' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Você executou a ordem de WEGE3?' })).toHaveCount(0)
 })
 
 test('já executei: negócio igual ao da B3 vira pergunta, e as duas respostas funcionam', async ({ page, api }) => {

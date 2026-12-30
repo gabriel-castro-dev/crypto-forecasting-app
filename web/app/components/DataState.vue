@@ -14,6 +14,8 @@ const props = defineProps<{
   errorTitle: string
   /** "Proventos ainda não estão disponíveis" */
   unavailableTitle: string
+  /** O erro é da tela inteira, não de um bloco dela. */
+  page?: boolean
 }>()
 
 defineSlots<{
@@ -92,6 +94,7 @@ watch(phase, (now, _before, onCleanup) => {
     <ErrorState
       v-else
       :title="props.errorTitle"
+      :page="props.page"
       :description="`Seus dados estão salvos. ${messageOf(error)}`"
       :detail="describeError(error)"
       @retry="props.source.refresh()"

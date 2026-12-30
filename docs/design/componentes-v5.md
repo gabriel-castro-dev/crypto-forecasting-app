@@ -15,7 +15,7 @@ O que existe em `web/app` e como usar. Regras visuais: [Design.md](Design.md). T
 
 | Componente | Propriedades | Slots e eventos |
 |---|---|---|
-| `ScreenHeader` | `title`, `portfolio` (mostra o nome da carteira), `profile` (botão do Perfil no celular, só no Início), `back`, `barTitle`, `search` e `bell` (`false` esconde) | `actions` (botões), padrão (controle largo, desce no celular) |
+| `ScreenHeader` | `title`, `portfolio` (mostra o nome da carteira), `profile` (botão do Perfil no celular, só no Início), `back`, `barTitle`, `search` e `bell` (`false` esconde; o Início esconde o sino sem carteira e em erro da tela) | `actions` (botões), padrão (controle largo, desce no celular) |
 | `PortfolioSwitcher` | nenhuma; já vem em `ScreenHeader portfolio` | |
 | `NotificationsBell` | nenhuma; já vem em `ScreenHeader` | |
 | `NoticeItem` | `notice`, `look`: `now` (Início), `short` e `full` (sino) | `actions`; `open` |
@@ -26,16 +26,16 @@ O que existe em `web/app` e como usar. Regras visuais: [Design.md](Design.md). T
 | `GroupedTable` | `label`, `nameLabel`, `columns`, `groups`, `selected`, `compact`, `problems` (parte que não carregou), `v-model:filter` | `cell`, `total`, `mobile`, `note`; `select`, `retry` |
 | `FundQuestion` | `fundName`, `options`, `busy`, `problem`, `confirm` | padrão; `answer` (CNPJ ou `null`) |
 | `DetailPanel` | `title`, `assetClass`, `v-model:open` | `value`, `note`, padrão, `actions` |
-| `MonthBars` | `months` (`month`, `value`, `total`), `height`, `startNote`, `mobileCount` | |
+| `MonthBars` | `months` (`month`, `value`, `total`, `pct`: aparece com valores ocultos), `height`, `startNote`, `mobileCount` | |
 | `AssetBars` | `items` (`symbol`, `assetClass`, `value`, `pct`) | |
 | `MoneyValue` | `value`, `personal`, `sign`, `decimals`, `currency`, `plain` (sem R$) | |
 | `ChangeValue` | `value`, `decimals` | |
 | `LinkTabs` | `label`, `items` (`label`, `to`, `active`) | |
 | `SegmentedControl` | `options`, `label`, `block`, `disabled`, `v-model` | |
 | `AppNotice` | `kind`: `next`, `error`, `done`; `title`, `description`, `icon` | padrão, `actions` |
-| `DataState` | `source`, `loadingLabel`, `errorTitle`, `unavailableTitle` | padrão, `skeleton`, `missing`, `unavailable` |
+| `DataState` | `source`, `loadingLabel`, `errorTitle`, `unavailableTitle`, `page` (o erro é da tela inteira) | padrão, `skeleton`, `missing`, `unavailable` |
 | `EmptyState` | `title`, `description`, `icon`, `actions` | |
-| `ErrorState` | `title`, `description`, `detail`, `retryLabel`, `retrying` | `retry` |
+| `ErrorState` | `title`, `description`, `detail`, `retryLabel`, `retrying`, `page` | `retry` |
 
 **Botões** (`UButton`): principal é o padrão; secundário, `color="neutral" variant="outline"`; texto, `variant="ghost"`; apagar, `color="error" variant="outline"`; só ícone no topo, `size="xl"`.
 
@@ -59,4 +59,4 @@ O que existe em `web/app` e como usar. Regras visuais: [Design.md](Design.md). T
 
 ## Avisos
 
-`useNotifications()` devolve `source`, `groups` (`now`, `portfolio`, `press`), `unreadCount`, `markRead(chaves)` e `markAllRead()`. A busca acontece uma vez, no layout. O Início usa `groups.now` com `<NoticeItem look="now">`. A mudança de regra entra por `withRuleChange`; jornal traz `source_name` e abre em outra aba.
+`useNotifications()` devolve `source`, `groups` (`now`, `portfolio`, `press`), `unreadCount`, `markRead(chaves)` e `markAllRead()`. A busca acontece uma vez, no layout, e abre com a cópia do aparelho. O Início usa `useSeeNow()`, que junta `groups.now` às pendências do `/summary`, com `<NoticeItem look="now">`. A mudança de regra entra por `withRuleChange`; jornal traz `source_name` e abre em outra aba.

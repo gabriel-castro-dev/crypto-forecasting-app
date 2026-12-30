@@ -15,7 +15,10 @@ test('do Início ao mês com prazo aberto, sem nunca mostrar imposto a pagar', a
   await page.goto('/')
   await expect(page.getByRole('heading', { name: /^Suas vendas de .* tiveram ganho$/ })).toBeVisible()
   await page.getByRole('link', { name: 'Ver vendas' }).click()
-  await expect(page).toHaveURL(new RegExp(`/carteira\\?mes=${reminder.month}&aba=imposto$`))
+  // A ordem dos parâmetros não importa.
+  await expect(page).toHaveURL(url => url.pathname === '/carteira'
+    && url.searchParams.get('mes') === reminder.month
+    && url.searchParams.get('aba') === 'imposto')
 
   await expect(page.getByRole('heading', { name: /teve ganho acima do limite$/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /Abrir o ReVar/ })).toHaveAttribute('href', /^https:\/\/www\.gov\.br\/receitafederal\//)
@@ -89,7 +92,7 @@ test('sem carteira, sem venda, indisponível e erro', async ({ page, api }) => {
   withoutPortfolio(api)
   await signedIn(page)
   await page.goto('/carteira/imposto')
-  await expect(page.getByRole('heading', { name: /Veja todos os seus investimentos/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Veja tudo o que você investiu/ })).toBeVisible()
 
   withPortfolio(api)
   api.answers[SALES] = { ...quietSales, months: [], years_with_sales: [] }

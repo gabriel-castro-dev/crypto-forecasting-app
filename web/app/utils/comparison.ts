@@ -44,11 +44,3 @@ export function periodTitle(period: Period, startDate: string, now = new Date())
   expected.setUTCMonth(expected.getUTCMonth() - PERIOD_MONTHS[period])
   return Date.parse(startDate) - expected.getTime() > TOLERANCE_MS ? since : `Nos últimos ${PERIOD_MONTHS[period]} meses`
 }
-
-/** Barras de comparação: com valor negativo, a linha do zero sai da esquerda. Posições em %. */
-export function compareBars(values: readonly number[]): { zero: number, bars: { left: number, width: number }[] } {
-  const low = Math.min(0, ...values)
-  const span = (Math.max(0, ...values) - low) || 1
-  const at = (value: number) => (value - low) / span * 100
-  return { zero: at(0), bars: values.map(value => ({ left: Math.min(at(0), at(value)), width: Math.abs(value) / span * 100 })) }
-}

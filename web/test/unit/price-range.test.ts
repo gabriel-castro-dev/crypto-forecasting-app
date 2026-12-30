@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AssetForecast, ForecastPoint, Scorecard, Signal } from '~/types/api'
-import { hitRateText, pickRange, rangeEnd, rangeSentence, rangesFromAssetForecast, rangesFromCryptoForecasts, rangeTitle, termLabel } from '~/utils/price-range'
+import { hitChance, hitRateText, pickRange, rangeEnd, rangeHelp, rangeSentence, rangesFromAssetForecast, rangesFromCryptoForecasts, rangeTitle, termLabel } from '~/utils/price-range'
 import { signalView } from '~/utils/signals'
 
 const text = (value: string) => value.replaceAll('\u00a0', ' ')
@@ -69,4 +69,11 @@ describe('sinais', () => {
   it('sem os números do motivo, não aparece', () => {
     expect(signalView(signal({}), now)).toBeNull()
   })
+})
+
+it('acerto da faixa: o medido em 3 meses de ações, o alvo nos outros prazos e em cripto', () => {
+  expect(hitChance(63, 'b3')).toMatchObject({ inside: 3, total: 4, isMeasured: true })
+  for (const [sessions, market] of [[5, 'b3'], [21, 'b3'], [7, 'crypto']] as const) expect(hitChance(sessions, market)).toMatchObject({ inside: 8, total: 10, isMeasured: false })
+  expect(rangeHelp({ sessions: 63, isHistorical: true }, 'b3')).toBe('Onde o preço deve estar no fim do prazo. Nos testes com o passado, terminou dentro dela em cerca de 3 de cada 4 vezes. Conta também os proventos do período.')
+  expect(rangeHelp({ sessions: 5, isHistorical: false }, 'b3')).toContain('em 8 de cada 10 casos, segundo nosso modelo')
 })
