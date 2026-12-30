@@ -1,10 +1,8 @@
 name: CI
 
 on:
+  # Sem filtro de pastas: a main exige estes testes em todo PR, até nos que só mexem no site.
   pull_request:
-    paths:
-      - "server/**"
-      - ".github/workflows/ci.yml"
   push:
     branches: [main]
     paths:
