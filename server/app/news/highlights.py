@@ -2,7 +2,7 @@
 
 A story is a group of headlines on the same subject, by any newspaper. It is worth telling
 when it is about something the person has and either two newspapers told it or the asset is a
-large part of what they have; or when it is about the whole market and two newspapers told it.
+large part of what they have, or it is a payout; or when it is about the whole market and two newspapers told it.
 In each day the most told ones come first, then the ones about the heaviest asset.
 """
 
@@ -14,6 +14,8 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from enum import StrEnum
 
+from app.news.topics import NewsTopic
+
 MAX_PER_DAY = 2
 # A história seguinte sobre o mesmo assunto, no dia seguinte, já é outra notícia.
 STORY_LENGTH = timedelta(hours=24)
@@ -22,8 +24,8 @@ _SAME_WORDS = 0.5
 # Título com mais empresas que isto é uma lista, não uma notícia sobre alguma delas.
 _MAX_COMPANIES = 3
 _BRASILIA = timezone(timedelta(hours=-3))
-# Os dois são da mesma redação: juntos valem um jornal.
-_PUBLISHER = {"valor-investe": "valor"}
+# Os da mesma redação valem, juntos, um jornal.
+_PUBLISHER = {"valor-investe": "valor", "agencia-brasil-mundo": "agencia-brasil"}
 
 _WORD = re.compile(r"\w+")
 _COMMON_WORDS = frozenset(
@@ -45,7 +47,10 @@ class Topic(StrEnum):
 
     TAX = "tax"
     RATES = "rates"
+    INFLATION = "inflation"
     EXCHANGE = "exchange"
+    OIL = "oil"
+    WAR = "war"
 
 
 _TOPICS = {
@@ -55,8 +60,20 @@ _TOPICS = {
         re.IGNORECASE,
     ),
     Topic.RATES: re.compile(r"\b(Selic|Copom|CDI)\b", re.IGNORECASE),
+    Topic.INFLATION: re.compile(r"\b(inflação|IPCA)\b", re.IGNORECASE),
     Topic.EXCHANGE: re.compile(r"\b(Ibovespa|bolsa brasileira)\b", re.IGNORECASE),
+    Topic.OIL: re.compile(r"\b(petróleo|Brent|Opep)\b", re.IGNORECASE),
 }
+
+
+def _topic(row: dict, topics: Collection[Topic]) -> Topic | None:
+    found = next(
+        (t for t, pattern in _TOPICS.items() if t in topics and pattern.search(row["title"])), None
+    )
+    # "Ataque" e "guerra" também são de outros assuntos: vale o rótulo dado na coleta.
+    if found is None and Topic.WAR in topics and row.get("label") == Topic.WAR:
+        return Topic.WAR
+    return found
 
 
 @dataclass(slots=True)
@@ -65,6 +82,7 @@ class Story:
 
     Attributes:
         rows: As stored, oldest first; the first one is the one to show.
+        is_payout: A company the person has announced a payout.
         symbol: Heaviest asset of the person in it; ``None`` when it is about the market.
     """
 
@@ -73,6 +91,7 @@ class Story:
     symbols: set[str]
     topic: Topic | None
     words: frozenset[str]
+    is_payout: bool = False
     symbol: str | None = None
     weight: float = 0.0
     publishers: set[str] = field(default_factory=set)
@@ -122,11 +141,13 @@ def _stories(
     stories: list[Story] = []
     for row in sorted(headlines, key=lambda row: (row["published_at"], row["id"])):
         title, symbols = row["title"], row["symbols"]
-        topic = next((t for t in Topic if t in topics and _TOPICS[t].search(title)), None)
+        topic = _topic(row, topics)
         held = symbols & weights.keys()
         if not held and topic is None:
             continue
-        if _ADVICE.search(title) or len({symbol[:4] for symbol in symbols}) > _MAX_COMPANIES:
+        companies = {symbol[:4] for symbol in symbols}
+        is_advice = row.get("topic") == NewsTopic.ANALYSTS or _ADVICE.search(title)
+        if is_advice or len(companies) > _MAX_COMPANIES:
             continue
         published_at, words = datetime.fromisoformat(row["published_at"]), _words(title)
         story = next(
@@ -143,6 +164,9 @@ def _stories(
             story = Story([], published_at, set(held), None if held else topic, words)
             stories.append(story)
         story.rows.append(row)
+        # Agenda com várias empresas não é o anúncio de uma delas.
+        if row.get("topic") == NewsTopic.PAYOUTS and len(companies) == 1:
+            story.is_payout = True
         story.publishers.add(_PUBLISHER.get(row["source"], row["source"]))
     return stories
 
@@ -154,7 +178,7 @@ def _matters(story: Story, weights: Mapping[str, float], since: Mapping[str, dat
             return False
         story.symbol = max(held, key=lambda symbol: (weights[symbol], symbol))
         story.weight = weights[story.symbol]
-        if story.weight >= _HEAVY:
+        if story.weight >= _HEAVY or story.is_payout:
             return True
     return len(story.publishers) > 1
 

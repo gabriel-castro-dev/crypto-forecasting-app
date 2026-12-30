@@ -41,8 +41,9 @@ from app.services.wealth_service import OffExchangeBooks, paper_ending
 _BRASILIA = timezone(timedelta(hours=-3))
 _RECENT = timedelta(days=14)
 _NEWS_RECENT = timedelta(days=3)
-# Perto de quatro dias de manchetes da B3, das mais novas para as mais velhas.
-_MAX_HEADLINES = 500
+# Perto de quatro dias de manchetes da B3, das mais novas para as mais velhas. O PostgREST
+# devolve no máximo 1.000.
+_MAX_HEADLINES = 1000
 _MATURITY_AHEAD = timedelta(days=30)
 _MATURITY_NEAR = timedelta(days=7)
 # O que não pede resposta: até 5 por dia. No total, a lista cabe em uma rolagem.
@@ -55,7 +56,10 @@ _PAYOUTS = {"dividend": "dividendos", "jcp": "JCP", "fii_income": "rendimento"}
 _TOPICS = {
     Topic.TAX: ("Imposto", "Fala de imposto sobre investimentos."),
     Topic.RATES: ("Juros", "Os juros mudam quanto rendem a renda fixa e os fundos."),
+    Topic.INFLATION: ("Inflação", "A inflação pesa nos juros e no que o dinheiro compra."),
     Topic.EXCHANGE: ("Bolsa", "Fala da bolsa como um todo, onde estão ações, ETFs e FIIs."),
+    Topic.OIL: ("Petróleo", "Costuma mexer com combustíveis, inflação e bolsa."),
+    Topic.WAR: ("Guerra", "Conflitos costumam mexer com dólar, petróleo e bolsa."),
 }
 # Ordem de "Para ver agora": o que pede resposta, o que tem data, o que falta informar.
 _SEE_NOW = {
@@ -360,8 +364,8 @@ class NotificationsService:
             )
 
     def _news_notices(self, holdings: _Holdings, has_portfolio: bool) -> Iterable[_Notice]:
-        """Few headlines, chosen by ``main_stories``. Rates and taxes reach also who has only
-        fixed income and funds."""
+        """Few headlines, chosen by ``main_stories``. Rates, inflation and taxes reach also who
+        has only fixed income and funds."""
         if not has_portfolio:
             return
         ids = {symbol: asset_id for asset_id, symbol in holdings.symbols.items()}
@@ -370,7 +374,7 @@ class NotificationsService:
         rows = self._news.recent_headlines(Market.B3, first, _MAX_HEADLINES)
         weights = {symbol: holdings.weight(asset_id) for symbol, asset_id in ids.items()}
         since = {symbol: holdings.since[asset_id] for symbol, asset_id in ids.items()}
-        topics = set(Topic) if ids else {Topic.TAX, Topic.RATES}
+        topics = set(Topic) if ids else {Topic.TAX, Topic.RATES, Topic.INFLATION}
         for story in main_stories(rows, weights, since, topics, start):
             yield _news_notice(story, ids, holdings)
 
