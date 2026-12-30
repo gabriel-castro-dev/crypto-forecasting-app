@@ -298,3 +298,30 @@ Mantidos como reais: março de 2020, 26/10/2026 (Ibovespa em −13,9%) e as qued
 3. O período final (19/09/2025 a 23/09/2026) continua fechado e pode ser usado.
 
 Reproduzir: `uv run python -m app.ml.b3.research develop` e depois `final`, em `server/`, sem banco nem chave. A primeira execução baixa os preços para `server/.ml-cache/`. O `final` se recusa a rodar enquanto existir o `cycle.yml` do ciclo encerrado.
+
+## B3-2 — o lado de baixo da faixa de 63 sessões (2026-12-30)
+
+**Pergunta.** Numa carteira com cerca de 45% em um ETF e 55% em renda fixa, o limite de baixo em 3 meses saiu +0,3%. A faixa histórica é otimista demais para quem tem um ativo que subiu?
+
+### Protocolo, escrito antes de medir
+
+Dados, exclusões, folds (6 de 252 sessões) e embargo do ciclo B3-1. Todos os métodos são comparados nas mesmas linhas, com perda média por data. O período final só é aberto, uma vez, se um método for adotado. Ativo com menos história usa o que tiver, com o mínimo atual.
+
+| Método | Definição |
+|---|---|
+| `atual` | quantis 10/50/90 dos retornos sobrepostos das últimas 756 sessões |
+| `janela_252`, `janela_504`, `janela_1260` | o mesmo, com outra janela |
+| `centro_zero` | quantis de 756 deslocados para a mediana ficar em zero |
+| `centro_cdi` | quantis de 756 deslocados para a mediana ficar no CDI do dia, acumulado no horizonte |
+| `escala_ewma` | média exponencial da volatilidade × quantis do retorno padronizado de todos os ativos no treino do fold (`ScaledRange` com a volatilidade da baseline) |
+
+**Medidas:** abaixo do limite inferior (promessa 10%), acima do superior (10%), cobertura (80%) e pinball; no conjunto, por fold e por classe. Intervalo de 95% por bootstrap de blocos de 126 sessões.
+
+**Recortes definidos na origem, sem olhar o futuro:** `subiu` (ativo com alta acima de 20% nas 252 sessões anteriores, em log), `meio_alto` (mediana histórica acima do CDI) e `bolsa_em_queda` (Ibovespa abaixo do valor de 252 sessões antes). Um quarto, `queda_depois` (Ibovespa cai nas 63 sessões seguintes), escolhe pelo resultado: nenhuma faixa honesta acerta 10% nele, e ele serve só para comparar métodos.
+
+**Decisão.**
+1. O método atual **falha** se, em 63 sessões, mais de 12,5% dos casos ficarem abaixo do limite inferior no conjunto ou no recorte `subiu`. Sem falha, nada muda.
+2. Havendo falha, um candidato só entra se tiver de 7,5% a 12,5% abaixo no conjunto e em `subiu`, cobertura de 75% a 85%, menos casos abaixo que o atual no pior fold e em `bolsa_em_queda`, e pinball no máximo 0,5% pior em 5, 21 e 63 sessões.
+3. Entre os que passam, o mais simples: janela, depois centro, depois escala.
+
+**Carteira, com os mesmos preços:** a cada 21 sessões dos folds, 20 carteiras sorteadas de 8 ações e 20 de 5 FIIs, com pesos sorteados, combinadas por `projection.combine`. Serve para saber se a combinação estraga o lado de baixo. Mesmo limite de 12,5%.
