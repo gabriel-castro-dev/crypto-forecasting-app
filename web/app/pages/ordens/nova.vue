@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PickedAsset } from '~/utils/assets'
 import { toInputNumber } from '~/utils/br-number'
-import { backTarget } from '~/utils/nav'
+import { assetBackTarget } from '~/utils/nav'
 import { assetFromQuery, formFromQuery, readOrderForm, startingSize } from '~/utils/order-form'
 
 /**
@@ -11,7 +11,7 @@ import { assetFromQuery, formFromQuery, readOrderForm, startingSize } from '~/ut
 useHead({ title: 'Nova ordem' })
 const route = useRoute()
 const api = useApi()
-const back = backTarget(window.history.state?.back, '/ordens')
+const back = assetBackTarget(window.history.state?.back, '/ordens')
 
 const form = ref(formFromQuery(route.query))
 const reading = computed(() => readOrderForm(form.value))

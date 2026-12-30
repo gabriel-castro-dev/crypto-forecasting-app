@@ -234,3 +234,63 @@
   border-radius: var(--ic-r-l);
   box-shadow: var(--ic-shadow);
 }
+
+/* Tabela dentro de `ic-panel`. Números à direita; `data-left` alinha à esquerda. */
+@utility ic-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9375rem;
+
+  & th {
+    background: var(--ic-surface-2);
+    padding: 10px 8px;
+    text-align: right;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--ic-text-2);
+    white-space: nowrap;
+  }
+
+  & td {
+    border-top: 1px solid var(--ic-border);
+    padding: 12px 8px;
+    text-align: right;
+    font-variant-numeric: tabular-nums lining-nums;
+    white-space: nowrap;
+  }
+
+  & [data-left] {
+    text-align: left;
+  }
+
+  & :is(th, td):first-child {
+    padding-left: 16px;
+  }
+
+  & :is(th, td):last-child {
+    padding-right: 16px;
+  }
+
+  & thead tr:first-child th:first-child {
+    border-top-left-radius: 15px;
+  }
+
+  & thead tr:first-child th:last-child {
+    border-top-right-radius: 15px;
+  }
+
+  @media (min-width: 768px) {
+    & :is(th, td) {
+      padding-inline: 12px;
+    }
+
+    & :is(th, td):first-child {
+      padding-left: 20px;
+    }
+
+    & :is(th, td):last-child {
+      padding-right: 20px;
+    }
+  }
+}

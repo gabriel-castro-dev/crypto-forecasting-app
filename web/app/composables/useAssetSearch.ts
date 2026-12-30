@@ -15,7 +15,7 @@ export function useAssetSearch(term: Ref<string>, limit = 8, market?: Market) {
   watch(query, (q) => {
     status.value = q ? 'pending' : 'idle'
     if (!q) results.value = []
-  })
+  }, { immediate: true })
 
   watch(settled, async (q, _before, onCleanup) => {
     if (!q) return
@@ -32,7 +32,7 @@ export function useAssetSearch(term: Ref<string>, limit = 8, market?: Market) {
       status.value = 'error'
       if (!unwrapApiError(error)) throw error
     }
-  })
+  }, { immediate: true })
 
   return { results, status, query }
 }

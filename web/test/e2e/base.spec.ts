@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, reply, signedIn, test, USER } from './fixtures'
+import { withMarketData } from './market-data'
 
 const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 768
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Principal' })
@@ -80,12 +81,13 @@ test('endereços antigos levam às telas novas', async ({ page }) => {
   await expect(page).toHaveURL(/\/perfil$/)
 })
 
-test('gráfico troca de cor com o tema sem ser recriado', async ({ page }, info) => {
+test('gráfico troca de cor com o tema sem ser recriado', async ({ page, api }, info) => {
   test.skip(info.project.name !== 'desktop', 'o botão de tema fica na barra lateral')
+  withMarketData(api)
   await signedIn(page)
   await page.emulateMedia({ colorScheme: 'light' })
-  await page.goto('/ativo/crypto/BTCUSDT')
-  const canvas = page.getByRole('img', { name: /Gráfico de velas BTCUSDT/ }).locator('canvas').first()
+  await page.goto('/ativo/crypto/ETHUSDT')
+  const canvas = page.getByRole('group', { name: /^ETH: preço de/ }).locator('canvas').first()
   await expect(canvas).toBeVisible()
   await canvas.evaluate(el => el.setAttribute('data-antes', ''))
   const light = await canvas.screenshot()
@@ -118,14 +120,12 @@ test('API acordando avisa e abre sozinha; 503 fica só no bloco', async ({ page,
   const awake = new Promise<void>((resolve) => {
     wake = resolve
   })
-  api.answers['GET /preferences'] = async () => {
+  // O servidor inteiro está desligado: nenhuma rota responde até ele voltar.
+  await page.route('http://localhost:8000/**', async (route) => {
     await awake
-    return api.preferences
-  }
-  api.answers['GET /assets/b3/PETR4'] = async (route: Parameters<ReturnType<typeof reply>>[0]) => {
-    await awake
-    await reply(503, { detail: 'Ainda não.' })(route)
-  }
+    await route.fallback()
+  })
+  api.answers['GET /assets/b3/PETR4'] = reply(503, { detail: 'Ainda não.' })
   await signedIn(page)
   await page.goto('/ativo/b3/PETR4')
   await expect(page.getByRole('heading', { name: 'Ligando o servidor' })).toBeVisible({ timeout: 10_000 })
