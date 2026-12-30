@@ -26,7 +26,7 @@ const line = computed(() => payoutLine(props.payout))
           class="block font-semibold"
           translate="no"
         >{{ props.payout.symbol }}</span>
-        <span class="block text-sm text-toned">{{ line.detail }}</span>
+        <span class="block text-sm text-pretty text-toned">{{ line.detail }}</span>
       </span>
       <span class="text-right leading-[1.35]">
         <b class="block font-bold whitespace-nowrap">
