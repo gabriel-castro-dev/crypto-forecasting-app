@@ -526,6 +526,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/market/indexes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Indexes
+         * @description Ibovespa e dólar do último pregão com preço, para a linha do Início.
+         */
+        get: operations["get_indexes_api_v1_market_indexes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Market Payouts
+         * @description Proventos a pagar de todas as empresas e fundos acompanhados, do anúncio mais novo.
+         */
+        get: operations["list_market_payouts_api_v1_market_payouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Session
+         * @description Resumo do último pregão fechado: índice, dólar, altas, baixas e a carteira da pessoa.
+         *
+         *     `status` diz se os números são desse pregão ou se, por enquanto, só há manchetes: os
+         *     preços chegam na manhã seguinte. Diz também se hoje tem pregão e quando a bolsa abre.
+         */
+        get: operations["get_session_api_v1_market_session_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/news": {
         parameters: {
             query?: never;
@@ -536,6 +599,8 @@ export interface paths {
         /**
          * List Headlines
          * @description Manchetes do mercado, da mais nova para a mais antiga, sem documentos oficiais.
+         *
+         *     `topic` só existe na B3. `updated_at` é a hora da última coleta.
          */
         get: operations["list_headlines_api_v1_news_get"];
         put?: never;
@@ -1062,6 +1127,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portfolios/{portfolio_id}/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Portfolio News
+         * @description Notícias e documentos oficiais que citam o que a pessoa tem na bolsa hoje.
+         */
+        get: operations["list_portfolio_news_api_v1_portfolios__portfolio_id__news_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portfolios/{portfolio_id}/news-highlights": {
         parameters: {
             query?: never;
@@ -1076,6 +1161,28 @@ export interface paths {
          *     Nunca traz manchete de jornal.
          */
         get: operations["get_news_highlights_api_v1_portfolios__portfolio_id__news_highlights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/news-labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List News Labels
+         * @description O que a pessoa tem que costuma sentir cada rótulo de notícia: "Pode mexer com PETR4".
+         *
+         *     Vem de uma tabela fixa, nunca da manchete. Basta pedir uma vez por visita.
+         */
+        get: operations["list_news_labels_api_v1_portfolios__portfolio_id__news_labels_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1898,6 +2005,17 @@ export interface components {
             symbol: string;
         };
         /**
+         * DollarOut
+         * @description Official rate of the Central Bank (PTAX, selling), in reais. It is published around
+         *     13h and is not the last price of the market.
+         */
+        DollarOut: {
+            /** Change Pct */
+            change_pct?: number | null;
+            /** Rate */
+            rate: number;
+        };
+        /**
          * DrawdownOut
          * @description Largest fall in 12 months. ``to_recover_pct`` is zero when it was recovered.
          */
@@ -2677,6 +2795,13 @@ export interface components {
          * @enum {string}
          */
         Indexer: "cdi" | "cdi_plus" | "prefixed" | "selic" | "ipca" | "other";
+        /** IndexOut */
+        IndexOut: {
+            /** Change Pct */
+            change_pct?: number | null;
+            /** Points */
+            points: number;
+        };
         /**
          * IndicatorPointOut
          * @description Chart lines of one session; ``null`` during warm-up.
@@ -2730,6 +2855,31 @@ export interface components {
             volume: number;
         };
         /**
+         * LabelEffectOut
+         * @description What the person has that usually feels a subject: "Pode mexer com PETR4".
+         *
+         *     It comes from a fixed table, never from reading the headline, and does not tell whether
+         *     it is good or bad. ``papers`` are names of fixed income papers.
+         */
+        LabelEffectOut: {
+            label: components["schemas"]["NewsLabelOut"];
+            /** Papers */
+            papers: string[];
+            /** Symbols */
+            symbols: string[];
+        };
+        /**
+         * LabelEffectsOut
+         * @description Labels without anything of the person are left out. With ``has_fixed_income``
+         *     ``false``, the papers could not be read. Investment funds are never matched.
+         */
+        LabelEffectsOut: {
+            /** Effects */
+            effects: components["schemas"]["LabelEffectOut"][];
+            /** Has Fixed Income */
+            has_fixed_income: boolean;
+        };
+        /**
          * LeftOut
          * @description Why the result of a sale is not calculated.
          * @enum {string}
@@ -2740,6 +2890,94 @@ export interface components {
          * @enum {string}
          */
         Market: "b3" | "crypto";
+        /**
+         * MarketIndexesOut
+         * @description One line for the home screen. Hide it when ``session_date`` is not the day of the values
+         *     shown. ``dollar`` is ``null`` when the Central Bank did not answer for the day.
+         */
+        MarketIndexesOut: {
+            dollar?: components["schemas"]["DollarOut"] | null;
+            ibovespa: components["schemas"]["IndexOut"];
+            /**
+             * Session Date
+             * Format: date
+             */
+            session_date: string;
+        };
+        /**
+         * MarketPayoutOut
+         * @description A payout still to be paid, per share or quota, in BRL.
+         *
+         *     ``gross_per_unit`` is before tax. ``record_date`` ("ter até") is the last day that gives
+         *     right to it. ``announced_on`` is the day of the company's decision or, in funds, the day
+         *     we learned of it. ``payment_date`` is ``null`` while the company did not set it.
+         *
+         *     ``you_receive`` is for the whole position, after the tax that can be worked out;
+         *     ``tax_status`` ``unknown`` means it is before tax. It is ``null`` when the person has no
+         *     right to it, even if the asset ``is_held``.
+         */
+        MarketPayoutOut: {
+            /**
+             * Announced On
+             * Format: date
+             */
+            announced_on: string;
+            asset_class: components["schemas"]["AssetClass"];
+            /** Gross Per Unit */
+            gross_per_unit: number;
+            /** Is Held */
+            is_held: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "dividend" | "jcp" | "fii_income" | "other";
+            /** Name */
+            name: string;
+            /** Payment Date */
+            payment_date?: string | null;
+            /**
+             * Record Date
+             * Format: date
+             */
+            record_date: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Tax Status
+             * @enum {string}
+             */
+            tax_status: "exempt" | "estimated" | "unknown";
+            /** You Receive */
+            you_receive?: number | null;
+        };
+        /**
+         * MarketPayoutsOut
+         * @description One page, newest announcement first. ``total`` counts what the filters let through.
+         */
+        MarketPayoutsOut: {
+            /** Items */
+            items: components["schemas"]["MarketPayoutOut"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * MarketSessionOut
+         * @description ``closed_session`` is the last one that ended. ``headlines`` were published between its
+         *     close and the end of that day; empty while no newspaper was read after it.
+         */
+        MarketSessionOut: {
+            /**
+             * Closed Session
+             * Format: date
+             */
+            closed_session: string;
+            /** Headlines */
+            headlines: components["schemas"]["NewsItemOut"][];
+            numbers?: components["schemas"]["SessionNumbersOut"] | null;
+            status: components["schemas"]["SessionStatus"];
+            today: components["schemas"]["TodayOut"];
+        };
         /** MaterialFactOut */
         MaterialFactOut: {
             /** News Id */
@@ -2990,12 +3228,18 @@ export interface components {
          *
          *     ``time_known=false``: the source informs only the day (CVM), and ``published_at`` is the
          *     midnight of that day in Brasília, so the screen shows the date without a time.
+         *
+         *     ``topic`` is ``null`` in documents, in crypto and in headlines older than the
+         *     classification. ``label`` exists only in ``economy``, ``world`` and ``market_close``.
+         *     ``symbols``: assets the headline names; in the news of one asset or portfolio, only the
+         *     ones of it. In ``analysts`` the title is somebody's opinion: show the newspaper with it.
          */
         NewsItemOut: {
             filing_type?: components["schemas"]["FilingType"] | null;
             /** Id */
             id: number;
             kind: components["schemas"]["NewsKind"];
+            label?: components["schemas"]["NewsLabelOut"] | null;
             /**
              * Published At
              * Format: date-time
@@ -3003,10 +3247,16 @@ export interface components {
             published_at: string;
             /** Source Name */
             source_name: string;
+            /**
+             * Symbols
+             * @default []
+             */
+            symbols: string[];
             /** Time Known */
             time_known: boolean;
             /** Title */
             title: string;
+            topic?: components["schemas"]["NewsTopic"] | null;
             /** Url */
             url: string;
         };
@@ -3016,8 +3266,19 @@ export interface components {
          */
         NewsKind: "news" | "filing";
         /**
+         * NewsLabelOut
+         * @description The word in the colored square. ``id`` never changes; ``name`` is to be shown.
+         */
+        NewsLabelOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
          * NewsPageOut
-         * @description Newest first.
+         * @description Newest first. A title repeated in the page comes once, so ``items`` may be fewer than
+         *     asked while there is a next page.
          *
          *     ``updated_at`` is the last time any of the ``sources`` answered (``null`` before the
          *     first collection). ``next_before`` goes back in ``before`` as it came, and is ``null`` at
@@ -3033,6 +3294,11 @@ export interface components {
             /** Updated At */
             updated_at?: string | null;
         };
+        /**
+         * NewsTopic
+         * @enum {string}
+         */
+        NewsTopic: "market_close" | "payouts" | "companies" | "analysts" | "economy" | "world" | "tax";
         /**
          * NewTransactionIn
          * @description Sending the same ``idempotency_key`` again gives back the entry already stored.
@@ -3556,6 +3822,12 @@ export interface components {
          * @enum {string}
          */
         OrderType: "market" | "limit";
+        /**
+         * Owner
+         * @description Whose payouts to list.
+         * @enum {string}
+         */
+        Owner: "all" | "mine" | "others";
         /**
          * PaperKind
          * @enum {string}
@@ -4351,6 +4623,47 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** SessionMoverOut */
+        SessionMoverOut: {
+            asset_class: components["schemas"]["AssetClass"];
+            /** Change Pct */
+            change_pct: number;
+            /** Close */
+            close: number;
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
+        };
+        /**
+         * SessionNumbersOut
+         * @description ``gainers`` and ``losers``: only assets with more than R$ 1 million traded in the day.
+         *     ``dollar`` and ``ibovespa`` are ``null`` when their source did not answer for the day.
+         *
+         *     ``portfolio`` is ``null`` without ``portfolio_id``, or when nothing in it has a price of
+         *     this session. Its ``change_pct`` is over the exchange part only.
+         */
+        SessionNumbersOut: {
+            dollar?: components["schemas"]["DollarOut"] | null;
+            /** Gainers */
+            gainers: components["schemas"]["SessionMoverOut"][];
+            ibovespa?: components["schemas"]["IndexOut"] | null;
+            /** Losers */
+            losers: components["schemas"]["SessionMoverOut"][];
+            portfolio?: components["schemas"]["DayChangeOut"] | null;
+            /**
+             * Session Date
+             * Format: date
+             */
+            session_date: string;
+        };
+        /**
+         * SessionStatus
+         * @description ``complete``: ``numbers`` are of ``closed_session``. ``headlines_only``: its prices
+         *     arrive in the next morning, and ``numbers``, when present, are of an earlier session.
+         * @enum {string}
+         */
+        SessionStatus: "complete" | "headlines_only";
         /**
          * Side
          * @enum {string}
@@ -4617,6 +4930,27 @@ export interface components {
          * @enum {string}
          */
         Timeframe: "15m" | "1h" | "1d";
+        /**
+         * TodayOut
+         * @description The B3 calendar for today, in Brasília. ``closed_reason`` is ready to be shown and is
+         *     ``null`` in a session. ``next_opening`` is the next one that has not started yet.
+         */
+        TodayOut: {
+            /** Closed Reason */
+            closed_reason?: string | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Has Session */
+            has_session: boolean;
+            /**
+             * Next Opening
+             * Format: date-time
+             */
+            next_opening: string;
+        };
         /** TopPositionOut */
         TopPositionOut: {
             /** Symbol */
@@ -5834,6 +6168,138 @@ export interface operations {
             };
         };
     };
+    get_indexes_api_v1_market_indexes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketIndexesOut"];
+                };
+            };
+            /** @description Carteira não encontrada. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dados ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_market_payouts_api_v1_market_payouts_get: {
+        parameters: {
+            query?: {
+                /** @description só os anunciados nos últimos dias */
+                days?: number | null;
+                limit?: number;
+                offset?: number;
+                /** @description `mine` e `others` dependem de `portfolio_id` */
+                owner?: components["schemas"]["Owner"];
+                /** @description marca o que é da pessoa; sem ela, só o mercado */
+                portfolio_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketPayoutsOut"];
+                };
+            };
+            /** @description Carteira não encontrada. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dados ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_session_api_v1_market_session_get: {
+        parameters: {
+            query?: {
+                /** @description marca o que é da pessoa; sem ela, só o mercado */
+                portfolio_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketSessionOut"];
+                };
+            };
+            /** @description Carteira não encontrada. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dados ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_headlines_api_v1_news_get: {
         parameters: {
             query?: {
@@ -5841,6 +6307,8 @@ export interface operations {
                 before?: string | null;
                 limit?: number;
                 market?: components["schemas"]["Market"];
+                /** @description pode repetir; sem ele, todos */
+                topic?: components["schemas"]["NewsTopic"][];
             };
             header?: never;
             path?: never;
@@ -7368,6 +7836,55 @@ export interface operations {
             };
         };
     };
+    list_portfolio_news_api_v1_portfolios__portfolio_id__news_get: {
+        parameters: {
+            query?: {
+                /** @description `next_before` da página anterior */
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsPageOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_news_highlights_api_v1_portfolios__portfolio_id__news_highlights_get: {
         parameters: {
             query?: never;
@@ -7386,6 +7903,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewsHighlightsOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_news_labels_api_v1_portfolios__portfolio_id__news_labels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelEffectsOut"];
                 };
             };
             /** @description Carteira, ativo ou lançamento não encontrado. */
