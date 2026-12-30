@@ -325,3 +325,7 @@ Dados, exclusões, folds (6 de 252 sessões) e embargo do ciclo B3-1. Todos os m
 3. Entre os que passam, o mais simples: janela, depois centro, depois escala.
 
 **Carteira, com os mesmos preços:** a cada 21 sessões dos folds, 20 carteiras sorteadas de 8 ações e 20 de 5 FIIs, com pesos sorteados, combinadas por `projection.combine`. Serve para saber se a combinação estraga o lado de baixo. Mesmo limite de 12,5%.
+
+### Antes de abrir o período final
+
+Escrito depois dos folds e antes de abrir. Em 63 sessões o `atual` falha: 12,6% abaixo no conjunto e 15,0% em `subiu`. Passam nas condições `centro_zero` e `centro_cdi`. O protocolo não dizia como desempatar os dois centros; vale o mais simples, que também é o único a cumprir o limite nas carteiras de FIIs: **`centro_zero`**. Só ele e o `atual` são medidos no período final. Ele é descartado, e o `atual` fica, se em 63 sessões tiver mais de 12,5% abaixo ou pinball mais de 2% pior que o `atual`.
