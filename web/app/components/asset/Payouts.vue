@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { AssetClass } from '~/types/api'
-import { assetUnit } from '~/utils/asset-label'
 import { JCP_HELP, RECORD_DATE_HELP, payoutView, payoutsSummary } from '~/utils/payouts'
 
 /** Proventos anunciados e pagos do ativo, do mais novo para o mais antigo. Em 503, não aparece. */
@@ -16,11 +15,12 @@ const payouts = useApiData(
 const all = computed(() => (payouts.data.value?.events ?? []).map(event => payoutView(event)))
 const showAll = ref(false)
 const rows = computed(() => (showAll.value ? all.value : all.value.slice(0, FIRST)))
+const firstJcp = computed(() => rows.value.findIndex(row => row.isJcp))
 </script>
 
 <template>
   <section v-if="payouts.phase.value !== 'missing' && payouts.phase.value !== 'unavailable'">
-    <h2 class="ic-h2 mb-3">
+    <h2 class="ic-h2">
       Proventos
     </h2>
     <DataState
@@ -30,86 +30,42 @@ const rows = computed(() => (showAll.value ? all.value : all.value.slice(0, FIRS
       unavailable-title="Os proventos ainda não estão disponíveis"
     >
       <template #default="{ data }">
-        <p class="text-toned">
+        <p>
           {{ payoutsSummary(data, props.assetClass) }}
         </p>
         <template v-if="rows.length">
-          <div class="ic-panel mt-3 hidden md:block">
-            <table class="ic-table">
-              <thead>
-                <tr>
-                  <th data-left>
-                    Tipo
-                  </th>
-                  <th>Por {{ assetUnit(props.assetClass) }}</th>
-                  <th>
-                    Para receber, ter até
-                    <HelpTip
-                      term="para receber, ter até"
-                      :text="RECORD_DATE_HELP"
-                    />
-                  </th>
-                  <th>Pagamento</th>
-                  <th data-left>
-                    Situação
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="(row, i) in rows"
-                  :key="i"
-                >
-                  <td data-left>
-                    {{ row.kind }}
-                    <HelpTip
-                      v-if="row.isJcp"
-                      term="JCP"
-                      :text="JCP_HELP"
-                    />
-                  </td>
-                  <td>
-                    {{ row.amount }}
-                    <span
-                      v-if="row.beforeTax"
-                      class="block text-sm text-toned"
-                    >{{ row.beforeTax }}</span>
-                  </td>
-                  <td>{{ row.recordDate }}</td>
-                  <td>{{ row.paymentDate }}</td>
-                  <td data-left>
-                    {{ row.status }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <ul class="ic-panel mt-3 md:hidden">
-            <li
+          <ul class="mt-1.5">
+            <TileRow
               v-for="(row, i) in rows"
               :key="i"
-              class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-line px-4 py-3 first:border-t-0"
+              :asset-class="props.assetClass"
+              :date="row.date"
+              code="Sem data"
+              :title="row.kind"
             >
-              <span>
-                <span class="block font-semibold">
-                  {{ row.kind }}
-                  <HelpTip
-                    v-if="row.isJcp"
-                    term="JCP"
-                    :text="JCP_HELP"
-                  />
-                </span>
-                <span class="block text-sm text-toned">{{ row.payment }}</span>
-                <span class="block text-sm text-toned">{{ row.entitlement }}</span>
-              </span>
-              <span class="num text-right">
-                {{ row.amount }}
+              <template #title>
+                {{ row.kind }}
+                <!-- Uma ajuda por termo basta. -->
+                <HelpTip
+                  v-if="i === firstJcp"
+                  term="JCP"
+                  :text="JCP_HELP"
+                />
+              </template>
+              {{ row.text }}
+              <HelpTip
+                v-if="i === 0"
+                term="ter até"
+                :text="RECORD_DATE_HELP"
+              />
+              <template #end>
+                <span class="num block text-[1.0625rem] font-bold">{{ row.amount }}</span>
                 <span
                   v-if="row.beforeTax"
-                  class="block text-sm text-toned"
+                  class="block max-w-[17ch] text-sm text-toned md:max-w-none"
                 >{{ row.beforeTax }}</span>
-              </span>
-            </li>
+              </template>
+            </TileRow>
           </ul>
           <UButton
             v-if="all.length > FIRST"

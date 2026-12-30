@@ -27,8 +27,7 @@ test.describe('página do ativo', () => {
 
     await expect(news(page).getByRole('heading')).toHaveText('Outras notícias e documentos')
     await expect(news(page).getByRole('listitem')).toHaveCount(3)
-    await expect(news(page)).toContainText('CVM · 22/12')
-    await expect(news(page)).not.toContainText('22/12,')
+    await expect(news(page)).toContainText('Documento oficial, CVM')
     // Manchete é texto puro, e endereço sem https não vira link.
     await expect(news(page)).toContainText('<b>conselho</b>')
     await expect(news(page).getByRole('link')).toHaveCount(2)
