@@ -23,6 +23,7 @@ from app.ingestion.b3_events import ingest_events
 from app.market_data.calendar import next_session, session_closes
 from app.market_data.http import get_bytes
 from app.market_data.models import (
+    AnnouncedSplit,
     AssetClass,
     AssetProfile,
     CorporateEvent,
@@ -30,12 +31,14 @@ from app.market_data.models import (
     MarketDataError,
     Notice,
     NoticeBatch,
+    SplitKind,
 )
 from app.market_data.payouts import AssetLinker, merge
 from app.market_data.providers import cvm, fnet
 from app.market_data.providers.b3 import B3Registry
 from app.repositories.corporate_events_repository import CorporateEventsRepository
 from app.repositories.market_sessions_repository import MarketSessionsRepository
+from app.repositories.splits_repository import SplitsRepository
 
 _TODAY = date(2026, 12, 30)
 _ON, _PN, _UNIT = "BRABCDACNOR1", "BRABCDACNPR8", "BRABCDCDAM13"
@@ -61,6 +64,10 @@ def _event(amount="0.50", record=date(2026, 12, 21), payment=date(2027, 2, 22), 
 def _notice_event(*args, **changes):
     values = {"event_type": EventType.UNSPECIFIED, "source": "cvm", "source_ref": "100"}
     return _event(*args, **values | changes)
+
+
+def _split(ratio=2, ex_date=date(2026, 12, 28), isin=_ON):
+    return AnnouncedSplit(SplitKind.SPLIT, ex_date, Decimal(ratio), isin)
 
 
 _CVM_FORM = """Provento
@@ -323,6 +330,50 @@ class B3RegistryTests(unittest.TestCase):
         self.assertIsNone(undefined.payment_date)
         self.assertEqual(undefined.event_type, EventType.UNSPECIFIED)
 
+    def _splits(self, *rows):
+        """``rows``: label, factor and other changes, written as the exchange does."""
+        listed = [
+            {
+                "assetIssued": _ON,
+                "isinCode": _ON,
+                "factor": factor,
+                "label": label,
+                "approvedOn": "02/12/2026",
+                "lastDatePrior": "23/12/2026",
+            }
+            | changes
+            for label, factor, changes in ((*row, {})[:3] for row in rows)
+        ]
+        answer = {"GetListedSupplementCompany": lambda _q: [{"stockDividends": listed}]}
+        return [
+            (split.kind.value, split.ratio, split.ex_date)
+            for split in self._registry(answer).fetch_splits("ABCD3")
+        ]
+
+    def test_factor_means_a_percentage_added_or_the_new_total(self):
+        ex_date = date(2026, 12, 28)  # a data-com é 23/12, e 24 e 25 não têm pregão
+        for label, factor, expected in (
+            ("DESDOBRAMENTO", "1.900,00000000000", ("split", Decimal(20))),
+            ("GRUPAMENTO", "0,10000000000", ("reverse_split", Decimal("0.1"))),
+            ("BONIFICACAO", "3,00000000000", ("bonus", Decimal("1.03"))),
+        ):
+            self.assertEqual(self._splits((label, factor)), [(*expected, ex_date)])
+
+    def test_reverse_split_followed_by_a_split_on_the_same_day_is_one_change(self):
+        both = [("DESDOBRAMENTO", "7.900,00"), ("GRUPAMENTO", "0,025")]
+        self.assertEqual(self._splits(*both), [("split", Decimal(2), date(2026, 12, 28))])
+        # Só elimina frações: quem tem unidades inteiras continua com as mesmas.
+        self.assertEqual(self._splits(("DESDOBRAMENTO", "9.900,00"), ("GRUPAMENTO", "0,01")), [])
+
+    def test_what_does_not_change_the_units_of_the_asset_is_ignored(self):
+        rows = [
+            ("RESG TOTAL RV", "100,00"),
+            ("CIS RED CAP", "100,00"),
+            ("BONIFICACAO", "26,28", {"assetIssued": _PN}),
+            ("DESDOBRAMENTO", "100,00", {"lastDatePrior": "25/04/2008"}),
+        ]
+        self.assertEqual(self._splits(*rows), [])
+
     def test_asset_the_exchange_does_not_list_has_no_payouts(self):
         registry = self._registry({"GetListedSupplementCompany": lambda _q: []})
         self.assertEqual(registry.fetch_events("LFTS11"), [])
@@ -461,11 +512,13 @@ class FakeEvents:
 
 class IngestEventsTests(unittest.TestCase):
     def setUp(self):
-        self.repo = FakeEvents()
+        self.repo, self.splits_repo = FakeEvents(), MagicMock()
+        self.splits_repo.replace.return_value = 0
 
-    def _run(self, official, batch=None, notices_error=None):
+    def _run(self, official, batch=None, notices_error=None, splits=()):
         registry = MagicMock(source="b3")
         registry.fetch_events.side_effect = official if callable(official) else lambda _s: official
+        registry.fetch_splits.side_effect = splits if callable(splits) else lambda _s: list(splits)
         source = MagicMock(source="cvm")
         source.fetch_notices.return_value = batch or NoticeBatch()
         source.fetch_notices.side_effect = notices_error
@@ -474,7 +527,9 @@ class IngestEventsTests(unittest.TestCase):
             {"id": 3, "symbol": "ABCD3", "isin": _ON},
             {"id": 4, "symbol": "ABCD4", "isin": _PN},
         ]
-        return ingest_events(registry, [source], assets, self.repo, _TODAY, _TODAY, pause=0)
+        return ingest_events(
+            registry, [source], assets, self.repo, self.splits_repo, _TODAY, _TODAY, pause=0
+        )
 
     def _stored(self, asset_id=3):
         return [(e.source, float(e.amount)) for e in self.repo.rows[asset_id]]
@@ -515,6 +570,21 @@ class IngestEventsTests(unittest.TestCase):
         report = self._run(MagicMock(side_effect=MarketDataError("x")), None, MarketDataError("y"))
         self.assertEqual(self._stored(), [("b3", 0.1)])
         self.assertEqual(report.problems, ["cvm: MarketDataError", "b3: 2 falhas"])
+
+    def test_each_share_class_gets_its_own_split(self):
+        self._run([_event()], splits=[_split(), _split(isin=_PN, ratio=3)])
+        self.splits_repo.replace.assert_called_once_with(
+            {3: [_split()], 4: [_split(isin=_PN, ratio=3)]}, "b3"
+        )
+
+    def test_empty_answer_does_not_erase_splits(self):
+        self._run([], splits=[])
+        self.splits_repo.replace.assert_called_once_with({}, "b3")
+
+    def test_unreadable_splits_do_not_stop_the_payouts(self):
+        report = self._run([_event("0.1")], splits=MagicMock(side_effect=MarketDataError("x")))
+        self.assertEqual(self._stored(), [("b3", 0.1)])
+        self.assertEqual(report.problems, ["desdobramentos: 2 falhas"])
 
 
 class CorporateEventsRepositoryTests(unittest.TestCase):
@@ -559,6 +629,29 @@ class CorporateEventsRepositoryTests(unittest.TestCase):
         )
         self.assertNotIn("isin", row)
         self.table.delete.return_value.in_.assert_called_once_with("id", [2])
+
+
+class SplitsRepositoryTests(unittest.TestCase):
+    def test_only_the_difference_is_written_and_then_deleted(self):
+        supabase = MagicMock()
+        table = supabase.table.return_value
+        query = table.select.return_value.order.return_value.order.return_value
+        row = {"asset_id": 3, "kind": "split", "ratio": "2.000000000000", "source": "b3"}
+        query.range.return_value.execute.return_value.data = [
+            row | {"ex_date": "2026-12-28"},
+            row | {"ex_date": "2026-11-03"},
+            row | {"ex_date": "2026-11-03", "asset_id": 9},
+        ]
+        wanted = [_split(), _split(ex_date=date(2026, 12, 30), ratio="1.1")]
+        self.assertEqual(SplitsRepository(supabase).replace({3: wanted}, "b3"), 1)
+        ((written,), _options) = table.upsert.call_args
+        self.assertEqual(
+            written,
+            [row | {"ex_date": "2026-12-30", "ratio": "1.1"}],
+        )
+        deleted = table.delete.return_value.eq
+        deleted.assert_called_once_with("asset_id", 3)
+        deleted.return_value.eq.assert_called_once_with("ex_date", "2026-11-03")
 
 
 class MarketSessionsRepositoryTests(unittest.TestCase):

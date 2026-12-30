@@ -8,6 +8,7 @@ from datetime import date
 from typing import Protocol
 
 from app.market_data.models import (
+    AnnouncedSplit,
     AssetClass,
     AssetProfile,
     BenchmarkPoint,
@@ -63,4 +64,9 @@ class AssetRegistryProvider(Protocol):
     def fetch_events(self, symbol: str) -> list[CorporateEvent]:
         """Payouts of the last twelve months and the announced ones, of any share
         class of the same issuer. Within that period the list is complete."""
+        ...
+
+    def fetch_splits(self, symbol: str) -> list[AnnouncedSplit]:
+        """Splits, reverse splits and bonuses since ``HISTORY_START``, scheduled ones
+        included, of any share class of the same issuer. One per share class and day."""
         ...

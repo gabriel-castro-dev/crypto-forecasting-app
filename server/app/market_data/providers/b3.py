@@ -1,19 +1,23 @@
-"""B3 public listing: registry data and payouts of any listed asset, ETF and BDR included."""
+"""B3 public listing: registry data, payouts and splits of any listed asset, ETF and BDR included."""
 
 import json
 from base64 import b64encode
+from dataclasses import replace
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 import httpx
 
+from app.market_data.calendar import next_session
 from app.market_data.http import get_json
 from app.market_data.models import (
+    AnnouncedSplit,
     AssetClass,
     AssetProfile,
     CorporateEvent,
     EventType,
     MarketDataError,
+    SplitKind,
 )
 
 _URL = "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/"
@@ -24,6 +28,12 @@ _TYPES = {
     "AMORTIZACAO RF": EventType.AMORTIZATION,
     "REST CAP DIN": EventType.CAPITAL_RETURN,
 }
+_SPLITS = {
+    "DESDOBRAMENTO": SplitKind.SPLIT,
+    "GRUPAMENTO": SplitKind.REVERSE_SPLIT,
+    "BONIFICACAO": SplitKind.BONUS,
+}
+_RATIO_PRECISION = Decimal("1e-12")
 # "31/12/9999" é como a B3 escreve "data ainda não definida".
 _UNDEFINED = date(9999, 12, 31)
 _UNCLASSIFIED = "Não Classificados"
@@ -42,6 +52,20 @@ class B3Registry:
         except (KeyError, TypeError, ValueError, InvalidOperation):
             raise MarketDataError(f"Formato inesperado da B3 para {symbol}") from None
         return [event for event in events if event.amount > 0 and event.record_date != _UNDEFINED]
+
+    def fetch_splits(self, symbol: str) -> list[AnnouncedSplit]:
+        found: dict[tuple[str, date], AnnouncedSplit] = {}
+        try:
+            for row in self._supplement(symbol).get("stockDividends") or []:
+                split = _split(row)
+                if split is None:
+                    continue
+                # Grupar e desdobrar no mesmo dia, para eliminar frações, é uma mudança só.
+                key = (split.isin, split.ex_date)
+                found[key] = _combined(found[key], split) if key in found else split
+        except (KeyError, TypeError, ValueError, InvalidOperation):
+            raise MarketDataError(f"Formato inesperado da B3 para {symbol}") from None
+        return [split for split in found.values() if split.ratio != 1]
 
     def fetch_profile(self, symbol: str, asset_class: AssetClass) -> AssetProfile:
         """ISIN, sector and issuer CNPJ.
@@ -87,13 +111,41 @@ def _event(row: dict) -> CorporateEvent:
     payment = _date(row["paymentDate"])
     return CorporateEvent(
         event_type=_TYPES.get(row["label"].strip(), EventType.UNSPECIFIED),
-        amount=Decimal(row["rate"].replace(".", "").replace(",", ".")),
+        amount=_number(row["rate"]),
         record_date=_date(row["lastDatePrior"]),
         payment_date=None if payment == _UNDEFINED else payment,
         approved_on=_date(row["approvedOn"]),
         source=B3Registry.source,
         isin=row["isinCode"],
     )
+
+
+def _split(row: dict) -> AnnouncedSplit | None:
+    """``None`` for what does not change how many units of the asset each person has."""
+    kind = _SPLITS.get(row["label"].strip())
+    ex_date = kind and next_session(_date(row["lastDatePrior"]))
+    # Bonificação em outra classe de ação não muda a quantidade desta.
+    if ex_date is None or (kind is SplitKind.BONUS and row["assetIssued"] != row["isinCode"]):
+        return None
+    factor = _number(row["factor"])
+    if factor <= 0:
+        raise ValueError("factor")
+    # No grupamento, o fator é o que cada unidade vira; nos outros, o percentual a mais.
+    ratio = factor if kind is SplitKind.REVERSE_SPLIT else 1 + factor / 100
+    return AnnouncedSplit(kind, ex_date, ratio.quantize(_RATIO_PRECISION), row["isinCode"])
+
+
+def _combined(first: AnnouncedSplit, second: AnnouncedSplit) -> AnnouncedSplit:
+    ratio = (first.ratio * second.ratio).quantize(_RATIO_PRECISION)
+    if first.kind is not second.kind:
+        kind = SplitKind.SPLIT if ratio > 1 else SplitKind.REVERSE_SPLIT
+    else:
+        kind = first.kind
+    return replace(first, kind=kind, ratio=ratio)
+
+
+def _number(text: str) -> Decimal:
+    return Decimal(text.replace(".", "").replace(",", "."))
 
 
 def _date(text: str) -> date:

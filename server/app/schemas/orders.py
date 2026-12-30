@@ -168,7 +168,11 @@ class OrderDetailOut(OrderOut):
 
 
 class OrderExecutedIn(BaseModel):
-    """What the broker's note says. ``costs`` is estimated when omitted."""
+    """What the broker's note says. ``costs`` is estimated when omitted.
+
+    ``is_another_trade`` answers a 409 with ``code`` ``possible_duplicate``: the imported
+    row is a different trade, and both must stay.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -176,6 +180,19 @@ class OrderExecutedIn(BaseModel):
     price: _Price
     date: Optional[dt.date] = Field(default=None, description="hoje, quando omitida")
     costs: Optional[Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=2)]] = None
+    is_another_trade: Optional[bool] = None
+
+
+class ExecutionRefusedOut(BaseModel):
+    """``code`` and ``trade_date`` come only when an imported row looks like this trade.
+
+    If it is the same, send again with ``trade_date`` as ``date``; if not, with
+    ``is_another_trade``.
+    """
+
+    detail: str
+    code: Optional[Literal["possible_duplicate"]] = None
+    trade_date: Optional[dt.date] = None
 
 
 class SimulationIn(BaseModel):

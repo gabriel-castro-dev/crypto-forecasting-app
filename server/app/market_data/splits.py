@@ -1,8 +1,9 @@
 """Finds splits in the prices already collected.
 
-No source we store announces them. But a split makes the source divide every past close by
-the same number, and payouts do not touch ``close``: comparing what is stored with what just
-arrived tells the ratio.
+``asset_splits`` has the ones the exchange announces, but the simulation has to undo what the
+source did to the stored prices, on the day it did. A split makes the source divide every past
+close by the same number, and payouts do not touch ``close``: comparing what is stored with
+what just arrived tells the ratio.
 """
 
 from datetime import date

@@ -7,7 +7,11 @@ from fastapi.responses import JSONResponse
 from postgrest.exceptions import APIError
 
 from app.repositories.errors import is_missing_table
-from app.services.portfolio_service import NotFoundError, PortfolioError
+from app.services.portfolio_service import (
+    NotFoundError,
+    PortfolioError,
+    PossibleDuplicateError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +57,10 @@ def _handle_database_error(request: Request, error: APIError) -> JSONResponse:
 def _handle_portfolio_error(_request: Request, error: PortfolioError) -> JSONResponse:
     not_found = isinstance(error, NotFoundError)
     status_code = status.HTTP_404_NOT_FOUND if not_found else status.HTTP_409_CONFLICT
-    return JSONResponse({"detail": str(error)}, status_code)
+    body = {"detail": str(error)}
+    if isinstance(error, PossibleDuplicateError):
+        body |= {"code": "possible_duplicate", "trade_date": error.trade_date.isoformat()}
+    return JSONResponse(body, status_code)
 
 
 def register_error_handlers(application: FastAPI) -> None:

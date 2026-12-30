@@ -1,4 +1,4 @@
-"""Daily ingestion of B3 payouts, announced and paid."""
+"""Daily ingestion of B3 payouts, announced and paid, and of splits."""
 
 import logging
 import time
@@ -8,20 +8,22 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 
 from app.market_data.calendar import next_session
-from app.market_data.models import CorporateEvent, Market, NoticeBatch
+from app.market_data.models import AnnouncedSplit, CorporateEvent, Market, NoticeBatch
 from app.market_data.payouts import AssetLinker, merge
 from app.market_data.ports import AssetRegistryProvider, PayoutNoticesProvider
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.corporate_events_repository import CorporateEventsRepository
+from app.repositories.splits_repository import SplitsRepository
 
 logger = logging.getLogger(__name__)
 
 _MAX_FAILURE_RATE = 0.1
+_SPLITS = "desdobramentos"
 
 
 @dataclass
 class EventsReport:
-    """Outcome of one payout ingestion.
+    """Outcome of one ingestion of payouts and splits.
 
     Attributes:
         notices: Notices read, by source.
@@ -33,6 +35,7 @@ class EventsReport:
     assets: int = 0
     written: int = 0
     deleted: int = 0
+    splits_written: int = 0
     notices: dict[str, int] = field(default_factory=dict)
     failed: dict[str, list[str]] = field(default_factory=dict)
     problems: list[str] = field(default_factory=list)
@@ -43,11 +46,12 @@ def ingest_events(
     notice_providers: Sequence[PayoutNoticesProvider],
     assets_repo: AssetsRepository,
     events_repo: CorporateEventsRepository,
+    splits_repo: SplitsRepository,
     since: date,
     today: date,
     pause: float = 0.25,
 ) -> EventsReport:
-    """Bring the payouts of every active asset up to date.
+    """Bring the payouts and splits of every active asset up to date.
 
     One failing source or asset never stops the others: what is already stored for it
     stays as it was.
@@ -68,7 +72,8 @@ def ingest_events(
                 announced[linker.find(event)].append(event)
 
     wanted: dict[int, list[CorporateEvent]] = {}
-    unanswered = []
+    splits: dict[int, list[AnnouncedSplit]] = {}
+    unanswered, unread_splits = [], []
     for asset in assets:
         report.assets += 1
         previous = list(stored.get(asset["id"], {}).values())
@@ -79,6 +84,18 @@ def ingest_events(
             logger.exception("Proventos de %s falharam.", asset["symbol"])
             unanswered.append(asset["symbol"])
             official = None
+        else:
+            try:
+                announced_splits = registry.fetch_splits(asset["symbol"])
+            except Exception:
+                logger.exception("Desdobramentos de %s falharam.", asset["symbol"])
+                unread_splits.append(asset["symbol"])
+            else:
+                # Resposta toda vazia pode ser falha da B3: não apaga o que já se sabe.
+                if listed or announced_splits:
+                    splits[asset["id"]] = [
+                        split for split in announced_splits if linker.find(split) == asset["id"]
+                    ]
         still_valid = [
             event
             for event in previous
@@ -94,16 +111,20 @@ def ingest_events(
             replace(event, ex_date=next_session(event.record_date)) for event in merged
         ]
         time.sleep(pause)
-    report.failed[registry.source] = unanswered
-    if len(unanswered) > _MAX_FAILURE_RATE * report.assets:
-        report.problems.append(f"{registry.source}: {len(unanswered)} falhas")
+    for part, failed in ((registry.source, unanswered), (_SPLITS, unread_splits)):
+        report.failed[part] = failed
+        if len(failed) > _MAX_FAILURE_RATE * report.assets:
+            report.problems.append(f"{part}: {len(failed)} falhas")
     report.written, report.deleted = events_repo.replace(stored, wanted)
+    report.splits_written = splits_repo.replace(splits, registry.source)
     logger.info(
-        "Proventos da B3: %s ativos, avisos lidos %s, %s linhas gravadas, %s removidas, falhas %s.",
+        "Proventos da B3: %s ativos, avisos lidos %s, %s linhas gravadas, %s removidas, "
+        "%s desdobramentos gravados, falhas %s.",
         report.assets,
         report.notices,
         report.written,
         report.deleted,
+        report.splits_written,
         {source: len(failed) for source, failed in report.failed.items()},
     )
     return report

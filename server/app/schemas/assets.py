@@ -138,7 +138,8 @@ class AssetEventsOut(BaseModel):
     """Payouts of an asset.
 
     ``gross_per_unit_12m`` is what was paid per share or quota in the last twelve months,
-    of every kind and before tax; amounts from before a split are not adjusted.
+    of every kind and before tax, in shares of the last price: amounts from before a split
+    are converted. ``events`` keeps each amount as it was announced.
     ``yield_12m_pct`` divides it by the last close, and is ``null`` without a price.
     """
 

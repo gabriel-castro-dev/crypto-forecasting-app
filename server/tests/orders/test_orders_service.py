@@ -157,9 +157,10 @@ class FakeOrders:
 
 
 class FakePortfolioService:
-    refusal = imported = None
+    refusal = imported = since = None
 
-    def check_entry(self, *_arguments):
+    def check_entry(self, *_arguments, since):
+        self.since = since
         if self.refusal:
             raise PortfolioError(self.refusal)
         return self.imported
@@ -352,6 +353,16 @@ def test_marking_as_executed_creates_the_real_portfolio_when_there_is_none():
     assert flow.orders.executed == [
         ("real", 100, D("37.90"), D("1.14"), date(2026, 12, 30), "t1"),
     ]
+
+
+def test_marking_as_executed_looks_for_the_trade_since_the_confirmation():
+    flow = Flow()
+    order = place(flow, executor="prepared", **LIMIT)
+    sent = {"quantity": 100, "price": "37.90"}
+    flow.service.mark_executed(order.id, OrderExecutedIn(**sent))
+    assert flow.portfolio_service.since == date(2026, 12, 30)
+    flow.service.mark_executed(order.id, OrderExecutedIn(**sent, is_another_trade=True))
+    assert flow.portfolio_service.since is None
 
 
 def test_marking_as_executed_respects_the_portfolio_and_the_executor():

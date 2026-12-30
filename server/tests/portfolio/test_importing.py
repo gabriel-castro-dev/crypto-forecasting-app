@@ -10,6 +10,7 @@ from test_ledger import entry
 from app.portfolio.b3_statement import read_statement
 from app.portfolio.importing import find_differences, plan_import
 from app.portfolio.ledger import positions_at
+from app.portfolio.models import TransactionSource
 
 TODAY = date(2026, 12, 30)
 ASSETS = {"WEGE3": 1, "ITUB4": 2, "AXIA3": 3}
@@ -137,3 +138,20 @@ def test_trades_not_settled_yet_and_fractions_are_not_differences():
     ]
     assert find_differences(transactions, {1: D(102)}, TODAY) == []
     assert len(find_differences(transactions, {}, TODAY)) == 1
+
+
+def test_row_that_looks_like_an_order_told_later_is_pointed_out():
+    """O arquivo traz a liquidação de 07/01, do pregão de 05/01; a ordem ficou com 20/01."""
+    file = moved(trade("07/01/2026", "WEGE3", 100, 40.0))
+
+    def pointed(**changes):
+        values = {"id": "order", "source": TransactionSource.ORDER} | changes
+        typed = replace(entry("buy", 20, "100", "40"), **values)
+        plan = plan_import([file], [typed], ASSETS)
+        assert (len(plan.new), plan.matches) == (1, [])  # avisa, mas não decide
+        return list(plan.lookalikes.values())
+
+    assert pointed() == [date(2026, 1, 20)]
+    assert pointed(quantity=D(90)) == []
+    assert pointed(trade_date=date(2026, 1, 2)) == []  # antes do pregão da linha
+    assert pointed(source=TransactionSource.MANUAL) == []

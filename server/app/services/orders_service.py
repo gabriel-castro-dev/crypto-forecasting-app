@@ -184,7 +184,13 @@ class OrdersService:
                 source=TransactionSource.ORDER,
             )
             asset = self._assets_of([row])[row["asset_id"]]
-            imported_id = self._portfolio_service.check_entry(portfolio_id, entry, asset)
+            confirmed_on = datetime.fromisoformat(row["confirmed_at"]).astimezone(_BRASILIA).date()
+            imported_id = self._portfolio_service.check_entry(
+                portfolio_id,
+                entry,
+                asset,
+                since=None if payload.is_another_trade else confirmed_on,
+            )
         self._orders.mark_executed(
             order_id, portfolio_id, payload.quantity, payload.price, costs, day, imported_id
         )
