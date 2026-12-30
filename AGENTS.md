@@ -2,7 +2,7 @@
 
 **Investclaro**: copiloto de carteira para quem investe no longo prazo na B3 (ações, ETF, FII e BDR), com cripto como segundo modo. Público, de código aberto e não comercial. Nasceu como previsor de cripto (`crypto-forecasting-app`) e mudou de direção em 28/12/2026.
 
-- **O que fazer e em que ordem:** `docs/ROADMAP.md`.
+- **O que fazer e em que ordem:** `docs/ROADMAP.md`. Estado mais recente em `docs/handoffs/`.
 - **Como executar uma fase:** `docs/fases/README.md`. A ordem é fixa: plano, design, back-end, front-end.
 - **Decisões:** `docs/adr/`. Os ADRs 0005 a 0013 são da virada; o 0008 altera o 0004.
 - **Vocabulário:** `CONTEXT.md`.
@@ -55,7 +55,7 @@ Regras que valem sempre:
 | Workflow | Quando | O que faz |
 |---|---|---|
 | `crypto_jobs.yml` | 5 min, hora e dia | `five-minutes`, `hourly`, `daily`, features, retenção e previsão de cripto |
-| `b3_jobs.yml` | terça a sábado de manhã | `b3-daily` (preços, CDI, Ibovespa, ordens simuladas), `b3-events` (proventos, setor, pregões), previsão da B3 (`python -m app.ml.b3.main b3-evaluate` e `b3-forecast`); `b3-universe` por trimestre |
+| `b3_jobs.yml` | terça a sábado de manhã | `b3-daily` (preços, CDI, Ibovespa, ordens simuladas), `b3-events` (proventos, desdobramentos, setor, pregões), previsão da B3 (`python -m app.ml.b3.main b3-evaluate` e `b3-forecast`); `b3-universe` por trimestre |
 | `news_jobs.yml` | três vezes por dia | `news` |
 
 O Yahoo só publica o fechamento da B3 de madrugada, por isso a coleta é na manhã seguinte.
@@ -77,7 +77,7 @@ Configuração em um `.env` único na raiz (modelo em `.env.example`), lido por 
 ## Site
 
 ```
-app/pages/        index (Início) · carteira/ (abas, importar, lancar, conferir) · descobrir · ativo/[market]/[symbol]
+app/pages/        index (Início) · carteira/ (abas, importar, lancar, conferir, imposto) · descobrir · ativo/[market]/[symbol]
                   ordens/ (nova, [id], [id]/executada) · placar · mudancas/ · perfil/ (apagar) · entrada (login, signup…)
 app/components/   compartilhados na raiz; por tela em asset/, portfolio/, import/, order/, discover/, changes/, auth/
 app/composables/  useApi (Bearer, 401 → renova → login) · useApiData (estados e cópia no aparelho) · usePortfolio …
