@@ -88,7 +88,7 @@ test('quem já tinha a bolsa envia os três arquivos e vê tudo, sem duplicar', 
   expect(saves).toHaveLength(1)
   for (const file of [MOVEMENTS, POSITION, FUNDS]) expect(saves[0]).toContain(`filename="${file.name}"`)
   expect(saves[0]).toContain('[{"fund_name":"LITORAL CRED PRIV FIRF","cnpj":"00000000000101"}]')
-  await expect(page.getByText('7 lançamentos importados.')).toBeVisible()
+  await expect(page.getByText('7 lançamentos importados')).toBeVisible()
   await expect(page.getByText('110% do CDI')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Corrigir a taxa: CDB Banco Serrano' })).toHaveAttribute('href', /taxas\?papel=CDB1259EXEMPLO/)
   await expect(page.getByRole('link', { name: 'Informar taxa: LIG Banco Serrano' })).toBeVisible()
@@ -102,7 +102,7 @@ test('quem já tinha a bolsa envia os três arquivos e vê tudo, sem duplicar', 
   await expect(page.getByText('41 lançamentos já estavam na carteira e não serão repetidos.')).toBeVisible()
   await expect(page.getByText('1 fundo, tudo já estava na carteira')).toBeVisible()
   await page.getByRole('button', { name: 'Salvar na carteira' }).click()
-  await expect(page.getByText('Guardamos os valores e os vencimentos.')).toBeVisible()
+  await expect(page.getByText('Valores e vencimentos guardados')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Desfazer envio' })).toHaveCount(0)
 })
 
