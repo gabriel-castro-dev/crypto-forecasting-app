@@ -1,0 +1,22 @@
+import { expect, signedIn, test } from './fixtures'
+import { NOW, ORDERS, serveOrders } from './orders-data'
+
+test('shots', async ({ page, api }, info) => {
+  test.setTimeout(120_000)
+  serveOrders(api)
+  await page.clock.setFixedTime(NOW)
+  await signedIn(page)
+  const paths: Record<string, string> = { lista: '/ordens', sim: '/ordens?tipo=simulacao', nova: '/ordens/nova?symbol=ITUB4', prep: '/ordens/nova?symbol=ITUB4&modo=preparar', cripto: '/ordens/nova?symbol=BTCUSDT&market=crypto', pronta: `/ordens/${ORDERS[0]!.id}`, simulada: `/ordens/${ORDERS[3]!.id}`, executada: `/ordens/${ORDERS[0]!.id}/executada` }
+  for (const theme of ['light', 'dark']) {
+    api.preferences.theme = theme
+    for (const [name, path] of Object.entries(paths)) {
+      await page.goto(path)
+      await expect(page.locator('html')).toHaveClass(new RegExp(theme))
+      await expect(page.locator('main h1')).toBeAttached()
+      await page.waitForTimeout(700)
+      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+      if (name === 'prep') { await page.getByLabel('Quantas ações').fill('150'); await page.getByRole('radio', { name: 'Definir um limite' }).click(); await page.waitForTimeout(600) }
+      await page.screenshot({ path: `test-results-shots/${name}-${info.project.name}-${theme}.png`, fullPage: true })
+    }
+  }
+})

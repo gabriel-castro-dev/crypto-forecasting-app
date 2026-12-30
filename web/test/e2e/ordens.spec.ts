@@ -170,6 +170,21 @@ test('cripto só simula, em dólar, às 21h', async ({ page, api }) => {
   expect(sent[0]).toMatchObject({ executor: 'simulated', market: 'crypto' })
 })
 
+test('trocar o ativo pelo teclado refaz o resumo e volta ao tamanho inicial', async ({ page, api }) => {
+  serveOrders(api)
+  await page.goto('/ordens/nova?symbol=ITUB4')
+  await page.getByLabel('Quantas ações').fill('7')
+  await expect(summary(page)).toContainText('Comprar 7 ITUB4')
+  const asset = page.getByRole('combobox', { name: 'Ativo' })
+  await asset.fill('btc')
+  await expect(page.getByRole('option', { name: /BTCUSDT/ })).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Informe o valor para ver o resumo.')).toBeVisible()
+  await page.getByLabel('Quanto usar').fill('100')
+  await expect(summary(page)).toContainText('BTCUSDT')
+})
+
 test('ordens: real e simulado em listas que não se misturam', async ({ page, api }) => {
   serveOrders(api)
   await page.goto('/ordens')
