@@ -9,29 +9,21 @@ const KEYS_PER_CALL = 50
 /** Avisos do sino, com a mudança de regra que pode afetar a carteira. */
 function createNotifications() {
   const api = useApi()
-  const { find } = useRealPortfolio()
+  const { find, readSummary } = useRealPortfolio()
   /** Lidos agora, antes de a API confirmar. */
   const readHere = ref<ReadonlySet<string>>(new Set())
 
-  const source = useApiData('portfolio:notifications', async () => {
-    const [bell, positions] = await Promise.all([
-      api.get('/api/v1/notifications') as Promise<Notifications>,
-      ruleChanges.length ? positionsOf().catch(() => []) : [],
-    ])
-    return { bell, positions }
-  })
+  const source = useApiData<Notifications>('portfolio:notifications', () => api.get('/api/v1/notifications'), { copy: () => null, background: true })
 
-  /** Só para saber se a regra pode afetar a pessoa; sem isso, o sino segue sem ela. */
-  async function positionsOf(): Promise<Holdings['positions']> {
-    const id = await find()
-    if (!id) return []
-    return (await api.get('/api/v1/portfolios/{portfolio_id}/summary', { params: { path: { portfolio_id: id } } })).positions
-  }
+  /** Só para saber se a regra pode afetar a pessoa. O sino não espera por isto e segue sem ela. */
+  const positions = useApiData<Holdings['positions']>('portfolio:notifications-positions', async () => {
+    const id = ruleChanges.length ? await find() : null
+    return id ? (await readSummary(id)).positions.map(({ symbol, asset_class }) => ({ symbol, asset_class })) : []
+  })
 
   const items = computed(() => {
     if (!source.data.value) return []
-    const { bell, positions } = source.data.value
-    return withRuleChange(bell, ruleChanges, positions).items
+    return withRuleChange(source.data.value, ruleChanges, positions.data.value ?? []).items
       .map(item => (readHere.value.has(item.key) ? { ...item, is_read: true } : item))
   })
   const unread = computed(() => items.value.filter(item => !item.is_read))
@@ -53,7 +45,7 @@ function createNotifications() {
 
   return {
     source,
-    groups: computed(() => noticeGroups(items.value, source.data.value?.bell.see_now)),
+    groups: computed(() => noticeGroups(items.value, source.data.value?.see_now)),
     unreadCount: computed(() => unread.value.length),
     markRead,
     markAllRead: () => markRead(unread.value.map(item => item.key)),

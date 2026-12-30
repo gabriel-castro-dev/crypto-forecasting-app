@@ -8,7 +8,7 @@ const traded = useApiData('home:most-traded', () => api.get('/api/v1/assets/list
 
 <template>
   <div class="grid gap-7 md:gap-9">
-    <section class="ic-panel p-5 md:p-7">
+    <section class="ic-block p-5 md:p-7">
       <h2 class="ic-h1">
         Sua carteira ainda não está disponível
       </h2>
@@ -29,7 +29,7 @@ const traded = useApiData('home:most-traded', () => api.get('/api/v1/assets/list
       <h2 class="ic-h2 mb-3">
         Mais negociados na B3
       </h2>
-      <div class="ic-panel">
+      <div>
         <AssetRow
           v-for="asset in traded.data.value.items"
           :key="asset.symbol"

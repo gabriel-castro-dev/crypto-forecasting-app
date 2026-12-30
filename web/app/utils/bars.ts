@@ -12,6 +12,8 @@ export interface MonthBar {
   value: number | null
   /** Valor da carteira no fim do mês, em reais. */
   total?: number | null
+  /** Quanto rendeu em porcentagem: é o que aparece com os valores ocultos. */
+  pct?: number | null
 }
 
 /** Barras em volta do zero, em pixels a partir do topo. Sobra espaço para o número de cada uma. */

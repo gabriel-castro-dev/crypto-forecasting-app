@@ -68,6 +68,11 @@ async function save() {
       <span class="sr-only">, trocar de carteira</span>
     </button>
   </UDropdownMenu>
+  <span
+    v-else-if="portfolios.phase.value === 'ready'"
+    class="ic-h1"
+    translate="no"
+  >Investclaro</span>
   <UModal
     v-model:open="creating"
     title="Nova carteira"

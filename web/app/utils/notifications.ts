@@ -7,31 +7,19 @@ import { MONTHS_SHORT } from './portfolio'
 import { fullDate, isInEffect, mayAffectLabel, noticeVersion, ruleChangeForHome, type Holdings, type RuleChange } from './rule-changes'
 
 type Schemas = components['schemas']
-type ApiNotice = Schemas['NoticeOut']
-
-/**
- * Campos que a branch feat/dados-das-telas acrescenta a `/notifications`. Opcionais porque a API
- * publicada pode ainda não os mandar: sem eles, o quadradinho fica neutro com uma palavra.
- */
-interface NoticeExtras {
-  asset_class?: WealthClass | null
-  symbol?: string | null
-  /** Símbolo ou palavra curta: "Taxa", "Bolsa". */
-  label?: string
-  /** Quando a coisa acontece; `date` é quando se soube. */
-  event_date?: string | null
-  /** Nome do jornal, em `news`. */
-  source_name?: string | null
-}
-type Target = Omit<ApiNotice['target'], 'screen'> & { screen: ApiNotice['target']['screen'] | 'external', url?: string | null }
-export type BellNotice = Omit<ApiNotice, 'kind' | 'target'> & NoticeExtras & { kind: ApiNotice['kind'] | 'missing_rate' | 'news', target: Target }
+export type BellNotice = Schemas['NoticeOut']
 /** `see_now`: chaves do que está em "Para ver agora" no Início, na ordem de lá. */
-export type Notifications = Omit<Schemas['NotificationsOut'], 'items'> & { items: BellNotice[], see_now?: string[] }
+export type Notifications = Schemas['NotificationsOut']
 export interface RuleChangeNotice extends Omit<BellNotice, 'kind' | 'target'> {
   kind: 'rule_change'
   target: { screen: 'rule_change', id: string }
 }
-export type Notice = BellNotice | RuleChangeNotice
+/** Pendência que a API não manda como aviso; só aparece em "Para ver agora", no Início. */
+export interface IssueNotice extends Omit<BellNotice, 'kind' | 'target'> {
+  kind: 'issue'
+  target: { screen: 'issue' }
+}
+export type Notice = BellNotice | RuleChangeNotice | IssueNotice
 
 const RULE_CHANGE = 'rule_change:'
 
@@ -54,10 +42,7 @@ export function withRuleChange(
     kind: 'rule_change',
     importance: 'medium',
     date: change.correction?.date ?? change.published_on,
-    event_date: change.effective_date,
-    asset_class: null,
     symbol: null,
-    label: 'Regra',
     source_name: null,
     title: change.title,
     detail: [`${isInEffect(change, now) ? 'Vale desde' : 'Vai valer em'} ${fullDate(change.effective_date)}. ${mayAffectLabel(symbols)}.`],
@@ -100,6 +85,7 @@ const KIND_WORD: Record<Notice['kind'], string> = {
   risk_change: 'Risco',
   news: 'Bolsa',
   rule_change: 'Regra',
+  issue: 'Carteira',
 }
 
 /** O que o quadradinho mostra: a data do que vai acontecer; senão, o código do papel ou uma palavra. */
@@ -107,8 +93,8 @@ export function noticeTile(notice: Notice): { assetClass: WealthClass | null, da
   const symbol = notice.symbol ?? ('symbol' in notice.target ? notice.target.symbol : null)
   return {
     assetClass: notice.asset_class ?? null,
-    date: notice.kind === 'maturity' || notice.kind === 'rule_change' ? notice.event_date ?? null : null,
-    code: notice.label ?? symbol ?? KIND_WORD[notice.kind],
+    date: ['maturity', 'rule_change', 'issue'].includes(notice.kind) ? notice.event_date ?? null : null,
+    code: notice.label || symbol || KIND_WORD[notice.kind],
   }
 }
 

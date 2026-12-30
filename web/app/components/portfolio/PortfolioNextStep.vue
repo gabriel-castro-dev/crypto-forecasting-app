@@ -1,70 +1,22 @@
 <script setup lang="ts">
-import { formatDay, formatMoney } from '~/utils/br-format'
-import { formatUnits } from '~/utils/br-number'
+import { formatDay } from '~/utils/br-format'
 import type { NextStep } from '~/utils/next-step'
 import { monthName } from '~/utils/next-step'
 import { SPLIT_NOUN } from '~/utils/splits'
 
 /** A faixa de próximo passo. A regra que escolhe o passo está em `utils/next-step.ts`. */
-const props = withDefaults(defineProps<{
-  step: Exclude<NextStep, { kind: 'start' }>
-  /** Gravando "Não executei". */
-  answering?: boolean
-  problem?: string | null
-}>(), { answering: false, problem: null })
+const props = defineProps<{ step: Exclude<NextStep, { kind: 'start' }> }>()
 const emit = defineEmits<{
-  /** "Não executei", na ordem vencida. */
-  notExecuted: [orderId: string]
   /** "Não mudou": esconde a pergunta por 45 dias. */
   unchanged: []
   /** "Já resolvi", nas vendas com prazo aberto. */
   salesResolved: [month: string]
 }>()
-
-const order = computed(() => (props.step.kind === 'order' || props.step.kind === 'expired-order' ? props.step.order : null))
-const orderText = computed(() => {
-  if (!order.value) return ''
-  const { side, quantity, symbol, limit_price: limit, confirmed_at: at } = order.value
-  const price = limit == null ? '' : ` por ${side === 'buy' ? 'até' : 'pelo menos'} ${formatMoney(limit)}`
-  return `${side === 'buy' ? 'Compra' : 'Venda'} de ${formatUnits(quantity)} ${symbol}${price}, preparada em ${formatDay(at)}.`
-})
 </script>
 
 <template>
   <AppNotice
-    v-if="order"
-    kind="next"
-    :title="props.step.kind === 'order' ? 'Você já executou esta ordem?' : 'Esta ordem venceu. Você chegou a executar?'"
-  >
-    {{ orderText }}
-    <span
-      v-if="props.problem"
-      class="mt-1 block text-fall"
-      role="alert"
-    >{{ props.problem }}</span>
-    <template #actions>
-      <UButton
-        :to="`/ordens/${order.id}/executada`"
-        label="Já executei"
-      />
-      <UButton
-        v-if="props.step.kind === 'order'"
-        :to="`/ordens/${order.id}`"
-        variant="ghost"
-        label="Ver ordem"
-      />
-      <UButton
-        v-else
-        variant="ghost"
-        :loading="props.answering"
-        :label="props.answering ? 'Salvando…' : 'Não executei'"
-        @click="emit('notExecuted', order.id)"
-      />
-    </template>
-  </AppNotice>
-
-  <AppNotice
-    v-else-if="props.step.kind === 'sales'"
+    v-if="props.step.kind === 'sales'"
     kind="next"
     icon="i-ph-calendar-dots-bold"
     :title="`Suas vendas de ${monthName(props.step.month)} tiveram ganho`"

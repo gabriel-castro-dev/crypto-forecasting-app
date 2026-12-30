@@ -14,7 +14,9 @@ const props = withDefaults(defineProps<{
   back?: { label: string, to: string }
   /** Nome curto do topo. O título inteiro fica embaixo. */
   barTitle?: string
-}>(), { portfolio: false, hideTitle: false, back: undefined, barTitle: undefined })
+  /** Sem carteira ou com a tela em erro não há aviso para mostrar. */
+  bell?: boolean
+}>(), { bell: true, portfolio: false, hideTitle: false, back: undefined, barTitle: undefined })
 </script>
 
 <template>
@@ -55,7 +57,7 @@ const props = withDefaults(defineProps<{
       <slot name="actions" />
       <!-- Em tela interna do celular o título precisa do espaço; a busca está em toda tela do menu. -->
       <AssetSearchDialog :class="props.back ? 'max-md:hidden' : ''" />
-      <NotificationsBell />
+      <NotificationsBell v-if="props.bell" />
     </div>
     <h1
       v-if="props.barTitle"
