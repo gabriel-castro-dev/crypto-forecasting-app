@@ -25,7 +25,6 @@ O que existe em `web/app` e como usar. Regras visuais: [Design.md](Design.md). T
 | `ClassBlock` | `assetClass`, `value`, `result`, `weight`, `compact`, `v-model:pressed` | |
 | `GroupedTable` | `label`, `nameLabel`, `columns`, `groups`, `selected`, `compact`, `problems` (parte que não carregou), `v-model:filter` | `cell`, `total`, `mobile`, `note`; `select`, `retry` |
 | `FundQuestion` | `fundName`, `options`, `busy`, `problem`, `confirm` | padrão; `answer` (CNPJ ou `null`) |
-| `HoldingsRow` | `title`, `assetClass`, `date` ou `code`, `to`, `button`, `isCode` | padrão, `value`; `select` |
 | `DetailPanel` | `title`, `assetClass`, `v-model:open` | `value`, `note`, padrão, `actions` |
 | `MonthBars` | `months` (`month`, `value`, `total`), `height`, `startNote`, `mobileCount` | |
 | `AssetBars` | `items` (`symbol`, `assetClass`, `value`, `pct`) | |

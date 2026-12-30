@@ -98,15 +98,17 @@ function postponeFund(name: string) {
           {{ countOf(funds.length, 'fundo no extrato', 'fundos no extrato') }}
         </h2>
         <ul>
-          <HoldingsRow
+          <TileRow
             v-for="fund in funds"
             :key="fund.fund_name"
             :title="fund.fund_name"
-            is-code
             asset-class="fund"
             :date="fund.balance_date"
             code="Fundo"
           >
+            <template #title>
+              <span translate="no">{{ fund.fund_name }}</span>
+            </template>
             {{ fund.new ? countOf(fund.new, 'movimento novo', 'movimentos novos') : 'Nenhum movimento novo' }}.
             <template v-if="!fund.cnpj && !fund.candidates?.length">
               Não achamos este fundo na CVM. Por enquanto, vale o valor do extrato.
@@ -121,19 +123,21 @@ function postponeFund(name: string) {
                 Dizer qual é o fundo
               </button>
             </template>
-            <template #value>
-              <template v-if="fund.gross != null">
-                <MoneyValue
-                  :value="fund.gross"
-                  :decimals="2"
-                />
-                <span
-                  v-if="fund.balance_date"
-                  class="block text-sm font-normal text-toned"
-                >em {{ formatDay(fund.balance_date) }}</span>
-              </template>
+            <template #end>
+              <div class="text-[1.0625rem] font-semibold max-md:max-w-[36vw]">
+                <template v-if="fund.gross != null">
+                  <MoneyValue
+                    :value="fund.gross"
+                    :decimals="2"
+                  />
+                  <span
+                    v-if="fund.balance_date"
+                    class="block text-sm font-normal text-toned"
+                  >em {{ formatDay(fund.balance_date) }}</span>
+                </template>
+              </div>
             </template>
-          </HoldingsRow>
+          </TileRow>
         </ul>
       </section>
 

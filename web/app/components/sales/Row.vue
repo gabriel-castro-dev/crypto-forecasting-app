@@ -21,25 +21,27 @@ const tone = computed(() => {
 </script>
 
 <template>
-  <HoldingsRow
+  <TileRow
     :title="props.title"
     :code="props.code"
     :asset-class="props.assetClass"
   >
     <slot />
-    <template #value>
-      <span
-        v-if="props.value === null"
-        class="text-base font-normal text-toned"
-      >Não calculado</span>
-      <MoneyValue
-        v-else
-        :class="tone"
-        :value="props.value"
-        :sign="props.signed"
-        :decimals="2"
-        personal
-      />
+    <template #end>
+      <div class="text-[1.0625rem] font-semibold max-md:max-w-[36vw]">
+        <span
+          v-if="props.value === null"
+          class="text-base font-normal text-toned"
+        >Não calculado</span>
+        <MoneyValue
+          v-else
+          :class="tone"
+          :value="props.value"
+          :sign="props.signed"
+          :decimals="2"
+          personal
+        />
+      </div>
     </template>
-  </HoldingsRow>
+  </TileRow>
 </template>

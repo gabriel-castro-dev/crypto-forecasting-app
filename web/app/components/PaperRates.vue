@@ -20,7 +20,7 @@ const link = (paper: Paper) => ({ path: '/carteira/taxas', query: { papel: paper
         : 'O arquivo da B3 não traz a taxa. Até você informar, o papel conta pelo valor aplicado.' }}
     </p>
     <ul>
-      <HoldingsRow
+      <TileRow
         v-for="paper in props.papers"
         :key="paper.id"
         :title="paper.name"
@@ -28,25 +28,27 @@ const link = (paper: Paper) => ({ path: '/carteira/taxas', query: { papel: paper
         :code="paperTile(paper.kind)"
       >
         {{ paper.maturity_date ? `Vence em ${fullDay(paper.maturity_date)}` : 'Vencimento não informado' }}
-        <template #value>
-          <UButton
-            v-if="needsRate(paper)"
-            color="neutral"
-            variant="outline"
-            :to="link(paper)"
-            label="Informar taxa"
-            :aria-label="`Informar taxa: ${paper.name}`"
-          />
-          <template v-else-if="paperRate(paper)">
-            {{ rateText(paperRate(paper)!.indexer, paperRate(paper)!.rate) }}
-            <span class="block text-sm font-normal text-toned">calculada. <NuxtLink
+        <template #end>
+          <div class="text-[1.0625rem] font-semibold max-md:max-w-[36vw]">
+            <UButton
+              v-if="needsRate(paper)"
+              color="neutral"
+              variant="outline"
               :to="link(paper)"
-              class="ic-link"
-              :aria-label="`Corrigir a taxa: ${paper.name}`"
-            >Corrigir</NuxtLink></span>
-          </template>
+              label="Informar taxa"
+              :aria-label="`Informar taxa: ${paper.name}`"
+            />
+            <template v-else-if="paperRate(paper)">
+              {{ rateText(paperRate(paper)!.indexer, paperRate(paper)!.rate) }}
+              <span class="block text-sm font-normal text-toned">calculada. <NuxtLink
+                :to="link(paper)"
+                class="ic-link"
+                :aria-label="`Corrigir a taxa: ${paper.name}`"
+              >Corrigir</NuxtLink></span>
+            </template>
+          </div>
         </template>
-      </HoldingsRow>
+      </TileRow>
     </ul>
   </section>
 </template>

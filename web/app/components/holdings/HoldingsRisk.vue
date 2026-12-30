@@ -102,7 +102,7 @@ const isShort = (data: Risk) => data.drop_if_ibov_minus_10_pct == null || data.d
           </p>
           <template v-else>
             <ul>
-              <HoldingsRow
+              <TileRow
                 v-for="fact in facts(data)"
                 :key="fact.title"
                 :title="fact.title"
@@ -115,10 +115,12 @@ const isShort = (data: Risk) => data.drop_if_ibov_minus_10_pct == null || data.d
                   :term="fact.title"
                   :text="fact.help"
                 />
-                <template #value>
-                  <span class="num text-[1.3125rem] font-bold">{{ fact.value }}</span>
+                <template #end>
+                  <div class="text-[1.0625rem] font-semibold max-md:max-w-[36vw]">
+                    <span class="num text-[1.3125rem] font-bold">{{ fact.value }}</span>
+                  </div>
                 </template>
-              </HoldingsRow>
+              </TileRow>
             </ul>
             <p class="ic-meta mt-2.5 max-w-[60ch]">
               As porcentagens são sobre a sua bolsa. Renda fixa e fundos não entram.

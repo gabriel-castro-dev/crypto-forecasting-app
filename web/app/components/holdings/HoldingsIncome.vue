@@ -65,36 +65,40 @@ const HELP = {
                 até {{ dayMonth(data.upcoming_30d_until) }}. {{ taxNote(soon) }}
               </p>
               <ul>
-                <HoldingsRow
+                <TileRow
                   v-for="(row, i) in soon"
                   :key="i"
                   :title="row.symbol"
-                  is-code
                   :asset-class="classOf(row)"
                   :date="row.payment_date"
                   :to="assetPath('b3', row.symbol)"
                 >
-                  {{ INCOME_LABEL[row.kind] }}{{ recordText(row) }}
-                  <template #value>
-                    <MoneyValue
-                      :value="incomeAmounts(row).main"
-                      personal
-                      :decimals="2"
-                    />
-                    <span
-                      v-if="incomeAmounts(row).unknownTax"
-                      class="block text-sm font-normal text-toned"
-                    >antes do imposto</span>
-                    <span
-                      v-else-if="incomeAmounts(row).beforeTax !== null"
-                      class="block text-sm font-normal text-toned"
-                    ><MoneyValue
-                      :value="incomeAmounts(row).beforeTax"
-                      personal
-                      :decimals="2"
-                    /> antes do imposto</span>
+                  <template #title>
+                    <span translate="no">{{ row.symbol }}</span>
                   </template>
-                </HoldingsRow>
+                  {{ INCOME_LABEL[row.kind] }}{{ recordText(row) }}
+                  <template #end>
+                    <div class="text-[1.0625rem] font-semibold max-md:max-w-[36vw]">
+                      <MoneyValue
+                        :value="incomeAmounts(row).main"
+                        personal
+                        :decimals="2"
+                      />
+                      <span
+                        v-if="incomeAmounts(row).unknownTax"
+                        class="block text-sm font-normal text-toned"
+                      >antes do imposto</span>
+                      <span
+                        v-else-if="incomeAmounts(row).beforeTax !== null"
+                        class="block text-sm font-normal text-toned"
+                      ><MoneyValue
+                        :value="incomeAmounts(row).beforeTax"
+                        personal
+                        :decimals="2"
+                      /> antes do imposto</span>
+                    </div>
+                  </template>
+                </TileRow>
               </ul>
             </template>
             <p
@@ -112,29 +116,33 @@ const HELP = {
               Mais adiante
             </h2>
             <ul>
-              <HoldingsRow
+              <TileRow
                 v-for="(row, i) in later"
                 :key="i"
                 :title="row.symbol"
-                is-code
                 :asset-class="classOf(row)"
                 :date="row.payment_date"
                 code="Sem data"
                 :to="assetPath('b3', row.symbol)"
               >
-                {{ INCOME_LABEL[row.kind] }}{{ recordText(row) }}
-                <template #value>
-                  <MoneyValue
-                    :value="incomeAmounts(row).main"
-                    personal
-                    :decimals="2"
-                  />
-                  <span
-                    v-if="incomeAmounts(row).unknownTax"
-                    class="block text-sm font-normal text-toned"
-                  >antes do imposto</span>
+                <template #title>
+                  <span translate="no">{{ row.symbol }}</span>
                 </template>
-              </HoldingsRow>
+                {{ INCOME_LABEL[row.kind] }}{{ recordText(row) }}
+                <template #end>
+                  <div class="text-[1.0625rem] font-semibold max-md:max-w-[36vw]">
+                    <MoneyValue
+                      :value="incomeAmounts(row).main"
+                      personal
+                      :decimals="2"
+                    />
+                    <span
+                      v-if="incomeAmounts(row).unknownTax"
+                      class="block text-sm font-normal text-toned"
+                    >antes do imposto</span>
+                  </div>
+                </template>
+              </TileRow>
             </ul>
           </section>
           <p
@@ -187,25 +195,29 @@ const HELP = {
               Últimos pagamentos
             </h3>
             <ul>
-              <HoldingsRow
+              <TileRow
                 v-for="(row, i) in all ? data.received : data.received.slice(0, START)"
                 :key="i"
                 :title="row.symbol"
-                is-code
                 :asset-class="classOf(row)"
                 :date="row.payment_date"
                 code="Sem data"
                 :to="assetPath('b3', row.symbol)"
               >
-                {{ INCOME_LABEL[row.kind] }}. Pago{{ row.payment_date && !row.payment_date.startsWith(String(new Date().getFullYear())) ? ` em ${formatDay(row.payment_date)}` : '' }}
-                <template #value>
-                  <MoneyValue
-                    :value="incomeAmounts(row).main"
-                    personal
-                    :decimals="2"
-                  />
+                <template #title>
+                  <span translate="no">{{ row.symbol }}</span>
                 </template>
-              </HoldingsRow>
+                {{ INCOME_LABEL[row.kind] }}. Pago{{ row.payment_date && !row.payment_date.startsWith(String(new Date().getFullYear())) ? ` em ${formatDay(row.payment_date)}` : '' }}
+                <template #end>
+                  <div class="text-[1.0625rem] font-semibold max-md:max-w-[36vw]">
+                    <MoneyValue
+                      :value="incomeAmounts(row).main"
+                      personal
+                      :decimals="2"
+                    />
+                  </div>
+                </template>
+              </TileRow>
             </ul>
             <UButton
               v-if="data.received.length > START"
