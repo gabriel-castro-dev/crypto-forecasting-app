@@ -444,6 +444,9 @@ class PortfolioService:
     def _entry(
         self, payload: out.TransactionIn, default_day: date | None = None
     ) -> tuple[Transaction, dict]:
+        if payload.market is not Market.B3:
+            # O total soma em reais, e o custo de cripto é em dólar.
+            raise PortfolioError("Por enquanto, a carteira reúne só investimentos da B3.")
         asset = self._assets.find(payload.market, payload.symbol)
         if asset is None:
             raise NotFoundError(f"Não encontramos o código {payload.symbol}.")

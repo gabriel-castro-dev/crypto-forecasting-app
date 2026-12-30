@@ -487,3 +487,13 @@ def test_amortization_is_not_counted_twice_in_the_total():
     result = service(book).performance("p", "all")
     assert (result.invested, result.market_value) == (4400, 4400)
     assert (result.income_received, result.total_result) == (12.5, 12.5)
+
+
+def test_real_portfolio_refuses_crypto():
+    """O ativo de cripto existe no cadastro desde a primeira ordem simulada de alguém, e o
+    custo em dólar entraria na soma em reais."""
+    book = FakePortfolios()
+    entry = TransactionIn(market="crypto", symbol="WEGE3", kind="buy", quantity=1, price=10)
+    with pytest.raises(PortfolioError, match="B3"):
+        service(book).add("p", entry)
+    assert book.rows == []
