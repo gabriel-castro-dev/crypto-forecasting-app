@@ -7,7 +7,13 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 
 from app.controllers.deps import AssetCatalogDep, PayoutsServiceDep, get_claims
 from app.market_data.models import AssetClass, Market
-from app.schemas.assets import AssetDetailOut, AssetEventsOut, AssetOut, DailyBarOut
+from app.schemas.assets import (
+    AssetDetailOut,
+    AssetEventOut,
+    AssetEventsOut,
+    AssetOut,
+    DailyBarOut,
+)
 from app.services.payouts_service import paid_last_12_months
 
 router = APIRouter(
@@ -72,13 +78,18 @@ def list_events(
 ) -> AssetEventsOut:
     """Proventos anunciados e pagos, da data-com mais recente para a mais antiga.
 
-    `paid_12m` soma tudo o que foi pago em 12 meses, sem depender de `limit`. Cripto não
-    tem proventos: responde a lista vazia.
+    O resumo de 12 meses não depende de `limit`. Cripto não tem proventos: a lista vem vazia.
     """
     asset = _find_or_404(catalog, market, symbol)
-    events = payouts.list_for([asset["id"]])[asset["id"]] if market is Market.B3 else []
-    return AssetEventsOut.model_validate(
-        {"paid_12m": paid_last_12_months(events), "events": events[:limit]}
+    if market is not Market.B3:
+        return AssetEventsOut(gross_per_unit_12m=0, events=[])
+    events = payouts.list_for([asset])[asset["id"]]
+    paid = float(paid_last_12_months(events))
+    latest = catalog.bars(asset, limit=1)
+    return AssetEventsOut(
+        gross_per_unit_12m=paid,
+        yield_12m_pct=round(100 * paid / latest[0]["close"], 2) if latest else None,
+        events=[AssetEventOut.model_validate(event) for event in events[:limit]],
     )
 
 

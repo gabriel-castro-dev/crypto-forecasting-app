@@ -5,7 +5,8 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict
 
-from app.market_data.models import AssetClass, EventType, Market
+from app.market_data.models import AssetClass, Market
+from app.services.payout_tax import PayoutKind, TaxStatus
 
 
 class _Row(BaseModel):
@@ -49,32 +50,36 @@ class AssetDetailOut(AssetOut):
 
 
 class AssetEventOut(_Row):
-    """One cash payout per share or quota, gross, in BRL.
+    """One cash payout per share or quota, in BRL.
 
     ``record_date`` (data-com) is the last day that gives right to it. ``status`` follows
     the calendar: ``paid`` from the payment date on, and ``announced`` before it or while
-    ``payment_date`` is ``null``. ``event_type`` is ``unspecified`` until the source tells
+    ``payment_date`` is ``null``. ``net_per_unit`` is ``null`` when ``tax_status`` is
+    ``unknown``. ``kind`` is ``other`` for amortization and while the source does not tell
     dividend from JCP.
     """
 
-    event_type: EventType
+    kind: PayoutKind
     status: Literal["announced", "paid"]
-    amount: float
+    gross_per_unit: float
+    net_per_unit: Optional[float] = None
+    tax_status: TaxStatus
     record_date: date
     ex_date: Optional[date] = None
     payment_date: Optional[date] = None
-    approved_on: Optional[date] = None
     source: str
 
 
 class AssetEventsOut(BaseModel):
     """Payouts of an asset.
 
-    ``paid_12m`` is the gross amount per share or quota paid in the last twelve months, of
-    every type. Amounts from before a split are not adjusted.
+    ``gross_per_unit_12m`` is what was paid per share or quota in the last twelve months,
+    of every kind and before tax; amounts from before a split are not adjusted.
+    ``yield_12m_pct`` divides it by the last close, and is ``null`` without a price.
     """
 
-    paid_12m: float
+    gross_per_unit_12m: float
+    yield_12m_pct: Optional[float] = None
     events: list[AssetEventOut]
 
 

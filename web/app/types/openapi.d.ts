@@ -75,8 +75,7 @@ export interface paths {
          * List Events
          * @description Proventos anunciados e pagos, da data-com mais recente para a mais antiga.
          *
-         *     `paid_12m` soma tudo o que foi pago em 12 meses, sem depender de `limit`. Cripto não
-         *     tem proventos: responde a lista vazia.
+         *     O resumo de 12 meses não depende de `limit`. Cripto não tem proventos: a lista vem vazia.
          */
         get: operations["list_events_api_v1_assets__market___symbol__events_get"];
         put?: never;
@@ -426,21 +425,22 @@ export interface components {
         };
         /**
          * AssetEventOut
-         * @description One cash payout per share or quota, gross, in BRL.
+         * @description One cash payout per share or quota, in BRL.
          *
          *     ``record_date`` (data-com) is the last day that gives right to it. ``status`` follows
          *     the calendar: ``paid`` from the payment date on, and ``announced`` before it or while
-         *     ``payment_date`` is ``null``. ``event_type`` is ``unspecified`` until the source tells
+         *     ``payment_date`` is ``null``. ``net_per_unit`` is ``null`` when ``tax_status`` is
+         *     ``unknown``. ``kind`` is ``other`` for amortization and while the source does not tell
          *     dividend from JCP.
          */
         AssetEventOut: {
-            /** Amount */
-            amount: number;
-            /** Approved On */
-            approved_on?: string | null;
-            event_type: components["schemas"]["EventType"];
             /** Ex Date */
             ex_date?: string | null;
+            /** Gross Per Unit */
+            gross_per_unit: number;
+            kind: components["schemas"]["PayoutKind"];
+            /** Net Per Unit */
+            net_per_unit?: number | null;
             /** Payment Date */
             payment_date?: string | null;
             /**
@@ -455,19 +455,23 @@ export interface components {
              * @enum {string}
              */
             status: "announced" | "paid";
+            tax_status: components["schemas"]["TaxStatus"];
         };
         /**
          * AssetEventsOut
          * @description Payouts of an asset.
          *
-         *     ``paid_12m`` is the gross amount per share or quota paid in the last twelve months, of
-         *     every type. Amounts from before a split are not adjusted.
+         *     ``gross_per_unit_12m`` is what was paid per share or quota in the last twelve months,
+         *     of every kind and before tax; amounts from before a split are not adjusted.
+         *     ``yield_12m_pct`` divides it by the last close, and is ``null`` without a price.
          */
         AssetEventsOut: {
             /** Events */
             events: components["schemas"]["AssetEventOut"][];
-            /** Paid 12M */
-            paid_12m: number;
+            /** Gross Per Unit 12M */
+            gross_per_unit_12m: number;
+            /** Yield 12M Pct */
+            yield_12m_pct?: number | null;
         };
         /**
          * AssetOut
@@ -583,12 +587,6 @@ export interface components {
             /** Text */
             text: string;
         };
-        /**
-         * EventType
-         * @description Kind of cash payout. ``UNSPECIFIED``: the source does not tell (CVM notices).
-         * @enum {string}
-         */
-        EventType: "dividend" | "jcp" | "income" | "amortization" | "capital_return" | "unspecified";
         /**
          * FeatureRowOut
          * @description One indicator row from features_{15m,1h,24h}.
@@ -896,6 +894,12 @@ export interface components {
             value: number;
         };
         /**
+         * PayoutKind
+         * @description Kind as the screens name it.
+         * @enum {string}
+         */
+        PayoutKind: "dividend" | "jcp" | "fii_income" | "other";
+        /**
          * PreferencesIn
          * @description Payload accepted when saving preferences.
          *
@@ -1023,6 +1027,11 @@ export interface components {
             /** Tracked */
             tracked: boolean;
         };
+        /**
+         * TaxStatus
+         * @enum {string}
+         */
+        TaxStatus: "exempt" | "estimated" | "unknown";
         /**
          * Ticker24hOut
          * @description Latest 24-hour market snapshot from ticker_24hr_history.

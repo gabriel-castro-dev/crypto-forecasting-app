@@ -284,7 +284,7 @@
           "assets"
         ],
         "summary": "List Events",
-        "description": "Proventos anunciados e pagos, da data-com mais recente para a mais antiga.\n\n`paid_12m` soma tudo o que foi pago em 12 meses, sem depender de `limit`. Cripto não\ntem proventos: responde a lista vazia.",
+        "description": "Proventos anunciados e pagos, da data-com mais recente para a mais antiga.\n\nO resumo de 12 meses não depende de `limit`. Cripto não tem proventos: a lista vem vazia.",
         "operationId": "list_events_api_v1_assets__market___symbol__events_get",
         "security": [
           {
@@ -1239,8 +1239,8 @@
       },
       "AssetEventOut": {
         "properties": {
-          "event_type": {
-            "$ref": "#/components/schemas/EventType"
+          "kind": {
+            "$ref": "#/components/schemas/PayoutKind"
           },
           "status": {
             "type": "string",
@@ -1250,9 +1250,23 @@
             ],
             "title": "Status"
           },
-          "amount": {
+          "gross_per_unit": {
             "type": "number",
-            "title": "Amount"
+            "title": "Gross Per Unit"
+          },
+          "net_per_unit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Per Unit"
+          },
+          "tax_status": {
+            "$ref": "#/components/schemas/TaxStatus"
           },
           "record_date": {
             "type": "string",
@@ -1283,18 +1297,6 @@
             ],
             "title": "Payment Date"
           },
-          "approved_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Approved On"
-          },
           "source": {
             "type": "string",
             "title": "Source"
@@ -1302,20 +1304,32 @@
         },
         "type": "object",
         "required": [
-          "event_type",
+          "kind",
           "status",
-          "amount",
+          "gross_per_unit",
+          "tax_status",
           "record_date",
           "source"
         ],
         "title": "AssetEventOut",
-        "description": "One cash payout per share or quota, gross, in BRL.\n\n``record_date`` (data-com) is the last day that gives right to it. ``status`` follows\nthe calendar: ``paid`` from the payment date on, and ``announced`` before it or while\n``payment_date`` is ``null``. ``event_type`` is ``unspecified`` until the source tells\ndividend from JCP."
+        "description": "One cash payout per share or quota, in BRL.\n\n``record_date`` (data-com) is the last day that gives right to it. ``status`` follows\nthe calendar: ``paid`` from the payment date on, and ``announced`` before it or while\n``payment_date`` is ``null``. ``net_per_unit`` is ``null`` when ``tax_status`` is\n``unknown``. ``kind`` is ``other`` for amortization and while the source does not tell\ndividend from JCP."
       },
       "AssetEventsOut": {
         "properties": {
-          "paid_12m": {
+          "gross_per_unit_12m": {
             "type": "number",
-            "title": "Paid 12M"
+            "title": "Gross Per Unit 12M"
+          },
+          "yield_12m_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yield 12M Pct"
           },
           "events": {
             "items": {
@@ -1327,11 +1341,11 @@
         },
         "type": "object",
         "required": [
-          "paid_12m",
+          "gross_per_unit_12m",
           "events"
         ],
         "title": "AssetEventsOut",
-        "description": "Payouts of an asset.\n\n``paid_12m`` is the gross amount per share or quota paid in the last twelve months, of\nevery type. Amounts from before a split are not adjusted."
+        "description": "Payouts of an asset.\n\n``gross_per_unit_12m`` is what was paid per share or quota in the last twelve months,\nof every kind and before tax; amounts from before a split are not adjusted.\n``yield_12m_pct`` divides it by the last close, and is ``null`` without a price."
       },
       "AssetOut": {
         "properties": {
@@ -1561,19 +1575,6 @@
         ],
         "title": "DailyReadingOut",
         "description": "One generated market reading, cached globally per UTC day.\n\nAttributes:\n    date: UTC day the reading refers to (``YYYY-MM-DD``).\n    generated_at: When the text was generated.\n    model: Model slug that actually produced the text (post-fallback).\n    text: The reading itself, in pt-BR, grounded on the day's numbers.\n    disclaimer: Fixed sentence every forecast surface must show."
-      },
-      "EventType": {
-        "type": "string",
-        "enum": [
-          "dividend",
-          "jcp",
-          "income",
-          "amortization",
-          "capital_return",
-          "unspecified"
-        ],
-        "title": "EventType",
-        "description": "Kind of cash payout. ``UNSPECIFIED``: the source does not tell (CVM notices)."
       },
       "FeatureRowOut": {
         "properties": {
@@ -2347,6 +2348,17 @@
         ],
         "title": "ObservedPointOut"
       },
+      "PayoutKind": {
+        "type": "string",
+        "enum": [
+          "dividend",
+          "jcp",
+          "fii_income",
+          "other"
+        ],
+        "title": "PayoutKind",
+        "description": "Kind as the screens name it."
+      },
       "PreferencesIn": {
         "properties": {
           "display_name": {
@@ -2643,6 +2655,15 @@
         ],
         "title": "SymbolOut",
         "description": "One symbol from the symbols reference table (via symbols_with_tracking).\n\n``tracked`` is required (never null): true when the symbol belongs to\nthe analysis universe, i.e. it has candles in klines_1d. The symbols\ntable also holds every pair ever seen by the ticker job, which has no\ncandles/features."
+      },
+      "TaxStatus": {
+        "type": "string",
+        "enum": [
+          "exempt",
+          "estimated",
+          "unknown"
+        ],
+        "title": "TaxStatus"
       },
       "Ticker24hOut": {
         "properties": {

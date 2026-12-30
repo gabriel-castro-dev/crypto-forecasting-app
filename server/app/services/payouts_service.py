@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from app.repositories.corporate_events_repository import CorporateEventsRepository
+from app.services.payout_tax import net_amount, payout_kind
 
 _BRASILIA = timezone(timedelta(hours=-3))
 _YEAR = timedelta(days=365)
@@ -14,34 +15,50 @@ class PayoutsService:
     def __init__(self, events: CorporateEventsRepository):
         self._events = events
 
-    def list_for(self, asset_ids: Collection[int]) -> dict[int, list[dict]]:
+    def list_for(self, assets: Collection[dict]) -> dict[int, list[dict]]:
         """Payouts by asset id, newest record date first.
 
-        Amounts are ``Decimal`` per share or quota, gross. ``status`` is ``paid`` from the
-        payment date on and ``announced`` before it or while there is no date.
+        ``assets`` need ``id`` and ``asset_class``. Amounts are ``Decimal`` per share or
+        quota. ``status`` is ``paid`` from the payment date on, and ``announced`` before it
+        or while there is no date.
         """
         today = _today()
-        payouts: dict[int, list[dict]] = {asset_id: [] for asset_id in asset_ids}
-        for row in self._events.list_for(asset_ids):
-            payment = row["payment_date"] and date.fromisoformat(row["payment_date"])
-            payouts[row["asset_id"]].append(
-                {
-                    **row,
-                    "amount": Decimal(row["amount"]),
-                    "payment_date": payment,
-                    "status": "paid" if payment and payment <= today else "announced",
-                }
-            )
+        classes = {asset["id"]: asset["asset_class"] for asset in assets}
+        payouts: dict[int, list[dict]] = {asset_id: [] for asset_id in classes}
+        for row in self._events.list_for(classes):
+            payouts[row["asset_id"]].append(_describe(row, classes[row["asset_id"]], today))
         return payouts
 
 
 def paid_last_12_months(payouts: list[dict]) -> Decimal:
-    """Sum per share or quota of what was paid in the last twelve months."""
+    """Gross sum per share or quota of what was paid in the last twelve months."""
     start = _today() - _YEAR
     return sum(
-        (p["amount"] for p in payouts if p["status"] == "paid" and p["payment_date"] > start),
+        (
+            payout["gross_per_unit"]
+            for payout in payouts
+            if payout["status"] == "paid" and payout["payment_date"] > start
+        ),
         Decimal(0),
     )
+
+
+def _describe(row: dict, asset_class: str, today: date) -> dict:
+    gross = Decimal(row["amount"])
+    payment = date.fromisoformat(row["payment_date"]) if row["payment_date"] else None
+    kind = payout_kind(row["event_type"], asset_class)
+    net, tax_status = net_amount(gross, kind, asset_class, payment or today)
+    return {
+        "kind": kind,
+        "status": "paid" if payment and payment <= today else "announced",
+        "gross_per_unit": gross,
+        "net_per_unit": net,
+        "tax_status": tax_status,
+        "record_date": date.fromisoformat(row["record_date"]),
+        "ex_date": row["ex_date"],
+        "payment_date": payment,
+        "source": row["source"],
+    }
 
 
 def _today() -> date:
