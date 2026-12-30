@@ -123,9 +123,12 @@ def list_transactions(
     "/{portfolio_id}/transactions", status_code=status.HTTP_201_CREATED, responses=_REFUSED
 )
 def create_transaction(
-    portfolio_id: UUID, payload: schemas.TransactionIn, service: PortfolioServiceDep
+    portfolio_id: UUID, payload: schemas.NewTransactionIn, service: PortfolioServiceDep
 ) -> schemas.TransactionOut:
-    """Lança compra, venda, posição que a pessoa já tem ou evento da empresa."""
+    """Lança compra, venda, posição que a pessoa já tem ou evento da empresa.
+
+    Repetir o envio com a mesma `idempotency_key` devolve o lançamento já gravado.
+    """
     return service.add(str(portfolio_id), payload)
 
 
