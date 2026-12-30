@@ -101,3 +101,6 @@ web/.nuxt/
 web/.output/
 web/.data/
 web/dist/
+
+# Histórico de preços baixado para pesquisa de ML (app/ml/b3)
+server/.ml-cache/

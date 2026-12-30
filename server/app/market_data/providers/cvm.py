@@ -25,8 +25,8 @@ _CATEGORY = "Relatório Proventos"
 _INDEX_DELAY = timedelta(days=10)
 # Metade dos pedidos à CVM volta sem o documento. Tenta algumas vezes cada um e volta depois
 # aos que faltaram; espera, em segundos, antes de cada rodada.
-_ATTEMPTS = 3
-_ROUNDS = (0, 30, 60, 120, 240)
+_ATTEMPTS = 2
+_ROUNDS = (0, 30, 60, 120)
 _MAX_INDEX_BYTES = 500 * 1024 * 1024
 _MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
 _MAX_PAGES = 20

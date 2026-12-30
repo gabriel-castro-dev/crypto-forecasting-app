@@ -26,12 +26,18 @@ _MAX_FAILURE_RATE = 0.05
 
 @dataclass
 class BarsReport:
-    """Outcome of one price ingestion."""
+    """Outcome of one price ingestion.
+
+    ``assets``, ``failed`` and ``stale`` cover the forecast universe. The others, followed
+    only because someone holds them, may trade once a week: missing them is expected and
+    goes to ``others_missing``.
+    """
 
     assets: int = 0
     rows: int = 0
     failed: list[str] = field(default_factory=list)
     stale: list[str] = field(default_factory=list)
+    others_missing: list[str] = field(default_factory=list)
     reloaded: list[str] = field(default_factory=list)
     suspect: list[str] = field(default_factory=list)
 
@@ -59,7 +65,8 @@ def ingest_bars(
     report = BarsReport()
     for asset in assets_repo.list_active(Market.B3):
         symbol, recent = asset["symbol"], stored.get(asset["id"], {})
-        report.assets += 1
+        in_universe = asset.get("forecast_enabled", True)
+        report.assets += in_universe
         try:
             bars = []
             if recent:
@@ -70,10 +77,11 @@ def ingest_bars(
             report.rows += bars_repo.upsert(asset["id"], bars, provider.source)
         except Exception as error:
             logger.exception("Preços de %s falharam.", symbol)
-            report.failed.append(f"{symbol}: {type(error).__name__}")
+            missing = report.failed if in_universe else report.others_missing
+            missing.append(f"{symbol}: {type(error).__name__}")
         else:
             if not bars or bars[-1].trade_date < last_session:
-                report.stale.append(symbol)
+                (report.stale if in_universe else report.others_missing).append(symbol)
             report.suspect += [
                 f"{symbol} {day}: {change:+.0%}" for day, change in suspect_jumps(bars)
             ]

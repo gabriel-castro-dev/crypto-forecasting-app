@@ -17,8 +17,6 @@ from app.repositories.corporate_events_repository import CorporateEventsReposito
 logger = logging.getLogger(__name__)
 
 _MAX_FAILURE_RATE = 0.1
-# Em dia de poucos avisos, um ou dois já passariam da taxa. A próxima rodada tenta de novo.
-_TOLERATED_FAILURES = 2
 
 
 @dataclass
@@ -28,7 +26,8 @@ class EventsReport:
     Attributes:
         notices: Notices read, by source.
         failed: What could not be read, by source.
-        problems: Sources whose failures passed the limit.
+        problems: What makes the run fail. Unread notices alone do not: the exchange lists
+            the same payouts later, and the source is only a problem when nothing was read.
     """
 
     assets: int = 0
@@ -37,11 +36,6 @@ class EventsReport:
     notices: dict[str, int] = field(default_factory=dict)
     failed: dict[str, list[str]] = field(default_factory=dict)
     problems: list[str] = field(default_factory=list)
-
-    def add_source(self, source: str, read: int, failed: list[str]) -> None:
-        self.failed[source] = failed
-        if len(failed) > max(_TOLERATED_FAILURES, _MAX_FAILURE_RATE * (read + len(failed))):
-            self.problems.append(f"{source}: {len(failed)} falhas")
 
 
 def ingest_events(
@@ -100,7 +94,9 @@ def ingest_events(
             replace(event, ex_date=next_session(event.record_date)) for event in merged
         ]
         time.sleep(pause)
-    report.add_source(registry.source, report.assets - len(unanswered), unanswered)
+    report.failed[registry.source] = unanswered
+    if len(unanswered) > _MAX_FAILURE_RATE * report.assets:
+        report.problems.append(f"{registry.source}: {len(unanswered)} falhas")
     report.written, report.deleted = events_repo.replace(stored, wanted)
     logger.info(
         "Proventos da B3: %s ativos, avisos lidos %s, %s linhas gravadas, %s removidas, falhas %s.",
@@ -123,5 +119,7 @@ def _fetch_notices(
         report.problems.append(f"{provider.source}: {type(error).__name__}")
         return NoticeBatch()
     report.notices[provider.source] = len(batch.notices)
-    report.add_source(provider.source, len(batch.notices), batch.failed)
+    report.failed[provider.source] = batch.failed
+    if batch.failed and not batch.notices:
+        report.problems.append(f"{provider.source}: nenhum aviso lido")
     return batch

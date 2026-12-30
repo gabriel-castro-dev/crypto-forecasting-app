@@ -9,7 +9,10 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.market_data.models import Market
+
 NotificationChannel = Literal["email", "sms", "whatsapp"]
+Theme = Literal["system", "light", "dark"]
 
 _PHONE_E164 = r"^\+[1-9]\d{7,14}$"
 
@@ -59,6 +62,9 @@ class PreferencesIn(BaseModel):
     phone: Optional[str] = Field(default=None, pattern=_PHONE_E164)
     notifications: NotificationSettings = Field(default_factory=NotificationSettings)
     chart: ChartSettings = Field(default_factory=ChartSettings)
+    theme: Theme = "system"
+    default_market: Market = Market.B3
+    advanced_mode: bool = False
 
 
 class PreferencesOut(PreferencesIn):

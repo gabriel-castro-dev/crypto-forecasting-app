@@ -1,5 +1,6 @@
 """Reads and writes for the assets reference table."""
 
+from collections.abc import Collection
 from dataclasses import asdict
 
 from app.market_data.models import AssetProfile, ListedAsset, Market
@@ -8,13 +9,15 @@ from app.repositories.base import BaseRepository
 
 class AssetsRepository(BaseRepository):
     _TABLE = "assets"
+    # O filtro vai na URL, que tem tamanho limitado.
+    _FILTER_BATCH_SIZE = 200
 
     def list_active(self, market: Market) -> list[dict]:
         """Assets that receive a price every day."""
         return self._fetch_all(
             lambda: (
                 self.supabase.table(self._TABLE)
-                .select("id,symbol,asset_class,isin")
+                .select("id,symbol,asset_class,isin,forecast_enabled")
                 .eq("market", market)
                 .eq("is_active", True)
                 .order("symbol")
@@ -41,6 +44,18 @@ class AssetsRepository(BaseRepository):
         if known:
             self.supabase.table(self._TABLE).update(known).eq("id", asset_id).execute()
 
+    def list_forecast_universe(self, market: Market) -> list[dict]:
+        """Assets that receive forecasts."""
+        return self._fetch_all(
+            lambda: (
+                self.supabase.table(self._TABLE)
+                .select("id,symbol,asset_class")
+                .eq("market", market)
+                .eq("forecast_enabled", True)
+                .order("symbol")
+            )
+        )
+
     def search(
         self, market: Market, asset_class: str | None, text: str | None, limit: int
     ) -> list[dict]:
@@ -66,6 +81,50 @@ class AssetsRepository(BaseRepository):
             .execute()
         ).data
         return rows[0] if rows else None
+
+    def find_by_symbols(self, market: Market, symbols: Collection[str]) -> list[dict]:
+        return self._find_many("symbol", sorted(symbols), market)
+
+    def find_by_ids(self, asset_ids: Collection[int]) -> list[dict]:
+        return self._find_many("id", sorted(asset_ids))
+
+    def _find_many(self, column: str, values: list, market: Market | None = None) -> list[dict]:
+        rows: list[dict] = []
+        for start in range(0, len(values), self._FILTER_BATCH_SIZE):
+            query = (
+                self.supabase.table(self._TABLE)
+                .select("*")
+                .in_(column, values[start : start + self._FILTER_BATCH_SIZE])
+            )
+            rows += (query.eq("market", market) if market else query).execute().data
+        return rows
+
+    def register_listed(self, market: Market, listed: Collection[ListedAsset]) -> None:
+        """Add the assets that are not registered yet, without price or forecast.
+
+        They let a person find any listed asset for a portfolio; the price starts to be
+        collected when someone holds it.
+        """
+        rows = [
+            {
+                "market": market,
+                "symbol": asset.symbol,
+                "name": asset.name,
+                "asset_class": asset.asset_class,
+                "is_active": False,
+            }
+            for asset in listed
+        ]
+        for start in range(0, len(rows), self._UPSERT_BATCH_SIZE):
+            self.supabase.table(self._TABLE).upsert(
+                rows[start : start + self._UPSERT_BATCH_SIZE],
+                on_conflict="market,symbol",
+                ignore_duplicates=True,
+            ).execute()
+
+    def activate_held(self) -> int:
+        """Start collecting the price of assets that entered some portfolio."""
+        return self.supabase.rpc("activate_held_assets", {}).execute().data
 
     def replace_forecast_universe(self, market: Market, universe: list[ListedAsset]) -> list[str]:
         """Make ``universe`` the only assets of ``market`` with forecasts.

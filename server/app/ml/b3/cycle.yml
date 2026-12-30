@@ -1,0 +1,206 @@
+cycle: '2026-12-30'
+last_session: '2026-12-28'
+decisions:
+- target: volatility
+  horizon: 5
+  model: null
+  development:
+    target: volatility
+    horizon: 5
+    model: blend
+    gain: 0.0487
+    fold_gains:
+    - -0.0125
+    - 0.101
+    - 0.0612
+    - 0.0362
+    - 0.0631
+    - 0.0692
+    p_value: 0.0034
+    sessions: 1512
+    coverage: null
+    baseline_coverage: null
+    failures:
+    - ganho não positivo em algum fold
+  final: null
+- target: volatility
+  horizon: 21
+  model: null
+  development:
+    target: volatility
+    horizon: 21
+    model: blend
+    gain: 0.1033
+    fold_gains:
+    - 0.1072
+    - 0.2609
+    - 0.0516
+    - -0.0028
+    - 0.0121
+    - 0.1234
+    p_value: 0.0313
+    sessions: 1512
+    coverage: null
+    baseline_coverage: null
+    failures:
+    - ganho não positivo em algum fold
+    - p = 0.031, sem significância
+  final: null
+- target: volatility
+  horizon: 63
+  model: null
+  development:
+    target: volatility
+    horizon: 63
+    model: blend
+    gain: 0.1984
+    fold_gains:
+    - 0.2293
+    - 0.2907
+    - 0.1819
+    - -0.0057
+    - -0.249
+    - 0.2358
+    p_value: 0.0747
+    sessions: 1512
+    coverage: null
+    baseline_coverage: null
+    failures:
+    - ganho não positivo em algum fold
+    - p = 0.075, sem significância
+  final: null
+- target: range
+  horizon: 5
+  model: null
+  development:
+    target: range
+    horizon: 5
+    model: blend
+    gain: 0.0211
+    fold_gains:
+    - 0.0654
+    - 0.0075
+    - -0.002
+    - 0.0102
+    - 0.0174
+    - 0.0103
+    p_value: 0.0613
+    sessions: 1512
+    coverage: 0.7913
+    baseline_coverage: 0.8033
+    failures:
+    - ganho não positivo em algum fold
+    - p = 0.061, sem significância
+  final: null
+- target: range
+  horizon: 21
+  model: null
+  development:
+    target: range
+    horizon: 21
+    model: blend
+    gain: 0.0209
+    fold_gains:
+    - 0.0405
+    - 0.0085
+    - -0.0014
+    - 0.0329
+    - 0.0156
+    - 0.017
+    p_value: 0.0324
+    sessions: 1512
+    coverage: 0.7953
+    baseline_coverage: 0.792
+    failures:
+    - ganho não positivo em algum fold
+    - p = 0.032, sem significância
+  final: null
+- target: range
+  horizon: 63
+  model: null
+  development:
+    target: range
+    horizon: 63
+    model: blend
+    gain: 0.0427
+    fold_gains:
+    - 0.0521
+    - 0.0464
+    - 0.0158
+    - 0.0875
+    - 0.0066
+    - 0.0301
+    p_value: 0.0186
+    sessions: 1512
+    coverage: 0.8053
+    baseline_coverage: 0.7718
+    failures:
+    - p = 0.019, sem significância
+  final: null
+- target: relative
+  horizon: 5
+  model: null
+  development:
+    target: relative
+    horizon: 5
+    model: catboost
+    gain: 0.0309
+    fold_gains:
+    - 0.0405
+    - 0.0059
+    - 0.0576
+    - -0.0052
+    - 0.0562
+    - 0.0306
+    p_value: 0.0014
+    sessions: 1512
+    coverage: null
+    baseline_coverage: null
+    failures:
+    - ganho não positivo em algum fold
+  final: null
+- target: relative
+  horizon: 21
+  model: null
+  development:
+    target: relative
+    horizon: 21
+    model: catboost
+    gain: 0.0549
+    fold_gains:
+    - 0.0246
+    - -0.0017
+    - 0.0966
+    - -0.0082
+    - 0.1325
+    - 0.0857
+    p_value: 0.0018
+    sessions: 1512
+    coverage: null
+    baseline_coverage: null
+    failures:
+    - ganho não positivo em algum fold
+  final: null
+- target: relative
+  horizon: 63
+  model: null
+  development:
+    target: relative
+    horizon: 63
+    model: ridge
+    gain: 0.0699
+    fold_gains:
+    - 0.1762
+    - -0.0028
+    - -0.0723
+    - 0.0119
+    - 0.2128
+    - 0.0936
+    p_value: 0.0648
+    sessions: 1512
+    coverage: null
+    baseline_coverage: null
+    failures:
+    - ganho não positivo em algum fold
+    - p = 0.065, sem significância
+  final: null

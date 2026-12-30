@@ -1,4 +1,5 @@
 from app.controllers import (
+    account,
     assets,
     auth,
     benchmarks,
@@ -7,6 +8,7 @@ from app.controllers import (
     freshness,
     insights,
     klines,
+    portfolios,
     preferences,
     symbols,
     tickers,
@@ -21,6 +23,8 @@ routers = [
     tickers.router,
     forecasts.router,
     freshness.router,
+    portfolios.router,
+    account.router,
     preferences.router,
     insights.router,
     auth.router,

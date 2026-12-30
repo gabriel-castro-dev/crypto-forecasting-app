@@ -4,6 +4,52 @@
  */
 
 export interface paths {
+    "/api/v1/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Account
+         * @description Quanto há guardado, para a tela de apagar a conta.
+         */
+        get: operations["get_account_api_v1_account_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Account
+         * @description Apaga a conta e tudo o que é da pessoa, sem volta.
+         *
+         *     Se uma parte falhar, responde 503 e a conta continua: repetir termina a exclusão.
+         */
+        delete: operations["delete_account_api_v1_account_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/account/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Account
+         * @description Tudo o que o app guarda sobre a pessoa, em JSON.
+         */
+        get: operations["export_account_api_v1_account_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets": {
         parameters: {
             query?: never;
@@ -13,7 +59,10 @@ export interface paths {
         };
         /**
          * List Assets
-         * @description Ativos de um mercado, em ordem alfabética de código.
+         * @description Ativos em ordem alfabética de código.
+         *
+         *     Sem `market`, busca nos dois mercados: primeiro os códigos que começam com `q`, e a B3
+         *     antes de cripto.
          */
         get: operations["list_assets_api_v1_assets_get"];
         put?: never;
@@ -33,7 +82,7 @@ export interface paths {
         };
         /**
          * Get Asset
-         * @description Cadastro do ativo com o pregão mais recente.
+         * @description Cadastro do ativo com o pregão mais recente, a variação do dia e a oscilação.
          */
         get: operations["get_asset_api_v1_assets__market___symbol__get"];
         put?: never;
@@ -78,6 +127,98 @@ export interface paths {
          *     O resumo de 12 meses não depende de `limit`. Cripto não tem proventos: a lista vem vazia.
          */
         get: operations["list_events_api_v1_assets__market___symbol__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{market}/{symbol}/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Forecast
+         * @description Faixa provável, risco e força relativa: um item por horizonte (5, 21 e 63 pregões).
+         *
+         *     `is_fallback=true` indica faixa **histórica**: nenhum modelo passou no gate.
+         *     404 quando o ativo não existe ou ainda não tem previsão (inclusive cripto,
+         *     que continua em `/forecasts`).
+         */
+        get: operations["get_forecast_api_v1_assets__market___symbol__forecast_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{market}/{symbol}/indicators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Indicators
+         * @description Indicadores do modo avançado, calculados das barras diárias.
+         *
+         *     `history` traz as linhas do gráfico, da sessão mais recente para a mais antiga. Um
+         *     indicador sem sessões suficientes vem `null`.
+         */
+        get: operations["get_indicators_api_v1_assets__market___symbol__indicators_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{market}/{symbol}/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Signals
+         * @description Fatos observáveis sobre o ativo, com os números do motivo, data e horizonte.
+         *
+         *     Nunca diz o que fazer. `[]` quando nada se destaca.
+         */
+        get: operations["list_signals_api_v1_assets__market___symbol__signals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Ranked Assets
+         * @description Mais negociados, maiores altas ou maiores baixas do último dia fechado.
+         *
+         *     Altas e baixas só trazem ativos que negociaram mais de 1 milhão no dia, na moeda do
+         *     mercado. Em cripto o dia fecha às 00:00 UTC.
+         */
+        get: operations["list_ranked_assets_api_v1_assets_lists_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -227,6 +368,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forecasts/scorecard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Scorecard
+         * @description Placar público: quantas vezes a faixa publicada acertou, no total e por horizonte.
+         *
+         *     `total` é 0 até a primeira previsão vencer.
+         */
+        get: operations["get_scorecard_api_v1_forecasts_scorecard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/freshness": {
         parameters: {
             query?: never;
@@ -260,11 +423,12 @@ export interface paths {
         };
         /**
          * Get Daily Reading
-         * @description Leitura do dia gerada pelo modelo de linguagem (cache global por dia UTC).
+         * @description Leitura do dia gerada pelo modelo de linguagem (cache global por mercado e dia).
          *
-         *     O texto resume apenas números calculados no servidor (snapshot 24h,
-         *     volumes, ATR relativo) — nunca dados inventados. A primeira requisição
-         *     autenticada do dia gera e grava; as demais leem o cache. Sem cache e sem
+         *     O texto resume apenas números calculados no servidor — nunca dados
+         *     inventados. Em cripto o dia é o UTC; na B3 é o último pregão fechado, e o
+         *     texto não traz causas. A primeira requisição autenticada do dia gera e
+         *     grava; as demais leem o cache. Sem cache e sem
          *     geração possível, responde 503 e o front mostra o estado vazio.
          */
         get: operations["get_daily_reading_api_v1_insights_daily_reading_get"];
@@ -291,6 +455,302 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Portfolios
+         * @description Carteiras da pessoa, da mais antiga para a mais nova. Lista vazia: ainda não tem.
+         */
+        get: operations["list_portfolios_api_v1_portfolios_get"];
+        put?: never;
+        /**
+         * Create Portfolio
+         * @description Cria a carteira. Repetir com o mesmo nome e tipo devolve a que já existe.
+         */
+        post: operations["create_portfolio_api_v1_portfolios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/differences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Differences
+         * @description Ativos em que a quantidade calculada não bate com a última Posição importada.
+         */
+        get: operations["list_differences_api_v1_portfolios__portfolio_id__differences_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/differences/{symbol}/adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adjust Difference
+         * @description Aceita a quantidade da B3, com um lançamento de ajuste pelo preço médio atual.
+         */
+        post: operations["adjust_difference_api_v1_portfolios__portfolio_id__differences__symbol__adjust_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Imports
+         * @description Importações feitas, da mais recente para a mais antiga.
+         */
+        get: operations["list_imports_api_v1_portfolios__portfolio_id__imports_get"];
+        put?: never;
+        /**
+         * Create Import
+         * @description Importa os mesmos arquivos da prévia, com as respostas em `resolutions`.
+         */
+        post: operations["create_import_api_v1_portfolios__portfolio_id__imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/imports/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Import
+         * @description Desfaz uma importação: saem os lançamentos que ela criou.
+         */
+        delete: operations["delete_import_api_v1_portfolios__portfolio_id__imports__batch_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Import
+         * @description Mostra o que entraria, sem gravar. Cada arquivo recusado traz o motivo em `error`.
+         */
+        post: operations["preview_import_api_v1_portfolios__portfolio_id__imports_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/income": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Income
+         * @description Proventos a receber e recebidos, conforme a quantidade na data-com.
+         */
+        get: operations["get_income_api_v1_portfolios__portfolio_id__income_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Performance
+         * @description Rentabilidade ponderada pelo tempo, com CDI e Ibovespa desde a mesma data.
+         */
+        get: operations["get_performance_api_v1_portfolios__portfolio_id__performance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/resolutions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Symbols
+         * @description Responde, depois da importação, qual é o ativo de um código não reconhecido.
+         */
+        post: operations["resolve_symbols_api_v1_portfolios__portfolio_id__resolutions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Risk
+         * @description Raio-X: concentração, oscilação, maior queda e sensibilidade ao Ibovespa.
+         */
+        get: operations["get_risk_api_v1_portfolios__portfolio_id__risk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Portfolio Signals
+         * @description Sinais dos ativos que a pessoa tem, os novos primeiro. Nunca diz o que fazer.
+         */
+        get: operations["list_portfolio_signals_api_v1_portfolios__portfolio_id__signals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Summary
+         * @description Valor, posições, resultado do ano e o que precisa da pessoa.
+         */
+        get: operations["get_summary_api_v1_portfolios__portfolio_id__summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Transactions
+         * @description Lançamentos, do mais recente para o mais antigo.
+         */
+        get: operations["list_transactions_api_v1_portfolios__portfolio_id__transactions_get"];
+        put?: never;
+        /**
+         * Create Transaction
+         * @description Lança compra, venda, posição que a pessoa já tem ou evento da empresa.
+         */
+        post: operations["create_transaction_api_v1_portfolios__portfolio_id__transactions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/transactions/{transaction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Transaction
+         * @description Corrige um lançamento, inclusive importado. O mesmo arquivo não o traz de volta.
+         */
+        put: operations["update_transaction_api_v1_portfolios__portfolio_id__transactions__transaction_id__put"];
+        post?: never;
+        /**
+         * Delete Transaction
+         * @description Exclui um lançamento. Se veio de arquivo, importar de novo o traz de volta.
+         */
+        delete: operations["delete_transaction_api_v1_portfolios__portfolio_id__transactions__transaction_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -398,6 +858,23 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AccountOut
+         * @description What would be deleted with the account.
+         */
+        AccountOut: {
+            /** Assets Count */
+            assets_count: number;
+            /** Email */
+            email?: string | null;
+            /**
+             * Orders Count
+             * @default 0
+             */
+            orders_count: number;
+            /** Transactions Count */
+            transactions_count: number;
+        };
+        /**
          * AssetClass
          * @enum {string}
          */
@@ -405,9 +882,14 @@ export interface components {
         /**
          * AssetDetailOut
          * @description An asset with its most recent session (``null`` before the first load).
+         *
+         *     ``change_pct`` is in points, against the previous session. ``volatility_level`` is
+         *     ``null`` with less than 60 returns of history.
          */
         AssetDetailOut: {
             asset_class: components["schemas"]["AssetClass"];
+            /** Change Pct */
+            change_pct?: number | null;
             /** Currency */
             currency: string;
             /** Forecast Enabled */
@@ -422,6 +904,7 @@ export interface components {
             sector?: string | null;
             /** Symbol */
             symbol: string;
+            volatility_level?: components["schemas"]["VolatilityLevel"] | null;
         };
         /**
          * AssetEventOut
@@ -472,6 +955,138 @@ export interface components {
             gross_per_unit_12m: number;
             /** Yield 12M Pct */
             yield_12m_pct?: number | null;
+        };
+        /**
+         * AssetForecastOut
+         * @description Forecast of one horizon, made from the close of ``reference_date``.
+         *
+         *     ``lower`` to ``upper`` should hold the price 8 times out of 10, counting payouts
+         *     received in the period. ``is_fallback`` means no model passed the gate: it is then
+         *     the historical range of the asset, not a model forecast.
+         *
+         *     ``volatility`` is expected in the horizon, in points per year (``32.5`` = 32.5%), next
+         *     to the ``usual_volatility`` of the last 252 sessions; it has its own ``volatility_is_fallback``.
+         *     ``relative_percentile`` (100 = strongest against the Ibovespa) is ``null`` while no
+         *     model passes the gate.
+         */
+        AssetForecastOut: {
+            /** Horizon Sessions */
+            horizon_sessions: number;
+            /** Is Fallback */
+            is_fallback: boolean;
+            /** Lower */
+            lower: number;
+            /** Median */
+            median: number;
+            /** Model Version */
+            model_version: string;
+            /**
+             * Reference Date
+             * Format: date
+             */
+            reference_date: string;
+            /** Reference Price */
+            reference_price: number;
+            /** Relative Percentile */
+            relative_percentile?: number | null;
+            /**
+             * Target Date
+             * Format: date
+             */
+            target_date: string;
+            /** Upper */
+            upper: number;
+            /** Usual Volatility */
+            usual_volatility: number;
+            /** Volatility */
+            volatility: number;
+            /** Volatility Is Fallback */
+            volatility_is_fallback: boolean;
+            volatility_level: components["schemas"]["VolatilityLevel"];
+        };
+        /**
+         * AssetIndicatorsOut
+         * @description Indicators at the last session, plus the chart lines in ``history``.
+         *
+         *     ``*_pct`` fields are in points. ``max_drawdown_12m_pct`` is zero or negative.
+         *     ``volume_ratio`` is the last volume over the 20-session average (``1.1`` = 1.1x).
+         *     ``beta`` covers 12 months against ``beta_reference``: IBOV on B3, BTCUSDT in crypto.
+         */
+        AssetIndicatorsOut: {
+            /** Beta */
+            beta?: number | null;
+            /** Beta Reference */
+            beta_reference: string;
+            /** Deviation Sma 200 Pct */
+            deviation_sma_200_pct?: number | null;
+            /** History */
+            history: components["schemas"]["IndicatorPointOut"][];
+            /** Macd */
+            macd?: number | null;
+            /** Macd Histogram */
+            macd_histogram?: number | null;
+            /** Macd Signal */
+            macd_signal?: number | null;
+            /** Max Drawdown 12M Pct */
+            max_drawdown_12m_pct?: number | null;
+            /** Rsi 14 */
+            rsi_14?: number | null;
+            /** Sma 20 */
+            sma_20?: number | null;
+            /** Sma 50 */
+            sma_50?: number | null;
+            /** Sma 200 */
+            sma_200?: number | null;
+            /** Trade Date */
+            trade_date?: string | null;
+            volatility_level?: components["schemas"]["VolatilityLevel"] | null;
+            /** Volatility Pct */
+            volatility_pct?: number | null;
+            /** Volume Ratio */
+            volume_ratio?: number | null;
+        };
+        /**
+         * AssetList
+         * @enum {string}
+         */
+        AssetList: "most_traded" | "gainers" | "losers";
+        /**
+         * AssetListItemOut
+         * @description Last closed day of one asset.
+         *
+         *     ``change_pct`` is in points (``1.12`` = 1.12%) and ``financial_volume`` in the market's
+         *     currency (BRL or USDT). ``volatility_level`` is ``null`` with less than 60 sessions of
+         *     history: low is under 25% a year, medium up to 40%, high up to 60%.
+         */
+        AssetListItemOut: {
+            asset_class: components["schemas"]["AssetClass"];
+            /** Change Pct */
+            change_pct?: number | null;
+            /** Close */
+            close: number;
+            /** Financial Volume */
+            financial_volume?: number | null;
+            market: components["schemas"]["Market"];
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
+            volatility_level?: components["schemas"]["VolatilityLevel"] | null;
+        };
+        /**
+         * AssetListOut
+         * @description One page of a list; ``total`` counts every asset in it.
+         */
+        AssetListOut: {
+            /** Items */
+            items: components["schemas"]["AssetListItemOut"][];
+            /** Total */
+            total: number;
         };
         /**
          * AssetOut
@@ -563,10 +1178,12 @@ export interface components {
         };
         /**
          * DailyReadingOut
-         * @description One generated market reading, cached globally per UTC day.
+         * @description One generated market reading, the same for every user.
          *
          *     Attributes:
-         *         date: UTC day the reading refers to (``YYYY-MM-DD``).
+         *         market: Market the reading is about.
+         *         date: Day the reading refers to (``YYYY-MM-DD``): the UTC day in crypto, the last
+         *             closed session on B3.
          *         generated_at: When the text was generated.
          *         model: Model slug that actually produced the text (post-fallback).
          *         text: The reading itself, in pt-BR, grounded on the day's numbers.
@@ -582,10 +1199,81 @@ export interface components {
              * Format: date-time
              */
             generated_at: string;
+            /** @default crypto */
+            market: components["schemas"]["Market"];
             /** Model */
             model: string;
             /** Text */
             text: string;
+        };
+        /**
+         * DifferenceOut
+         * @description ``reported_quantity`` is what B3 informed on ``reported_date``.
+         */
+        DifferenceOut: {
+            /** Computed Quantity */
+            computed_quantity: number;
+            /** Name */
+            name: string;
+            /**
+             * Reported Date
+             * Format: date
+             */
+            reported_date: string;
+            /** Reported Quantity */
+            reported_quantity: number;
+            /** Symbol */
+            symbol: string;
+        };
+        /**
+         * DrawdownOut
+         * @description Largest fall in 12 months. ``to_recover_pct`` is zero when it was recovered.
+         */
+        DrawdownOut: {
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Max Drawdown Pct */
+            max_drawdown_pct: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** To Recover Pct */
+            to_recover_pct: number;
+        };
+        /**
+         * EndedForecastOut
+         * @description ``final_price`` includes payouts of the period, to compare with the range.
+         */
+        EndedForecastOut: {
+            /** Final Price */
+            final_price: number;
+            /** Hit */
+            hit: boolean;
+            /** Horizon Sessions */
+            horizon_sessions: number;
+            /** Is Fallback */
+            is_fallback: boolean;
+            /** Lower */
+            lower: number;
+            /**
+             * Reference Date
+             * Format: date
+             */
+            reference_date: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Target Date
+             * Format: date
+             */
+            target_date: string;
+            /** Upper */
+            upper: number;
         };
         /**
          * FeatureRowOut
@@ -761,6 +1449,25 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** HorizonHitsOut */
+        HorizonHitsOut: {
+            /** From */
+            from?: string | null;
+            /** Historical */
+            historical: number;
+            /** Hits */
+            hits: number;
+            /** Horizon Sessions */
+            horizon_sessions: number;
+            /** Is Conclusive */
+            is_conclusive: boolean;
+            /** Sessions */
+            sessions: number;
+            /** To */
+            to?: string | null;
+            /** Total */
+            total: number;
+        };
         /**
          * HorizonMetricsOut
          * @description Validation error for one horizon, in LOG-RETURN units (never USDT).
@@ -779,6 +1486,184 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ImportBatchOut */
+        ImportBatchOut: {
+            /** Accepted */
+            accepted: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Rejected */
+            rejected: number;
+            /** Reports */
+            reports: ("movements" | "position")[];
+            /** Snapshot Date */
+            snapshot_date?: string | null;
+        };
+        /**
+         * ImportFileOut
+         * @description ``error`` explains why the whole file was refused; ``rejected`` lists single rows.
+         */
+        ImportFileOut: {
+            /** Error */
+            error?: string | null;
+            /** File Name */
+            file_name: string;
+            /**
+             * Ignored
+             * @default 0
+             */
+            ignored: number;
+            /**
+             * Rejected
+             * @default []
+             */
+            rejected: components["schemas"]["ImportRowErrorOut"][];
+            /** Report Type */
+            report_type?: ("movements" | "position") | null;
+        };
+        /** ImportLineOut */
+        ImportLineOut: {
+            /** Amount */
+            amount?: number | null;
+            /** Kind */
+            kind: string;
+            /** Price */
+            price?: number | null;
+            /** Quantity */
+            quantity: number;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
+        };
+        /**
+         * ImportPreviewOut
+         * @description ``new`` counts known assets only; ``unrecognized`` counts the rows that wait.
+         */
+        ImportPreviewOut: {
+            /** Existing */
+            existing: number;
+            /** Files */
+            files: components["schemas"]["ImportFileOut"][];
+            /** Lines */
+            lines: components["schemas"]["ImportLineOut"][];
+            /** New */
+            new: number;
+            /** Unrecognized */
+            unrecognized: number;
+            /** Unrecognized Symbols */
+            unrecognized_symbols: components["schemas"]["UnrecognizedOut"][];
+        };
+        /**
+         * ImportResultOut
+         * @description ``batch_id`` undoes the import, and is ``null`` when there was nothing to write.
+         */
+        ImportResultOut: {
+            /** Batch Id */
+            batch_id?: string | null;
+            /** Existing */
+            existing: number;
+            /** Imported */
+            imported: number;
+            /** Rejected */
+            rejected: number;
+            /** Unrecognized */
+            unrecognized: number;
+        };
+        /** ImportRowErrorOut */
+        ImportRowErrorOut: {
+            /** Reason */
+            reason: string;
+            /** Row */
+            row: number;
+        };
+        /** IncomeMonthOut */
+        IncomeMonthOut: {
+            /** Amount */
+            amount: number;
+            /** Has Unknown Tax */
+            has_unknown_tax: boolean;
+            /**
+             * Month
+             * @example 2026-03
+             */
+            month: string;
+        };
+        /**
+         * IncomeOut
+         * @description One payout, for the whole position.
+         *
+         *     ``net_amount`` is ``null`` when ``tax_status`` is ``unknown``. ``reported`` is the
+         *     amount B3 informed in the file, already after tax.
+         */
+        IncomeOut: {
+            /** Gross Amount */
+            gross_amount: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "dividend" | "jcp" | "fii_income" | "other";
+            /** Name */
+            name: string;
+            /** Net Amount */
+            net_amount?: number | null;
+            /** Payment Date */
+            payment_date?: string | null;
+            /** Quantity */
+            quantity: number;
+            /** Record Date */
+            record_date?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "announced" | "paid";
+            /** Symbol */
+            symbol: string;
+            /**
+             * Tax Status
+             * @enum {string}
+             */
+            tax_status: "exempt" | "estimated" | "unknown" | "reported";
+        };
+        /**
+         * IncomeTotalOut
+         * @description ``amount`` is after tax, except for payouts of unknown tax, which enter in full.
+         */
+        IncomeTotalOut: {
+            /** Amount */
+            amount: number;
+            /** Has Unknown Tax */
+            has_unknown_tax: boolean;
+        };
+        /**
+         * IndicatorPointOut
+         * @description Chart lines of one session; ``null`` during warm-up.
+         */
+        IndicatorPointOut: {
+            /** Rsi 14 */
+            rsi_14?: number | null;
+            /** Sma 20 */
+            sma_20?: number | null;
+            /** Sma 50 */
+            sma_50?: number | null;
+            /** Sma 200 */
+            sma_200?: number | null;
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
         };
         /**
          * KlineOut
@@ -893,12 +1778,196 @@ export interface components {
             /** Value */
             value: number;
         };
+        /** OpenIssuesOut */
+        OpenIssuesOut: {
+            /** Differences */
+            differences: components["schemas"]["DifferenceOut"][];
+            /** Unrecognized */
+            unrecognized: components["schemas"]["UnrecognizedOut"][];
+        };
         /**
          * PayoutKind
          * @description Kind as the screens name it.
          * @enum {string}
          */
         PayoutKind: "dividend" | "jcp" | "fii_income" | "other";
+        /**
+         * PerformanceOut
+         * @description Time-weighted return, so deposits and withdrawals do not change the comparison.
+         *
+         *     ``points`` starts at zero and is empty while no session closed after ``start_date``.
+         *     ``from_position_only`` tells that nothing older than the B3 position is known.
+         *
+         *     The amounts cover the whole life of the portfolio, whatever the period:
+         *     ``total_result = market_value - invested + realized_result + income_received``.
+         *     Positions without a price or without a known cost stay out of ``market_value`` and
+         *     ``invested``, and are listed in ``left_out``.
+         */
+        PerformanceOut: {
+            /** From Position Only */
+            from_position_only: boolean;
+            /** Income Received */
+            income_received: number;
+            /** Invested */
+            invested: number;
+            /** Left Out */
+            left_out: string[];
+            /** Market Value */
+            market_value: number;
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "6m" | "ytd" | "12m" | "all";
+            /** Points */
+            points: components["schemas"]["PerformancePointOut"][];
+            /** Realized Result */
+            realized_result: number;
+            /** Start Date */
+            start_date?: string | null;
+            /** Total Result */
+            total_result: number;
+        };
+        /**
+         * PerformancePointOut
+         * @description Accumulated percentages since the first point.
+         */
+        PerformancePointOut: {
+            /** Cdi Pct */
+            cdi_pct: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Ibov Pct */
+            ibov_pct?: number | null;
+            /** Portfolio Pct */
+            portfolio_pct: number;
+        };
+        /** PortfolioIn */
+        PortfolioIn: {
+            /**
+             * Kind
+             * @default real
+             * @enum {string}
+             */
+            kind: "real" | "simulated";
+            /**
+             * Name
+             * @default Minha carteira
+             */
+            name: string;
+        };
+        /**
+         * PortfolioIncomeOut
+         * @description ``has_announcements`` is ``false`` while payout announcements are unavailable: then
+         *     only what came in the imported files is listed.
+         */
+        PortfolioIncomeOut: {
+            /** Has Announcements */
+            has_announcements: boolean;
+            /** Received */
+            received: components["schemas"]["IncomeOut"][];
+            /** Received By Month */
+            received_by_month: components["schemas"]["IncomeMonthOut"][];
+            /** Upcoming */
+            upcoming: components["schemas"]["IncomeOut"][];
+            upcoming_30d: components["schemas"]["IncomeTotalOut"];
+            /**
+             * Upcoming 30D Until
+             * Format: date
+             */
+            upcoming_30d_until: string;
+        };
+        /** PortfolioOut */
+        PortfolioOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "real" | "simulated";
+            /** Name */
+            name: string;
+        };
+        /**
+         * PortfolioSignalOut
+         * @description A signal of an asset the person holds. ``is_new``: the previous session did not have
+         *     it, for the same asset, kind and horizon.
+         */
+        PortfolioSignalOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Horizon Sessions */
+            horizon_sessions: number;
+            /** Is Fallback */
+            is_fallback: boolean;
+            /** Is New */
+            is_new: boolean;
+            kind: components["schemas"]["SignalKind"];
+            /** Name */
+            name: string;
+            /** Reason Values */
+            reason_values: {
+                [key: string]: number;
+            };
+            /** Symbol */
+            symbol: string;
+        };
+        /**
+         * PositionOut
+         * @description One asset held.
+         *
+         *     ``price`` and what depends on it are ``null`` until the asset has a collected price,
+         *     usually the morning after it enters the portfolio. ``average_price`` and ``result_pct``
+         *     are ``null`` when part of the units came without a price. ``has_missing_history`` tells
+         *     that some sale was larger than the purchases known.
+         */
+        PositionOut: {
+            asset_class: components["schemas"]["AssetClass"];
+            /** Average Price */
+            average_price?: number | null;
+            /** Day Change Pct */
+            day_change_pct?: number | null;
+            /** Day Contribution */
+            day_contribution?: number | null;
+            /**
+             * Has Missing History
+             * @default false
+             */
+            has_missing_history: boolean;
+            /** Invested */
+            invested?: number | null;
+            market: components["schemas"]["Market"];
+            /** Name */
+            name: string;
+            /** Price */
+            price?: number | null;
+            /** Price Date */
+            price_date?: string | null;
+            /** Quantity */
+            quantity: number;
+            /** Result */
+            result?: number | null;
+            /** Result Pct */
+            result_pct?: number | null;
+            /** Symbol */
+            symbol: string;
+            /** Value */
+            value?: number | null;
+            /** Weight Pct */
+            weight_pct?: number | null;
+        };
         /**
          * PreferencesIn
          * @description Payload accepted when saving preferences.
@@ -908,12 +1977,25 @@ export interface components {
          *     always comes from the validated token, never from the request body.
          */
         PreferencesIn: {
+            /**
+             * Advanced Mode
+             * @default false
+             */
+            advanced_mode: boolean;
             chart?: components["schemas"]["ChartSettings"];
+            /** @default b3 */
+            default_market: components["schemas"]["Market"];
             /** Display Name */
             display_name?: string | null;
             notifications?: components["schemas"]["NotificationSettings"];
             /** Phone */
             phone?: string | null;
+            /**
+             * Theme
+             * @default system
+             * @enum {string}
+             */
+            theme: "system" | "light" | "dark";
         };
         /**
          * PreferencesOut
@@ -923,7 +2005,14 @@ export interface components {
          *     schema version must never break a read.
          */
         PreferencesOut: {
+            /**
+             * Advanced Mode
+             * @default false
+             */
+            advanced_mode: boolean;
             chart?: components["schemas"]["ChartSettings"];
+            /** @default b3 */
+            default_market: components["schemas"]["Market"];
             /** Display Name */
             display_name?: string | null;
             /** Email */
@@ -931,6 +2020,12 @@ export interface components {
             notifications?: components["schemas"]["NotificationSettings"];
             /** Phone */
             phone?: string | null;
+            /**
+             * Theme
+             * @default system
+             * @enum {string}
+             */
+            theme: "system" | "light" | "dark";
         };
         /** RealizedHorizonOut */
         RealizedHorizonOut: {
@@ -960,6 +2055,108 @@ export interface components {
             /** Per Horizon */
             per_horizon: {
                 [key: string]: components["schemas"]["RealizedHorizonOut"];
+            };
+        };
+        /**
+         * ResolutionIn
+         * @description Which asset a code of the file is now, or ``later`` to be asked again.
+         */
+        ResolutionIn: {
+            /**
+             * Later
+             * @default false
+             */
+            later: boolean;
+            /** Source Symbol */
+            source_symbol: string;
+            /** Symbol */
+            symbol?: string | null;
+        };
+        /** ResolvedOut */
+        ResolvedOut: {
+            /** Transactions */
+            transactions: number;
+        };
+        /**
+         * RiskOut
+         * @description Concentration and usual movement of what is held now.
+         *
+         *     ``daily_move`` and ``drop_if_ibov_minus_10_pct`` apply today's weights to the prices of
+         *     the last 12 months, and need 60 sessions. ``drawdown`` is of the real portfolio.
+         */
+        RiskOut: {
+            /** Class Weights */
+            class_weights: components["schemas"]["WeightOut"][];
+            /** Daily Move Amount */
+            daily_move_amount?: number | null;
+            /** Daily Move Pct */
+            daily_move_pct?: number | null;
+            drawdown?: components["schemas"]["DrawdownOut"] | null;
+            /** Drop If Ibov Minus 10 Pct */
+            drop_if_ibov_minus_10_pct?: number | null;
+            /** Equal Weight Pct */
+            equal_weight_pct?: number | null;
+            /** Positions Count */
+            positions_count: number;
+            /** Sector Weights */
+            sector_weights: components["schemas"]["WeightOut"][];
+            top_position?: components["schemas"]["TopPositionOut"] | null;
+            /** Top3 Weight Pct */
+            top3_weight_pct?: number | null;
+        };
+        /** ScorecardOut */
+        ScorecardOut: {
+            /** Expected Rate */
+            expected_rate: number;
+            /** From */
+            from?: string | null;
+            /** Historical */
+            historical: number;
+            /** Hits */
+            hits: number;
+            /** Horizons */
+            horizons: components["schemas"]["HorizonHitsOut"][];
+            /** Is Conclusive */
+            is_conclusive: boolean;
+            /** Latest */
+            latest: components["schemas"]["EndedForecastOut"][];
+            market: components["schemas"]["Market"];
+            /** Sessions */
+            sessions: number;
+            /** To */
+            to?: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * SignalKind
+         * @enum {string}
+         */
+        SignalKind: "below_range" | "above_range" | "stronger_than_ibovespa" | "weaker_than_ibovespa" | "risk_up" | "risk_down";
+        /**
+         * SignalOut
+         * @description An observable fact about an asset. It never says what to do.
+         *
+         *     ``reason_values`` brings the numbers that explain it, by ``kind``:
+         *
+         *     - range: ``lower``, ``upper``, ``reference_price``, ``price``;
+         *     - risk: ``volatility``, ``usual_volatility``, in points per year;
+         *     - strength: ``relative_percentile``.
+         */
+        SignalOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Horizon Sessions */
+            horizon_sessions: number;
+            /** Is Fallback */
+            is_fallback: boolean;
+            kind: components["schemas"]["SignalKind"];
+            /** Reason Values */
+            reason_values: {
+                [key: string]: number;
             };
         };
         /**
@@ -995,6 +2192,30 @@ export interface components {
              * @enum {string}
              */
             status: "fresh" | "stale" | "empty";
+        };
+        /**
+         * SummaryOut
+         * @description ``total`` leaves out the positions without a price, counted in ``unpriced_count``.
+         */
+        SummaryOut: {
+            /** Day Change */
+            day_change?: number | null;
+            /** Day Change Pct */
+            day_change_pct?: number | null;
+            /** Invested */
+            invested: number;
+            /** Last Transaction Date */
+            last_transaction_date?: string | null;
+            open_issues: components["schemas"]["OpenIssuesOut"];
+            /** Positions */
+            positions: components["schemas"]["PositionOut"][];
+            /** Session Date */
+            session_date?: string | null;
+            /** Total */
+            total: number;
+            /** Unpriced Count */
+            unpriced_count: number;
+            year?: components["schemas"]["YearOut"] | null;
         };
         /**
          * SymbolMetricsOut
@@ -1081,6 +2302,96 @@ export interface components {
          * @enum {string}
          */
         Timeframe: "15m" | "1h" | "1d";
+        /** TopPositionOut */
+        TopPositionOut: {
+            /** Symbol */
+            symbol: string;
+            /** Weight Pct */
+            weight_pct: number;
+        };
+        /**
+         * TransactionIn
+         * @description An entry typed by the person.
+         *
+         *     ``initial_position`` means "I hold this many today": ``price`` is the average paid, and
+         *     may be left out; it replaces what earlier entries add up to. In ``split``, ``quantity``
+         *     is how many units were credited; in ``reverse_split``, the total after it. Only an
+         *     ``adjustment`` accepts a negative quantity.
+         */
+        TransactionIn: {
+            /**
+             * Costs
+             * @default 0
+             */
+            costs: number | string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "buy" | "sell" | "initial_position" | "adjustment" | "split" | "reverse_split" | "bonus";
+            /** @default b3 */
+            market: components["schemas"]["Market"];
+            /** Price */
+            price?: number | string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Trade Date
+             * @description hoje, quando omitida
+             */
+            trade_date?: string | null;
+        };
+        /**
+         * TransactionOut
+         * @description ``symbol`` is ``null`` while the code from the file is not recognized.
+         */
+        TransactionOut: {
+            /** Amount */
+            amount?: number | null;
+            /** Costs */
+            costs: number;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            market?: components["schemas"]["Market"] | null;
+            /** Name */
+            name?: string | null;
+            /** Price */
+            price?: number | null;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "manual" | "b3_movements" | "b3_position" | "order";
+            /** Source Symbol */
+            source_symbol?: string | null;
+            /** Symbol */
+            symbol?: string | null;
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
+        };
+        /** UnrecognizedOut */
+        UnrecognizedOut: {
+            /**
+             * First Date
+             * Format: date
+             */
+            first_date: string;
+            /** Quantity */
+            quantity: number;
+            /** Source Symbol */
+            source_symbol: string;
+            /** Suggested Symbol */
+            suggested_symbol?: string | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -1094,6 +2405,39 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /**
+         * VolatilityLevel
+         * @enum {string}
+         */
+        VolatilityLevel: "low" | "medium" | "high" | "very_high";
+        /**
+         * WeightOut
+         * @description ``sector`` is ``null`` for assets without one: group them by ``asset_class``.
+         */
+        WeightOut: {
+            asset_class?: components["schemas"]["AssetClass"] | null;
+            /** Sector */
+            sector?: string | null;
+            /** Weight Pct */
+            weight_pct: number;
+        };
+        /**
+         * YearOut
+         * @description Current year, or since ``start_date`` when the portfolio is newer than that.
+         */
+        YearOut: {
+            /** Cdi Pct */
+            cdi_pct: number;
+            /** Ibov Pct */
+            ibov_pct?: number | null;
+            /** Return Pct */
+            return_pct: number;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1103,12 +2447,92 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_account_api_v1_account_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Ainda não disponível, ou exclusão incompleta. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_account_api_v1_account_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ainda não disponível, ou exclusão incompleta. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    export_account_api_v1_account_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Ainda não disponível, ou exclusão incompleta. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_assets_api_v1_assets_get: {
         parameters: {
             query?: {
                 class?: components["schemas"]["AssetClass"] | null;
                 limit?: number;
-                market?: components["schemas"]["Market"];
+                /** @description sem ele, busca nos dois */
+                market?: components["schemas"]["Market"] | null;
                 /** @description parte do código ou do nome */
                 q?: string | null;
             };
@@ -1243,7 +2667,165 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Proventos ainda não disponíveis. */
+            /** @description Dados ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_forecast_api_v1_assets__market___symbol__forecast_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                market: components["schemas"]["Market"];
+                /** @description ex.: PETR4 */
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetForecastOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dados ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_indicators_api_v1_assets__market___symbol__indicators_get: {
+        parameters: {
+            query?: {
+                /** @description sessões em `history` */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                market: components["schemas"]["Market"];
+                /** @description ex.: PETR4 */
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetIndicatorsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_signals_api_v1_assets__market___symbol__signals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                market: components["schemas"]["Market"];
+                /** @description ex.: PETR4 */
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dados ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_ranked_assets_api_v1_assets_lists_get: {
+        parameters: {
+            query?: {
+                class?: components["schemas"]["AssetClass"] | null;
+                limit?: number;
+                list?: components["schemas"]["AssetList"];
+                market?: components["schemas"]["Market"];
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Listas ainda não disponíveis. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -1432,6 +3014,44 @@ export interface operations {
             };
         };
     };
+    get_scorecard_api_v1_forecasts_scorecard_get: {
+        parameters: {
+            query?: {
+                market?: components["schemas"]["Market"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScorecardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Placar ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_freshness_api_v1_freshness_get: {
         parameters: {
             query?: never;
@@ -1454,7 +3074,10 @@ export interface operations {
     };
     get_daily_reading_api_v1_insights_daily_reading_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `crypto` por compatibilidade */
+                market?: components["schemas"]["Market"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1468,6 +3091,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DailyReadingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Leitura indisponível. */
@@ -1515,6 +3147,898 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_portfolios_api_v1_portfolios_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioOut"][];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_portfolio_api_v1_portfolios_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortfolioIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_differences_api_v1_portfolios__portfolio_id__differences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DifferenceOut"][];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    adjust_difference_api_v1_portfolios__portfolio_id__differences__symbol__adjust_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+                /** @description ex.: PETR4 */
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_imports_api_v1_portfolios__portfolio_id__imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchOut"][];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_import_api_v1_portfolios__portfolio_id__imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @description Relatórios .xlsx da B3, até 5 MB cada e 15 MB no total */
+                    files: string[];
+                    /** @description JSON com a lista de ResolutionIn, opcional */
+                    resolutions?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResultOut"];
+                };
+            };
+            /** @description Envio inválido. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Mais de 15 MB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_import_api_v1_portfolios__portfolio_id__imports__batch_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_import_api_v1_portfolios__portfolio_id__imports_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @description Relatórios .xlsx da B3, até 5 MB cada e 15 MB no total */
+                    files: string[];
+                    /** @description JSON com a lista de ResolutionIn, opcional */
+                    resolutions?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreviewOut"];
+                };
+            };
+            /** @description Envio inválido. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Mais de 15 MB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_income_api_v1_portfolios__portfolio_id__income_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioIncomeOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_performance_api_v1_portfolios__portfolio_id__performance_get: {
+        parameters: {
+            query?: {
+                period?: "6m" | "ytd" | "12m" | "all";
+            };
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerformanceOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resolve_symbols_api_v1_portfolios__portfolio_id__resolutions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolutionIn"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResolvedOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_risk_api_v1_portfolios__portfolio_id__risk_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_portfolio_signals_api_v1_portfolios__portfolio_id__signals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioSignalOut"][];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_summary_api_v1_portfolios__portfolio_id__summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_transactions_api_v1_portfolios__portfolio_id__transactions_get: {
+        parameters: {
+            query?: {
+                symbol?: string | null;
+            };
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionOut"][];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_transaction_api_v1_portfolios__portfolio_id__transactions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_transaction_api_v1_portfolios__portfolio_id__transactions__transaction_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_transaction_api_v1_portfolios__portfolio_id__transactions__transaction_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

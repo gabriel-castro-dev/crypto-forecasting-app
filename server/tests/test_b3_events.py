@@ -502,17 +502,19 @@ class IngestEventsTests(unittest.TestCase):
         self._run([_event("0.4")])
         self.assertEqual(self._stored(), [("b3", 0.4)])
 
-    def test_failures_above_the_limit_are_a_problem(self):
-        failed = NoticeBatch([Notice(str(n), ()) for n in range(20)], failed=["a", "b"])
-        self.assertEqual(self._run([], failed).problems, [])
-        failed.failed.append("c")
-        self.assertEqual(self._run([], failed).problems, ["cvm: 3 falhas"])
+    def test_unread_notices_are_a_problem_only_when_none_was_read(self):
+        partial = NoticeBatch([Notice("100", ())], failed=["a", "b", "c"])
+        report = self._run([], partial)
+        self.assertEqual((report.problems, report.failed["cvm"]), ([], ["a", "b", "c"]))
+        self.assertEqual(
+            self._run([], NoticeBatch(failed=["a"])).problems, ["cvm: nenhum aviso lido"]
+        )
 
     def test_source_outage_keeps_what_is_stored_and_is_reported(self):
         self._run([_event("0.1")])
         report = self._run(MagicMock(side_effect=MarketDataError("x")), None, MarketDataError("y"))
         self.assertEqual(self._stored(), [("b3", 0.1)])
-        self.assertEqual(report.problems, ["cvm: MarketDataError"])
+        self.assertEqual(report.problems, ["cvm: MarketDataError", "b3: 2 falhas"])
 
 
 class CorporateEventsRepositoryTests(unittest.TestCase):

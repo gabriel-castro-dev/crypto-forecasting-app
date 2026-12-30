@@ -35,6 +35,13 @@ class EventType(StrEnum):
     UNSPECIFIED = "unspecified"
 
 
+class VolatilityLevel(StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    VERY_HIGH = "very_high"
+
+
 class MarketDataError(Exception):
     """An external source refused, failed or answered something unusable."""
 
