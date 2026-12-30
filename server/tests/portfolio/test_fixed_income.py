@@ -296,3 +296,30 @@ def test_tax_is_unknown_when_the_rule_depends_on_what_is_not_known(kind, applied
 def test_a_loss_pays_no_tax():
     tax = estimate_tax("cdb", date(2026, 1, 1), date(2026, 12, 1), D(-5))
     assert (tax.iof, tax.income_tax) == (0, 0)
+
+
+@pytest.mark.parametrize(("kind", "tax"), [("cdb", "26.57"), ("lci", "0.00"), ("debenture", None)])
+def test_value_and_tax_expected_at_the_end_of_the_paper(kind, tax):
+    # Prefixado a 26% ao ano: 10 pregões até hoje e 126 até o fim, 1,26^(136/252) = 1,132839.
+    # 196 dias corridos: 20% de imposto sobre 132,84.
+    terms = paper(
+        kind=PaperKind(kind), indexer=Indexer.PREFIXED, rate=D(26), maturity_date=date(2026, 12, 14)
+    )
+    (held,) = book(terms, move("application", START, 1000)).positions(TEN_DAYS)
+    assert str(held.maturity_value) == "1132.84"
+    assert (held.maturity_tax and str(held.maturity_tax)) == (tax if tax != "0.00" else D(0))
+    assert not held.needs_rate
+
+
+@pytest.mark.parametrize(("indexer", "asks"), [(None, True), (Indexer.IPCA, False)])
+def test_only_a_rate_the_person_can_tell_is_asked(indexer, asks):
+    terms = paper(indexer=indexer, rate=indexer and D(6), maturity_date=date(2027, 6, 1))
+    (held,) = book(terms, move("application", START, 1000)).positions(TEN_DAYS)
+    assert (held.basis, held.maturity_value, held.needs_rate) == (ValueBasis.COST, None, asks)
+
+
+def test_flows_are_every_movement():
+    held = book(
+        paper(), move("application", START, 1000), move("redemption", TEN_DAYS, "301.20", 300)
+    )
+    assert held.flows() == [(START, 1000), (TEN_DAYS, D("-301.20"))]

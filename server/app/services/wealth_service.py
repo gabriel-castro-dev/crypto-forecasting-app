@@ -10,6 +10,8 @@ from postgrest.exceptions import APIError
 
 from app.market_data.calendar import closed_sessions, session_after
 from app.market_data.models import Benchmark
+from app.portfolio.fixed_income import CdiIndex
+from app.portfolio.ledger import QuantityTimeline
 from app.portfolio.models import TransactionKind
 from app.portfolio.off_exchange import (
     OffExchangeBook,
@@ -20,7 +22,14 @@ from app.portfolio.off_exchange import (
 )
 from app.portfolio.performance import Balance
 from app.portfolio.projection import Range, combine, grown
-from app.portfolio.wealth import Month, month_ends, monthly
+from app.portfolio.wealth import (
+    Flow,
+    Month,
+    cdi_earnings,
+    month_ends,
+    monthly,
+    to_cents,
+)
 from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.errors import is_missing_table
 from app.schemas import wealth as out
@@ -35,6 +44,10 @@ _BRASILIA = timezone(timedelta(hours=-3))
 _HORIZONS = {1: 21, 3: 63}
 # Previsão mais velha que isto é de ativo que deixou de ter preço.
 _FORECAST_AGE = timedelta(days=10)
+# Folga para o CDI, que só sai no dia útil seguinte, ter um valor em 1º de janeiro.
+_CDI_LOOKBACK = timedelta(days=15)
+_CDI_AGE = timedelta(days=10)
+_YEAR = timedelta(days=365)
 _INFORMED = {TransactionKind.INITIAL_POSITION, TransactionKind.ADJUSTMENT}
 
 
@@ -74,12 +87,14 @@ class WealthService:
 
     def wealth(self, portfolio_id: str, months: int) -> out.WealthOut:
         """Raises ``PortfolioError`` for a simulated portfolio: it is not wealth."""
-        days = month_ends(self._today, months)
+        # A conta do ano precisa de todos os meses dele, mesmo quando a tela pede menos.
+        days = month_ends(self._today, max(months, self._today.month))
         reading = self._portfolios.reading(portfolio_id, days[0])
         if reading.is_simulated:
             raise PortfolioError("O patrimônio só existe na carteira real.")
         exchange = reading.history.balances(days)
-        balances = [exchange]
+        balances: list = [exchange]
+        flows: list[Flow] = reading.history.flows()
         papers: list[OffExchangePosition] = []
         unavailable = []
         for off_class in OffExchangeClass:
@@ -89,12 +104,15 @@ class WealthService:
                 continue
             papers += answer[0]
             balances.append(answer[1])
+            flows += [(day, float(amount)) for day, amount in answer[2]]
 
         items = [*_exchange_items(reading), *map(_paper_item, papers)]
         total = sum(item.value for item in items)
         known = [item for item in items if item.invested is not None]
         invested = sum(item.invested for item in known)
         result = sum(item.value for item in known) - invested if known else None
+        rows = self._months(reading, exchange, monthly(days, balances, flows, total))
+        cdi = self._cdi() if flows or items else CdiIndex([])
         return out.WealthOut(
             portfolio_id=portfolio_id,
             name=reading.name,
@@ -107,20 +125,24 @@ class WealthService:
             classes=_classes(items, total),
             unavailable_classes=unavailable,
             incomplete=_incomplete(reading, items),
-            months=self._months(reading, exchange, monthly(days, balances, total)),
-            history_left_out=_without_history(reading, days[0]),
-            projections=self._projections(reading, items, total),
+            started_on=min((day for day, _ in flows), default=None),
+            months=_with_missing(days[-months:], rows),
+            history_left_out=_without_history(reading, days[-months - 1]),
+            day=_last_session(reading, total),
+            year=self._year(reading, rows, flows, cdi),
+            upcoming=self._upcoming(reading, papers),
+            projections=self._projections(reading, items, total, cdi.annual_rate),
         )
 
     def _read_book(
         self, off_class: OffExchangeClass, portfolio_id: str, days: list[date]
-    ) -> tuple[list[OffExchangePosition], list[OffExchangeDay]] | None:
+    ) -> tuple[list[OffExchangePosition], list[OffExchangeDay], list] | None:
         """``None`` while there is no reader of the class, or no table for it."""
         if off_class not in self._books:
             return None
         try:
             book = self._books[off_class](portfolio_id)
-            return book.positions(self._today), book.history(days)
+            return book.positions(self._today), book.history(days), book.flows()
         except APIError as error:
             if not is_missing_table(error):
                 raise
@@ -149,27 +171,115 @@ class WealthService:
                 contributions=month.contributions,
                 result=month.result,
                 income=_money(income[month.month]),
+                earned=_money(month.result + _money(income[month.month])),
+                contributions_total=month.contributions_total,
                 has_informed_positions=month.month in informed,
                 is_estimated=month.month in estimated,
             )
             for month in months
         ]
 
+    def _cdi(self) -> CdiIndex:
+        """CDI of this year, with a little before it."""
+        start = self._today.replace(month=1, day=1) - _CDI_LOOKBACK
+        rows = self._benchmarks.history(Benchmark.CDI, start)
+        return CdiIndex([(date.fromisoformat(row["date"]), float(row["value"])) for row in rows])
+
+    # Conta do ano
+
+    def _year(
+        self,
+        reading: PortfolioReading,
+        months: list[out.WealthMonthOut],
+        flows: list[Flow],
+        cdi: CdiIndex,
+    ) -> out.YearAccountOut | None:
+        """The months of this year added up: the bars and the account tell the same story."""
+        year = [month for month in months if month.month[:4] == str(self._today.year)]
+        if not year:
+            return None
+        before = self._today.replace(month=1, day=1) - timedelta(days=1)
+        paid = [
+            entry
+            for entry in reading.income
+            if entry.status == "paid" and entry.payment_date and entry.payment_date > before
+        ]
+        start_value = year[0].previous_value
+        earned = _money(sum(month.earned for month in year))
+        moves = flows + [(entry.payment_date, -float(entry.known_amount)) for entry in paid]
+        return out.YearAccountOut(
+            year=self._today.year,
+            start_date=max(before, min(day for day, _ in flows)),
+            start_value=start_value,
+            contributions=_money(sum(month.contributions for month in year)),
+            earned=earned,
+            income=_money(sum(month.income for month in year)),
+            value=year[-1].value,
+            income_has_gross=any(entry.net_amount is None for entry in paid),
+            has_informed_positions=any(month.has_informed_positions for month in year),
+            is_estimated=any(month.is_estimated for month in year),
+            cdi=self._against_cdi(before, start_value, earned, moves, cdi),
+        )
+
+    def _against_cdi(
+        self, start: date, start_value: float, earned: float, moves: list[Flow], cdi: CdiIndex
+    ) -> out.CdiComparisonOut | None:
+        # Sem valor no começo do ano, conta do primeiro dia com dinheiro.
+        days = [start] if start_value else [day for day, _ in moves if day > start]
+        if not days or not cdi.covers(min(days)):
+            return None
+        until = cdi.known_until(self._today)
+        if self._today - until > _CDI_AGE:
+            return None
+        would = _money(cdi_earnings(start, start_value, moves, cdi, self._today))
+        return out.CdiComparisonOut(earned=would, difference=_money(earned - would), until=until)
+
+    # O que vai cair na conta
+
+    def _upcoming(
+        self, reading: PortfolioReading, papers: list[OffExchangePosition]
+    ) -> list[out.UpcomingOut]:
+        latest = self._today + _YEAR
+        rows = []
+        for entry in reading.income:
+            # Sem data de pagamento, só os recentes: anúncio velho não vai cair.
+            day = entry.payment_date or entry.record_date
+            if entry.status != "announced" or not self._today - _YEAR <= day <= latest:
+                continue
+            asset = reading.assets[entry.asset_id]
+            rows.append(
+                out.UpcomingOut(
+                    key=asset["symbol"],
+                    name=asset["name"],
+                    asset_class=asset["asset_class"],
+                    kind=entry.kind,
+                    date=entry.payment_date,
+                    amount=_money(entry.known_amount),
+                    basis="announced",
+                    tax={"exempt": "exempt", "unknown": "unknown"}.get(
+                        entry.tax_status, "deducted"
+                    ),
+                )
+            )
+        rows += [
+            paper_ending(paper)
+            for paper in papers
+            if paper.maturity and self._today <= paper.maturity <= latest
+        ]
+        return sorted(rows, key=lambda row: (row.date or date.max, -row.amount, row.key))
+
     # Projeção
 
     def _projections(
-        self, reading: PortfolioReading, items: list[_Item], total: float
+        self,
+        reading: PortfolioReading,
+        items: list[_Item],
+        total: float,
+        cdi: float | None,
     ) -> list[out.ProjectionOut]:
         if not total:
             return []
         forecasts = self._current_forecasts([i.asset_id for i in items if i.asset_id])
-        needs_cdi = any(
-            i.paper
-            and i.asset_class is OffExchangeClass.FIXED_INCOME
-            and i.paper.annual_rate is None
-            for i in items
-        )
-        cdi = self._cdi() if needs_cdi else None
         projected = (
             self._projection(months, reading, items, total, forecasts, cdi) for months in _HORIZONS
         )
@@ -188,11 +298,6 @@ class WealthService:
             asset_id: {f.horizon_sessions: f for f in rows if f.reference_date >= oldest}
             for asset_id, rows in latest.items()
         }
-
-    def _cdi(self) -> float | None:
-        """Last CDI as a yearly rate."""
-        rows = self._benchmarks.query(Benchmark.CDI, limit=1)
-        return (1 + rows[0]["value"] / 100) ** 252 - 1 if rows else None
 
     def _projection(
         self,
@@ -239,6 +344,8 @@ class WealthService:
         lower, middle, upper = (
             rounded(x + fixed) for x in (whole.lower, whole.middle, whole.upper)
         )
+        represents = covered >= total / 2
+        changes = {"lower": lower - base, "middle": middle - base, "upper": upper - base}
         return out.ProjectionOut(
             horizon_months=months,
             horizon_sessions=sessions,
@@ -246,15 +353,20 @@ class WealthService:
             confidence_pct=round(100 * EXPECTED_RATE),
             covered_value=base,
             covered_pct=_ratio(covered, total),
-            represents_portfolio=covered >= total / 2,
+            represents_portfolio=represents,
             lower=lower,
             middle=middle,
             upper=upper,
-            lower_change=lower - base,
-            middle_change=middle - base,
-            upper_change=upper - base,
+            **{f"{name}_change": change for name, change in changes.items()},
             lower_change_pct=round(100 * ((whole.lower + fixed) / covered - 1), 1),
+            middle_change_pct=round(100 * ((whole.middle + fixed) / covered - 1), 1),
             upper_change_pct=round(100 * ((whole.upper + fixed) / covered - 1), 1),
+            whole=out.WholeRangeOut(
+                **{name: _money(total + change) for name, change in changes.items()},
+                **{f"{name}_pct": round(100 * c / total, 1) for name, c in changes.items()},
+            )
+            if represents
+            else None,
             uses_historical_ranges=any(forecast.is_fallback for forecast in used),
             left_out=left_out,
         )
@@ -266,6 +378,78 @@ class WealthService:
         if maturity and maturity < target:
             share = max((maturity - self._today).days, 0) / (target - self._today).days
         return grown(item.value, cdi if rate is None else float(rate), sessions * share)
+
+
+def _with_missing(
+    days: list[date], months: list[out.WealthMonthOut]
+) -> list[out.WealthMonthOut | out.MonthBeforeStartOut]:
+    """One month for each day, in order; the ones before the portfolio say so."""
+    known = {month.month: month for month in months}
+    return [
+        known.get(f"{day:%Y-%m}") or out.MonthBeforeStartOut(month=f"{day:%Y-%m}", until=day)
+        for day in days
+    ]
+
+
+def _last_session(reading: PortfolioReading, total: float) -> out.DayChangeOut | None:
+    if len(reading.sessions) < 2:
+        return None
+    previous, last = reading.sessions[-2:]
+    closes = {
+        asset_id: dict((day, close) for day, close, _ in rows[-10:])
+        for asset_id, rows in reading.bars.items()
+    }
+    units = QuantityTimeline(reading.transactions)
+    changes = to_cents(
+        {
+            asset_id: amount
+            for asset_id, amount in reading.history.day_contributions(previous, last).items()
+            if last in closes[asset_id]
+            and (units.on(asset_id, previous) or units.on(asset_id, last))
+        }
+    )
+    change = _money(sum(changes.values()))
+    items = []
+    for asset_id, amount in sorted(changes.items(), key=lambda pair: (-pair[1], pair[0])):
+        asset, known = reading.assets[asset_id], closes[asset_id]
+        before = [known[day] for day in sorted(known) if day < last]
+        items.append(
+            out.DayItemOut(
+                symbol=asset["symbol"],
+                name=asset["name"],
+                asset_class=asset["asset_class"],
+                change=amount,
+                change_pct=round(100 * (known[last] / before[-1] - 1), 2) if before else None,
+            )
+        )
+    return out.DayChangeOut(
+        session_date=last,
+        previous_date=previous,
+        change=change,
+        change_pct=_ratio(change, total - change) if total > change else None,
+        items=items,
+        without_close=sorted(
+            reading.assets[asset_id]["symbol"]
+            for asset_id in reading.held
+            if units.on(asset_id, last) and last not in closes.get(asset_id, {})
+        ),
+    )
+
+
+def paper_ending(paper: OffExchangePosition) -> out.UpcomingOut:
+    """The end of a paper, after tax when there is a rule for it."""
+    amount, tax = paper.maturity_value, paper.maturity_tax
+    taxed = "unknown" if amount is None or tax is None else "deducted" if tax else "exempt"
+    return out.UpcomingOut(
+        key=paper.key,
+        name=paper.name,
+        asset_class=paper.asset_class,
+        kind="maturity",
+        date=paper.maturity,
+        amount=_money(paper.value if amount is None else amount - (tax or 0)),
+        basis="current_value" if amount is None else "estimated",
+        tax=taxed,
+    )
 
 
 def _exchange_items(reading: PortfolioReading) -> list[_Item]:
@@ -344,18 +528,24 @@ def _incomplete(reading: PortfolioReading, items: list[_Item]) -> list[out.Incom
                 )
             )
     for item in items:
-        no_rate = item.paper is not None and item.paper.basis is ValueBasis.COST
-        if item.invested is None or no_rate:
+        at_cost = item.paper is not None and item.paper.basis is ValueBasis.COST
+        if item.invested is None or at_cost:
             rows.append(
                 out.IncompleteItemOut(
                     key=item.key,
                     name=item.name,
                     asset_class=item.asset_class,
-                    reason="no_rate" if no_rate else "no_cost",
+                    reason=_why_at_cost(item.paper) if at_cost else "no_cost",
                     invested=_money(item.invested),
                 )
             )
     return rows
+
+
+def _why_at_cost(paper: OffExchangePosition) -> str:
+    if paper.asset_class is OffExchangeClass.FUND:
+        return "no_quota"
+    return "no_rate" if paper.needs_rate else "no_index"
 
 
 def _without_history(reading: PortfolioReading, start: date) -> list[str]:

@@ -14,6 +14,7 @@ from enum import StrEnum
 from itertools import accumulate
 from math import exp, log, log1p
 
+from app.market_data.calendar import sessions_between
 from app.portfolio.fixed_income_tax import RedemptionTax, estimate_tax
 from app.portfolio.off_exchange import (
     OffExchangeClass,
@@ -239,6 +240,8 @@ class PaperHolding:
         observed_cdi_pct: Percent of the CDI seen in the redemptions, when it is the source.
         reported_quantity: What B3 informed, when it differs from the movements.
         tax: Estimate for a redemption on ``value_date``; ``None`` when not calculable.
+        maturity_value: Gross value expected at the end of the paper, by ``annual_rate``.
+        maturity_tax: Estimate for that day; ``None`` when not calculable.
     """
 
     paper: Paper
@@ -254,6 +257,8 @@ class PaperHolding:
     is_matured: bool
     tax: RedemptionTax | None
     annual_rate: Decimal | None = None
+    maturity_value: Decimal | None = None
+    maturity_tax: RedemptionTax | None = None
 
     @classmethod
     def closed(cls, paper: Paper, day: date) -> "PaperHolding":
@@ -469,6 +474,9 @@ class FixedIncomeBook:
                 basis=h.basis,
                 maturity=h.paper.maturity_date,
                 annual_rate=h.annual_rate,
+                maturity_value=h.maturity_value,
+                maturity_tax=h.maturity_tax and h.maturity_tax.iof + h.maturity_tax.income_tax,
+                needs_rate=h.cost_reason is CostReason.RATE_UNKNOWN,
             )
             for h in self.holdings(today)
         ]
@@ -491,6 +499,10 @@ class FixedIncomeBook:
                 if step.day >= order[0] and position < len(order):
                     flows[order[position]] += step.flow
         return [OffExchangeDay(day, _cents(values[day]), _cents(flows[day])) for day in days]
+
+    def flows(self) -> list[tuple[date, Decimal]]:
+        """Every movement, whatever the paper."""
+        return [(step.day, step.flow) for book in self._papers for step in book.steps]
 
     def missing_history(self) -> list[MissingHistory]:
         """Papers redeemed beyond what the portfolio knows was applied."""
@@ -566,19 +578,13 @@ def _describe(book: _PaperBook, lots: tuple[_Lot, ...], today: date) -> PaperHol
         invested = _cents(sum((lot.quantity * lot.unit_cost for lot in lots), _ZERO))
     gain = None if invested is None or basis is ValueBasis.COST else value - invested
 
-    taxes = None
-    if gain is not None:
-        taxes = [
-            estimate_tax(
-                book.paper.kind,
-                applied_on=None if lot.is_opening else lot.day,
-                redeemed_on=day,
-                gain=worth - lot.quantity * lot.unit_cost,
-                issued_on=book.paper.issued_on,
-            )
+    maturity, annual_rate = book.paper.maturity_date, book.annual_rate
+    at_end = None
+    if maturity and annual_rate is not None and basis is not ValueBasis.COST:
+        at_end = [
+            (lot, _grown(worth, annual_rate, sessions_between(day, maturity)), maturity)
             for lot, worth, day, _ in valued
         ]
-    maturity = book.paper.maturity_date
     return PaperHolding(
         paper=book.paper,
         quantity=sum((lot.quantity for lot in lots), _ZERO),
@@ -593,9 +599,36 @@ def _describe(book: _PaperBook, lots: tuple[_Lot, ...], today: date) -> PaperHol
         else None,
         reported_quantity=None,
         is_matured=maturity is not None and maturity <= today,
-        tax=RedemptionTax.total(taxes) if taxes and None not in taxes else None,
-        annual_rate=book.annual_rate,
+        tax=None
+        if gain is None
+        else _tax(book.paper, [(lot, worth, day) for lot, worth, day, _ in valued]),
+        annual_rate=annual_rate,
+        maturity_value=at_end and _cents(sum((worth for _, worth, _ in at_end), _ZERO)),
+        maturity_tax=at_end and _tax(book.paper, at_end),
     )
+
+
+def _grown(value: Decimal, annual_rate: Decimal, sessions: int) -> Decimal:
+    return value * Decimal(repr((1 + float(annual_rate)) ** (sessions / _BUSINESS_DAYS)))
+
+
+def _tax(paper: Paper, valued: Iterable[tuple[_Lot, Decimal, date]]) -> RedemptionTax | None:
+    """Tax if each lot were redeemed by that value, on that day."""
+    taxes = []
+    for lot, worth, day in valued:
+        if lot.unit_cost is None:
+            return None
+        tax = estimate_tax(
+            paper.kind,
+            applied_on=None if lot.is_opening else lot.day,
+            redeemed_on=day,
+            gain=worth - lot.quantity * lot.unit_cost,
+            issued_on=paper.issued_on,
+        )
+        if tax is None:
+            return None
+        taxes.append(tax)
+    return RedemptionTax.total(taxes)
 
 
 def _unit_amount(movement: PaperMovement) -> Decimal | None:

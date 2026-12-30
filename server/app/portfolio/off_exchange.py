@@ -36,6 +36,9 @@ class OffExchangePosition:
         maturity: Day the paper ends and the money comes back; ``None`` in funds.
         annual_rate: Gross yearly rate expected from now on, as a fraction (0.12 is 12%).
             ``None`` when unknown, and in funds.
+        maturity_value: Gross value expected on ``maturity``; ``None`` when the rate is unknown.
+        maturity_tax: Tax to be taken from it; ``None`` when there is no rule to work it out.
+        needs_rate: The value is the amount invested only because nobody told the rate.
     """
 
     key: str
@@ -47,6 +50,9 @@ class OffExchangePosition:
     basis: ValueBasis
     maturity: date | None = None
     annual_rate: Decimal | None = None
+    maturity_value: Decimal | None = None
+    maturity_tax: Decimal | None = None
+    needs_rate: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,4 +72,8 @@ class OffExchangeBook(Protocol):
     def history(self, days: Sequence[date]) -> list[OffExchangeDay]:
         """One entry per day asked, in the same order. Flows of days in between are added
         to the next day asked, so that no money is lost."""
+        ...
+
+    def flows(self) -> list[tuple[date, Decimal]]:
+        """Day and amount of everything that entered (+) or left (-), since the beginning."""
         ...

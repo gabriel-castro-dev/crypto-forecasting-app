@@ -14,6 +14,7 @@ from test_portfolio_service import (
     FakePortfolios,
 )
 
+from app.portfolio.fixed_income import CdiIndex
 from app.portfolio.models import Transaction, TransactionKind
 from app.portfolio.off_exchange import (
     OffExchangeClass,
@@ -21,7 +22,7 @@ from app.portfolio.off_exchange import (
     OffExchangePosition,
     ValueBasis,
 )
-from app.portfolio.wealth import month_ends
+from app.portfolio.wealth import cdi_earnings, month_ends, to_cents
 from app.services.asset_forecasts import AssetForecasts
 from app.services.portfolio_service import PortfolioError, PortfolioService
 from app.services.wealth_service import WealthService
@@ -74,15 +75,14 @@ class Forecasts:
         ]
 
 
-class Benchmarks(FakeBenchmarks):
-    def query(self, _code, limit):
-        assert limit == 1
-        return [{"value": 0.05}]
-
-
 class Book:
+    """``history`` by month: value at the end and what entered, on the 15th."""
+
     def __init__(self, positions, history=None):
         self._positions, self._history = positions, history or {}
+
+    def flows(self):
+        return [(date.fromisoformat(f"{m}-15"), D(flow)) for m, (_, flow) in self._history.items()]
 
     def positions(self, _today):
         return self._positions
@@ -130,10 +130,19 @@ WEGE = [
 ]
 
 
-def wealth(*moves, books=None, payouts=None, forecasts=None, months=3, kind="real", **series):
+def wealth(
+    *moves,
+    books=None,
+    benchmarks=None,
+    payouts=None,
+    forecasts=None,
+    months=3,
+    kind="real",
+    **series,
+):
     portfolios = FakePortfolios(*moves)
     portfolios.portfolios = [{"id": "p", "kind": kind, "name": "Longo prazo"}]
-    benchmarks, series = Benchmarks(), series or {"WEGE3": WEGE}
+    benchmarks, series = benchmarks or FakeBenchmarks(), series or {"WEGE3": WEGE}
     ranges = AssetForecasts(forecasts or Forecasts())
     service = PortfolioService(
         portfolios, FakeAssets(), Bars(**series), benchmarks, ranges,
@@ -219,7 +228,8 @@ def test_position_informed_before_the_first_price_is_neither_gain_nor_loss():
     series = {"AXIA3": [(date(2026, 12, 22), 50.0), (date(2026, 12, 29), 52.0)]}
     informed = move(3, date(2026, 11, 10), "10", kind="initial_position")
     answer = wealth(informed, **series)
-    november, december = answer.months
+    october, november, december = answer.months
+    assert not october.exists and answer.started_on == date(2026, 11, 10)
     assert (november.contributions, november.result, november.value) == (500, 0, 500)
     assert november.is_estimated and november.has_informed_positions
     assert (december.contributions, december.result, december.is_estimated) == (0, 20, False)
@@ -288,7 +298,176 @@ def test_a_class_without_table_or_reader_does_not_take_the_rest_down():
 
 def test_empty_and_simulated_portfolios():
     empty = wealth()
-    assert (empty.total, empty.classes, empty.months, empty.projections) == (0, [], [], [])
-    assert (empty.value_date, empty.result) == (None, None)
+    assert (empty.total, empty.classes, empty.projections, empty.upcoming) == (0, [], [], [])
+    assert (empty.value_date, empty.result, empty.day, empty.year) == (None, None, None, None)
+    assert [m.exists for m in empty.months] == [False] * 3 and empty.started_on is None
     with pytest.raises(PortfolioError, match="carteira real"):
         wealth(BUY, kind="simulated")
+
+
+# Conta do ano
+
+
+class Cdi:
+    """1% em 31/12/2025, 10% em 29/12/2026 e nada no meio."""
+
+    def history(self, _code, start):
+        days = {"2025-12-31": 1.0, "2026-07-01": 0.0, "2026-12-29": 10.0}
+        return [{"date": day, "value": value} for day, value in days.items() if day >= str(start)]
+
+
+def year_of(*moves, **options):
+    series = {"WEGE3": [(date(2025, 12, 30), 32.0), (date(2026, 12, 29), 44.0)]}
+    return wealth(*moves, benchmarks=Cdi(), **options, **series)
+
+
+def test_the_year_in_one_account_and_the_same_money_at_the_cdi():
+    """Conta feita à mão.
+
+    31/12: 100 a 32 = 3.200. Março: mais 50 a 35 = 1.750. Hoje: 150 a 44 = 6.600.
+    Proventos de R$ 1 por ação em junho: 150. Rendeu 6.600 − 3.200 − 1.750 + 150 = 1.800.
+    CDI: 3.200 × 1% = 32; (3.232 + 1.750 − 150) × 10% = 483,20.
+    """
+    moves = [move(1, date(2025, 12, 10), "100", "30"), move(1, date(2026, 3, 10), "50", "35")]
+    paid = payout("dividend", "1", date(2026, 6, 1), date(2026, 6, 10))
+    answer = year_of(*moves, payouts={1: [paid]})
+    year = answer.year
+    assert (year.start_date, year.start_value) == (date(2025, 12, 31), 3200)
+    assert (year.contributions, year.earned, year.income, year.value) == (1750, 1800, 150, 6600)
+    assert (year.cdi.earned, year.cdi.difference) == (515.2, 1284.8)
+    assert year.cdi.until == date(2026, 12, 30)
+    # A tela pediu 3 meses; a conta é do ano inteiro.
+    assert len(answer.months) == 3
+    assert year.value == answer.total
+    # Desde o começo: 3.000 em 2025 e 1.750 em 2026.
+    assert answer.months[-1].contributions_total == 4750
+
+
+def test_the_year_of_a_portfolio_that_began_in_it():
+    answer = year_of(move(1, date(2026, 9, 10), "100", "40"), months=12)
+    assert (answer.year.start_date, answer.year.start_value) == (date(2026, 9, 10), 0)
+    # 4.000 aplicados em setembro: 10% no fim do ano.
+    assert (answer.year.earned, answer.year.cdi.earned) == (400, 400)
+    assert [m.exists for m in answer.months] == [False] * 8 + [True] * 4
+    assert answer.months[0].model_dump() == {
+        "exists": False,
+        "month": "2026-01",
+        "until": date(2026, 1, 31),
+    }
+
+
+def test_the_bars_of_the_year_add_up_to_the_account():
+    rows = [payout("dividend", "0.333", date(2026, m, 3), date(2026, m, 20)) for m in (10, 11, 12)]
+    sale = move(1, date(2026, 12, 10), "33", "43.17", kind="sell")
+    answer = wealth(BUY, sale, payouts={1: rows}, months=12)
+    year = answer.year
+    earned = sum(m.earned for m in answer.months if m.exists)
+    assert round(earned, 2) == year.earned
+    assert round(year.start_value + year.contributions + year.earned - year.income, 2) == year.value
+    assert year.value == answer.total
+
+
+def test_an_emptied_portfolio_has_a_year_without_comparison():
+    bought = move(1, date(2025, 11, 10), "10", "30")
+    answer = year_of(bought, move(1, date(2025, 12, 10), "10", "31", kind="sell"))
+    assert (answer.year.value, answer.year.earned, answer.year.cdi) == (0, 0, None)
+
+
+def test_cdi_pays_each_deposit_from_its_day():
+    cdi = CdiIndex([(date(2027, 1, day), 1.0) for day in (4, 5, 6)])
+    flows = [(date(2027, 1, 6), -500.0), (date(2027, 1, 5), 1000.0), (date(2026, 12, 1), 900.0)]
+    start, today = date(2026, 12, 31), date(2027, 1, 7)
+    # 1.000 → 10; 2.010 → 20,10; 1.530,10 → 15,301.
+    assert cdi_earnings(start, 1000, flows, cdi, today) == pytest.approx(45.401)
+    # Tirou mais do que o CDI teria: não fica devendo juros.
+    assert cdi_earnings(start, 1000, [(date(2027, 1, 5), -9000)], cdi, today) == pytest.approx(10)
+
+
+# O que mexeu
+
+
+def test_what_moved_the_value_adds_up_and_tells_what_had_no_close():
+    monday, tuesday = date(2026, 12, 28), date(2026, 12, 29)
+    series = {
+        "WEGE3": [(monday, 43.0), (tuesday, 44.0)],
+        "KNCR11": [(monday, 100.0), (tuesday, 99.0)],
+        "AXIA3": [(monday, 50.0)],
+    }
+    held = [move(1, date(2026, 10, 15), "100", "38"), move(2, date(2026, 10, 15), "10", "90"),
+            move(3, date(2026, 10, 15), "10", "50")]  # fmt: skip
+    day = wealth(*held, **series).day
+    assert (day.previous_date, day.session_date) == (monday, tuesday)
+    assert (day.change, day.change_pct) == (90, 1.55)  # 90 sobre 5.800
+    assert [(i.symbol, i.asset_class, i.change, i.change_pct) for i in day.items] == [
+        ("WEGE3", "stock", 100, 2.33),
+        ("KNCR11", "fii", -10, -1),
+    ]
+    assert day.without_close == ["AXIA3"]
+
+
+def test_what_was_sold_or_bought_on_the_day_counts_only_what_it_made():
+    monday, tuesday = date(2026, 12, 28), date(2026, 12, 29)
+    series = {"WEGE3": [(monday, 43.0), (tuesday, 44.0)], "KNCR11": [(monday, 100.0), (tuesday, 99.0)]}  # fmt: skip
+    moves = [BUY, move(1, tuesday, "100", "43.5", kind="sell"), move(2, tuesday, "10", "98")]
+    day = wealth(*moves, **series).day
+    assert {i.symbol: i.change for i in day.items} == {"WEGE3": 50, "KNCR11": 10}
+    # Comprado depois do pregão: ainda não mexeu em nada.
+    later = wealth(BUY, move(2, date(2026, 12, 30), "10", "98"), **series).day
+    assert [i.symbol for i in later.items] == ["WEGE3"]
+
+
+def test_cents_left_over_go_to_the_largest():
+    for amounts in ({1: 1.004, 2: 0.004, 3: 0.004}, {1: -2.345, 2: 1.115, 3: 0.3349}):
+        cents = to_cents(amounts)
+        assert round(sum(cents.values()), 2) == round(sum(amounts.values()), 2)
+    assert to_cents({1: 1.004, 2: 0.004, 3: 0.004}) == {1: 1.01, 2: 0, 3: 0}
+    assert to_cents({}) == {}
+
+
+# O que vai cair na conta
+
+
+def test_payouts_and_ends_of_papers_come_together_by_date():
+    papers = [
+        paper("LCI1", name="LCI Banco Exemplo", maturity=date(2027, 1, 22),
+              maturity_value=D("1100"), maturity_tax=D(0)),
+        paper("CDB1", maturity=date(2027, 8, 18), maturity_value=D("1200"), maturity_tax=D("35")),
+        paper("CDB2", value="1000", maturity=date(2027, 9, 1), basis=ValueBasis.COST),
+        paper("LONGE", maturity=date(2028, 1, 22), maturity_value=D("1100")),
+        paper("PASSOU", maturity=date(2026, 12, 29), maturity_value=D("1100")),
+    ]  # fmt: skip
+    rows = [
+        payout("jcp", "1", date(2026, 12, 1), date(2027, 1, 29), "announced", "0.825", "estimated"),
+        payout("dividend", "2", date(2026, 12, 1), None, "announced"),
+        payout("dividend", "9", date(2025, 12, 1), None, "announced"),
+        payout("dividend", "3", date(2026, 11, 1), date(2026, 12, 1)),
+    ]
+    answer = wealth(BUY, books={OffExchangeClass.FIXED_INCOME: Book(papers)}, payouts={1: rows})
+    assert [(u.key, str(u.date), u.kind, u.amount, u.basis, u.tax) for u in answer.upcoming] == [
+        ("LCI1", "2027-01-22", "maturity", 1100, "estimated", "exempt"),
+        ("WEGE3", "2027-01-29", "jcp", 82.5, "announced", "deducted"),
+        ("CDB1", "2027-08-18", "maturity", 1165, "estimated", "deducted"),
+        ("CDB2", "2027-09-01", "maturity", 1000, "current_value", "unknown"),
+        ("WEGE3", "None", "dividend", 200, "announced", "exempt"),
+    ]
+
+
+def test_why_something_counts_by_the_amount_invested():
+    papers = [paper("SEM", basis=ValueBasis.COST, needs_rate=True), paper("IPCA", basis=ValueBasis.COST)]  # fmt: skip
+    waiting = paper("F", asset_class=OffExchangeClass.FUND, basis=ValueBasis.COST)
+    books = {
+        OffExchangeClass.FIXED_INCOME: Book(papers),
+        OffExchangeClass.FUND: Book([waiting]),
+    }
+    reasons = {item.key: item.reason for item in wealth(books=books).incomplete}
+    assert reasons == {"SEM": "no_rate", "IPCA": "no_index", "F": "no_quota"}
+
+
+def test_the_range_of_the_whole_leaves_still_what_has_no_projection():
+    answer = wealth(BUY, books={OffExchangeClass.FUND: Book([fund("1100")])})
+    whole = answer.projections[0].whole
+    # 5.500 no total; 4.400 variam de −440 a +880.
+    assert (whole.lower, whole.middle, whole.upper) == (5060, 5500, 6380)
+    assert (whole.lower_pct, whole.middle_pct, whole.upper_pct) == (-8, 0, 16)
+    mostly_out = wealth(BUY, books={OffExchangeClass.FUND: Book([fund("5000")])})
+    assert mostly_out.projections[0].whole is None
