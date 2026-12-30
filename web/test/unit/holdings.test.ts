@@ -56,6 +56,21 @@ describe('tudo que a pessoa tem', () => {
     const old = holdingsOf({ papers: [paper(), paper({ code: 'B', value_date: '2026-06-10' }), paper({ code: 'C', value_date: '2026-11-03' })] })
     expect(valueDates(old, null, now).long).toBe('Renda fixa: valores de 10/06 a 29/12.')
     expect(valueDates(holdingsOf({ funds: [fund()] }), null, now).short).toBe('Fundos: 28/12.')
+    const atCost = paper({ basis: 'cost', cost_reason: 'rate_unknown', value_date: '2026-09-10' })
+    expect(valueDates(holdingsOf({ papers: [atCost] }), null, now).long).toBe('Renda fixa pelo valor aplicado.')
+    expect(valueDates(holdingsOf({ papers: [atCost, paper({ code: 'B' })] }), null, now).long).toBe('Renda fixa: valor de 29/12.')
+  })
+  it('preço e cotas sem casas que só confundem', () => {
+    const [row] = holdingsOf({ positions: [position({ price: 37.250001907348633 })] })
+    expect(row!.detail.at(-1)).toBe(' × 37,25')
+    const [held] = holdingsOf({ funds: [{ ...fund(), units: 310.1287365 }] })
+    expect(held!.detail[0]).toEqual({ units: 310.129 })
+  })
+  it('taxa calculada é aproximada; a informada fica como a pessoa escreveu', () => {
+    expect(paperRate(paper({ inferred_rate: 103.18 }))?.rate).toBe(103)
+    expect(paperRate(paper({ inferred_rate: 92.46 }))?.rate).toBe(92.5)
+    expect(paperRate(paper({ indexer: 'prefixed', inferred_rate: 13.04 }))?.rate).toBe(13)
+    expect(paperRate(paper({ indexer: 'cdi', rate: 103.18, inferred_rate: 104 }))?.rate).toBe(103.18)
   })
   it('a maior posição sai de tudo; com um papel só, não compara', () => {
     expect(concentration(holdingsOf({ positions: [position()], papers: [paper()], funds: [fund()] })).title).toMatch(/^Sua maior posição é CDB Banco Um, com 74,5% da carteira\.$/)

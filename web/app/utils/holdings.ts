@@ -1,5 +1,6 @@
 import type { Fund, Paper, Position, Summary } from '~/types/portfolio'
 import type { WealthClass } from './asset-class'
+import { assetName } from './asset-name'
 import { dayOf, formatDay, relativeDay } from './br-format'
 import { decimalsOf } from './br-number'
 import { needsRate } from './fixed-income'
@@ -42,7 +43,7 @@ export interface Totals {
 
 const cents = (value: number) => Math.round(value * 100) / 100
 /** Preço ou cota: até quatro casas, e nunca menos de duas. */
-const price = (value: number, most = 4) => formatNumber(value, Math.min(most, decimalsOf(value, 2)))
+const price = (value: number, most = 4) => formatNumber(value, decimalsOf(Number(value.toFixed(most)), 2))
 const shortDay = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`
 
 function fromPosition(position: Position): Omit<Holding, 'weight'> {
@@ -50,11 +51,12 @@ function fromPosition(position: Position): Omit<Holding, 'weight'> {
   const units: TextPart[] = position.price == null
     ? [{ units: quantity }, quantity === 1 ? ' unidade' : ' unidades']
     : [{ units: quantity }, ` × ${price(position.price)}`]
+  const name = assetName(position.symbol, position.name)
   return {
     key: position.symbol,
     title: position.symbol,
     fullName: position.symbol,
-    detail: [`${position.name}, `, ...units],
+    detail: [...(name ? [`${name}, `] : []), ...units],
     assetClass: position.asset_class,
     invested: position.invested ?? null,
     value,
@@ -96,7 +98,7 @@ function fromFund(fund: Fund): Omit<Holding, 'weight'> {
     title,
     fullName: title,
     detail: fund.units != null && fund.quota != null
-      ? [{ units: fund.units }, ` cotas × ${price(fund.quota)} em ${shortDay(fund.value_date)}`]
+      ? [{ units: Number(fund.units.toFixed(3)) }, ` cotas × ${price(fund.quota)} em ${shortDay(fund.value_date)}`]
       : 'Esperando a cota do fundo',
     assetClass: 'fund',
     invested: fund.invested ?? null,
@@ -164,7 +166,9 @@ function daysText(days: readonly string[]): string {
 
 /** De quando são os valores (Design.md, seção 10): frase do computador e a do celular. */
 export function valueDates(rows: readonly Holding[], sessionDate: string | null, now = new Date()): { long: string, short: string } {
-  const papers = rows.flatMap(({ source }) => (source.kind === 'paper' ? source.paper.value_date : []))
+  const held = rows.flatMap(({ source }) => (source.kind === 'paper' ? [source.paper] : []))
+  // Papel que vale pelo aplicado tem a data da aplicação: ela não diz de quando é o valor.
+  const papers = held.filter(paper => paper.basis !== 'cost').map(paper => paper.value_date)
   const funds = rows.flatMap(({ source }) => (source.kind === 'fund' ? source.fund.value_date : []))
   const others = [...papers, ...funds]
   const long: string[] = []
@@ -179,6 +183,10 @@ export function valueDates(rows: readonly Holding[], sessionDate: string | null,
     const days = daysText(others)
     long.push(`${what}: ${days.includes(' ') ? 'valores' : 'valor'} de ${days}.`)
     short.push(`${short.length ? 'Resto' : what}: ${days}.`)
+  }
+  if (held.length && !papers.length) {
+    long.push('Renda fixa pelo valor aplicado.')
+    short.push('Renda fixa pelo aplicado.')
   }
   return { long: long.join(' '), short: short.join(' ') }
 }

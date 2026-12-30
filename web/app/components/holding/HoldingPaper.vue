@@ -134,6 +134,13 @@ async function remove(id: string): Promise<string | null> {
           <span class="block text-sm font-normal text-toned">{{ rate.calculated ? 'calculada pelo app' : 'informada por você' }}</span>
         </dd>
       </template>
+      <template v-else-if="props.paper.basis === 'reported'">
+        <dt>Rende</dt>
+        <dd>
+          Ainda sem taxa
+          <span class="block text-sm font-normal text-toned">poucos dias para calcular</span>
+        </dd>
+      </template>
       <template v-if="!props.paper.maturity_date">
         <dt>Vencimento</dt>
         <dd>{{ props.paper.kind === 'treasury' ? 'Sem dado' : 'Não informado' }}</dd>
