@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AssetForecast, ForecastPoint, Scorecard, Signal } from '~/types/api'
-import { hitRateText, pickRange, rangeSentence, rangesFromAssetForecast, rangesFromCryptoForecasts, rangeTitle, termLabel } from '~/utils/price-range'
+import { hitRateText, pickRange, rangeEnd, rangeSentence, rangesFromAssetForecast, rangesFromCryptoForecasts, rangeTitle, termLabel } from '~/utils/price-range'
 import { signalView } from '~/utils/signals'
 
 const text = (value: string) => value.replaceAll('\u00a0', ' ')
@@ -21,11 +21,12 @@ describe('faixa', () => {
     expect(b3.map(range => range.sessions)).toEqual([5, 21, 63])
     expect(pickRange(b3, null, 'b3')?.sessions).toBe(21)
     expect(pickRange(b3, 63, 'b3')?.sessions).toBe(63)
+    expect(rangeEnd(b3[0]!)).toBe('até 29/01')
     expect(pickRange([], null, 'b3')).toBeNull()
 
     const crypto = rangesFromCryptoForecasts([1, 2, 3, 4, 5, 6, 7].map(point))
     expect(crypto.map(range => termLabel(range.sessions, 'crypto'))).toEqual(['1 dia', '3 dias', '7 dias'])
-    expect(pickRange(crypto, null, 'crypto')).toMatchObject({ sessions: 7, referenceDate: '2026-12-29', volatility: null })
+    expect(pickRange(crypto, null, 'crypto')).toMatchObject({ sessions: 7, referenceDate: '2026-12-29', targetDate: '2027-01-05', volatility: null })
   })
 
   it('faixa histórica não fala como previsão', () => {
@@ -57,9 +58,11 @@ describe('sinais', () => {
   it('conta o fato, o motivo e a data', () => {
     const above = signalView(signal({ reason_values: { lower: 37, upper: 39.8, reference_price: 38, price: 40.15 } }), now)
     expect(above?.title).toBe('O preço passou da faixa histórica')
+    expect(above?.tile).toBe('40,15')
     expect(text(above!.text)).toBe('O histórico apontava até R$ 39,80 em 1 semana; terminou em R$ 40,15 em 29/12, já somando os proventos.')
 
     const risk = signalView(signal({ kind: 'risk_up', horizon_sessions: 21, reason_values: { volatility: 57.2, usual_volatility: 46 } }), now)
+    expect(risk?.tile).toBe('3,6%')
     expect(risk?.text).toBe('Oscila cerca de 3,6% por dia. O normal dele é 2,9%. Medido em 29/12.')
   })
 

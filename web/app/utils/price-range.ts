@@ -12,6 +12,8 @@ export interface PriceRange {
   isHistorical: boolean
   /** Fechamento de onde a faixa saiu. */
   referenceDate: string
+  /** Dia em que o prazo termina. */
+  targetDate: string
   /** Pontos por ano. Cripto não informa. */
   volatility: number | null
   modelVersion: string
@@ -31,6 +33,7 @@ export function rangesFromAssetForecast(rows: readonly AssetForecast[]): PriceRa
       upper: row.upper,
       isHistorical: row.is_fallback,
       referenceDate: row.reference_date,
+      targetDate: row.target_date,
       volatility: row.volatility,
       modelVersion: row.model_version,
     }))
@@ -47,6 +50,7 @@ export function rangesFromCryptoForecasts(points: readonly ForecastPoint[]): Pri
       upper: point.pred_upper,
       isHistorical: point.is_fallback,
       referenceDate: new Date(Date.parse(point.target_time) - point.horizon_days * 86_400_000).toISOString().slice(0, 10),
+      targetDate: point.target_time.slice(0, 10),
       volatility: null,
       modelVersion: point.model_version,
     }))
@@ -67,12 +71,10 @@ export function termLabel(sessions: number, market: Market): string {
   return ({ 5: '1 semana', 21: '1 mês', 63: '3 meses' } as Record<number, string>)[sessions] ?? `${sessions} pregões`
 }
 
-/** Texto curto embaixo da faixa, no eixo do gráfico. */
-export function termAxisLabel(sessions: number, market: Market): string {
-  if (market === 'b3' && sessions === 5) return 'próx. semana'
-  if (sessions === 1) return 'próximo dia'
-  if (market === 'b3' && sessions === 21) return 'próximo mês'
-  return `próx. ${termLabel(sessions, market)}`
+/** `até 29/01`, embaixo da faixa, no eixo do gráfico. O prazo é curto: o ano não faz falta. */
+export function rangeEnd(range: PriceRange): string {
+  const [, month, day] = range.targetDate.split('-')
+  return `até ${day}/${month}`
 }
 
 export function rangeTitle(range: PriceRange | null): string {

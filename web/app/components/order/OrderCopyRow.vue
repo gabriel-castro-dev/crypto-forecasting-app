@@ -17,7 +17,7 @@ async function run() {
 </script>
 
 <template>
-  <div class="grid min-h-14 grid-cols-[minmax(0,1fr)_auto_44px] items-center gap-3 border-t border-line py-1 pr-2 pl-5 first:border-t-0">
+  <div class="grid min-h-14 grid-cols-[minmax(0,1fr)_auto_44px] items-center gap-3 border-t border-line py-1 pr-2 pl-[22px] first:border-t-0">
     <span class="text-toned">{{ props.label }}</span>
     <b
       class="num text-right font-semibold"

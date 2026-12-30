@@ -41,22 +41,20 @@ async function more() {
   >
     <h2
       id="titulo-noticias"
-      class="ic-h2 mb-3"
+      class="ic-h2 mb-1.5"
     >
       {{ props.alreadyShown.length ? 'Outras notícias e documentos' : 'Notícias e documentos' }}
     </h2>
-    <div
+    <ul
       v-if="items.length"
-      class="ic-panel"
+      ref="list"
     >
-      <ul ref="list">
-        <AssetNewsRow
-          v-for="item in items"
-          :key="item.id"
-          :item="item"
-        />
-      </ul>
-    </div>
+      <AssetNewsRow
+        v-for="item in items"
+        :key="item.id"
+        :item="item"
+      />
+    </ul>
     <p
       v-else
       class="text-toned"
@@ -70,7 +68,7 @@ async function more() {
     >
       Não conseguimos carregar mais. Tente de novo.
     </p>
-    <div class="mt-2 flex flex-wrap items-center gap-x-4">
+    <div class="mt-1 flex flex-wrap items-center gap-x-4">
       <UButton
         v-if="hasMore"
         class="-ml-2.5"

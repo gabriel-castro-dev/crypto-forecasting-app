@@ -28,11 +28,11 @@ const day = (value: string) => value.split('-').reverse().join('/')
     <section
       v-for="(lot, i) in props.order.broker_lots"
       :key="lot.symbol"
-      class="ic-panel"
+      class="ic-block py-1.5"
     >
       <h2
         v-if="split"
-        class="px-5 pt-4 pb-1 font-semibold"
+        class="ic-h3 px-[22px] pt-3 pb-1"
       >
         {{ i + 1 }}ª ordem
       </h2>
@@ -73,9 +73,9 @@ const day = (value: string) => value.split('-').reverse().join('/')
 
     <section
       v-if="split"
-      class="ic-panel"
+      class="ic-block py-1.5"
     >
-      <h2 class="px-5 pt-4 pb-1 font-semibold">
+      <h2 class="ic-h3 px-[22px] pt-3 pb-1">
         Igual nas duas
       </h2>
       <OrderCopyRow

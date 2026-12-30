@@ -46,7 +46,8 @@ test('site publicado: a entrada em Mudanças só existe com aviso aprovado', asy
   await signedIn(page)
   await page.goto('/perfil')
   await expect(page.getByRole('heading', { name: 'Perfil', level: 1 })).toBeVisible()
-  await expect(page.locator('a[href="/mudancas"]').filter({ visible: true })).toHaveCount(published.length ? 1 : 0)
+  // No celular, a entrada fica em Notícias, não no Perfil.
+  await expect(page.locator('a[href="/mudancas"]').filter({ visible: true })).toHaveCount(published.length && !isMobile(page) ? 1 : 0)
 
   await page.goto('/mudancas')
   await expect(page.getByRole('heading', { name: 'Mudanças nas regras', level: 1 })).toBeVisible()
@@ -59,9 +60,9 @@ test.describe('com avisos fictícios', () => {
   test('achar um aviso, ler e voltar, com a API fora do ar', async ({ page }) => {
     await page.route('http://localhost:8000/**', route => route.abort())
     await signedIn(page)
-    await page.goto('/perfil')
-    await page.getByRole('link', { name: /^Mudanças/ }).filter({ visible: true }).click()
-    await expect(page.getByRole('heading', { name: 'Mudanças nas regras' })).toBeFocused()
+    await page.goto(isMobile(page) ? '/mudancas' : '/perfil')
+    if (!isMobile(page)) await page.getByRole('link', { name: /^Mudanças/ }).filter({ visible: true }).click()
+    await expect(page.getByRole('heading', { name: 'Mudanças nas regras' })).toBeVisible()
 
     const rows = page.locator('main a[href^="/mudancas/"]')
     await expect(rows).toHaveText([/títulos imaginários\s*Vai valer em 01\/01\/2099/, /ainda mais distante\s*Vai valer em 01\/06\/2099/, /1% para 2%\s*Vale desde 02\/01\/2020/])

@@ -6,11 +6,11 @@ export interface RangeDrawing {
   outline: readonly { time: Time, lower: number, upper: number }[]
   last: { time: Time, price: number } | null
   labels: { lower: string, upper: string } | null
-  colors: { band: string, edge: string, cut: string, line: string, surface: string, text: string }
+  colors: { bandFrom: string, band: string, edge: string, sun: string, halo: string, surface: string, text: string }
 }
 
 /**
- * Faixa saindo do último fechamento, linha de corte e ponto do preço atual. Lightweight Charts não
+ * Faixa saindo do último fechamento, linha do dia e o sol no preço atual. Lightweight Charts não
  * preenche entre duas linhas, então isto é um primitivo preso à série de preço.
  */
 export class RangePrimitive implements ISeriesPrimitive<Time> {
@@ -75,11 +75,14 @@ export class RangePrimitive implements ISeriesPrimitive<Time> {
       upper.forEach((point, i) => (i ? context.lineTo(point.x, point.y) : context.moveTo(point.x, point.y)))
       for (const point of [...lower].reverse()) context.lineTo(point.x, point.y)
       context.closePath()
-      context.fillStyle = drawing.colors.band
+      const fade = context.createLinearGradient(upper[0]!.x, 0, upper.at(-1)!.x, 0)
+      fade.addColorStop(0, drawing.colors.bandFrom)
+      fade.addColorStop(1, drawing.colors.band)
+      context.fillStyle = fade
       context.fill()
 
       context.strokeStyle = drawing.colors.edge
-      context.lineWidth = 2
+      context.lineWidth = 1.5
       context.lineJoin = 'round'
       for (const edge of [upper, lower]) {
         context.beginPath()
@@ -99,19 +102,21 @@ export class RangePrimitive implements ISeriesPrimitive<Time> {
     target.useMediaCoordinateSpace(({ context, mediaSize }) => {
       context.save()
       if (upper.length > 1) {
-        context.strokeStyle = drawing.colors.cut
-        context.lineWidth = 1.5
-        context.setLineDash([6, 4])
+        context.strokeStyle = drawing.colors.edge
+        context.lineWidth = 1
         context.beginPath()
         context.moveTo(last.x, 0)
         context.lineTo(last.x, mediaSize.height)
         context.stroke()
-        context.setLineDash([])
+        context.beginPath()
+        context.arc(last.x, last.y, 16, 0, Math.PI * 2)
+        context.fillStyle = drawing.colors.halo
+        context.fill()
       }
 
       context.beginPath()
-      context.arc(last.x, last.y, 5, 0, Math.PI * 2)
-      context.fillStyle = drawing.colors.line
+      context.arc(last.x, last.y, 9, 0, Math.PI * 2)
+      context.fillStyle = drawing.colors.sun
       context.fill()
       context.strokeStyle = drawing.colors.surface
       context.lineWidth = 2
@@ -119,11 +124,11 @@ export class RangePrimitive implements ISeriesPrimitive<Time> {
 
       const [top, bottom] = [upper.at(-1), lower.at(-1)]
       if (drawing.labels && top && bottom) {
-        context.font = '600 12px Geist, system-ui, sans-serif'
+        context.font = '700 18px Gabarito, system-ui, sans-serif'
         context.textAlign = 'right'
         context.fillStyle = drawing.colors.text
-        context.fillText(drawing.labels.upper, top.x, top.y - 8)
-        context.fillText(drawing.labels.lower, bottom.x, bottom.y + 17)
+        context.fillText(drawing.labels.upper, top.x, top.y - 9)
+        context.fillText(drawing.labels.lower, bottom.x, bottom.y + 21)
       }
       context.restore()
     })

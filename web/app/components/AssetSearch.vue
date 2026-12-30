@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Asset } from '~/types/api'
+import { assetLabel } from '~/utils/asset-label'
 import { CLASS_LOOK } from '~/utils/asset-class'
 import { assetPath } from '~/utils/assets'
 
@@ -17,8 +18,8 @@ const { results, status, query } = useAssetSearch(term)
 
 const items = computed(() => results.value.map(asset => ({
   id: `${asset.market}:${asset.symbol}`,
-  label: asset.symbol,
-  description: asset.name,
+  label: assetLabel(asset).code,
+  description: assetLabel(asset).name,
   asset,
 })))
 type Item = (typeof items.value)[number]

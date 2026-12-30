@@ -19,6 +19,7 @@ const visible = ref(false)
       <UButton
         color="neutral"
         variant="ghost"
+        class="text-default"
         :icon="visible ? 'i-ph-eye-slash-bold' : 'i-ph-eye-bold'"
         aria-label="Mostrar senha"
         :aria-pressed="visible"

@@ -55,7 +55,10 @@ const emptyText = computed(() => {
       <span class="ml-2 text-toned">{{ (item as Item).name }}</span>
     </template>
     <template #item-trailing="{ item }">
-      <span class="text-sm text-dimmed">{{ (item as Item).kind }}</span>
+      <ClassTag
+        :asset-class="(item as Item).asset.asset_class"
+        :code="(item as Item).kind"
+      />
     </template>
     <template #empty>
       {{ emptyText }}

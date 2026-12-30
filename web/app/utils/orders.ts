@@ -79,34 +79,49 @@ export function limitText(order: Pick<Order, 'side' | 'limit_price' | 'currency'
 
 const REJECTED_SHORT = { insufficient_balance: 'faltou saldo', insufficient_quantity: 'faltaram unidades', split: 'o ativo desdobrou ou agrupou' } as const
 
-/** Segunda linha da ordem na lista. */
+const sentence = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`
+
+/** `Até R$ 22,00 cada`; sem limite, `A preço do momento`. */
+export function priceLine(order: Pick<Order, 'side' | 'limit_price' | 'currency'>): string {
+  return order.limit_price == null ? 'A preço do momento' : `${sentence(limitText(order))} cada`
+}
+
+/**
+ * Segunda linha da ordem na lista. O dia está no quadradinho (`orderDay`) e a situação à direita,
+ * então aqui fica só o preço ou o que falta acontecer.
+ */
 export function orderLine(order: Order, now = new Date()): string {
-  const limit = order.limit_price == null ? '' : `, ${limitText(order)}`
-  const confirmed = formatDay(order.confirmed_at, now)
   if (order.cancel_requested) return 'Cancelamento pedido. A resposta vem com os próximos preços.'
   switch (order.state) {
     case 'pending':
     case 'confirmed':
-      if (order.order_type === 'limit') {
-        const text = limitText(order)
-        return `${text.charAt(0).toUpperCase()}${text.slice(1)}, vale até ${formatDay(order.valid_until, now)}`
-      }
-      if (!order.executes_at) return `Confirmada em ${confirmed}`
+      if (order.order_type === 'limit') return `${priceLine(order)}, vale até ${formatDay(order.valid_until, now)}`
+      if (!order.executes_at) return priceLine(order)
       return Date.parse(order.executes_at) <= now.getTime()
         ? `Esperando os preços de ${formatDay(order.executes_at, now)}`
         : `Executa ${whenExecutes(order.market, order.executes_at, now)}`
     case 'filled':
-    case 'partially_filled': {
-      const part = order.state === 'partially_filled' ? `${formatUnits(order.executed_quantity ?? 0)} de ${formatUnits(order.quantity)}, em ` : ''
-      return `${part}${formatDay(order.executed_on ?? order.confirmed_at, now)}, a ${orderPrice(order, order.executed_price)}`
-    }
+      return `A ${orderPrice(order, order.executed_price)} cada`
+    case 'partially_filled':
+      return `${formatUnits(order.executed_quantity ?? 0)} de ${formatUnits(order.quantity)}, a ${orderPrice(order, order.executed_price)} cada`
     case 'rejected':
-      return `${confirmed}${order.reject_reason ? `, ${REJECTED_SHORT[order.reject_reason]}` : ''}`
-    case 'expired':
-      return `Venceu em ${formatDay(order.valid_until, now)}${limit}`
+      return order.reject_reason ? sentence(REJECTED_SHORT[order.reject_reason]) : priceLine(order)
     default:
-      return `${confirmed}${limit}`
+      return priceLine(order)
   }
+}
+
+/** Dia que importa: o da execução, o do vencimento ou o da confirmação. */
+export function orderDay(order: Order): string {
+  if (order.executed_on) return order.executed_on
+  return order.state === 'expired' ? order.valid_until : dayOf(order.confirmed_at)
+}
+
+/** Fora da lista não há quadradinho: a frase leva o dia. `11/12, a R$ 42,10 cada`. */
+export function orderSummaryLine(order: Order, now = new Date()): string {
+  const line = orderLine(order, now)
+  const day = formatDay(orderDay(order), now)
+  return order.state === 'expired' ? `Venceu em ${day}. ${line}.` : `${day}. ${line}.`
 }
 
 const REJECTED_LONG = {

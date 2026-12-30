@@ -3528,6 +3528,7 @@ export interface components {
          * @description ``events`` is the history, oldest first.
          */
         OrderDetailOut: {
+            asset_class?: components["schemas"]["AssetClass"] | null;
             /** Broker Lots */
             broker_lots: components["schemas"]["BrokerLotOut"][];
             /** Broker Symbol */
@@ -3666,6 +3667,7 @@ export interface components {
          *     the next prices. ``can_mark_executed`` stays true for an expired prepared order.
          */
         OrderOut: {
+            asset_class?: components["schemas"]["AssetClass"] | null;
             /** Broker Lots */
             broker_lots: components["schemas"]["BrokerLotOut"][];
             /** Broker Symbol */

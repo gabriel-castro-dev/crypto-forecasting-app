@@ -18,7 +18,7 @@ const first = computed(() => props.ranges[0])
       Previsão em números
     </h2>
     <div
-      class="ic-panel overflow-x-auto"
+      class="overflow-x-auto"
       role="region"
       aria-label="Previsão em números"
       tabindex="0"

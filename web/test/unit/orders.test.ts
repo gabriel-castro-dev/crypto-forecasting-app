@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Order } from '../../app/types/orders'
 import { executedFrom, executedSchema, toExecuted } from '../../app/utils/executed-form'
 import { assetFromQuery, formFromQuery, readOrderForm, startingSize, type OrderForm } from '../../app/utils/order-form'
-import { defaultTab, ofExecutor, orderLine, orderPageTitle, plainNumber, simulationStory, STATE_LOOK, whenExecutes } from '../../app/utils/orders'
+import { defaultTab, ofExecutor, orderDay, orderLine, orderPageTitle, orderSummaryLine, plainNumber, simulationStory, STATE_LOOK, whenExecutes } from '../../app/utils/orders'
 import { ORDERS } from '../e2e/orders-data'
 
 const NOW = new Date('2026-12-30T08:30:00-03:00')
@@ -22,12 +22,17 @@ describe('textos da ordem', () => {
   it('linha da lista conforme o estado', () => {
     expect(orderLine(pending, NOW)).toBe('Executa na abertura de hoje, 30/12, às 10h')
     expect(orderLine(pending, new Date('2026-12-30T15:00:00-03:00'))).toBe('Esperando os preços de 30/12')
-    expect(plain(orderLine(filled, NOW))).toBe('02/12, a R$ 56,90')
-    expect(orderLine(rejected, NOW)).toBe('28/12, faltou saldo')
-    expect(plain(orderLine(expired, NOW))).toBe('Venceu em 06/11, até R$ 22,00')
-    expect(plain(orderLine({ ...expired, side: 'sell' }, NOW))).toBe('Venceu em 06/11, a partir de R$ 22,00')
-    expect(plain(orderLine({ ...filled, state: 'partially_filled', quantity: 50, executed_quantity: 30 }, NOW))).toBe('30 de 50, em 02/12, a R$ 56,90')
+    expect(plain(orderLine(filled, NOW))).toBe('A R$ 56,90 cada')
+    expect(orderLine(rejected, NOW)).toBe('Faltou saldo')
+    expect(plain(orderLine(expired, NOW))).toBe('Até R$ 22,00 cada')
+    expect(plain(orderLine({ ...expired, side: 'sell' }, NOW))).toBe('A partir de R$ 22,00 cada')
+    expect(plain(orderLine({ ...filled, state: 'partially_filled', quantity: 50, executed_quantity: 30 }, NOW))).toBe('30 de 50, a R$ 56,90 cada')
     expect(orderLine({ ...pending, cancel_requested: true }, NOW)).toContain('Cancelamento pedido')
+  })
+  it('o dia do quadradinho: execução, vencimento ou confirmação', () => {
+    expect([filled, expired, rejected].map(orderDay)).toEqual(['2026-12-02', '2026-11-06', '2026-12-28'])
+    expect(plain(orderSummaryLine(expired, NOW))).toBe('Venceu em 06/11. Até R$ 22,00 cada.')
+    expect(plain(orderSummaryLine(filled, NOW))).toBe('02/12. A R$ 56,90 cada.')
   })
   it('o título da simulada sempre diz simulação, menos no parcial, que ela não usa', () => {
     for (const state of Object.keys(STATE_LOOK) as Order['state'][]) {
