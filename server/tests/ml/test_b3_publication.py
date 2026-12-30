@@ -90,7 +90,6 @@ def test_missing_migration_ends_quietly_and_other_errors_do_not(monkeypatch, job
     repo = MagicMock()
     error = APIError({"code": code, "message": "x", "hint": None, "details": None})
     repo.return_value.scorecard.side_effect = error
-    repo.return_value.due_without_outcome.side_effect = error
     monkeypatch.setattr(jobs, "AssetForecastsRepository", repo)
     monkeypatch.setattr(jobs, "setup_logging", lambda: None)
     monkeypatch.setattr(sys, "argv", ["main", job])

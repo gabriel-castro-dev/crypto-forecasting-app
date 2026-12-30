@@ -58,8 +58,6 @@ def load_history(assets: list[dict], start: date, last_session: date) -> History
 def publish_forecasts(now: datetime) -> None:
     last_session = closed_sessions(now)[-1]
     forecasts = AssetForecastsRepository()
-    # Antes de ler o histórico inteiro: sem as tabelas, não há o que fazer.
-    forecasts.scorecard(Market.B3)
     assets = AssetsRepository().list_forecast_universe(Market.B3)
     cycle = yaml.safe_load(CYCLE_FILE.read_text(encoding="utf-8"))
     approved = approved_models(cycle)
@@ -111,6 +109,9 @@ def main() -> int:
     job = parser.parse_args().job
     setup_logging()
     try:
+        # Primeiro, uma leitura simples: sem as tabelas, consultas com junção devolvem
+        # outro erro, e nem vale a pena ler o histórico.
+        AssetForecastsRepository().scorecard(Market.B3)
         _JOBS[job](datetime.now(timezone.utc))
     except APIError as error:
         if is_missing_table(error):
