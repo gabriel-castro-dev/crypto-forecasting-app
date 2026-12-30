@@ -1,35 +1,28 @@
 <script setup lang="ts">
-/**
- * A marca aparece SEMPRE como CRYPTO FORECASTING, em caixa alta (Design.md §2.1).
- * No mobile a segunda palavra pode sumir por largura, mas o nome acessível continua
- * completo — daí o par `aria-hidden` + `sr-only`.
- */
+/** Logo. As duas versões estão no HTML e o tema escolhe pelo CSS, para não piscar. */
 const props = withDefaults(defineProps<{
-  /** `sm` header mobile · `md` header desktop · `lg` telas de autenticação. */
-  size?: 'sm' | 'md' | 'lg'
-  /** Some com "FORECASTING" abaixo de 380px (header apertado). */
-  responsive?: boolean
-}>(), { size: 'md', responsive: false })
+  /** Só o símbolo, para espaço quadrado. */
+  symbol?: boolean
+  /** Fundo sempre petróleo: usa a versão escura nos dois temas. */
+  onBrand?: boolean
+}>(), { symbol: false, onBrand: false })
 
-const sizeClass = computed(() => ({
-  sm: 'text-[12px] tracking-[0.18em]',
-  md: 'text-[13px] tracking-[0.2em]',
-  lg: 'text-[14px] tracking-[0.24em]',
-}[props.size]))
+const file = computed(() => (props.symbol ? 'simbolo' : 'horizontal'))
 </script>
 
 <template>
-  <span
-    class="font-medium whitespace-nowrap text-hi"
-    :class="sizeClass"
-  >
-    <span
-      aria-hidden="true"
-      class="inline-flex items-baseline gap-[0.45em]"
+  <span class="block">
+    <img
+      v-if="!props.onBrand"
+      :src="`/brand/${file}-claro.svg`"
+      alt="Investclaro"
+      class="block h-full w-auto dark:hidden"
     >
-      <span>CRYPTO</span>
-      <span :class="props.responsive ? 'hidden min-[380px]:inline' : ''">FORECASTING</span>
-    </span>
-    <span class="sr-only">CRYPTO FORECASTING</span>
+    <img
+      :src="`/brand/${file}-escuro.svg`"
+      alt="Investclaro"
+      class="h-full w-auto"
+      :class="props.onBrand ? 'block' : 'hidden dark:block'"
+    >
   </span>
 </template>

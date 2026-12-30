@@ -1,139 +1,74 @@
 import type { PreferencesIn, PreferencesOut } from '~/types/api'
-import { formatBrPhoneDisplay, parsePhoneInput } from '~/utils/phone'
-import { messageOf } from '~/utils/api-errors'
 
-export interface PreferencesForm {
-  displayName: string
-  /** Como digitado/exibido (máscara BR); convertido para E.164 só no PUT. */
-  phone: string
-  notificationsEnabled: boolean
-  topics: { forecast_gap: boolean, volume_movers: boolean, volatility: boolean, model_runs: boolean }
-  /** UI "Velas de alta preenchidas" = inverso de chart.hollow_up_candles. */
-  filledCandles: boolean
-}
+export type PreferencesPatch = Partial<Pick<PreferencesOut, 'display_name' | 'theme' | 'default_market' | 'advanced_mode' | 'chart'>>
 
-function toForm(data: PreferencesOut | null): PreferencesForm {
-  return {
-    displayName: data?.display_name ?? '',
-    phone: formatBrPhoneDisplay(data?.phone),
-    notificationsEnabled: data?.notifications?.enabled ?? false,
-    topics: {
-      forecast_gap: data?.notifications?.topics?.forecast_gap ?? false,
-      volume_movers: data?.notifications?.topics?.volume_movers ?? false,
-      volatility: data?.notifications?.topics?.volatility ?? false,
-      model_runs: data?.notifications?.topics?.model_runs ?? false,
-    },
-    // Vazada é o padrão do design; na primeira carga (sem doc salvo) seguimos o padrão local.
-    filledCandles: data?.chart ? !data.chart.hollow_up_candles : false,
-  }
-}
+/** Mudanças ainda sem confirmação da API. */
+export const usePendingPreferences = () => useState<PreferencesPatch>('ic-preferences-pending', () => ({}))
+
+let saving: Promise<boolean> | null = null
 
 /**
- * Preferências do usuário (GET/PUT /api/v1/preferences, Firestore atrás da API).
- * Salvamento explícito (botão), não otimista. O corpo do PUT é montado campo a
- * campo — nunca espalhar o GET (a API rejeita `email`/`user_id` com 422).
+ * Preferências da pessoa (GET/PUT /api/v1/preferences). Cada opção salva sozinha:
+ * `update({ theme: 'dark' })` muda a tela na hora e grava em seguida.
+ *
+ * O PUT troca o documento inteiro, então ele sempre parte do que já está salvo. Isso preserva
+ * telefone e avisos por e-mail, que ficaram fora da tela até a fase 9.
  */
 export function usePreferences() {
   const api = useApi()
-  const toast = useToast()
-  const hollow = useHollowCandles()
+  const pending = usePendingPreferences()
+  const saveFailed = useState<boolean>('ic-preferences-save-failed', () => false)
+  const isSaving = useState<boolean>('ic-preferences-saving', () => false)
 
-  const { data, status, error, refresh } = useAsyncData<PreferencesOut | null>(
+  const { data: saved, status, refresh } = useAsyncData<PreferencesOut | null>(
     'preferences',
     () => api.get('/api/v1/preferences'),
     { default: () => null },
   )
 
-  const form = reactive<PreferencesForm>(toForm(null))
-  const fieldErrors = reactive<{ displayName: string | null, phone: string | null }>({ displayName: null, phone: null })
-  const saving = ref(false)
+  const preferences = computed(() => (saved.value ? { ...saved.value, ...pending.value } : null))
 
-  let snapshot = JSON.stringify(form)
-  function hydrate(from: PreferencesOut | null) {
-    Object.assign(form, toForm(from))
-    snapshot = JSON.stringify(form)
-    // Servidor vence o estado local do navegador (write-through na volta).
-    if (from?.chart) hollow.value = from.chart.hollow_up_candles
-  }
-  watch(data, hydrate, { immediate: true })
-
-  const dirty = computed(() => JSON.stringify(form) !== snapshot)
-  const email = computed(() => data.value?.email ?? null)
-
-  function validate(): PreferencesIn | null {
-    fieldErrors.displayName = null
-    fieldErrors.phone = null
-    const displayName = form.displayName.trim()
-    if (displayName.length > 120) {
-      fieldErrors.displayName = 'Use no máximo 120 caracteres.'
-      return null
+  async function flush(): Promise<boolean> {
+    while (Object.keys(pending.value).length) {
+      const patch = pending.value
+      const current = saved.value ?? await api.get('/api/v1/preferences')
+      const { email: _, ...document } = { ...current, ...patch }
+      const result = await api.put('/api/v1/preferences', { body: document as PreferencesIn })
+      // Só sai da fila o que foi enviado; o que mudou no meio do caminho vai na próxima volta.
+      pending.value = Object.fromEntries(
+        Object.entries(pending.value).filter(([key, value]) => patch[key as keyof PreferencesPatch] !== value),
+      )
+      saved.value = result
     }
-    let phone: string | null = null
-    if (form.phone.trim()) {
-      phone = parsePhoneInput(form.phone)
-      if (!phone) {
-        fieldErrors.phone = 'Informe DDD + número (ex.: (11) 91234-5678) ou o formato internacional +55…'
-        return null
-      }
-    }
-    return {
-      display_name: displayName || null,
-      phone,
-      notifications: {
-        enabled: form.notificationsEnabled,
-        channel: 'email', // único canal ativo; SMS/WhatsApp são "Em breve"
-        topics: { ...form.topics },
-      },
-      chart: { hollow_up_candles: !form.filledCandles },
-      // Ainda sem campo nesta tela: o PUT substitui tudo, então reenviamos o que está salvo.
-      theme: data.value?.theme ?? 'system',
-      default_market: data.value?.default_market ?? 'b3',
-      advanced_mode: data.value?.advanced_mode ?? false,
-    }
+    return true
   }
 
-  async function save(): Promise<boolean> {
-    if (saving.value) return false
-    const body = validate()
-    if (!body) return false
-    saving.value = true
-    try {
-      const saved = await api.put('/api/v1/preferences', { body })
-      data.value = saved
-      hydrate(saved)
-      toast.add({ title: 'Preferências salvas.', color: 'neutral', icon: 'i-lucide-check' })
-      return true
-    } catch (e) {
-      toast.add({ title: 'Não foi possível salvar as preferências.', description: messageOf(e), color: 'neutral', icon: 'i-lucide-circle-alert' })
+  /** Devolve `false` quando não conseguiu gravar; a tela volta ao que está salvo. */
+  function update(patch: PreferencesPatch): Promise<boolean> {
+    pending.value = { ...pending.value, ...patch }
+    saveFailed.value = false
+    isSaving.value = true
+    saving ??= flush().catch(() => {
+      pending.value = {}
+      saveFailed.value = true
       return false
-    } finally {
-      saving.value = false
-    }
+    }).finally(() => {
+      saving = null
+      isSaving.value = false
+    })
+    return saving
   }
 
-  return { data, status, error, refresh, form, fieldErrors, dirty, saving, email, save }
+  return { preferences, saved, status, refresh, update, saving: isSaving, saveFailed }
 }
 
-/**
- * Identidade mostrada no header (Design.md §6.1: "nome do usuário e menu da conta").
- * Reusa a chave `preferences` do useAsyncData — nenhuma requisição extra por página.
- */
+/** Nome mostrado no menu. */
 export function useAccountIdentity() {
-  const api = useApi()
-  const user = useSupabaseUser()
-  const { data } = useAsyncData<PreferencesOut | null>(
-    'preferences',
-    () => api.get('/api/v1/preferences'),
-    { default: () => null },
-  )
+  const account = useAccount()
+  const { preferences } = usePreferences()
 
-  const email = computed(() => data.value?.email ?? (user.value?.email as string | undefined) ?? '')
-  const displayName = computed(() => data.value?.display_name?.trim() || '')
-  const firstName = computed(() => {
-    const name = displayName.value
-    if (name) return name.split(/\s+/)[0] as string
-    return email.value.split('@')[0] || 'Conta'
-  })
+  const email = computed(() => preferences.value?.email ?? account.email.value ?? '')
+  const name = computed(() => preferences.value?.display_name?.trim() || email.value.split('@')[0] || 'Perfil')
 
-  return { email, displayName, firstName }
+  return { email, name }
 }

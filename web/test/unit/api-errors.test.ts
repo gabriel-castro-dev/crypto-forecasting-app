@@ -6,7 +6,7 @@ describe('normalizeApiError', () => {
     const err = normalizeApiError(401, { detail: 'Invalid or expired token' }, 'GET /klines/1h')
     expect(err.kind).toBe('unauthorized')
     expect(err.status).toBe(401)
-    expect(err.message).toMatch(/Sessão expirada/)
+    expect(err.message).toMatch(/sessão terminou/)
   })
   it('422 → validation with detail array preserved', () => {
     const detail = [{ loc: ['path', 'timeframe'], msg: 'Input should be 15m, 1h or 1d', type: 'enum' }]
@@ -18,6 +18,11 @@ describe('normalizeApiError', () => {
     const err = normalizeApiError(503, 'Internal Server Error', 'GET /klines/1h')
     expect(err.kind).toBe('server')
     expect(describeError(err)).toBe('GET /klines/1h · 503')
+  })
+  it('503 com detail → unavailable: a parte ainda não existe', () => {
+    const err = normalizeApiError(503, { detail: 'Proventos ainda não disponíveis.' })
+    expect(err.kind).toBe('unavailable')
+    expect(err.message).toBe('Proventos ainda não disponíveis.')
   })
   it('other 4xx keeps the API detail when it is a string', () => {
     const err = normalizeApiError(404, { detail: 'Not Found' })
@@ -45,7 +50,7 @@ describe('unwrapApiError / messageOf', () => {
     const wrapped = Object.assign(new Error(inner.message), { cause: inner, statusCode: 500 })
     expect(unwrapApiError(wrapped)).toBe(inner)
     expect(describeError(wrapped)).toBe('GET /klines/1h · 503')
-    expect(messageOf(wrapped)).toMatch(/API não respondeu/)
+    expect(messageOf(wrapped)).toMatch(/servidor não respondeu/)
     expect(messageOf(new Error('x'), 'fallback')).toBe('fallback')
   })
 })

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-/** Callback dos links de e-mail (ux-spec §3.4): só spinner; decide o destino pela sessão + tipo do link. */
+/** Callback dos links de e-mail: decide o destino pela sessão + tipo do link. */
 definePageMeta({ layout: 'auth' })
-useHead({ title: 'Confirmando… · CRYPTO FORECASTING' })
+useHead({ title: 'Confirmando' })
 
 const session = useSupabaseSession()
 const authHash = useState<{ type: string | null, error: string | null }>('cf-auth-hash')
@@ -36,16 +36,19 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div
-    class="flex flex-col items-center py-4 text-center"
-    aria-busy="true"
-    role="status"
-  >
-    <UIcon
-      name="i-lucide-loader-circle"
-      class="size-6 animate-spin text-primary"
-    />
-    <p class="mt-3 text-[13px] text-muted">
+  <div>
+    <h1 class="sr-only">
+      Confirmando seu e-mail
+    </h1>
+    <p
+      class="flex items-center gap-2 text-toned"
+      role="status"
+    >
+      <UIcon
+        name="i-lucide-loader-circle"
+        class="size-5 animate-spin"
+        aria-hidden="true"
+      />
       Confirmando…
     </p>
   </div>

@@ -1,35 +1,42 @@
 <script setup lang="ts">
-/**
- * Ambiente de autenticação (Design.md §8): marca pequena no topo esquerdo, margem
- * ampla, torus à esquerda e formulário no terço direito — integrado ao fundo, sem
- * card externo. O Login é imersivo; as demais telas usam o torus estático.
- */
+/** Telas de entrada: marca de um lado, formulário do outro. Sem menu e sem vídeo. */
 const route = useRoute()
-const variant = computed<'immersive' | 'quiet'>(() => (route.path === '/login' ? 'immersive' : 'quiet'))
+const PITCH = 'Veja o que você tem, o que mudou e o que pode acontecer.'
+const showPitch = computed(() => ['/login', '/signup'].includes(route.path))
 </script>
 
 <template>
-  <div class="relative min-h-dvh overflow-hidden">
-    <AuthBackdrop :variant="variant" />
-
-    <div class="cf-gutter relative z-10 flex min-h-dvh flex-col py-7 lg:py-9">
-      <NuxtLink
-        to="/login"
-        class="self-start rounded-sm"
-        aria-label="CRYPTO FORECASTING — entrar"
+  <div class="grid min-h-dvh content-start md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:content-stretch">
+    <div class="flex bg-brand p-5 text-brand-paper md:flex-col md:justify-between md:gap-8 md:px-13 md:py-11">
+      <AppBrand
+        on-brand
+        class="h-10 self-start"
+      />
+      <img
+        src="/brand/simbolo-escuro.svg"
+        alt=""
+        class="m-auto hidden w-[min(300px,70%)] md:block"
       >
-        <AppBrand size="lg" />
-      </NuxtLink>
-
-      <div class="flex flex-1 items-center justify-center py-10 lg:justify-end lg:py-6">
-        <div class="w-full max-w-[420px] lg:me-[3vw] xl:me-[5vw]">
-          <slot />
-        </div>
+      <div class="hidden md:block">
+        <p class="max-w-[22ch] text-2xl leading-[1.3] font-[550] tracking-[-0.01em]">
+          {{ PITCH }}
+        </p>
+        <p class="mt-3.5 text-[0.8125rem] opacity-80">
+          Gratuito e de código aberto.
+        </p>
       </div>
-
-      <p class="num text-[11px] tracking-[0.02em] text-dimmed lg:text-end">
-        Dados da Binance · snapshots diários · horários em UTC
-      </p>
     </div>
+
+    <main class="grid content-start justify-items-center px-5 py-7 md:content-center md:px-6 md:py-10">
+      <p
+        v-if="showPitch"
+        class="mb-6 w-full max-w-[380px] text-lg leading-[1.35] font-[550] md:hidden"
+      >
+        {{ PITCH }}
+      </p>
+      <div class="w-full max-w-[380px]">
+        <slot />
+      </div>
+    </main>
   </div>
 </template>

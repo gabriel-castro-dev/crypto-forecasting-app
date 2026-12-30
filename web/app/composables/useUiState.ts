@@ -4,34 +4,11 @@ import { STORAGE_KEYS } from '~/utils/constants'
 /** Estado de UI compartilhado entre layout e páginas (drawer de indicadores no mobile). */
 export const useIndicatorsDrawer = () => useState<boolean>('cf-indicators-drawer', () => false)
 
-/**
- * Vela de alta vazada (Design.md §14.1: corpo gelo a 10 %, contorno 1 px). A opção
- * de acessibilidade em Preferências é a inversa: "Velas de alta preenchidas".
- */
+/** Vela de alta vazada (padrão) ou preenchida; a conta guarda a escolha. */
 export const useHollowCandles = () => useLocalStorage<boolean>(STORAGE_KEYS.hollowCandles, true)
 
 /** Cenários do modelo (melhor/base/pior) visíveis depois da linha de corte. */
 export const useScenarioPref = () => useLocalStorage<boolean>(STORAGE_KEYS.scenarios, true)
 
-/** Último símbolo aberto em /graficos (atalho "Continuar de onde parou" no Início). */
-export const useLastSymbol = () => useLocalStorage<string>(STORAGE_KEYS.lastSymbol, '')
-
 /** E-mail do cadastro recém-enviado (para a tela "Verifique seu e-mail"); só em memória. */
 export const usePendingEmail = () => useState<string>('cf-pending-email', () => '')
-
-/**
- * "Desde o seu último acesso": guarda o acesso anterior por navegador
- * (a API de preferências não tem last_seen_at neste marco — ver plano/marco 3).
- * Captura o valor anterior uma vez por sessão antes de sobrescrever.
- */
-export function useLastSeen(): Readonly<Ref<string | null>> {
-  const previous = useState<string | null>('cf-last-seen-previous', () => null)
-  const stored = useLocalStorage<string>(STORAGE_KEYS.lastSeenAt, '')
-  const captured = useState<boolean>('cf-last-seen-captured', () => false)
-  if (!captured.value) {
-    captured.value = true
-    previous.value = stored.value || null
-    stored.value = new Date().toISOString()
-  }
-  return readonly(previous)
-}

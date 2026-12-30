@@ -55,14 +55,53 @@ Seguir `docs/design/2026-12-28-briefing-design-v4.md`. Entrega: `Design.md` v4 e
 
 ## Etapa de front-end
 
-- [ ] Cores em tokens para os dois temas. Hoje os tokens ficam só em `:root`, `colorMode` está desligado e as cores de gráfico estão em `utils/constants.ts`.
-- [ ] Gráficos trocam de cor junto com o tema, sem recarregar.
-- [ ] Tema aplicado antes da primeira pintura, sem piscar.
-- [ ] Barra lateral recolhível no desktop, barra inferior no celular.
+- [x] Cores em tokens para os dois temas.
+- [x] Gráficos trocam de cor junto com o tema, sem recarregar.
+- [x] Tema aplicado antes da primeira pintura, sem piscar.
+- [x] Barra lateral recolhível no desktop, barra inferior no celular.
 - [ ] Seletor Ações/Cripto lembrado entre visitas. Em página de ativo, quem manda é a URL.
-- [ ] Redirecionar `/graficos`, `/previsoes`, `/mercado` e `/preferencias`, preservando `symbol` e `tf`.
-- [ ] Nome novo na interface, nos títulos e nos e-mails de login.
-- [ ] Espera da API adormecida (até cerca de 1 minuto) com mensagem clara.
+- [x] Redirecionar `/graficos`, `/previsoes`, `/mercado` e `/preferencias`, preservando `symbol` e `tf`.
+- [x] Nome novo na interface e nos títulos.
+- [ ] Colar no painel do Supabase os [e-mails de login](../emails-de-login.md) (mantenedor).
+- [x] Telas de entrada e Perfil. Exportar e apagar conta chegam na fase 3.
+- [ ] Telas novas de Início, Descobrir e Ativo. Até lá, o conteúdo da v3 funciona nas rotas novas.
+- [x] Espera da API adormecida (até cerca de 1 minuto) com mensagem clara.
+
+### Base do site
+
+O que já existe em `web/app` para montar as telas. Só tokens: nenhuma cor escrita em componente.
+
+| Precisa de | Use |
+|---|---|
+| Topo da tela, voltar, título e busca | `<ScreenHeader title back search>`, obrigatório em toda tela: no celular ele é a barra do topo. `hide-title` quando a tela abre com a resposta. `backTarget()` em `utils/nav.ts` dá a origem |
+| Ler a API | `useApiData(chave, () => api.get(…))` + `<DataState :source>`: carregando, erro, 404 e 503 já resolvidos. `keepPrevious` ao trocar período ou filtro |
+| Cópia no aparelho (Início e Carteira) | `useApiData(…, { copy: dados => dataDosPrecos })` + `<DataDate :source>`. Isolada por pessoa e apagada ao sair pelo plugin `account-guard` |
+| API acordando | nada: `ServerWaking` já está no layout |
+| De quando é o número | `<DataDate trade-date>` (fechamento) ou `updated-at` (cripto); `stale` e `sessions-behind` |
+| Dinheiro, quantidade, variação | `<MoneyValue personal>`, `<PersonalNumber>`, `<ChangeValue>`; em texto, `utils/br-format.ts` |
+| Ocultar valores | `<HideValuesButton>` e `useHiddenValues()`; `personal` já obedece |
+| Próximo passo, erro, feito | `<AppNotice kind="next | error | done">`, botões no slot `actions` |
+| Vazio e falha | `<EmptyState>`, `<ErrorState>` |
+| Opções, abas, ajuda | `<SegmentedControl>`, `<LinkTabs>`, `<HelpTip term text>` |
+| Lista de ativos | `<div class="ic-panel"><AssetRow …>` e `assetPath()` em `utils/assets.ts` |
+| Botões | principal: `UButton`; secundário: `color="neutral" variant="outline"`; texto: `variant="ghost"`; apagar: `color="error" variant="outline"` |
+| Classes | `ic-h1`, `ic-h2`, `ic-value`, `ic-meta`, `ic-panel`, `ic-link`, `num`; cores `bg-surface`, `bg-surface-2`, `text-toned`, `text-dimmed`, `border-line`, `text-link`, `bg-c1`…`c4`; ponto de 1100 px: `wide:` |
+| Cor em gráfico | `useChartColors()` e `watch` com `applyOptions`; em SVG ou legenda, `chartColorVar('c1')` |
+| Preferências | `usePreferences()`: `preferences` e `update({ advanced_mode: true })`, que grava sozinho |
+
+- **Item de menu:** acrescentar em `MAIN_NAV`, em `utils/nav.ts`, no mesmo PR da rota.
+- **Telas da v3:** ficam em `components/legacy/`, com `assets/css/legacy.css`. Quem substituir a última apaga os dois, os componentes que só elas usam e `useDashboardQuery`.
+- **Exportar e apagar conta (fase 3):** o lugar está marcado em `pages/perfil.vue`. Depois de apagar, chamar `signOut()`.
+- **Testes de ponta a ponta:** `pnpm test:e2e` (na primeira vez, `pnpm exec playwright install chromium`). Importe `test` de `test/e2e/fixtures.ts`: a API falsa já vem ligada e nada sai para a internet. `await signedIn(page)` abre com sessão; `api.answers['GET /assets/lists'] = { … }` define a resposta, e `reply(503, { detail })` simula erro. Rota sem resposta definida devolve 404.
+
+Decisões (30/12/2026):
+
+- **503 com `detail` é "indisponível", não erro.** Outros 5xx e falta de rede são erro.
+- **"Ligando o servidor" só depois de 14 minutos sem resposta.** O plano grátis desliga com 15 minutos parado; antes disso, demora é só rota lenta.
+- **Escrita não se repete sozinha.** Só leitura tenta de novo quando o servidor volta.
+- **Preferências salvam por opção.** O envio parte do que já está salvo, então telefone e avisos por e-mail, fora da tela, não se perdem.
+- **Tema:** o aparelho aplica antes da primeira pintura; o da conta vale quando chega.
+- **Ícones no pacote.** Antes, o site publicado buscava boa parte deles em `api.iconify.design`.
 
 ## Critérios de aceite
 

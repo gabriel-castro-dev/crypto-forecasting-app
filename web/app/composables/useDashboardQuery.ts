@@ -1,47 +1,27 @@
 import type { Timeframe } from '~/types/api'
+import { assetPath } from '~/utils/assets'
 import { DEFAULT_TIMEFRAME, isTimeframe } from '~/utils/constants'
 
 /**
- * Estado do dashboard na URL (`/graficos?symbol=BTCUSDT&tf=1h`): links compartilháveis e restauráveis
- * após login expirado. `tf` inválido é corrigido silenciosamente para o padrão (ux-spec §7).
+ * Estado dos gráficos de cripto na URL (`/ativo/crypto/BTCUSDT?tf=1h`): link que dá para
+ * compartilhar e que volta igual depois do login. `tf` inválido vira o padrão.
  */
 export function useDashboardQuery() {
   const route = useRoute()
   const router = useRouter()
 
-  function write(patch: { symbol?: string | null, tf?: Timeframe }) {
-    const query: Record<string, string> = {}
-    for (const [k, v] of Object.entries(route.query)) if (typeof v === 'string') query[k] = v
-    if (patch.symbol !== undefined) {
-      if (patch.symbol) query.symbol = patch.symbol
-      else delete query.symbol
-    }
-    if (patch.tf !== undefined) query.tf = patch.tf
-    return router.replace({ query })
-  }
-
   const symbol = computed<string | null>({
     get: () => {
-      const raw = route.query.symbol
-      return typeof raw === 'string' && raw.trim() ? raw.trim().toUpperCase() : null
+      const raw = (route.params as Record<string, unknown>).symbol
+      return typeof raw === 'string' && raw ? raw.toUpperCase() : null
     },
-    set: value => void write({ symbol: value }),
+    set: value => void router.push(value ? { path: assetPath('crypto', value), query: route.query } : '/descobrir'),
   })
 
   const tf = computed<Timeframe>({
-    get: () => {
-      const raw = route.query.tf
-      return isTimeframe(raw) ? raw : DEFAULT_TIMEFRAME
-    },
-    set: value => void write({ tf: value }),
+    get: () => (isTimeframe(route.query.tf) ? route.query.tf : DEFAULT_TIMEFRAME),
+    set: value => void router.replace({ query: { ...route.query, tf: value } }),
   })
 
-  /** Escreve o símbolo inicial na URL sem empilhar histórico. */
-  function ensureSymbol(fallback: string | null) {
-    if (!symbol.value && fallback) return write({ symbol: fallback, tf: tf.value })
-    if (symbol.value && route.query.tf !== tf.value) return write({ tf: tf.value })
-    return Promise.resolve()
-  }
-
-  return { symbol, tf, ensureSymbol }
+  return { symbol, tf }
 }

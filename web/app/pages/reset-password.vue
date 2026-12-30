@@ -4,7 +4,7 @@ import type { FormSubmitEvent } from '@nuxt/ui'
 
 // Sem middleware guest: a sessão de recuperação é uma sessão válida.
 definePageMeta({ layout: 'auth' })
-useHead({ title: 'Redefinir senha · CRYPTO FORECASTING' })
+useHead({ title: 'Senha nova' })
 
 const session = useSupabaseSession()
 const user = useSupabaseUser()
@@ -13,6 +13,7 @@ const supabase = useSupabaseClient()
 const { updatePassword } = useAuthActions()
 const toast = useToast()
 
+// Vale para o link do e-mail e para "Trocar senha" no Perfil.
 // Pronto quando há sessão (o link de recuperação já foi consumido pelo supabase-js) ou evento PASSWORD_RECOVERY.
 const ready = ref(!!session.value)
 const linkInvalid = ref(!!authHash.value?.error)
@@ -34,10 +35,10 @@ const email = computed(() => (user.value?.email as string | undefined) ?? '')
 
 const schema = z.object({
   password: z.string().min(8, 'A senha precisa ter pelo menos 8 caracteres.'),
-  confirm: z.string(),
-}).refine(d => d.password === d.confirm, { message: 'As senhas não coincidem.', path: ['confirm'] })
+})
 type Schema = z.output<typeof schema>
-const state = reactive<Partial<Schema>>({ password: '', confirm: '' })
+const state = reactive<Schema>({ password: '' })
+const form = useTemplateRef('form')
 const submitting = ref(false)
 const error = ref<string | null>(null)
 
@@ -60,67 +61,69 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
 <template>
   <div>
-    <h1 class="cf-h1">
-      Redefinir senha
+    <h1 class="ic-h1">
+      Escolha a senha nova
     </h1>
-    <p class="mt-2 text-[15px] text-muted">
-      Crie uma nova senha<template v-if="email">
-        para <span class="num text-default">{{ email }}</span>
-      </template>.
-    </p>
 
     <div
       v-if="!ready && linkInvalid"
-      class="cf-surface mt-6 px-4 py-3.5 text-[14px]"
-      role="status"
+      class="mt-[18px] grid gap-[18px]"
     >
-      Link expirado ou inválido?
-      <NuxtLink
+      <AppNotice
+        kind="error"
+        :title="AUTH_COPY.linkExpired"
+      />
+      <UButton
         to="/forgot-password"
-        class="text-primary"
-      >
-        Peça um novo
-      </NuxtLink>.
+        block
+        label="Pedir outro link"
+      />
     </div>
-    <div
+    <p
       v-else-if="!ready"
-      class="mt-6 flex items-center gap-2 text-[14px] text-muted"
+      class="mt-[18px] flex items-center gap-2 text-toned"
       role="status"
-      aria-busy="true"
     >
       <UIcon
         name="i-lucide-loader-circle"
-        class="size-4 animate-spin"
-      /> Validando o link…
-    </div>
+        class="size-5 animate-spin"
+        aria-hidden="true"
+      />
+      Conferindo o link…
+    </p>
 
     <UForm
       v-else
+      ref="form"
       :schema="schema"
       :state="state"
-      class="mt-7 space-y-5"
+      class="mt-[18px] grid gap-[18px]"
+      novalidate
+      :validate-on="[]"
+      @input="clearFieldError(form, $event)"
       @submit="onSubmit"
+      @error="focusFirstError"
     >
       <AuthAlert :message="error" />
 
+      <!-- Para o gerenciador de senhas saber de qual conta é. -->
+      <input
+        :value="email"
+        type="email"
+        autocomplete="username"
+        class="hidden"
+        readonly
+        tabindex="-1"
+        aria-hidden="true"
+      >
+
       <UFormField
         name="password"
-        label="Nova senha"
-        size="lg"
+        label="Senha nova"
+        help="Pelo menos 8 caracteres."
       >
         <AuthPasswordField
           v-model="state.password"
-          autocomplete="new-password"
-          show-strength
-        />
-      </UFormField>
-      <UFormField
-        name="confirm"
-        label="Confirmar nova senha"
-        size="lg"
-      >
-        <AuthPasswordField
-          v-model="state.confirm"
           autocomplete="new-password"
         />
       </UFormField>
@@ -128,9 +131,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       <UButton
         type="submit"
         block
-        size="lg"
         :loading="submitting"
-        :label="submitting ? 'Salvando…' : 'Salvar nova senha'"
+        :aria-busy="submitting"
+        :label="submitting ? 'Salvando…' : 'Salvar e entrar'"
       />
     </UForm>
   </div>

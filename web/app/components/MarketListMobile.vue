@@ -77,7 +77,7 @@ function toneClass(v: number | null | undefined) {
         class="cf-rule"
       >
         <NuxtLink
-          :to="{ path: '/graficos', query: { symbol: t.symbol, tf: props.tf } }"
+          :to="{ path: assetPath('crypto', t.symbol), query: { tf: props.tf } }"
           class="flex h-14 items-center justify-between gap-3"
           :class="t.symbol === props.selectedSymbol ? 'cf-row-hover' : ''"
         >

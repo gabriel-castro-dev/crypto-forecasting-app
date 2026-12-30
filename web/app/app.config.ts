@@ -1,44 +1,100 @@
 /**
- * Tema Nuxt UI para o design v3 "Observatório Vivo" (docs/design/Design.md).
- *
- * Regras que este arquivo faz valer:
- * - primária "electric" #3E86F7 (ação, foco, navegação ativa e link);
- * - ciano/gelo/vermelho de dados vivem em `utils/constants.ts` + tokens `--cf-*`,
- *   nunca em `success`/`error` do tema;
- * - `--cf-best` (verde) é exclusivo do melhor cenário no Monte Carlo;
- * - superfície delimitada só em input, popover, menu, modal, drawer, estado e dock
- *   (Design.md §5.1) — por isso o UCard perde qualquer receita de "vidro".
+ * Nuxt UI com a cara do Investclaro (docs/design/Design.md, seção 6). As cores vêm de
+ * `assets/css/main.css`; aqui ficam tamanho, forma e estados.
  */
+const DISABLED = 'disabled:bg-surface-2 aria-disabled:bg-surface-2 disabled:text-dimmed aria-disabled:text-dimmed disabled:ring disabled:ring-inset disabled:ring-line disabled:opacity-100 aria-disabled:opacity-100'
+const FIELD = 'text-default text-base'
+const FIELD_OUTLINE = { variant: 'outline', class: { base: 'bg-surface ring-strong' } } as const
+const FLOAT = 'bg-surface rounded-panel ring-line shadow-[var(--ic-shadow)]'
+
+const fieldSizes = {
+  md: { base: 'min-h-12 px-3.5 text-base' },
+  lg: { base: 'min-h-12 px-3.5 text-base' },
+}
+
 export default defineAppConfig({
   ui: {
     colors: {
-      primary: 'electric',
-      neutral: 'zinc', // os neutros reais vêm dos --ui-* em main.css (navy/gelo)
+      primary: 'petrol',
+      neutral: 'zinc',
     },
     icons: {
       loading: 'i-lucide-loader-circle',
     },
     button: {
-      // Microinteração: 180–280 ms, sem animar propriedades de layout.
-      slots: { base: 'transition-[color,background-color,border-color,opacity] duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)]' },
+      slots: {
+        base: `font-[550] justify-center transition-[color,background-color,transform] duration-160 active:scale-[.98] disabled:active:scale-100 ${DISABLED}`,
+      },
+      variants: {
+        size: {
+          sm: { base: 'min-h-9 px-3 text-sm gap-1.5', leadingIcon: 'size-4', trailingIcon: 'size-4' },
+          md: { base: 'min-h-11 px-[18px] text-[0.9375rem] gap-2', leadingIcon: 'size-5', trailingIcon: 'size-5' },
+          lg: { base: 'min-h-11 px-[18px] text-[0.9375rem] gap-2', leadingIcon: 'size-5', trailingIcon: 'size-5' },
+        },
+      },
+      compoundVariants: [
+        // principal · secundário · texto · apagar
+        { color: 'primary', variant: 'solid', class: 'hover:bg-primary-hover active:bg-primary-hover disabled:bg-surface-2 aria-disabled:bg-surface-2' },
+        { color: 'neutral', variant: 'outline', class: 'bg-surface ring-strong text-default hover:bg-surface-2 active:bg-surface-2 disabled:bg-surface-2' },
+        { color: 'primary', variant: 'ghost', class: 'px-2.5 text-link hover:bg-surface-2 active:bg-surface-2' },
+        { color: 'primary', variant: 'link', class: 'text-link hover:text-link underline' },
+        { color: 'error', variant: 'outline', class: 'bg-transparent ring-fall text-fall hover:bg-fall-soft active:bg-fall-soft' },
+        { color: 'neutral', variant: 'ghost', class: 'text-toned hover:text-default hover:bg-surface-2 active:bg-surface-2' },
+        // enviando: bloqueado, mas com a cara de sempre
+        { loading: true, color: 'primary', variant: 'solid', class: 'disabled:bg-primary aria-disabled:bg-primary disabled:text-inverted disabled:ring-0' },
+        { loading: true, color: 'neutral', variant: 'outline', class: 'disabled:bg-surface disabled:text-default disabled:ring-strong' },
+        { loading: true, color: 'primary', variant: 'ghost', class: 'disabled:bg-transparent disabled:text-link disabled:ring-0' },
+        // só ícone: alvo de 44 px
+        { size: ['md', 'lg'], square: true, class: 'size-11 p-0' },
+      ],
     },
-    modal: {
-      slots: { content: 'rounded-xl ring-[var(--cf-hairline)]' },
+    input: {
+      slots: { base: FIELD },
+      variants: { size: fieldSizes },
+      compoundVariants: [
+        FIELD_OUTLINE,
+        { color: 'error', highlight: true, class: 'ring-2 ring-fall' },
+      ],
     },
-    drawer: {
-      slots: { content: 'ring-[var(--cf-hairline)]' },
-    },
-    popover: {
-      slots: { content: 'rounded-xl ring-[var(--cf-hairline)]' },
-    },
-    dropdownMenu: {
-      slots: { content: 'rounded-xl ring-[var(--cf-hairline)]' },
+    inputMenu: {
+      compoundVariants: [FIELD_OUTLINE],
+      slots: { base: FIELD, content: FLOAT, item: 'px-3 py-2.5 text-[0.9375rem] data-highlighted:not-data-disabled:before:bg-surface-2' },
+      variants: { size: fieldSizes },
     },
     selectMenu: {
-      slots: { content: 'rounded-xl ring-[var(--cf-hairline)]' },
+      compoundVariants: [FIELD_OUTLINE],
+      slots: { base: FIELD, content: FLOAT },
     },
-    tooltip: {
-      slots: { content: 'rounded-lg ring-[var(--cf-hairline)]' },
+    formField: {
+      slots: {
+        label: 'text-[0.9375rem] font-[550]',
+        container: 'mt-1.5',
+        help: 'mt-1.5 text-[0.8125rem] text-dimmed',
+        error: 'ic-field-error mt-1.5 text-sm text-fall',
+      },
     },
+    badge: {
+      variants: { size: { md: { base: 'rounded-[6px] px-2 py-0.5 text-[0.8125rem] leading-5 font-[550]' } } },
+      compoundVariants: [{ color: 'neutral', variant: 'outline', class: 'bg-transparent ring-strong text-toned' }],
+    },
+    switch: {
+      slots: {
+        root: 'min-h-11 items-center',
+        base: 'data-[state=unchecked]:bg-strong',
+        thumb: 'bg-surface shadow-none group-data-[state=checked]:bg-(--ic-on-primary)',
+        label: 'text-[0.9375rem]',
+        description: 'text-[0.8125rem] text-dimmed',
+      },
+    },
+    modal: {
+      slots: { content: FLOAT },
+      variants: { overlay: { true: { overlay: 'bg-(--ic-veil)' } } },
+    },
+    drawer: { slots: { content: 'bg-surface ring-line', overlay: 'bg-(--ic-veil)' } },
+    popover: { slots: { content: FLOAT } },
+    dropdownMenu: { slots: { content: FLOAT } },
+    tooltip: { slots: { content: 'h-auto bg-surface rounded-option ring-line px-3 py-1.5 text-[0.8125rem] shadow-[var(--ic-shadow)]' } },
+    toast: { slots: { root: 'bg-surface rounded-panel ring-line shadow-[var(--ic-shadow)]' } },
+    skeleton: { base: 'animate-none rounded-option bg-surface-2' },
   },
 })
