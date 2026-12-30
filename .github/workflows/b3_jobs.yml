@@ -1,6 +1,7 @@
 name: Coleta de Dados da B3 (Docker)
 
-# Fontes públicas e gratuitas (ADR-0006): Yahoo, Banco Central e brapi, sem chave.
+# Fontes públicas e gratuitas (ADR-0006): Yahoo, Banco Central, brapi, B3, CVM e
+# FNET, sem chave.
 
 on:
   schedule:
@@ -9,6 +10,8 @@ on:
     # Rodar duas vezes não duplica nem altera linhas.
     - cron: '0 10 * * 2-6'
     - cron: '30 13 * * 2-6'
+    # Proventos: depois da primeira rodada de preços, com os avisos publicados na véspera.
+    - cron: '30 11 * * 2-6'
     - cron: '0 12 1 1,4,7,10 *'   # início do trimestre: universo dos 150 ativos
 
   workflow_dispatch:
@@ -20,6 +23,7 @@ on:
         type: choice
         options:
           - b3-daily
+          - b3-events
           - b3-universe
 
 permissions:
@@ -37,7 +41,7 @@ jobs:
     timeout-minutes: 45
     env:
       JOBS_IMAGE: ghcr.io/${{ github.repository }}/crypto-jobs:latest
-      JOB: ${{ inputs.job_to_run || (github.event.schedule == '0 12 1 1,4,7,10 *' && 'b3-universe') || 'b3-daily' }}
+      JOB: ${{ inputs.job_to_run || (github.event.schedule == '0 12 1 1,4,7,10 *' && 'b3-universe') || (github.event.schedule == '30 11 * * 2-6' && 'b3-events') || 'b3-daily' }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
     steps:
