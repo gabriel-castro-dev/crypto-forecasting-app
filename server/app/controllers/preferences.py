@@ -58,5 +58,5 @@ def save_preferences(
     documento vem sempre do token — `user_id` ou `email` no corpo são
     rejeitados com 422.
     """
-    stored = repo.upsert(claims.sub, payload.model_dump())
+    stored = repo.upsert(claims.sub, payload.model_dump(mode="json"))
     return _to_response(stored, claims.email)
