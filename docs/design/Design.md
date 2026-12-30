@@ -54,8 +54,9 @@ Até 3 itens, nesta ordem, sem repetir ativo:
 
 1. Provento anunciado ou pago desde o último pregão.
 2. Ativo que mais pesou no resultado do dia, para cima ou para baixo, se passar de 0,1% da carteira.
-3. Fato relevante de ativo da pessoa, publicado desde o último pregão. No máximo um: o do ativo com maior peso.
-4. Sinal novo em ativo que a pessoa tem: preço fora da faixa ou mudança de risco.
+3. Mudança de regra que pode afetar a carteira. No máximo uma; regras abaixo.
+4. Fato relevante de ativo da pessoa, publicado desde o último pregão. No máximo um: o do ativo com maior peso.
+5. Sinal novo em ativo que a pessoa tem: preço fora da faixa ou mudança de risco.
 
 A ordem acima decide quem entra. Na tela, o que mais pesou no dia vem primeiro.
 
@@ -75,7 +76,7 @@ Por quê: a pergunta do Início é sobre dinheiro, e a notícia só interessa al
 - é nova para ela: não foi aberta neste aparelho e saiu há até 30 dias;
 - a regra vai valer, ou começou a valer há até 30 dias quando o aviso foi publicado. Regra antiga publicada agora fica só em Mudanças.
 
-Ela ocupa a terceira vaga, à frente do fato relevante e do sinal novo, porque aparece poucas vezes por ano e some ao ser aberta. Duas no mesmo período: a que começa a valer primeiro. Título do aviso na primeira linha; na segunda, "Regra nova em 01/01/2027. Pode afetar KNCR11 e HGLG11."
+Ela ocupa a terceira vaga, à frente do fato relevante e do sinal novo, porque aparece poucas vezes por ano e some ao ser aberta. Duas no mesmo período: a que começa a valer primeiro. Título do aviso na primeira linha; na segunda, "Regra nova em 01/01/2027. Pode afetar KNCR11 e HGLG11."; se já vale, "Regra nova desde 01/01/2027." Aviso corrigido conta os 30 dias da correção.
 
 ## 3. Navegação
 

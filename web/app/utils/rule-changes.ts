@@ -82,6 +82,35 @@ export function ruleChangeImpact(change: RuleChange, holdings: Holdings): { mayA
   return { mayAffect: symbols.length > 0 || (crypto_mode && !!holdings.usesCrypto), symbols }
 }
 
+/** Avisos já abertos: de quem e quais, só neste aparelho. */
+export const CHANGES_OPENED_KEY = 'ic:changes-opened'
+
+/** O dia em que o aviso ficou como está. Corrigido, ele volta a contar como novo. */
+const lastTouched = (change: RuleChange) => change.correction?.date ?? change.published_on
+export const noticeVersion = (change: RuleChange) => `${change.id}@${lastTouched(change)}`
+
+const NEW_FOR_DAYS = 30
+const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000
+
+/**
+ * A mudança que entra no Início, no máximo uma (Design.md, seção 2): pode afetar a carteira, é nova
+ * para a pessoa e não é regra antiga publicada agora. Com duas, a que começa a valer primeiro.
+ */
+export function ruleChangeForHome(
+  changes: readonly RuleChange[],
+  input: { positions: Holdings['positions'], opened: readonly string[], now?: Date },
+): { change: RuleChange, symbols: string[] } | null {
+  const today = dayOf(input.now ?? new Date())
+  const [first] = changes
+    .filter(change => !input.opened.includes(noticeVersion(change))
+      && daysBetween(lastTouched(change), today) <= NEW_FOR_DAYS
+      && daysBetween(change.effective_date, change.published_on) <= NEW_FOR_DAYS)
+    .map(change => ({ change, symbols: ruleChangeImpact(change, { positions: input.positions }).symbols }))
+    .filter(({ symbols }) => symbols.length)
+    .sort((a, b) => a.change.effective_date.localeCompare(b.change.effective_date))
+  return first ?? null
+}
+
 /** Pode afetar KNCR11 e HGLG11 · com mais de 3: Pode afetar KNCR11, HGLG11 e mais 2. */
 export function mayAffectLabel(symbols: readonly string[]): string {
   if (!symbols.length) return ''

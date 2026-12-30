@@ -1,12 +1,21 @@
 <script setup lang="ts">
 import { ruleChanges } from '#build/mudancas'
-import { boldParts, fullDate, ruleChangeSections } from '~/utils/rule-changes'
+import { boldParts, fullDate, ruleChangeImpact, ruleChangeSections } from '~/utils/rule-changes'
 
 /** Um aviso: isso me afeta? O que faço? */
 const route = useRoute('mudancas-id')
 const change = ruleChanges.find(item => item.id === route.params.id)
 const title = change?.title ?? 'Não encontramos este aviso'
-const sections = change ? ruleChangeSections(change) : []
+
+// A carteira é só apoio: o aviso abre sem esperar por ela, e sem ela o bloco não aparece.
+const portfolio = usePortfolioSummary()
+const symbols = computed(() => (change ? ruleChangeImpact(change, { positions: portfolio.data.value?.summary?.positions ?? [] }).symbols : []))
+const sections = computed(() => (change ? ruleChangeSections(change, { withNote: !symbols.value.length }) : []))
+
+const { markOpened } = useChangesOpened()
+onMounted(() => {
+  if (change) markOpened(change)
+})
 
 useHead({ title })
 </script>
@@ -32,6 +41,12 @@ useHead({ title })
           Corrigido em {{ fullDate(change.correction.date) }}: {{ change.correction.text }}
         </p>
       </div>
+
+      <ChangesChangeImpact
+        v-if="symbols.length"
+        :symbols="symbols"
+        :note="change.affects.note"
+      />
 
       <section
         v-for="section in sections"

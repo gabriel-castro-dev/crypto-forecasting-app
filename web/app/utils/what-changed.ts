@@ -5,9 +5,11 @@ import { formatDay, formatMoney } from './br-format'
 import { formatNumber } from './format'
 import { newsDate } from './news'
 import { incomeAmounts, INCOME_LABEL } from './portfolio'
+import { fullDate, isInEffect, mayAffectLabel, type RuleChange } from './rule-changes'
 import type { TextPart } from './text-parts'
 
 export interface ChangeItem {
+  /** O ativo do item. Em mudança de regra, o `id` do aviso: ela não tira a vez de nenhum ativo. */
   symbol: string
   /** Outros ativos da pessoa no mesmo item: PETR3, no fato relevante de PETR4. */
   also?: string[]
@@ -48,6 +50,16 @@ function heaviestItem(summary: Summary, news: NewsHighlights | null): ChangeItem
     title: `${top.symbol} ${rose ? 'subiu' : 'caiu'} ${formatNumber(Math.abs(top.day_change_pct!))}%`,
     detail: ['Foi o que mais pesou no dia: ', { money: top.day_contribution!, sign: true }, ' na sua carteira.', ...(hasTexts ? [' Veja o que saiu nesse dia.'] : [])],
     to: assetPath(top.market, top.symbol) + (hasTexts ? '#por-que-mexeu' : ''),
+  }
+}
+
+function ruleItem({ change, symbols }: { change: RuleChange, symbols: string[] }, now: Date): ChangeItem {
+  return {
+    symbol: change.id,
+    icon: 'i-lucide-landmark',
+    title: change.title,
+    detail: [`Regra nova ${isInEffect(change, now) ? 'desde' : 'em'} ${fullDate(change.effective_date)}. ${mayAffectLabel(symbols)}.`],
+    to: `/mudancas/${change.id}`,
   }
 }
 
@@ -120,9 +132,11 @@ export function whatChanged(input: {
   signals: readonly PortfolioSignal[]
   /** `null` quando as notícias não estão disponíveis. */
   news?: NewsHighlights | null
+  /** De `ruleChangeForHome`. */
+  ruleChange?: { change: RuleChange, symbols: string[] } | null
   now?: Date
 }): ChangeItem[] {
-  const { summary, received, signals, news = null, now = new Date() } = input
+  const { summary, received, signals, news = null, ruleChange = null, now = new Date() } = input
   const session = summary.session_date
   const items: ChangeItem[] = []
   const listed = new Set<string>()
@@ -136,6 +150,7 @@ export function whatChanged(input: {
   received.filter(row => session && row.payment_date && row.payment_date >= session).forEach(row => add(paidItem(row, now)))
   const heaviest = heaviestItem(summary, news)
   add(heaviest)
+  if (ruleChange) add(ruleItem(ruleChange, now))
   add(materialFactItem(summary, news, listed, now))
   signals.filter(signal => signal.is_new).forEach(signal => add(signalItem(signal)))
 

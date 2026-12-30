@@ -5,6 +5,8 @@ import type { Page } from '@playwright/test'
 import { NOTICES_PORT } from '../../playwright.config'
 import { readRuleChanges } from '../../config/rule-changes'
 import { expect, signedIn, test } from './fixtures'
+import { NOW } from './orders-data'
+import { withPortfolio } from './portfolio-data'
 
 const root = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url))
 const isMobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 768
@@ -77,6 +79,29 @@ test.describe('com avisos fictícios', () => {
 
     await page.getByRole('link', { name: isMobile(page) ? 'Voltar para Mudanças' : 'Mudanças' }).last().click()
     await expect(page).toHaveURL(/\/mudancas$/)
+  })
+
+  test('do Início ao aviso que pode afetar a carteira; aberto, ele sai do Início', async ({ page, api }) => {
+    withPortfolio(api)
+    await page.clock.setFixedTime(NOW)
+    await signedIn(page)
+    await page.goto('/')
+    const row = page.getByRole('main').locator('a[href^="/mudancas/"]')
+    await expect(row).toHaveText(/fundos inventados.*Regra nova em 01\/01\/2099\. Pode afetar HGLG11 e KNCR11\./)
+    await row.click()
+
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Pode afetar sua carteira', 'O que muda', 'Para quem', 'A partir de quando', 'O que fazer', 'Fonte oficial'])
+    await expect(page.getByText('Você tem HGLG11 e KNCR11. Não sabemos quais fundos inventados têm esses títulos.')).toBeVisible()
+    await expect(page.getByText(/Não sabemos quais fundos/)).toHaveCount(1)
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+    expect(violations.map(v => v.id)).toEqual([])
+    await page.getByRole('link', { name: 'KNCR11' }).click()
+    await expect(page).toHaveURL(/\/ativo\/b3\/KNCR11$/)
+
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: 'O que mudou no seu dinheiro' })).toBeVisible()
+    await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0)
+    await expect(row).toHaveCount(0)
   })
 
   test('aviso corrigido diz o que mudou; rascunho e endereço errado não abrem', async ({ page }) => {

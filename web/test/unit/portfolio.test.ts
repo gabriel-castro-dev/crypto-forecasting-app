@@ -6,6 +6,7 @@ import { monthName, nextStep, type OrderToAnswer } from '../../app/utils/next-st
 import { classWeights, incomeAmounts, incomeYear, isEmptyPortfolio, sortPositions, splitUpcoming, taxNote } from '../../app/utils/portfolio'
 import { approximate, drawdownText, riskHeadline, sectorRows, weightText } from '../../app/utils/risk-text'
 import { whatChanged } from '../../app/utils/what-changed'
+import type { RuleChange } from '../../app/utils/rule-changes'
 import type { NewsHighlights } from '../../app/types/news'
 import type { Income, PortfolioSignal, Position, Risk, Summary } from '../../app/types/portfolio'
 
@@ -118,6 +119,18 @@ describe('notícias em "o que mudou"', () => {
   it('respeita o limite de 3 e fica à frente do sinal novo', () => {
     const items = changed({ moves: [move], material_facts: [fact('WEGE3', 3)] }, { received: [income()], signals: [signal({ symbol: 'VALE3' })] })
     expect(items.map(item => item.symbol)).toEqual(['PETR4', 'KNCR11', 'WEGE3'])
+  })
+  it('mudança de regra fica à frente do fato relevante e não tira a vez do ativo que cita', () => {
+    const rule: RuleChange = {
+      id: 'regra', title: 'Fundos passam a pagar 5%', topic: 'imposto', effective_date: '2027-01-01', published_on: '2026-12-30', checked_on: '2026-12-30',
+      what_changes: '', who: '', when: '', what_to_do: '', affects: { asset_classes: ['fii'], crypto_mode: false }, sources: [],
+    }
+    const news = { moves: [], material_facts: [fact('WEGE3', 3)] }
+    const ruleChange = { change: rule, symbols: ['KNCR11', 'HGLG11'] }
+    const items = changed(news, { received: [income()], ruleChange })
+    expect(items.map(item => item.symbol)).toEqual(['PETR4', 'KNCR11', 'regra'])
+    expect(items[2]).toMatchObject({ title: rule.title, detail: ['Regra nova em 01/01/2027. Pode afetar KNCR11 e HGLG11.'], to: '/mudancas/regra' })
+    expect(changed(null, { ruleChange, now: new Date('2027-01-02T12:00:00Z') }).at(-1)?.detail).toEqual(['Regra nova desde 01/01/2027. Pode afetar KNCR11 e HGLG11.'])
   })
 })
 

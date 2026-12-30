@@ -1,4 +1,5 @@
 import { clearCopies } from '~/utils/local-copy'
+import { CHANGES_OPENED_KEY } from '~/utils/rule-changes'
 import { SALES_RESOLVED_KEY } from '~/utils/sales'
 
 /**
@@ -15,8 +16,11 @@ export default defineNuxtPlugin({
 
     watch(id, (current, previous) => {
       clearCopies(localStorage, current)
-      // Com outra pessoa, ou ninguém, "Já resolvi" também sai. Ao abrir o site, `previous` é vazio.
-      if (!current || previous) localStorage.removeItem(SALES_RESOLVED_KEY)
+      // Com outra pessoa, ou ninguém, "Já resolvi" e os avisos abertos também saem. Ao abrir o site, `previous` é vazio.
+      if (!current || previous) {
+        localStorage.removeItem(SALES_RESOLVED_KEY)
+        localStorage.removeItem(CHANGES_OPENED_KEY)
+      }
       if (!previous) return
       pendingPreferences.value = {}
       clearNuxtData()
