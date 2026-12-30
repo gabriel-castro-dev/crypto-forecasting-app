@@ -8,7 +8,6 @@ from datetime import date
 from app.market_data.models import Market
 from app.repositories.base import BaseRepository
 
-
 # Faixa histórica de ativo fora do universo: serve à carteira de quem o tem, e não ao placar.
 OUTSIDE_UNIVERSE = "historical-outside-universe"
 
