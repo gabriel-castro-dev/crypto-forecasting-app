@@ -40,7 +40,7 @@ for (const theme of ['light', 'dark']) {
     await expectAccessible(page)
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Avisos, 3 novos' }).click()
-    await expect(page.getByRole('heading', { name: 'Avisos', exact: true })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Para ver agora' })).toBeVisible()
     await expectAccessible(page)
   })
 }

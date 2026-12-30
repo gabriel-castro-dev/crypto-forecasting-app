@@ -215,7 +215,7 @@
   }
 }
 
-/* De quando é o dado, e a nota embaixo de um gráfico ou lista */
+/* Frase do topo, embaixo do total */
 @utility ic-lead {
   font-size: 1.0625rem;
 
@@ -224,6 +224,7 @@
   }
 }
 
+/* De quando é o dado, e a nota embaixo de um gráfico ou lista */
 @utility ic-meta {
   font-size: 0.9375rem;
   line-height: 1.38;
