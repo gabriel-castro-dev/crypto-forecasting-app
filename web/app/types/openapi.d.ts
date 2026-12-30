@@ -437,6 +437,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Orders
+         * @description Ordens, da mais recente para a mais antiga. `state` pode ser repetido.
+         */
+        get: operations["list_orders_api_v1_orders_get"];
+        put?: never;
+        /**
+         * Create Order
+         * @description Guarda a ordem confirmada. Repetir com a mesma `idempotency_key` devolve a mesma ordem.
+         */
+        post: operations["create_order_api_v1_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Order
+         * @description Uma ordem, com o histórico.
+         */
+        get: operations["get_order_api_v1_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Order
+         * @description Cancela. Simulada que já passou por uma abertura fica com `cancel_requested`.
+         */
+        post: operations["cancel_order_api_v1_orders__order_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{order_id}/executed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Order Executed
+         * @description A pessoa executou na corretora: cria o lançamento na carteira real. Vale para vencida.
+         */
+        post: operations["mark_order_executed_api_v1_orders__order_id__executed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{order_id}/not_executed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Order Not Executed
+         * @description Encerra a pergunta: cancela a ordem pronta ou registra a resposta na vencida.
+         */
+        post: operations["mark_order_not_executed_api_v1_orders__order_id__not_executed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Order
+         * @description Resumo para a tela de confirmação, sem gravar. `refusal` diz por que não dá para seguir.
+         */
+        post: operations["preview_order_api_v1_orders_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portfolios": {
         parameters: {
             query?: never;
@@ -446,7 +570,9 @@ export interface paths {
         };
         /**
          * List Portfolios
-         * @description Carteiras da pessoa, da mais antiga para a mais nova. Lista vazia: ainda não tem.
+         * @description Carteiras reais, da mais antiga para a mais nova. Lista vazia: ainda não tem.
+         *
+         *     As simuladas ficam em `/simulations`, para nunca entrarem na soma do que é real.
          */
         get: operations["list_portfolios_api_v1_portfolios_get"];
         put?: never;
@@ -769,6 +895,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/simulations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Simulations
+         * @description Dinheiro fictício em cada mercado. Antes da primeira ordem, mostra os valores padrão.
+         */
+        get: operations["list_simulations_api_v1_simulations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/simulations/{market}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Configure Simulation
+         * @description Escolhe o saldo inicial, até a primeira ordem, e o custo das ordens, quando quiser.
+         */
+        put: operations["configure_simulation_api_v1_simulations__market__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/symbols": {
         parameters: {
             query?: never;
@@ -1058,6 +1224,13 @@ export interface components {
             /** Value */
             value: number;
         };
+        /** BrokerLotOut */
+        BrokerLotOut: {
+            /** Quantity */
+            quantity: number;
+            /** Symbol */
+            symbol: string;
+        };
         /**
          * ChartSettings
          * @description Chart rendering preferences (accessibility).
@@ -1202,6 +1375,12 @@ export interface components {
             /** Upper */
             upper: number;
         };
+        /**
+         * ExecutorName
+         * @description Who carries the order out. Real brokers join in phases 7 and 8.
+         * @enum {string}
+         */
+        ExecutorName: "simulated" | "prepared";
         /**
          * FeatureRowOut
          * @description One indicator row from features_{15m,1h,24h}.
@@ -1713,6 +1892,303 @@ export interface components {
             unrecognized: components["schemas"]["UnrecognizedOut"][];
         };
         /**
+         * OrderDetailOut
+         * @description ``events`` is the history, oldest first.
+         */
+        OrderDetailOut: {
+            /** Broker Lots */
+            broker_lots: components["schemas"]["BrokerLotOut"][];
+            /** Broker Symbol */
+            broker_symbol?: string | null;
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Can Mark Executed */
+            can_mark_executed: boolean;
+            /** Cancel Requested */
+            cancel_requested: boolean;
+            /**
+             * Confirmed At
+             * Format: date-time
+             */
+            confirmed_at: string;
+            /** Currency */
+            currency: string;
+            /** Estimated Costs */
+            estimated_costs: number;
+            /** Events */
+            events: components["schemas"]["OrderEventOut"][];
+            /** Executed Costs */
+            executed_costs?: number | null;
+            /** Executed On */
+            executed_on?: string | null;
+            /** Executed Price */
+            executed_price?: number | null;
+            /** Executed Quantity */
+            executed_quantity?: number | null;
+            /** Executes At */
+            executes_at?: string | null;
+            executor: components["schemas"]["ExecutorName"];
+            /** Id */
+            id: string;
+            /** Limit Price */
+            limit_price?: number | null;
+            /** Lot Kind */
+            lot_kind?: ("standard" | "fractional" | "mixed") | null;
+            market: components["schemas"]["Market"];
+            /** Name */
+            name: string;
+            /** Needs Answer */
+            needs_answer: boolean;
+            order_type: components["schemas"]["OrderType"];
+            /** Quantity */
+            quantity: number;
+            /** Reference Price */
+            reference_price: number;
+            reject_reason?: components["schemas"]["RejectReason"] | null;
+            side: components["schemas"]["Side"];
+            state: components["schemas"]["OrderState"];
+            /** Symbol */
+            symbol: string;
+            /** Total */
+            total: number;
+            /**
+             * Valid Until
+             * Format: date
+             */
+            valid_until: string;
+        };
+        /**
+         * OrderEventOut
+         * @description A state the order reached, or ``cancel_requested`` or ``not_executed``.
+         */
+        OrderEventOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Event */
+            event: string;
+        };
+        /**
+         * OrderExecutedIn
+         * @description What the broker's note says. ``costs`` is estimated when omitted.
+         */
+        OrderExecutedIn: {
+            /** Costs */
+            costs?: number | string | null;
+            /**
+             * Date
+             * @description hoje, quando omitida
+             */
+            date?: string | null;
+            /** Price */
+            price: number | string;
+            /** Quantity */
+            quantity: number | string;
+        };
+        /**
+         * OrderIn
+         * @description The order the person confirmed.
+         *
+         *     ``idempotency_key`` is a UUID made when the summary opens. Send the same one when
+         *     repeating after a failure: it never makes a second order.
+         */
+        OrderIn: {
+            executor: components["schemas"]["ExecutorName"];
+            /**
+             * Idempotency Key
+             * Format: uuid
+             */
+            idempotency_key: string;
+            /** Limit Price */
+            limit_price?: number | string | null;
+            /** @default b3 */
+            market: components["schemas"]["Market"];
+            /** @default market */
+            order_type: components["schemas"]["OrderType"];
+            /** Quantity */
+            quantity: number | string;
+            side: components["schemas"]["Side"];
+            /** Symbol */
+            symbol: string;
+            /**
+             * Valid Until
+             * @description obrigatória na limitada; na outra, o servidor escolhe
+             */
+            valid_until?: string | null;
+        };
+        /**
+         * OrderOut
+         * @description One order.
+         *
+         *     ``total`` is what was executed, or the estimate while it was not. ``executes_at`` exists
+         *     while a simulated order waits for its first session; a limit order may take longer.
+         *     ``needs_answer``: ask whether the person executed it at the broker.
+         *     ``cancel_requested``: a session may have used the order already, so the answer comes with
+         *     the next prices. ``can_mark_executed`` stays true for an expired prepared order.
+         */
+        OrderOut: {
+            /** Broker Lots */
+            broker_lots: components["schemas"]["BrokerLotOut"][];
+            /** Broker Symbol */
+            broker_symbol?: string | null;
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Can Mark Executed */
+            can_mark_executed: boolean;
+            /** Cancel Requested */
+            cancel_requested: boolean;
+            /**
+             * Confirmed At
+             * Format: date-time
+             */
+            confirmed_at: string;
+            /** Currency */
+            currency: string;
+            /** Estimated Costs */
+            estimated_costs: number;
+            /** Executed Costs */
+            executed_costs?: number | null;
+            /** Executed On */
+            executed_on?: string | null;
+            /** Executed Price */
+            executed_price?: number | null;
+            /** Executed Quantity */
+            executed_quantity?: number | null;
+            /** Executes At */
+            executes_at?: string | null;
+            executor: components["schemas"]["ExecutorName"];
+            /** Id */
+            id: string;
+            /** Limit Price */
+            limit_price?: number | null;
+            /** Lot Kind */
+            lot_kind?: ("standard" | "fractional" | "mixed") | null;
+            market: components["schemas"]["Market"];
+            /** Name */
+            name: string;
+            /** Needs Answer */
+            needs_answer: boolean;
+            order_type: components["schemas"]["OrderType"];
+            /** Quantity */
+            quantity: number;
+            /** Reference Price */
+            reference_price: number;
+            reject_reason?: components["schemas"]["RejectReason"] | null;
+            side: components["schemas"]["Side"];
+            state: components["schemas"]["OrderState"];
+            /** Symbol */
+            symbol: string;
+            /** Total */
+            total: number;
+            /**
+             * Valid Until
+             * Format: date
+             */
+            valid_until: string;
+        };
+        /**
+         * OrderPreviewIn
+         * @description Either ``quantity`` or ``amount``, the money to use, costs included.
+         */
+        OrderPreviewIn: {
+            /** Amount */
+            amount?: number | string | null;
+            executor: components["schemas"]["ExecutorName"];
+            /** Limit Price */
+            limit_price?: number | string | null;
+            /** @default b3 */
+            market: components["schemas"]["Market"];
+            /** @default market */
+            order_type: components["schemas"]["OrderType"];
+            /** Quantity */
+            quantity?: number | string | null;
+            side: components["schemas"]["Side"];
+            /** Symbol */
+            symbol: string;
+            /**
+             * Valid Until
+             * @description obrigatória na limitada; na outra, o servidor escolhe
+             */
+            valid_until?: string | null;
+        };
+        /**
+         * OrderPreviewOut
+         * @description The summary to confirm.
+         *
+         *     ``reference_price`` is the last known price, never the one of the execution, and is
+         *     ``null`` for an asset without a recent price, which only accepts limit orders.
+         *     ``estimated_costs`` and ``total`` use the limit when there is one.
+         *     ``refusal`` is ready to show; while it is there, confirming answers 409 with the same text.
+         *     ``executes_at`` and ``balance_after`` exist only in simulations. The weights are of the
+         *     **real** portfolio, even in simulations, and are ``null`` without one.
+         *     ``broker_lots`` has two items when the quantity needs two orders at the broker, and
+         *     ``broker_symbol`` is the first; both are empty in crypto.
+         */
+        OrderPreviewOut: {
+            /** Available Quantity */
+            available_quantity?: number | null;
+            /** Balance After */
+            balance_after?: number | null;
+            /** Broker Lots */
+            broker_lots: components["schemas"]["BrokerLotOut"][];
+            /** Broker Symbol */
+            broker_symbol?: string | null;
+            /** Cost Pct */
+            cost_pct: number;
+            /** Currency */
+            currency: string;
+            /** Estimated Costs */
+            estimated_costs: number;
+            /** Executes At */
+            executes_at?: string | null;
+            executor: components["schemas"]["ExecutorName"];
+            /** Limit Price */
+            limit_price?: number | null;
+            /** Lot Kind */
+            lot_kind?: ("standard" | "fractional" | "mixed") | null;
+            market: components["schemas"]["Market"];
+            /** Name */
+            name: string;
+            order_type: components["schemas"]["OrderType"];
+            /** Quantity */
+            quantity: number;
+            /** Reference At */
+            reference_at?: string | null;
+            /** Reference Date */
+            reference_date?: string | null;
+            /** Reference Price */
+            reference_price?: number | null;
+            /** Refusal */
+            refusal?: string | null;
+            side: components["schemas"]["Side"];
+            /** Symbol */
+            symbol: string;
+            /** Total */
+            total: number;
+            /**
+             * Valid Until
+             * Format: date
+             */
+            valid_until: string;
+            /** Weight After Pct */
+            weight_after_pct?: number | null;
+            /** Weight Before Pct */
+            weight_before_pct?: number | null;
+        };
+        /**
+         * OrderState
+         * @description The allowed changes between states are in the database (``check_order_transition``).
+         * @enum {string}
+         */
+        OrderState: "draft" | "confirmed" | "pending" | "filled" | "partially_filled" | "handed_off" | "cancelled" | "rejected" | "expired" | "unknown";
+        /**
+         * OrderType
+         * @enum {string}
+         */
+        OrderType: "market" | "limit";
+        /**
          * PerformanceOut
          * @description Time-weighted return, so deposits and withdrawals do not change the comparison.
          *
@@ -1771,9 +2247,9 @@ export interface components {
             /**
              * Kind
              * @default real
-             * @enum {string}
+             * @constant
              */
-            kind: "real" | "simulated";
+            kind: "real";
             /**
              * Name
              * @default Minha carteira
@@ -1979,6 +2455,11 @@ export interface components {
             };
         };
         /**
+         * RejectReason
+         * @enum {string}
+         */
+        RejectReason: "insufficient_balance" | "insufficient_quantity" | "split";
+        /**
          * ResolutionIn
          * @description Which asset a code of the file is now, or ``later`` to be asked again.
          */
@@ -2050,6 +2531,11 @@ export interface components {
             total: number;
         };
         /**
+         * Side
+         * @enum {string}
+         */
+        Side: "buy" | "sell";
+        /**
          * SignalKind
          * @enum {string}
          */
@@ -2079,6 +2565,72 @@ export interface components {
             reason_values: {
                 [key: string]: number;
             };
+        };
+        /** SimulatedPositionOut */
+        SimulatedPositionOut: {
+            asset_class: components["schemas"]["AssetClass"];
+            /** Average Price */
+            average_price?: number | null;
+            /** Name */
+            name: string;
+            /** Price */
+            price?: number | null;
+            /** Quantity */
+            quantity: number;
+            /** Result Pct */
+            result_pct?: number | null;
+            /** Symbol */
+            symbol: string;
+            /** Value */
+            value: number;
+        };
+        /**
+         * SimulationIn
+         * @description What is omitted keeps its value, or gets the default in the first time.
+         *
+         *     ``initial_balance`` cannot change after the first simulated order. ``cost_pct`` is a
+         *     percentage of each trade and applies to the executions from then on.
+         */
+        SimulationIn: {
+            /** Cost Pct */
+            cost_pct?: number | string | null;
+            /** Initial Balance */
+            initial_balance?: number | string | null;
+        };
+        /**
+         * SimulationOut
+         * @description Fictitious money in one market. Never add it to the real portfolio.
+         *
+         *     ``portfolio_id`` and ``start_date`` are ``null`` before the first order: the other values
+         *     are the defaults it would start with. ``free_balance`` already discounts
+         *     ``reserved_balance``, the purchases waiting for a price. ``invested_value`` is what the
+         *     positions are worth now.
+         */
+        SimulationOut: {
+            /** Cost Pct */
+            cost_pct: number;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "BRL" | "USDT";
+            /** Free Balance */
+            free_balance: number;
+            /** Initial Balance */
+            initial_balance: number;
+            /** Invested Value */
+            invested_value: number;
+            market: components["schemas"]["Market"];
+            /** Portfolio Id */
+            portfolio_id?: string | null;
+            /** Positions */
+            positions: components["schemas"]["SimulatedPositionOut"][];
+            /** Reserved Balance */
+            reserved_balance: number;
+            /** Result Pct */
+            result_pct: number;
+            /** Start Date */
+            start_date?: string | null;
         };
         /**
          * SourceFreshnessOut
@@ -2272,7 +2824,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "manual" | "b3_movements" | "b3_position" | "order";
+            source: "manual" | "b3_movements" | "b3_position" | "order" | "simulation";
             /** Source Symbol */
             source_symbol?: string | null;
             /** Symbol */
@@ -3010,6 +3562,365 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_orders_api_v1_orders_get: {
+        parameters: {
+            query?: {
+                executor?: components["schemas"]["ExecutorName"] | null;
+                state?: components["schemas"]["OrderState"][] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"][];
+                };
+            };
+            /** @description Ordem ou ativo não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Ordens ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_order_api_v1_orders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailOut"];
+                };
+            };
+            /** @description Ordem ou ativo não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Ordens ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_order_api_v1_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailOut"];
+                };
+            };
+            /** @description Ordem ou ativo não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Ordens ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancel_order_api_v1_orders__order_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailOut"];
+                };
+            };
+            /** @description Ordem ou ativo não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Ordens ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mark_order_executed_api_v1_orders__order_id__executed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderExecutedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailOut"];
+                };
+            };
+            /** @description Ordem ou ativo não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Ordens ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mark_order_not_executed_api_v1_orders__order_id__not_executed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailOut"];
+                };
+            };
+            /** @description Ordem ou ativo não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Ordens ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_order_api_v1_orders_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderPreviewOut"];
+                };
+            };
+            /** @description Ordem ou ativo não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Ordens ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3955,6 +4866,82 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_simulations_api_v1_simulations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationOut"][];
+                };
+            };
+            /** @description Ordens ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    configure_simulation_api_v1_simulations__market__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                market: components["schemas"]["Market"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationOut"];
+                };
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Ordens ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
