@@ -174,7 +174,12 @@ class PortfolioApiTests(ApiTestBase):
 
     def test_rename(self):
         path = f"/api/v1/portfolios/{_ID}"
-        row = {"id": _ID, "name": "Aposentadoria", "kind": "real", "created_at": "2026-01-01T00:00:00Z"}
+        row = {
+            "id": _ID,
+            "name": "Aposentadoria",
+            "kind": "real",
+            "created_at": "2026-01-01T00:00:00Z",
+        }
         client, _, builder = self._authed_client([row])
         response = client.patch(path, json={"name": "  Aposentadoria "})
         self.assertEqual((response.status_code, response.json()["name"]), (200, "Aposentadoria"))

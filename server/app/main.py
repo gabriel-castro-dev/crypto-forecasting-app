@@ -43,6 +43,10 @@ def create_app() -> FastAPI:
                 "description": "Manchetes por mercado, com fonte e link. As de um ativo ficam em "
                 "`/assets/{market}/{symbol}/news`.",
             },
+            {
+                "name": "market",
+                "description": "Resumo do último pregão da B3 e proventos anunciados.",
+            },
             {"name": "symbols", "description": "Pares de cripto rastreados pela plataforma."},
             {"name": "klines", "description": "Candles OHLCV por timeframe (15m, 1h, 1d)."},
             {

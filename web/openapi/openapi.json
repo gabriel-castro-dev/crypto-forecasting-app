@@ -988,13 +988,229 @@
         }
       }
     },
+    "/api/v1/market/session": {
+      "get": {
+        "tags": [
+          "market"
+        ],
+        "summary": "Get Session",
+        "description": "Resumo do último pregão fechado: índice, dólar, altas, baixas e a carteira da pessoa.\n\n`status` diz se os números são desse pregão ou se, por enquanto, só há manchetes: os\npreços chegam na manhã seguinte. Diz também se hoje tem pregão e quando a bolsa abre.",
+        "operationId": "get_session_api_v1_market_session_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "marca o que é da pessoa; sem ela, só o mercado",
+              "title": "Portfolio Id"
+            },
+            "description": "marca o que é da pessoa; sem ela, só o mercado"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketSessionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira não encontrada."
+          },
+          "503": {
+            "description": "Dados ainda não disponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/market/indexes": {
+      "get": {
+        "tags": [
+          "market"
+        ],
+        "summary": "Get Indexes",
+        "description": "Ibovespa e dólar do último pregão com preço, para a linha do Início.",
+        "operationId": "get_indexes_api_v1_market_indexes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketIndexesOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira não encontrada."
+          },
+          "503": {
+            "description": "Dados ainda não disponíveis."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/market/payouts": {
+      "get": {
+        "tags": [
+          "market"
+        ],
+        "summary": "List Market Payouts",
+        "description": "Proventos a pagar de todas as empresas e fundos acompanhados, do anúncio mais novo.",
+        "operationId": "list_market_payouts_api_v1_market_payouts_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "marca o que é da pessoa; sem ela, só o mercado",
+              "title": "Portfolio Id"
+            },
+            "description": "marca o que é da pessoa; sem ela, só o mercado"
+          },
+          {
+            "name": "owner",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Owner",
+              "description": "`mine` e `others` dependem de `portfolio_id`",
+              "default": "all"
+            },
+            "description": "`mine` e `others` dependem de `portfolio_id`"
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 365,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "só os anunciados nos últimos dias",
+              "title": "Days"
+            },
+            "description": "só os anunciados nos últimos dias"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketPayoutsOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira não encontrada."
+          },
+          "503": {
+            "description": "Dados ainda não disponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/news": {
       "get": {
         "tags": [
           "news"
         ],
         "summary": "List Headlines",
-        "description": "Manchetes do mercado, da mais nova para a mais antiga, sem documentos oficiais.",
+        "description": "Manchetes do mercado, da mais nova para a mais antiga, sem documentos oficiais.\n\n`topic` só existe na B3. `updated_at` é a hora da última coleta.",
         "operationId": "list_headlines_api_v1_news_get",
         "security": [
           {
@@ -1041,6 +1257,22 @@
               "title": "Before"
             },
             "description": "`next_before` da página anterior"
+          },
+          {
+            "name": "topic",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/NewsTopic"
+              },
+              "maxItems": 7,
+              "description": "pode repetir; sem ele, todos",
+              "default": [],
+              "title": "Topic"
+            },
+            "description": "pode repetir; sem ele, todos"
           }
         ],
         "responses": {
@@ -2308,6 +2540,147 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NewsHighlightsOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/news": {
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "List Portfolio News",
+        "description": "Notícias e documentos oficiais que citam o que a pessoa tem na bolsa hoje.",
+        "operationId": "list_portfolio_news_api_v1_portfolios__portfolio_id__news_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{1,10}-\\d{1,18}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`next_before` da página anterior",
+              "title": "Before"
+            },
+            "description": "`next_before` da página anterior"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsPageOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/news-labels": {
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "List News Labels",
+        "description": "O que a pessoa tem que costuma sentir cada rótulo de notícia: \"Pode mexer com PETR4\".\n\nVem de uma tabela fixa, nunca da manchete. Basta pedir uma vez por visita.",
+        "operationId": "list_news_labels_api_v1_portfolios__portfolio_id__news_labels_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelEffectsOut"
                 }
               }
             }
@@ -5841,6 +6214,31 @@
         "title": "DifferenceOut",
         "description": "``reported_quantity`` is what B3 informed on ``reported_date``."
       },
+      "DollarOut": {
+        "properties": {
+          "rate": {
+            "type": "number",
+            "title": "Rate"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rate"
+        ],
+        "title": "DollarOut",
+        "description": "Official rate of the Central Bank (PTAX, selling), in reais. It is published around\n13h and is not the last price of the market."
+      },
       "DrawdownOut": {
         "properties": {
           "max_drawdown_pct": {
@@ -7803,6 +8201,30 @@
         "title": "IncompleteItemOut",
         "description": "An item that does not enter some number, and why.\n\n``no_price``: held, but outside every amount; ``invested`` tells how much was paid.\n``no_cost``: in ``total``, outside ``invested`` and ``result``.\nThe others count by the amount invested. ``no_rate``: the person can tell the rate.\n``no_index``: the rate is known, but not the index it follows. ``no_quota``: the fund has\nnot published the quota of the application yet."
       },
+      "IndexOut": {
+        "properties": {
+          "points": {
+            "type": "number",
+            "title": "Points"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "points"
+        ],
+        "title": "IndexOut"
+      },
       "Indexer": {
         "type": "string",
         "enum": [
@@ -7975,6 +8397,57 @@
         "title": "KlineOut",
         "description": "One candlestick row from klines_{15m,1h,1d}."
       },
+      "LabelEffectOut": {
+        "properties": {
+          "label": {
+            "$ref": "#/components/schemas/NewsLabelOut"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols"
+          },
+          "papers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Papers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "symbols",
+          "papers"
+        ],
+        "title": "LabelEffectOut",
+        "description": "What the person has that usually feels a subject: \"Pode mexer com PETR4\".\n\nIt comes from a fixed table, never from reading the headline, and does not tell whether\nit is good or bad. ``papers`` are names of fixed income papers."
+      },
+      "LabelEffectsOut": {
+        "properties": {
+          "effects": {
+            "items": {
+              "$ref": "#/components/schemas/LabelEffectOut"
+            },
+            "type": "array",
+            "title": "Effects"
+          },
+          "has_fixed_income": {
+            "type": "boolean",
+            "title": "Has Fixed Income"
+          }
+        },
+        "type": "object",
+        "required": [
+          "effects",
+          "has_fixed_income"
+        ],
+        "title": "LabelEffectsOut",
+        "description": "Labels without anything of the person are left out. With ``has_fixed_income``\n``false``, the papers could not be read. Investment funds are never matched."
+      },
       "LeftOut": {
         "type": "string",
         "enum": [
@@ -7994,6 +8467,198 @@
           "crypto"
         ],
         "title": "Market"
+      },
+      "MarketIndexesOut": {
+        "properties": {
+          "session_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Session Date"
+          },
+          "ibovespa": {
+            "$ref": "#/components/schemas/IndexOut"
+          },
+          "dollar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_date",
+          "ibovespa"
+        ],
+        "title": "MarketIndexesOut",
+        "description": "One line for the home screen. Hide it when ``session_date`` is not the day of the values\nshown. ``dollar`` is ``null`` when the Central Bank did not answer for the day."
+      },
+      "MarketPayoutOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "asset_class": {
+            "$ref": "#/components/schemas/AssetClass"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dividend",
+              "jcp",
+              "fii_income",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "gross_per_unit": {
+            "type": "number",
+            "title": "Gross Per Unit"
+          },
+          "net_per_unit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Per Unit"
+          },
+          "record_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Record Date"
+          },
+          "payment_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Date"
+          },
+          "announced_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Announced On"
+          },
+          "is_held": {
+            "type": "boolean",
+            "title": "Is Held"
+          },
+          "you_receive": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "You Receive"
+          },
+          "tax_status": {
+            "type": "string",
+            "enum": [
+              "exempt",
+              "estimated",
+              "unknown"
+            ],
+            "title": "Tax Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "asset_class",
+          "kind",
+          "gross_per_unit",
+          "record_date",
+          "announced_on",
+          "is_held",
+          "tax_status"
+        ],
+        "title": "MarketPayoutOut",
+        "description": "A payout still to be paid, per share or quota, in BRL.\n\n``gross_per_unit`` is before tax and ``net_per_unit`` after it, by the general rule: ``null``\nwhen there is no rule to work it out. ``record_date`` (\"ter até\") is the last day that gives\nright to it. ``announced_on`` is the day of the company's decision or, in funds, the day\nwe learned of it. ``payment_date`` is ``null`` while the company did not set it.\n\n``you_receive`` is for the whole position, after the tax that can be worked out;\n``tax_status`` ``unknown`` means it is before tax. It is ``null`` when the person has no\nright to it, even if the asset ``is_held``."
+      },
+      "MarketPayoutsOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketPayoutOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "MarketPayoutsOut",
+        "description": "One page, newest announcement first. ``total`` counts what the filters let through."
+      },
+      "MarketSessionOut": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/SessionStatus"
+          },
+          "closed_session": {
+            "type": "string",
+            "format": "date",
+            "title": "Closed Session"
+          },
+          "today": {
+            "$ref": "#/components/schemas/TodayOut"
+          },
+          "numbers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionNumbersOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "headlines": {
+            "items": {
+              "$ref": "#/components/schemas/NewsItemOut"
+            },
+            "type": "array",
+            "title": "Headlines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "closed_session",
+          "today",
+          "headlines"
+        ],
+        "title": "MarketSessionOut",
+        "description": "``closed_session`` is the last one that ended. ``headlines`` were published between its\nclose and the end of that day; empty while no newspaper was read after it."
       },
       "MaterialFactOut": {
         "properties": {
@@ -8743,6 +9408,34 @@
           "time_known": {
             "type": "boolean",
             "title": "Time Known"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NewsTopic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NewsLabelOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols",
+            "default": []
           }
         },
         "type": "object",
@@ -8756,7 +9449,7 @@
           "time_known"
         ],
         "title": "NewsItemOut",
-        "description": "A headline or an official document. ``title`` is plain text; the content is not kept.\n\n``time_known=false``: the source informs only the day (CVM), and ``published_at`` is the\nmidnight of that day in Brasília, so the screen shows the date without a time."
+        "description": "A headline or an official document. ``title`` is plain text; the content is not kept.\n\n``time_known=false``: the source informs only the day (CVM), and ``published_at`` is the\nmidnight of that day in Brasília, so the screen shows the date without a time.\n\n``topic`` is ``null`` in documents, in crypto and in headlines older than the\nclassification. ``label`` exists only in ``economy``, ``world`` and ``market_close``.\n``symbols``: assets the headline names; in the news of one asset or portfolio, only the\nones of it. In ``analysts`` the title is somebody's opinion: show the newspaper with it."
       },
       "NewsKind": {
         "type": "string",
@@ -8765,6 +9458,25 @@
           "filing"
         ],
         "title": "NewsKind"
+      },
+      "NewsLabelOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "NewsLabelOut",
+        "description": "The word in the colored square. ``id`` never changes; ``name`` is to be shown."
       },
       "NewsPageOut": {
         "properties": {
@@ -8812,7 +9524,20 @@
           "sources"
         ],
         "title": "NewsPageOut",
-        "description": "Newest first.\n\n``updated_at`` is the last time any of the ``sources`` answered (``null`` before the\nfirst collection). ``next_before`` goes back in ``before`` as it came, and is ``null`` at\nthe end."
+        "description": "Newest first. A title repeated in the page comes once, so ``items`` may be fewer than\nasked while there is a next page.\n\n``updated_at`` is the last time any of the ``sources`` answered (``null`` before the\nfirst collection). ``next_before`` goes back in ``before`` as it came, and is ``null`` at\nthe end."
+      },
+      "NewsTopic": {
+        "type": "string",
+        "enum": [
+          "market_close",
+          "payouts",
+          "companies",
+          "analysts",
+          "economy",
+          "world",
+          "tax"
+        ],
+        "title": "NewsTopic"
       },
       "NotProjectedOut": {
         "properties": {
@@ -10182,6 +10907,16 @@
           "limit"
         ],
         "title": "OrderType"
+      },
+      "Owner": {
+        "type": "string",
+        "enum": [
+          "all",
+          "mine",
+          "others"
+        ],
+        "title": "Owner",
+        "description": "Whose payouts to list."
       },
       "PaperKind": {
         "type": "string",
@@ -12164,6 +12899,108 @@
         ],
         "title": "ScorecardOut"
       },
+      "SessionMoverOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "asset_class": {
+            "$ref": "#/components/schemas/AssetClass"
+          },
+          "close": {
+            "type": "number",
+            "title": "Close"
+          },
+          "change_pct": {
+            "type": "number",
+            "title": "Change Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "asset_class",
+          "close",
+          "change_pct"
+        ],
+        "title": "SessionMoverOut"
+      },
+      "SessionNumbersOut": {
+        "properties": {
+          "session_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Session Date"
+          },
+          "ibovespa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IndexOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dollar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gainers": {
+            "items": {
+              "$ref": "#/components/schemas/SessionMoverOut"
+            },
+            "type": "array",
+            "title": "Gainers"
+          },
+          "losers": {
+            "items": {
+              "$ref": "#/components/schemas/SessionMoverOut"
+            },
+            "type": "array",
+            "title": "Losers"
+          },
+          "portfolio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayChangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_date",
+          "gainers",
+          "losers"
+        ],
+        "title": "SessionNumbersOut",
+        "description": "``gainers`` and ``losers``: only assets with more than R$ 1 million traded in the day.\n``dollar`` and ``ibovespa`` are ``null`` when their source did not answer for the day.\n\n``portfolio`` is ``null`` without ``portfolio_id``, or when nothing in it has a price of\nthis session. Its ``change_pct`` is over the exchange part only."
+      },
+      "SessionStatus": {
+        "type": "string",
+        "enum": [
+          "complete",
+          "headlines_only"
+        ],
+        "title": "SessionStatus",
+        "description": "``complete``: ``numbers`` are of ``closed_session``. ``headlines_only``: its prices\narrive in the next morning, and ``numbers``, when present, are of an earlier session."
+      },
       "Side": {
         "type": "string",
         "enum": [
@@ -12866,6 +13703,43 @@
         ],
         "title": "Timeframe",
         "description": "A market-data timeframe and everything derived from it.\n\nCanonical values are the kline spellings (\"15m\", \"1h\", \"1d\");\n\"24h\" is accepted as an alias for D1 because the feature tables\nuse that historical name (features_24h)."
+      },
+      "TodayOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "has_session": {
+            "type": "boolean",
+            "title": "Has Session"
+          },
+          "closed_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Reason"
+          },
+          "next_opening": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Next Opening"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "has_session",
+          "next_opening"
+        ],
+        "title": "TodayOut",
+        "description": "The B3 calendar for today, in Brasília. ``closed_reason`` is ready to be shown and is\n``null`` in a session. ``next_opening`` is the next one that has not started yet."
       },
       "TopPositionOut": {
         "properties": {
@@ -13824,6 +14698,10 @@
     {
       "name": "news",
       "description": "Manchetes por mercado, com fonte e link. As de um ativo ficam em `/assets/{market}/{symbol}/news`."
+    },
+    {
+      "name": "market",
+      "description": "Resumo do último pregão da B3 e proventos anunciados."
     },
     {
       "name": "symbols",

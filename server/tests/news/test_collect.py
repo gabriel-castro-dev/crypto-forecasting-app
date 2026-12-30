@@ -12,7 +12,7 @@ from app.market_data.models import Market, MarketDataError
 from app.news.collect import collect_news
 from app.news.matching import AssetMatcher
 from app.news.models import AssetKey, FilingType, NewsItem, NewsKind
-from app.news.sources import company_names
+from app.news.sources import company_names, topic_rules
 from app.repositories.news_repository import SourceState
 
 _NOW = datetime(2026, 12, 30, 0, 40, tzinfo=timezone.utc)
@@ -86,7 +86,7 @@ class FakeRepo:
 
 
 def _collect(repo, *sources):
-    matcher = AssetMatcher([(_PETR, None)], company_names())
+    matcher = AssetMatcher([(_PETR, None)], company_names(), topic_rules())
     return collect_news(sources, matcher, repo, _NOW)
 
 

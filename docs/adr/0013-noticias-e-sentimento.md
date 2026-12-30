@@ -15,6 +15,10 @@ A Fase 9 quer mostrar notícias, tom dos textos e o que saiu perto de uma varia�
 5. **Job neste repositório**, em `server/app/news/`, com workflow próprio. Conversa com o resto só pelas tabelas.
 6. **O tom é informativo.** Não alimenta previsão, sinal nem ordem.
 
+7. **Assunto por regras no título** (30/12/2026), numa lista versionada, e não por IA: a mesma manchete dá sempre a mesma resposta, e dá para explicar cada escolha. O que não cai em nenhum assunto não é guardado.
+8. **Opinião de analista tem assunto próprio**, sempre com o nome do jornal, e nunca entra no sino.
+9. **"Pode mexer com" vem de uma tabela fixa** de rótulo para classe, setor ou índice, nunca da leitura da manchete.
+
 ## Alternativas descartadas
 
 - Google News RSS: maior volume, mas o feed só permite leitor pessoal.

@@ -65,6 +65,9 @@ Termos da virada de 2026-12-28 (ADR-0005). Os termos acima descrevem o pipeline 
 | **Conector local** | Programa que roda no computador da pessoa e liga o MetaTrader 5 dela ao app. | "robô", "bot" |
 | **Notícia** | Manchete de um veículo, com link, data e fonte. O app não guarda nem abre o texto da matéria. | "artigo", "matéria" |
 | **Documento oficial** | Aviso que a empresa ou o fundo entregou à B3 ou à CVM: **fato relevante**, comunicado ou outro. | "notícia" |
+| **Assunto** | Do que uma notícia trata: pregão, proventos, empresas, analistas, economia, mundo ou imposto. Sai das palavras do título. | "categoria", "tag" |
+| **Rótulo** | Uma palavra que separa as notícias de economia e mundo: Juros, Petróleo, Guerra. | "assunto" |
+| **Resumo do pregão** | Índice, dólar, maiores altas e baixas, efeito na carteira e manchetes de fechamento do último pregão. | "leitura do dia", que é o texto por IA |
 | **Variação forte** | Sessão em que o ativo se afastou do índice bem mais que o normal dele. Os textos ao lado saíram perto da data; não são a causa. | "motivo", "causa" |
 | **Tom das notícias** | Se as manchetes de um ativo são boas, ruins ou neutras. Ainda não existe: depende de teste (ADR-0013). | "sentimento" na tela |
 | **Humor do mercado** | O mesmo, para o mercado inteiro. Nunca substitui o tom de um ativo. | "sentimento do investidor" |
