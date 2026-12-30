@@ -15,10 +15,11 @@ O que existe em `web/app` e como usar. Regras visuais: [Design.md](Design.md). T
 
 | Componente | Propriedades | Slots e eventos |
 |---|---|---|
-| `ScreenHeader` | `title`, `portfolio` (mostra o nome da carteira), `hideTitle`, `back`, `barTitle` | `actions` (botões), padrão (controle largo, desce no celular) |
+| `ScreenHeader` | `title`, `portfolio` (mostra o nome da carteira), `back`, `barTitle`, `search` e `bell` (`false` esconde) | `actions` (botões), padrão (controle largo, desce no celular) |
 | `PortfolioSwitcher` | nenhuma; já vem em `ScreenHeader portfolio` | |
 | `NotificationsBell` | nenhuma; já vem em `ScreenHeader` | |
 | `NoticeItem` | `notice`, `look`: `now` (Início), `short` e `full` (sino) | `actions`; `open` |
+| `TileRow` | `title`, `assetClass`, `date` ou `code`, `to` (tela) ou `href` (outra aba), `spoken`; vai em `<ul>` | padrão (frase), `title`, `end` (à direita) |
 | `ClassTile` | `assetClass`, `date` ou `code`, `size`: `md`, `sm`, `bell`, `bell-short` | |
 | `ClassTag` | `assetClass`, `code` | |
 | `ClassBlock` | `assetClass`, `value`, `result`, `weight`, `compact`, `v-model:pressed` | |

@@ -92,7 +92,7 @@ test('Ativo: o prazo muda a frase, o acerto e o gráfico', async ({ page, api })
 
 test('Ativo: modo avançado grava na conta e a tabela tem os mesmos dados', async ({ page, api }) => {
   await page.goto('/ativo/b3/ITUB4')
-  await expect(page.getByRole('heading', { name: 'Faixa histórica' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Faixa histórica', level: 2 })).toBeVisible()
   await page.getByRole('switch', { name: 'Modo avançado' }).click()
   await expect(page.getByRole('heading', { name: 'Indicadores' })).toBeVisible()
   await expect.poll(() => api.saved.at(-1)).toMatchObject({ advanced_mode: true, phone: '+5511912345678' })

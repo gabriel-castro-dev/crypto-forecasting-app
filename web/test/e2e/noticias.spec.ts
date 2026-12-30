@@ -25,7 +25,7 @@ test.describe('página do ativo', () => {
     await expect(link).toHaveAttribute('target', '_blank')
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
 
-    await expect(news(page).getByRole('heading')).toHaveText('Outras notícias e documentos')
+    await expect(news(page).getByRole('heading', { level: 2 })).toHaveText('Outras notícias e documentos')
     await expect(news(page).getByRole('listitem')).toHaveCount(3)
     await expect(news(page)).toContainText('Documento oficial, CVM')
     // Manchete é texto puro, e endereço sem https não vira link.
@@ -71,7 +71,7 @@ test.describe('página do ativo', () => {
     api.answers['GET /assets/b3/ITUB4/moves'] = [{ ...move, is_latest_session: false }]
     api.answers['GET /assets/b3/ITUB4/news'] = newsPage
     await page.reload()
-    await expect(news(page).getByRole('heading')).toHaveText('Notícias e documentos')
+    await expect(news(page).getByRole('heading', { level: 2 })).toHaveText('Notícias e documentos')
     await expect(why(page)).toBeHidden()
 
     for (const route of ['moves', 'news']) api.answers[`GET /assets/b3/ITUB4/${route}`] = reply(503, { detail: 'Notícias ainda não disponíveis.' })
@@ -111,10 +111,10 @@ test('Início: abre o que saiu no dia e o fato relevante', async ({ page, api })
   await page.goto('/')
   await page.getByRole('link', { name: /HGLG11 publicou um fato relevante Documento oficial de .*, 19:05/ }).click()
   await expect(page).toHaveURL(/\/ativo\/b3\/HGLG11#noticias$/)
-  await expect(news(page).getByRole('heading')).toBeInViewport()
+  await expect(news(page).getByRole('heading', { level: 2 })).toBeInViewport()
 
   await page.goto('/')
   await page.getByRole('link', { name: /WEGE3 subiu 1,94%.*Veja o que saiu nesse dia\./ }).click()
   await expect(page).toHaveURL(/\/ativo\/b3\/WEGE3#por-que-mexeu$/)
-  await expect(why(page).getByRole('heading')).toBeInViewport()
+  await expect(why(page).getByRole('heading', { level: 2 })).toBeInViewport()
 })
