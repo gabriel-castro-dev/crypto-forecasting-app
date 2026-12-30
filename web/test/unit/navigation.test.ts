@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { legacyTarget } from '../../app/utils/legacy-routes'
-import { backTarget, isNavActive, MAIN_NAV } from '../../app/utils/nav'
+import { backTarget, isNavActive, MAIN_NAV, sidebarNav } from '../../app/utils/nav'
 
 describe('endereços antigos', () => {
   it('gráficos e previsões abrem o ativo e preservam tf', () => {
@@ -22,6 +22,10 @@ describe('menu', () => {
     expect(active('/ordens/nova')).toEqual(['Ordens'])
     expect(active('/carteira/importar')).toEqual(['Carteira'])
     expect(active('/perfil')).toEqual([])
+  })
+  it('Mudanças só entra na barra lateral com aviso publicado', () => {
+    expect(sidebarNav(0)).toEqual(MAIN_NAV)
+    expect(sidebarNav(1).at(-1)?.to).toBe('/mudancas')
   })
   it('voltar leva à origem; sem ela, ao padrão', () => {
     expect(backTarget('/', '/descobrir')).toEqual({ label: 'Início', to: '/' })

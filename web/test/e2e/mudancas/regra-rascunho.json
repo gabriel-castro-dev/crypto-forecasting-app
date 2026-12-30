@@ -1,0 +1,24 @@
+{
+  "approved": false,
+  "review_note": "Nota fictícia para quem revisa, em rascunho.",
+  "id": "regra-rascunho",
+  "title": "Aviso de teste em rascunho, que não pode aparecer",
+  "topic": "cripto",
+  "effective_date": "2099-01-01",
+  "published_on": "2026-12-31",
+  "checked_on": "2026-12-30",
+  "what_changes": "Texto fictício ainda sem aprovação.",
+  "who": "Frase de teste para ocupar o espaço de um aviso comum, com duas ou três linhas no celular e uma ou duas no computador.",
+  "when": "1º de janeiro de 2099.",
+  "what_to_do": "Frase de teste para ocupar o espaço de um aviso comum, com duas ou três linhas no celular e uma ou duas no computador.",
+  "affects": {
+    "asset_classes": [],
+    "crypto_mode": true
+  },
+  "sources": [
+    {
+      "label": "Lei fictícia 1/2099, art. 1º",
+      "url": "https://www.planalto.gov.br/lei-ficticia-1"
+    }
+  ]
+}

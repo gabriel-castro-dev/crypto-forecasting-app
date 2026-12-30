@@ -19,6 +19,13 @@ export const MAIN_NAV: readonly NavItem[] = [
   { label: 'Ordens', to: '/ordens', icon: 'i-lucide-receipt-text' },
 ]
 
+/** Só na barra lateral e só com aviso publicado; no celular, a entrada é uma linha no Perfil. */
+export const CHANGES_NAV: NavItem = { label: 'Mudanças', to: '/mudancas', icon: 'i-lucide-landmark' }
+
+export function sidebarNav(publishedChanges: number): readonly NavItem[] {
+  return publishedChanges ? [...MAIN_NAV, CHANGES_NAV] : MAIN_NAV
+}
+
 /** Fica no rodapé da barra lateral, com o nome da pessoa, e no fim da barra inferior. */
 export const PROFILE_NAV: NavItem = { label: 'Perfil', to: '/perfil', icon: 'i-lucide-user-round' }
 

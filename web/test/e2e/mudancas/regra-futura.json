@@ -1,0 +1,30 @@
+{
+  "approved": true,
+  "id": "regra-futura",
+  "title": "Aviso de teste: fundos inventados passam a pagar 3% sobre títulos imaginários",
+  "topic": "bolsa",
+  "effective_date": "2099-01-01",
+  "published_on": "2026-12-31",
+  "checked_on": "2026-12-30",
+  "what_changes": "O **fundo inventado** passa a pagar 3%. Frase de teste para ocupar o espaço de um aviso comum, com duas ou três linhas no celular e uma ou duas no computador.",
+  "who": "Quem tem cotas do fundo inventado.",
+  "when": "1º de janeiro de 2099.",
+  "what_to_do": "Nada a fazer. Frase de teste para ocupar o espaço de um aviso comum, com duas ou três linhas no celular e uma ou duas no computador.",
+  "affects": {
+    "asset_classes": [
+      "fii"
+    ],
+    "crypto_mode": false,
+    "note": "Não sabemos quais fundos inventados têm esses títulos."
+  },
+  "sources": [
+    {
+      "label": "Lei fictícia 1/2099, art. 1º",
+      "url": "https://www.planalto.gov.br/lei-ficticia-1"
+    },
+    {
+      "label": "Lei fictícia 2/2099, art. 2º, com um nome bem comprido para ocupar duas linhas no celular",
+      "url": "https://www.planalto.gov.br/lei-ficticia-2"
+    }
+  ]
+}
