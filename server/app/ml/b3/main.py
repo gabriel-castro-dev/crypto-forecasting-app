@@ -34,6 +34,8 @@ logger = logging.getLogger(__name__)
 CYCLE_FILE = Path(__file__).with_name("cycle.yml")
 # Uma previsão sem preço até aqui (ativo suspenso ou retirado) deixa de ser procurada.
 _MAX_WAIT = timedelta(days=30)
+# As baselines olham 756 + 63 pregões para trás; só treino precisa do histórico inteiro.
+_BASELINE_HISTORY = timedelta(days=1300)
 
 
 def load_history(assets: list[dict], start: date, last_session: date) -> History:
@@ -60,8 +62,9 @@ def publish_forecasts(now: datetime) -> None:
     forecasts.scorecard(Market.B3)
     assets = AssetsRepository().list_forecast_universe(Market.B3)
     cycle = yaml.safe_load(CYCLE_FILE.read_text(encoding="utf-8"))
-    history = load_history(assets, HISTORY_START, last_session)
-    rows = forecast_rows(history, approved_models(cycle))
+    approved = approved_models(cycle)
+    start = HISTORY_START if approved else last_session - _BASELINE_HISTORY
+    rows = forecast_rows(load_history(assets, start, last_session), approved)
 
     git_sha = os.environ.get("GITHUB_SHA", "local")
     version = f"b3-{last_session:%Y%m%d}-{git_sha[:7]}"

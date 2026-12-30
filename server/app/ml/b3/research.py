@@ -69,44 +69,35 @@ def develop(dataset: pd.DataFrame, known: list[dict]) -> list[dict]:
     return results
 
 
-def choose(results: list[dict]) -> dict[tuple[str, int], dict]:
-    """Best candidate that passed the folds, for each target and horizon."""
-    chosen: dict[tuple[str, int], dict] = {}
-    for result in results:
-        key = (result["target"], result["horizon"])
-        if not result["failures"] and result["gain"] > chosen.get(key, {"gain": 0})["gain"]:
-            chosen[key] = result
-    return chosen
+def best_candidate(results: list[dict], target: Target, horizon: int) -> dict:
+    """Highest gain among those that passed the folds or, if none did, among all."""
+    tried = [r for r in results if (r["target"], r["horizon"]) == (target, horizon)]
+    return max(tried, key=lambda result: (not result["failures"], result["gain"]))
 
 
 def confirm(dataset: pd.DataFrame, results: list[dict]) -> dict:
-    """Judge the chosen candidates on the final period."""
-    chosen = choose(results)
+    """Close the cycle: open the final period only for who passed the folds."""
     decisions = []
     for target in Target:
         for horizon in HORIZONS:
-            development = chosen.get((target, horizon))
-            decision = {"target": str(target), "horizon": horizon, "model": None}
-            if development:
-                name = development["model"]
-                final_split, _ = split_periods(dataset, target, horizon)
-                report = evaluate(target, horizon, name, CANDIDATES[target][name], [final_split])
+            development = best_candidate(results, target, horizon)
+            name = development["model"]
+            decision = {
+                "target": str(target),
+                "horizon": horizon,
+                "model": None,
+                "development": development,
+                "final": None,
+            }
+            if not development["failures"]:
+                split, _ = split_periods(dataset, target, horizon)
+                report = evaluate(target, horizon, name, CANDIDATES[target][name], [split])
                 reasons = failures(report, tests=0)
-                decision |= {
-                    "model": None if reasons else name,
-                    "candidate": name,
-                    "development": development,
-                    "final": {**_plain(report), "failures": reasons},
-                }
-                logger.info(
-                    "%s h=%s %s no período final: ganho %+.4f, cobertura %s: %s",
-                    target,
-                    horizon,
-                    name,
-                    report.gain,
-                    report.coverage,
-                    "; ".join(reasons) or "APROVADO",
-                )
+                decision["final"] = {**_plain(report), "failures": reasons}
+                decision["model"] = None if reasons else name
+            logger.info(
+                "%s h=%s: %s", target, horizon, decision["model"] or f"baseline ({name} reprovado)"
+            )
             decisions.append(decision)
     return {
         "cycle": date.today().isoformat(),
@@ -131,7 +122,7 @@ def main() -> int:
     step = parser.parse_args().step
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     if step == "final" and CYCLE_FILE.exists():
-        logger.error("O período final deste ciclo já foi aberto: %s.", CYCLE_FILE)
+        logger.error("Este ciclo já foi encerrado: %s.", CYCLE_FILE)
         return 1
 
     dataset = build_dataset(load_research_history(_CACHE))
@@ -144,7 +135,7 @@ def main() -> int:
         return 0
     results = yaml.safe_load(_DEVELOPMENT_FILE.read_text(encoding="utf-8"))
     cycle = confirm(dataset, results)
-    CYCLE_FILE.write_text(yaml.safe_dump(cycle, sort_keys=False), encoding="utf-8")
+    CYCLE_FILE.write_text(yaml.safe_dump(cycle, sort_keys=False, allow_unicode=True), encoding="utf-8")
     return 0
 
 
