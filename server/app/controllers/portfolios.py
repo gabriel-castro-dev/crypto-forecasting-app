@@ -4,6 +4,7 @@ from typing import Annotated, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
+from postgrest.exceptions import APIError
 
 from app.controllers.deps import (
     NewsServiceDep,
@@ -14,9 +15,11 @@ from app.controllers.deps import (
     get_claims,
 )
 from app.controllers.uploads import IMPORT_BODY, ImportFormDep
+from app.repositories.errors import UNIQUE_VIOLATION
 from app.schemas import portfolio as schemas
 from app.schemas.news import NewsHighlightsOut
 from app.schemas.wealth import WealthOut
+from app.services.portfolio_service import NotFoundError, PortfolioError
 
 router = APIRouter(
     prefix="/api/v1/portfolios",
@@ -46,6 +49,22 @@ def list_portfolios(repo: PortfolioRepoDep) -> list[schemas.PortfolioOut]:
 def create_portfolio(payload: schemas.PortfolioIn, repo: PortfolioRepoDep) -> schemas.PortfolioOut:
     """Cria a carteira. Repetir com o mesmo nome e tipo devolve a que já existe."""
     return schemas.PortfolioOut.model_validate(repo.get_or_create(payload.name, payload.kind))
+
+
+@router.patch("/{portfolio_id}", responses=_REFUSED)
+def rename_portfolio(
+    portfolio_id: UUID, payload: schemas.PortfolioRenameIn, repo: PortfolioRepoDep
+) -> schemas.PortfolioOut:
+    """Muda o nome da carteira. Só o nome: nada do que está dentro dela é tocado."""
+    try:
+        row = repo.rename(str(portfolio_id), payload.name)
+    except APIError as error:
+        if error.code != UNIQUE_VIOLATION:
+            raise
+        raise PortfolioError("Você já tem uma carteira com este nome.") from error
+    if row is None:
+        raise NotFoundError("Carteira não encontrada.")
+    return schemas.PortfolioOut.model_validate(row)
 
 
 @router.get("/{portfolio_id}/summary")

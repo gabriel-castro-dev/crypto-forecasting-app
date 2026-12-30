@@ -16,6 +16,7 @@ _ID = "11111111-1111-1111-1111-111111111111"
 _ROUTES = (
     ("GET", ""),
     ("POST", ""),
+    ("PATCH", f"/{_ID}"),
     ("GET", f"/{_ID}/summary"),
     ("GET", f"/{_ID}/wealth"),
     ("GET", f"/{_ID}/performance"),
@@ -160,6 +161,33 @@ class PortfolioApiTests(ApiTestBase):
         response = client.get(f"/api/v1/portfolios/{_ID}/summary")
         self.assertEqual(response.status_code, 404)
         self.assertEqual(client.get("/api/v1/portfolios/1/summary").status_code, 422)
+
+    def test_the_site_may_send_every_method_it_uses(self):
+        client = TestClient(self.app)
+        for method, path in _ROUTES:
+            headers = {
+                "Origin": "http://localhost:3000",
+                "Access-Control-Request-Method": method,
+            }
+            response = client.options(f"/api/v1/portfolios{path}", headers=headers)
+            self.assertEqual(response.status_code, 200, (method, path))
+
+    def test_rename(self):
+        path = f"/api/v1/portfolios/{_ID}"
+        row = {"id": _ID, "name": "Aposentadoria", "kind": "real", "created_at": "2026-01-01T00:00:00Z"}
+        client, _, builder = self._authed_client([row])
+        response = client.patch(path, json={"name": "  Aposentadoria "})
+        self.assertEqual((response.status_code, response.json()["name"]), (200, "Aposentadoria"))
+        builder.update.assert_called_once_with({"name": "Aposentadoria"})
+
+        for body in ({}, {"name": " "}, {"name": "x" * 61}, {"name": "x", "kind": "simulated"}):
+            self.assertEqual(client.patch(path, json=body).status_code, 422, body)
+
+        client, _, _ = self._authed_client([])
+        self.assertEqual(client.patch(path, json={"name": "x"}).status_code, 404)
+        response = self._failing_client("23505").patch(path, json={"name": "x"})
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["detail"], "Você já tem uma carteira com este nome.")
 
     def test_entries_are_validated(self):
         client, _, _ = self._authed_client([])

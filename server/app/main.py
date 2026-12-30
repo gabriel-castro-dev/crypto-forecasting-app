@@ -110,7 +110,7 @@ def create_app() -> FastAPI:
             origin.strip() for origin in settings.API_CORS_ORIGINS.split(",") if origin.strip()
         ],
         allow_credentials=True,
-        allow_methods=["GET", "PUT", "POST", "DELETE"],
+        allow_methods=["GET", "PUT", "PATCH", "POST", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
     register_error_handlers(application)

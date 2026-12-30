@@ -23,13 +23,22 @@ _Price = Annotated[Decimal, Field(ge=0, max_digits=20, decimal_places=8)]
 _Costs = Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=2)]
 
 
+PortfolioName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)
+]
+
+
 class PortfolioIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)] = (
-        "Minha carteira"
-    )
+    name: PortfolioName = "Minha carteira"
     kind: Literal["real"] = "real"
+
+
+class PortfolioRenameIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: PortfolioName
 
 
 class PortfolioOut(BaseModel):
