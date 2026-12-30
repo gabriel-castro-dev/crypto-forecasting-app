@@ -1,507 +1,631 @@
-# CRYPTO FORECASTING — Design System e UX
+# Investclaro: design v4
 
-Versão 3 · **Observatório Vivo** · 2026-08-23 · status: aprovado para implementação.
+30/12/2026 · Substitui a [v3](archive/2026-08-23-design-v3.md). É a **única fonte de regras de interface**.
 
-## Autoridade deste documento
+- Valores visuais: [`prototypes/v4/tokens.css`](prototypes/v4/tokens.css). Este documento explica o uso.
+- Telas: [`mockups/v4/`](mockups/v4/) (imagens) e [`prototypes/v4/`](prototypes/v4/) (HTML navegável; abra `inicio.html`).
+- Se imagem e texto divergirem, vale o texto. Os números das telas são **exemplos**.
+- A faixa "Protótipo com dados de exemplo" não faz parte do app.
 
-Este arquivo é a **única fonte normativa de UI/UX** do produto. Antes de implementar, revisar ou gerar uma tela, leia-o por inteiro.
+Sumário: [1 Princípios](#1-princípios) · [2 Início e próximo passo](#2-início-e-próximo-passo) · [3 Navegação](#3-navegação) · [4 Tokens](#4-tokens) · [5 Layout](#5-layout) · [6 Componentes](#6-componentes) · [7 Gráficos](#7-gráficos) · [8 Telas](#8-telas) · [9 Estados](#9-estados) · [10 Textos](#10-textos) · [11 Tarefas e passos](#11-tarefas-e-passos) · [12 Acessibilidade](#12-acessibilidade) · [13 Dados por tela](#13-dados-por-tela) · [14 Pesquisa](#14-pesquisa) · [15 Pronto quando](#15-pronto-quando) · [16 Ideias para depois](#16-ideias-para-depois)
 
-- Referências visuais atuais: `docs/design/mockups/current/`.
-- Os PNGs definem composição, atmosfera e hierarquia. Este arquivo define comportamento, conteúdo, tokens, responsividade e acessibilidade.
-- Em qualquer divergência entre imagem e texto, **este arquivo vence**.
-- Documentos e mockups anteriores ao v3 não fazem parte da especificação atual.
-- A stack continua Vue 3 + Nuxt 4 + Nuxt UI v4/Tailwind v4 + Lightweight Charts v5. Este documento não muda decisões de arquitetura dos ADRs.
+## 1. Princípios
 
-## 1. Produto e princípios
+1. **Resposta antes do gráfico.** Toda tela abre com uma frase ou um número que responde à pergunta dela. No Início não há gráfico de linha.
+2. **Uma próxima ação.** A tela mostra só o passo que faz sentido agora (seção 2). Sem pendência, o bloco some.
+3. **Menos telas, menos passos.** Simular e preparar usam o mesmo formulário. A importação tem uma única tela de conferência.
+4. **Linguagem comum.** Termo técnico só no modo avançado, ou com ajuda (`?`) ao lado.
+5. **Todo número diz de quando é** e contra o que se compara.
+6. **Alta e baixa têm sinal, seta e cor.** Nunca só a cor.
+7. **Simulado não se confunde com real**: borda tracejada e selo "Simulado".
+8. **Informar sem mandar.** Nada de recomendação, urgência, confete ou contagem regressiva de mercado. "Comprar" e "Vender" só aparecem como operação escolhida pela pessoa.
 
-CRYPTO FORECASTING é uma plataforma de **forecasting, analytics e inteligência de mercado**, não uma exchange nem um terminal em tempo real.
+## 2. Início e próximo passo
 
-### 1.1 Assinatura do produto
+### Direções estudadas
 
-1. **Paisagem de dados:** curvas, partículas, topografia e profundidade representam probabilidade e fluxo.
-2. **Leitura antes da exploração:** Home e Previsões começam com narrativa editorial; gráficos e tabelas vêm depois.
-3. **Snapshot honesto:** candles e indicadores atualizam uma vez por dia; o resumo 24h, de hora em hora. Nunca usar “live”, “ao vivo” ou “tempo real”.
-4. **Linha de corte:** todo gráfico que mistura observado e previsto marca explicitamente o último dado observado.
-5. **Cenários, não recomendações:** toda superfície de previsão inclui o disclaimer definido na seção 13.
-
-### 1.2 Direção visual
-
-O conceito **Observatório Vivo** substitui o Dark-Tech baseado em cards de vidro. A experiência deve parecer editorial, imersiva e precisa.
-
-- Seções são demarcadas por mudança de tom, macroespaço e movimento.
-- Conteúdo principal flui sem moldura. Superfícies aparecem apenas quando têm função: input, popover, modal, estado ou foco.
-- Tabelas usam divisores discretos e linhas abertas; não recebem card externo.
-- Gráficos são paisagens full-bleed dentro da área da página; não recebem moldura luminosa.
-- Glows são iluminação atmosférica localizada, nunca contorno de painel.
-- A interface dark-only evita preto sólido contínuo: o fundo sempre possui profundidade tonal e microtextura.
-
-## 2. Marca e linguagem
-
-### 2.1 Nome
-
-A marca aparece sempre como **CRYPTO FORECASTING**, em caixa alta, inclusive no header, Login, mobile, títulos de documento e metadados.
-
-### 2.2 Tom de voz
-
-- Analítico, direto e sóbrio.
-- Frases curtas; números carregam a evidência.
-- Não usar linguagem de hype, compra, venda, ganho garantido ou urgência.
-- Usar o vocabulário de `CONTEXT.md`: ativo, símbolo, timeframe, vela/candle, indicador, warm-up, snapshot e previsão.
-- Símbolos como `BTCUSDT` ficam em caixa alta e recebem `translate="no"`.
-
-## 3. Tipografia
-
-### 3.1 Família
-
-- **Geist** é a fonte global da interface e dos títulos.
-- **Geist Mono** é permitida apenas para números tabulares, símbolos, UTC, eixos e microcopy técnica.
-- Carregar por Google Fonts conforme o briefing ou self-host dos WOFF2 com `font-display: swap`; preferir self-host em produção.
-- Fallback: `system-ui, sans-serif` para Geist e `ui-monospace, Consolas, monospace` para Geist Mono.
-
-### 3.2 Escala desktop
-
-| Papel | Tamanho / linha | Peso | Regras |
-|---|---:|---:|---|
-| Display editorial | `64–80 / .98` | 520–620 | máximo 3 linhas; tracking `−0.035em` |
-| H1 de página | `36–44 / 1.05` | 600 | `text-wrap: balance` |
-| H2 de seção | `24–32 / 1.12` | 580 | amplo espaço acima |
-| Título funcional | `16–18 / 1.3` | 600 | gráfico, formulário, estado |
-| Corpo | `15–18 / 1.55` | 400 | largura ideal 52–68 caracteres |
-| UI | `13–14 / 1.45` | 450–550 | controles e tabelas |
-| Eyebrow | `11–12 / 1.2` | 550 | caixa alta, tracking `0.12em` |
-| Dados | `13–16 / 1.3` | 450–550 | Geist Mono, `tabular-nums` |
-
-No mobile, displays usam `44–56 px`, H1 `30–36 px` e corpo mínimo `15 px`.
-
-## 4. Cores e tokens
-
-### 4.1 Fundos e texto
-
-| Token | Valor | Uso |
+| | Ideia | Decisão |
 |---|---|---|
-| `--cf-bg-0` | `#050811` | fundo profundo |
-| `--cf-bg-1` | `#081426` | navy mineral |
-| `--cf-bg-2` | `#0A1721` | petróleo de seções analíticas |
-| `--cf-surface` | `rgba(11,20,34,.78)` | inputs, popovers, modais e estados |
-| `--cf-surface-solid` | `#0B1422` | fallback sem transparência |
-| `--cf-text-hi` | `#F3F7FC` | títulos e valores principais |
-| `--cf-text` | `#DCE5F1` | texto padrão |
-| `--cf-text-muted` | `#9EACC0` | descrição e labels |
-| `--cf-text-dim` | `#66788F` | eixos, placeholders e linhas auxiliares |
-| `--cf-hairline` | `rgba(216,231,245,.12)` | divisores funcionais |
-| `--cf-hairline-soft` | `rgba(216,231,245,.07)` | grade e separação de linhas |
+| A | Valor, o que mudou, o que vai receber e um próximo passo | **Escolhida** |
+| B | [Painel](mockups/v4/direcao-b-painel-desktop-claro.png) com linha, divisão, proventos e risco | Descartada: repete a crítica de "só gráfico" e não diz o que fazer |
+| C | [Lista de novidades](mockups/v4/direcao-c-novidades-desktop-claro.png) em ordem de data | Descartada: o valor da carteira fica escondido, e dia sem novidade deixa a tela vazia. A lista "O que mudou" veio dela |
 
-### 4.2 Acentos semânticos
+A direção A responde "como está meu dinheiro?" na primeira linha e deixa o gráfico a um toque.
 
-| Token | Valor | Regra |
-|---|---|---|
-| `--cf-electric` | `#3E86F7` | ação, foco, navegação ativa e link |
-| `--cf-cyan` | `#5FC4FF` | IA, cenário-base e informações de previsão |
-| `--cf-ice` | `#DBE7F5` | estrutura, alta de candle e dados observados |
-| `--cf-down` | `#E5484D` | queda, pior cenário e erro |
-| `--cf-best` | `#62F6A2` | **exclusivo** do melhor cenário no Monte Carlo |
-| `--cf-warn` | `#D6B25E` | stale e atenção não destrutiva |
+### Regra do próximo passo
 
-Regras:
+Mostrar **no máximo um**, o primeiro que for verdade:
 
-- Positivos comuns usam gelo ou ciano; verde não é a cor global de alta.
-- `--cf-best` não aparece em botões, candles, tabelas comuns ou vídeo do Login.
-- Roxo, rosa, laranja e gradientes multicoloridos não pertencem ao sistema atual.
-- Cor nunca é o único canal: usar sinal, posição, rótulo, traço ou ícone.
-
-### 4.3 Fundos
-
-Cada página combina os três fundos em gradientes de baixo croma. Base recomendada:
-
-`radial-gradient(1100px 650px at 62% 12%, rgba(30,76,112,.18), transparent 66%), linear-gradient(145deg, #050811 0%, #081426 55%, #0A1721 100%)`.
-
-Aplicar microgrão fixo de `2–3%` de opacidade e `pointer-events: none`. A textura não pode prejudicar texto, tabela ou gráfico.
-
-## 5. Espaço, grade e superfícies
-
-- Grade base: `4 px`.
-- Largura: fluida, com margem desktop `40–56 px`; `24–32 px` em tablet; `16–20 px` no mobile.
-- Header desktop: `72 px`; mobile: `60 px`.
-- Espaço vertical entre seções: `120–176 px` desktop; `72–96 px` mobile.
-- Seções narrativas podem usar `min-height: calc(100dvh - 72px)`; nunca `100vh` fixo.
-- Controles: raio `8 px`; popovers/modais: `12 px`; chips de status: `999 px` somente quando status realmente pede cápsula.
-- Alvo interativo: mínimo `36 px` desktop e `44 px` mobile.
-- Sombra: difusa e curta, apenas para elementos flutuantes. Conteúdo de página não recebe sombra.
-- Blur: apenas header/overlay fixo, popover ou modal. Evitar blur em grandes áreas roláveis.
-
-### 5.1 Regra de containers
-
-Use superfície delimitada somente para:
-
-- campos de formulário;
-- menus, popovers, tooltips e modais;
-- mensagens de erro/estado que precisam separar-se do conteúdo;
-- painel de indicadores quando o espaço exige um dock funcional.
-
-Narrativa, resumo da rodada, insights, tabelas, métricas e Monte Carlo permanecem abertos no layout.
-
-## 6. Navegação e app shell
-
-### 6.1 Desktop
-
-Header fino, integrado ao fundo, com uma única hairline inferior:
-
-- esquerda: **CRYPTO FORECASTING**;
-- centro: `INÍCIO · GRÁFICOS · PREVISÕES · MERCADO`;
-- direita: nome do usuário e menu da conta.
-
-Item ativo: texto `--cf-electric` e sublinhado fino animado. Não usar pills em torno dos itens. Dark-only: não há toggle de tema.
-
-### 6.2 Mobile
-
-- Header: marca abreviada apenas se faltar largura, mas o nome acessível continua **CRYPTO FORECASTING**.
-- Barra inferior: `INÍCIO · GRÁFICOS · PREVISÕES · MERCADO`, com safe area.
-- Controles contextuais de gráfico abrem em drawer inferior.
-- `scroll-padding-bottom` considera a barra para não cobrir foco.
-
-### 6.3 Estado na URL
-
-Símbolo e timeframe permanecem compartilháveis (`?symbol=ETHUSDT&tf=1d`). Restaurar a URL após reautenticação.
-
-## 7. Movimento
-
-### 7.1 Curvas e duração
-
-- Entrada de seção: `700–900 ms`, `cubic-bezier(0.32,0.72,0,1)`.
-- Microinteração: `180–280 ms`, `cubic-bezier(0.2,0.8,0.2,1)`.
-- Elementos entram por `opacity` e `transform`; não animar propriedades de layout.
-- Botões comprimem até `scale(.98)` ao pressionar.
-- Sublinhados e linhas de dados crescem pela origem correta, evitando fades genéricos.
-
-### 7.2 Scroll
-
-- Títulos narrativos podem ficar brevemente pinned enquanto a visualização se revela.
-- O fundo interpola de navy para petróleo entre seções, sem saltos de cor.
-- Listas de dados entram com atraso de `40–70 ms` por linha.
-- Movimento não pode atrasar acesso ao conteúdo nem bloquear interação.
-
-### 7.3 Redução de movimento
-
-Com `prefers-reduced-motion: reduce`:
-
-- vídeo do Login usa poster estático;
-- trajetórias e gráficos aparecem completos;
-- scroll pinning e parallax são removidos;
-- skeleton não usa shimmer contínuo;
-- nenhum conteúdo ou estado depende da animação.
-
-## 8. Login e autenticação
-
-### 8.1 Login `/login`
-
-Referência: `mockups/current/01-login-imersivo.png`.
-
-- Marca pequena no topo esquerdo, margem ampla; nenhum logo grande.
-- Torus ocupa a região central/esquerda e pode cruzar o centro, preservando contraste do formulário.
-- Formulário no terço direito, integrado ao fundo; não usar card externo.
-- Um véu tonal localizado atrás dos campos é permitido.
-- Campos mantêm label visível, foco elétrico de 2 px e contraste AA.
-- Rodapé técnico: `Dados da Binance · snapshots diários · horários em UTC`.
-
-Texto:
-
-- título: `Entrar`;
-- subtítulo: `Use o e-mail e a senha da sua conta.`;
-- campos: `E-mail`, `Senha`;
-- link: `Esqueci a senha`;
-- botão: `Entrar`;
-- rodapé: `Não tem conta? Criar conta`.
-
-### 8.2 Vídeo do Login — decisão final
-
-**Escolha aprovada: Abstract Quantum Probability Torus Loop.**
-
-O torus representa probabilidade, cenários e fluxo contínuo. A alternativa “Blockchain Data Node Sphere” não deve ser usada: ela desloca a leitura para infraestrutura blockchain/security e sugere transmissão em tempo real.
-
-Especificação:
-
-- duração: `12 s` preferencial, aceitável `10–15 s`;
-- loop perfeitamente cíclico;
-- composição 16:9, entrega principal `2560×1440` ou `1920×1080`;
-- torus central/esquerdo, centro geométrico aproximadamente em `38% x 51%`;
-- rotação vertical lenta + fluxo Moiré interno; a posição do primeiro e último frame deve coincidir;
-- milhares de filamentos de fibra óptica/vidro fosco, partículas discretas e profundidade volumétrica;
-- paleta: ciano elétrico, azul elétrico, branco-gelo e petróleo; convergências podem piscar em branco-gelo;
-- brilho sutil e interno; preservar detalhes dos filamentos e pretos profundos;
-- câmera estável, 50 mm equivalente com leve grande-angular, DOF moderada; evitar vertigem e zoom contínuo;
-- sem texto, números binários, logos, moedas, roxo, amarelo ou verde;
-- área direita mais calma para o formulário.
-
-Prompt final para Higgsfield/Cinema Studio:
-
-> High-end 3D motion graphics of an abstract quantum probability torus, positioned center-left in a deep mineral navy environment. The torus is hollow and formed by thousands of ultra-fine mathematical filaments, optical-fiber glass lines and sparse particles. It rotates slowly around its vertical axis while the filaments flow through the surface in a smooth Moiré probability-wave motion, contracting and expanding with controlled kinetic rhythm. Perfect 12-second seamless loop: first and last frames match exactly. Electric cyan, electric blue and ice-white light only, over a near-black to deep-petrol radial gradient with subtle data dust and restrained volumetric haze. Internal light, soft refraction, crisp filaments, no plastic appearance, no excessive bloom. Stable cinematic camera, medium close-up, 50mm equivalent with a slightly wide feeling, moderate depth of field. Keep the right third visually calm and dark for a login form. No text, binary numbers, logos, coins, blockchain nodes, purple, yellow, green, camera orbit or abrupt glitches.
-
-Entrega web:
-
-- WebM e MP4 otimizados, sem áudio;
-- `autoplay`, `muted`, `loop`, `playsinline`;
-- poster estático derivado do mesmo frame;
-- pausar quando a aba estiver oculta;
-- no mobile e em redução de movimento, usar poster ou variante leve.
-
-### 8.3 Demais telas de autenticação
-
-Cadastro, confirmação, recuperação e redefinição usam o mesmo fundo, porém com torus estático e mais discreto. Formulário central/direito sem card externo; mensagens de estado podem usar superfície funcional.
-
-Mensagens normativas:
-
-- login inválido: `E-mail ou senha inválidos.`;
-- rede no login: `Não foi possível entrar agora. Tente novamente em alguns segundos.`;
-- sessão: `Sua sessão expirou. Entre de novo para continuar — você voltará para onde estava.`;
-- cadastro: `Se este e-mail for novo, enviamos um link de confirmação para {email}. O link vale por 24 horas.`;
-- esqueci senha: `Se existir uma conta com este e-mail, você receberá um link em instantes.`;
-- confirmação falhou: `Não foi possível confirmar o link. Ele pode ter expirado — entre ou peça um novo.`;
-- senha salva: `Senha atualizada. Você já está conectado.`.
-
-Nunca confirmar se um e-mail existe.
-
-## 9. Home `/`
-
-### 9.1 Abertura narrativa
-
-Referência: `mockups/current/02-home-abertura-narrativa.png`.
-
-Ordem:
-
-1. `BEM-VINDO NOVAMENTE, {NOME}`;
-2. `As principais mudanças no mercado desde o seu último acesso`;
-3. timestamp do último acesso;
-4. **Market Delta Lens** como estrutura editorial: SVG aberto, sem card, com uma linha temporal e trajetórias abstratas que se expandem do último acesso até o snapshot atual;
-5. label `LEITURA DO DIA`;
-6. manchete narrativa;
-7. explicação em texto corrido;
-8. snapshot integrado à linha de base.
-
-“Leitura do dia” nunca recebe card. No primeiro acesso, o título contextual vira `O mercado nas últimas 24 h`.
-
-A Market Delta Lens é estrutural, não quantitativa: não exibe valores nem sugere medições ausentes. Ao entrar, a linha temporal aparece primeiro, as trajetórias desenham da esquerda para a direita em `800–1100 ms`, os pontos surgem em sequência e a convergência final pulsa uma única vez. Em redução de movimento, o SVG aparece completo e estático.
-
-### 9.2 Mudanças do mercado
-
-Referência: `mockups/current/03-home-mudancas-mercado.png`.
-
-Três faixas abertas:
-
-1. `MAIOR VOLATILIDADE` — ATR 14 relativo;
-2. `GAP REAL × PROJEÇÃO` — exclusivo de IA, com `IA · v0 · EM VALIDAÇÃO` enquanto necessário;
-3. `MAIOR VOLUME` — volume 24h versus média de 7 dias.
-
-Cada faixa usa numeral estrutural, título, explicação e até cinco linhas. Uma trajetória contínua pode atravessar as três leituras. Clique/teclado em ativo abre `/graficos?symbol=X`.
-
-No mobile, as faixas empilham sem cards; a trajetória vira um fio vertical de continuidade. Mostrar 2 itens por faixa e ação `Ver top 5`.
-
-## 10. Gráficos `/graficos`
-
-- Toolbar: ativo, timeframe, snapshot e atualizar.
-- Gráfico principal ocupa a largura disponível; painel de indicadores é um dock funcional lateral, não um card decorativo.
-- Candles, volume, RSI e MACD seguem a especificação da seção 14.
-- Após a linha de corte, melhor/base/pior começam exatamente no último dado observado.
-- Resumo 24h abaixo do gráfico é uma faixa aberta com divisores verticais; não usar stat tiles encaixotados.
-- Rodapé: `Eixo em UTC · arraste para navegar · scroll para zoom · linha de corte = último dado observado`.
-- Indicadores persistem no navegador. Ações: `Restaurar padrão` e `Limpar tudo`; limpar mostra toast com `Desfazer` por 5 s.
-
-Responsividade:
-
-- `≥1024`: dock lateral;
-- `768–1023`: indicadores em colapsável acima do gráfico;
-- `<768`: drawer inferior; gráfico com 430 px mínimos, RSI ligado e MACD desligado no primeiro acesso.
-
-## 11. Previsões `/previsoes`
-
-### 11.1 Resumo e horizontes
-
-Referência: `mockups/current/04-previsoes-resumo-horizontes.png`.
-
-- `Resumo da rodada` é texto aberto, sem card.
-- Versão, MAE e direção ficam em faixa tipográfica com hairlines, sem pills.
-- Quatro arcos partem de `DADO OBSERVADO`: diário, semanal, mensal e anual.
-- O aumento da abertura visual representa o crescimento da incerteza.
-
-### 11.2 Tabela de cenários
-
-Referência: `mockups/current/05-previsoes-tabela-cenarios.png`.
-
-- Full-bleed dentro das margens; nenhum card externo ou cantos arredondados.
-- Colunas: ativo, preço real, diário, semanal, mensal, anual e confiança.
-- Cabeçalhos e números usam Geist Mono/tabular.
-- Linha ativa recebe wash horizontal discreto.
-- Negativos em vermelho; cenário-base/confiança em ciano; demais positivos em gelo/ciano.
-- Null é sempre `—`; zero real é `0`.
-- No mobile, cada ativo vira bloco de linha expansível sem card; diário e confiança ficam visíveis, horizontes adicionais abrem por disclosure.
-
-### 11.3 Monte Carlo
-
-Referência: `mockups/current/06-previsoes-monte-carlo.png`.
-
-- Visualização full-bleed, sem container emoldurado.
-- Esquerda: histórico observado; linha de corte `ÚLTIMO DADO OBSERVADO`.
-- Direita: 1.000 trajetórias. Se desempenho exigir, a renderização pode amostrar visualmente, mas a UI informa a quantidade real simulada.
-- Animação no load/reload: trajetórias desenham da esquerda para a direita em ondas escalonadas durante `1,6–2,2 s`.
-- Ao terminar, destacar exatamente três caminhos:
-  - melhor: `--cf-best` verde;
-  - base/médio: `--cf-cyan`;
-  - pior: `--cf-down`.
-- As outras trajetórias permanecem gelo-azul com baixa opacidade.
-- Faixa de incerteza nasce estreita na linha de corte e abre com o horizonte.
-- Rótulos das três trajetórias entram somente após o desenho.
-- Controles: ativo, horizonte e `Reiniciar simulação`.
-- Interação: pan, zoom, crosshair e tooltip acessíveis; oferecer tabela alternativa.
-
-## 12. Mercado `/mercado` e Preferências `/preferencias`
-
-### 12.1 Mercado
-
-- Aplicar a linguagem da tabela de cenários: full-bleed, hairlines, linha ativa em wash.
-- Colunas desktop: ativo, último, variação 24h, variação %, preço médio, abertura, máxima, mínima, bid, ask, volume base, volume USDT e trades.
-- Ordem padrão: volume USDT decrescente; nulls sempre por último.
-- `▲ +1,84 %`, `▼ −0,62 %`, `+0,00 %` sem seta e `—` apenas para ausência de dado.
-- Mobile: lista de 56 px com símbolo/nome/volume à esquerda e último/variação à direita.
-
-### 12.2 Preferências
-
-- Página em seções abertas separadas por macroespaço e hairlines: Dados pessoais, Acessibilidade e Notificações.
-- Campos recebem superfície funcional; cada seção não recebe card externo.
-- E-mail é somente leitura.
-- Telefone: `type="tel"`, `autocomplete="tel"`, máscara BR e persistência E.164.
-- Notificações: gaps, volume, volatilidade e novas rodadas; E-mail ativo, SMS/WhatsApp `Em breve` quando indisponíveis.
-- Acessibilidade: `Velas de alta preenchidas`.
-
-## 13. Frescor, estados e microcopy
-
-### 13.1 Snapshot
-
-| Fonte | Cadência | Stale | Texto-base |
+| # | Situação | Título | Ações |
 |---|---|---|---|
-| Candles + indicadores | 1×/dia, ~00:05 UTC | `>26 h` | `SNAPSHOT · Velas: 19 ago 00:00 UTC · há 6 h` |
-| Resumo 24h | de hora em hora | `>2 h` | `SNAPSHOT · Resumo 24h: 19 ago 14:00 UTC · há 12 min` |
+| 1 | Sem carteira | Convite ocupa o topo da tela | Importar da B3 · Lançar à mão |
+| 2 | Ordem preparada sem resposta | Você já executou esta ordem? | Já executei · Ver ordem |
+| 3 | Ordem preparada que venceu, perguntada **uma única vez** | Esta ordem venceu. Você chegou a executar? | Já executei · Não executei |
+| 4 | Ativo não reconhecido deixado para depois | Um ativo precisa de você | Resolver |
+| 5 | Quantidade diferente da informada pela B3 | Uma quantidade não bate | Conferir |
+| 6 | Último lançamento há mais de 45 dias e nenhuma ordem executada depois | Sua carteira mudou desde novembro? | Atualizar carteira · Não mudou |
 
-Stale usa dourado + ícone + texto. O gráfico continua disponível. Tooltip: `Candles e indicadores atualizam 1x/dia (~00:05 UTC); resumo 24h de hora em hora. Nada é tempo real.`
+"Não mudou" esconde o passo 6 por 45 dias. Dado atrasado **não** é próximo passo, porque a pessoa não pode resolver: aparece na linha de data (seção 9).
 
-### 13.2 Estados obrigatórios
+### O que mudou no seu dinheiro
 
-| Estado | Regra |
-|---|---|
-| Loading | manter geometria; skeleton; ao trocar ativo, preservar dado anterior esmaecido até o novo chegar |
-| Vazio | explicar o motivo provável e oferecer próxima ação |
-| Erro | dizer o que falhou e oferecer `Tentar novamente`; detalhe técnico opcional em Geist Mono |
-| Warm-up | desenhar gap, nunca zero; legenda `— warm-up até {data}` ou `— warm-up · faltam N velas` |
-| Stale | aviso inline sem bloquear conteúdo |
-| Sessão expirada | refresh 1×, retry 1×, sign out e voltar ao Login preservando a rota |
+Até 3 itens, nesta ordem, sem repetir ativo:
 
-Mensagens do gráfico:
+1. Provento anunciado ou pago desde o último pregão.
+2. Ativo que mais pesou no resultado do dia, para cima ou para baixo, se passar de 0,1% da carteira.
+3. Sinal novo em ativo que a pessoa tem: preço fora da faixa ou mudança de risco.
 
-- vazio: `Sem dados para {SYMBOL} em {TF}`;
-- descrição: `Este ativo está na lista dos top 20, mas ainda não tem candles neste timeframe.`;
-- erro: `Não foi possível carregar o gráfico. A API não respondeu. Tente de novo em alguns segundos.`;
-- indicador: `Linhas começam só depois da janela de cálculo (warm-up). Não é erro.`.
+Nenhum item: "Nada importante mudou no último pregão."
 
-### 13.3 Previsões
+## 3. Navegação
 
-Enquanto previsões não existirem, nunca inventar números. Mostrar: `O modelo ainda não publicou previsões para este ativo.`
-
-Disclaimer normativo: `Leia as previsões como cenários, não como recomendação de compra ou venda.`
-
-## 14. Visualização de dados
-
-### 14.1 Séries
-
-| Série | Cor | Traço |
+| Item | Rota | Ícone Lucide |
 |---|---|---|
-| Vela alta | `#DBE7F5`, corpo `rgba(219,231,245,.10)` | vazada, contorno 1 px |
-| Vela baixa | `#E5484D` | preenchida |
-| SMA 20 / 50 / 200 | `#4F8FF7` / `#2596BE` / `#C8D9EF` | contínua `1.2 / 1.8 / 2.2 px` |
-| EMA 12 / 26 | `#8AB8FF` / `#2F5FD0` | tracejada `1.2 / 1.8 px` |
-| Bollinger | `rgba(200,217,239,.55)` | pontilhada; banda 5% |
-| Volume | gelo 28% / vermelho 30% | histograma |
-| RSI | `#4F8FF7` | contínua; faixas 30/70 |
-| MACD linha / sinal | `#4F8FF7` / `#DBE7F5` | histograma gelo/vermelho 45% |
-| Melhor Monte Carlo | `#62F6A2` | 2–2.4 px |
-| Base Monte Carlo | `#5FC4FF` | 2–2.4 px |
-| Pior Monte Carlo | `#E5484D` | 2–2.4 px |
+| Início | `/` | `house` |
+| Carteira | `/carteira` | `wallet` |
+| Descobrir | `/descobrir` | `compass` |
+| Ordens | `/ordens` | `receipt-text` |
+| Perfil | `/perfil` | `user-round` |
 
-Legenda com valores é obrigatória. Diferenciar séries também por espessura, padrão de traço, posição e rótulo.
+- **Desktop:** barra lateral de 232 px. No rodapé dela, tema e Perfil (com o nome da pessoa). De 768 a 1099 px, só ícones, com 72 px e dica no foco e no ponteiro.
+- **Celular (até 767 px):** barra inferior com os cinco itens. No topo, logo e busca; em tela interna, voltar e título.
+- Item só aparece quando a tela existe. Nada de "em breve".
+- **Voltar** leva à origem (Carteira, Descobrir ou Início). Aberta por link direto, a página do ativo volta para Descobrir.
+- **Busca** no topo do Início e do ativo; tecla `/` no desktop. Procura nos dois mercados e mostra o tipo ao lado do nome.
 
-### 14.2 Gráfico acessível
+**Seletor Ações/Cripto.** Fica só em Descobrir, onde muda o conteúdo. A escolha é lembrada; o Perfil define a que abre primeiro. Na página do ativo, vale a URL. Mudam apenas:
 
-- Container recebe `aria-label` com ativo, timeframe, quantidade e datas.
-- Link `Ver como tabela` abre as últimas 50 velas/linhas em tabela acessível.
-- Pan/zoom por toque possuem alternativas por teclado e botões.
-- `touch-action: none` somente no canvas.
-- Valores usam `Intl.NumberFormat('pt-BR')`; datas sempre UTC.
-
-## 15. Componentes e comportamento
-
-Use Nuxt UI como base funcional, customizando a aparência para esta especificação.
-
-| Componente | Base sugerida | Regra visual/UX |
+| | Ações | Cripto |
 |---|---|---|
-| AppHeader | `UHeader`, `UNavigationMenu`, `UDropdownMenu` | fundo integrado, hairline, nav sem pills |
-| SymbolSelector | `USelectMenu` | busca, símbolo/nome/último/variação; superfície funcional |
-| TimeframeToggle | `UTabs` ou `URadioGroup` | compacto; ativo por linha/wash, não card |
-| SnapshotBadge | `UTooltip` + conteúdo próprio | texto de baseline; cápsula apenas em toolbar apertada |
-| ChartPanel | wrapper próprio + Lightweight Charts | sem `UCard`; estados preservam tamanho |
-| IndicatorToggles | `UCheckboxGroup`, `UDrawer` mobile | dock funcional; fieldsets e legends |
-| Summary24hStrip | grid próprio | aberto, divisores verticais, sem tiles emoldurados |
-| ForecastTable / MarketTable | `UTable` | full-bleed, hairlines e row wash |
-| AuthForm | `UForm`, `UFormField`, `UInput` | sem AuthCard externo; erro ligado ao campo |
-| EmptyState / ErrorState | componentes próprios | superfície somente quando necessária; `role=status/alert` |
-| MonteCarloChart | canvas/WebGL ou SVG otimizado | redução de movimento e tabela alternativa |
+| Moeda | R$ | US$, com "Preço em dólar" no título |
+| Variação | no último pregão | em 24 horas |
+| Comparação | Ibovespa | Bitcoin |
+| Prazos da faixa | 1 semana, 1 mês, 3 meses | 5, 21 e 63 dias, porque cripto negocia todos os dias |
+| Filtro por tipo e proventos | sim | não aparecem |
+| Ordem | simular ou preparar | só simular |
 
-Estado assíncrono é uma variante única (`idle | loading | empty | error | ready`), evitando combinações booleanas conflitantes.
+**A Carteira reúne só investimentos da B3 por enquanto.** A tela de importação diz isso. Na página de um ativo de cripto não há "Na sua carteira" nem "Preparar ordem".
 
-## 16. Responsividade e acessibilidade
+**Lugares reservados**, sem nada visível até existirem:
 
-### 16.1 Breakpoints
+- **Mudanças** (impostos e regras): item em "O que mudou" com ícone `landmark`, que abre `/mudancas`. Quando a tela existir, entra na barra lateral depois de Ordens e, no celular, como linha no Perfil. A barra inferior continua com cinco itens.
+- **Termômetro de sentimento:** bloco na página do ativo, logo abaixo de Sinais, no mesmo formato de lista. Frase, quantidade de textos e data. Nunca dentro da Faixa provável, porque não entra na previsão.
 
-| Faixa | Comportamento |
+**Redirecionamentos:** `/graficos` e `/previsoes` vão para `/ativo/crypto/{symbol}` (sem símbolo, para `/descobrir`); `/mercado` vai para `/descobrir?mercado=crypto`; `/preferencias` vai para `/perfil`. Preservar `symbol` e `tf`.
+
+## 4. Tokens
+
+Prefixo `--ic-`. No Nuxt, trocar `[data-theme="dark"]` por `.dark` e ligar o `colorMode` com preferência `system`. Aplicar o tema antes da primeira pintura.
+
+### Cores
+
+| Token | Claro | Escuro | Uso |
+|---|---|---|---|
+| `petrol` · `amber` · `paper` | `#0F3D4C` · `#F5B83D` · `#FAF8F3` | iguais | marca |
+| `bg` | `#FAF8F3` | `#0B1D25` | página |
+| `bg-nav` | `#F2EEE4` | `#08171E` | barras |
+| `surface` | `#FFFEFB` | `#10272F` | painel, campo |
+| `surface-2` | `#F4F0E7` | `#17323C` | cabeçalho de tabela, trilho, ponteiro, esqueleto |
+| `border` | `#E1DBCD` | `#23414C` | divisória, só decorativa |
+| `border-strong` | `#7C8D92` | `#6E8A94` | contorno de campo e botão |
+| `text` · `text-2` · `text-3` | `#12303B` · `#475F68` · `#5C7179` | `#F3F0E8` · `#B4C4C9` · `#97ABB2` | principal · apoio · data e eixo |
+| `primary` / `on-primary` | `#0F3D4C` / `#FAF8F3` | `#F5B83D` / `#0F2F3A` | botão principal |
+| `primary-hover` | `#17546A` | `#FFCB61` | ponteiro |
+| `link` | `#0C5F7C` | `#7CC8DF` | link e botão de texto |
+| `selected` | `#E3EBEA` | `#1D3D48` | item atual do menu, aviso de "feito" |
+| `focus` | `#0C5F7C` | `#F5B83D` | anel de foco |
+| `notice-bg` / `-border` / `-text` | `#FDF1D6` / `#E8C77A` / `#6B4700` | `#2C2A1B` / `#6E5820` / `#F7D183` | próximo passo, dado atrasado |
+| `up` | `#1A7547` | `#5CC893` | **só** alta |
+| `down` / `-bg` / `-border` | `#B5362C` / `#FBE9E5` / `#E3A79F` | `#FF9184` / `#35211F` / `#7D4640` | baixa, erro e apagar |
+
+No escuro, o botão principal é âmbar porque o petróleo some no fundo. No claro, o âmbar aparece no aviso e na marca, nunca como texto.
+
+### Tipografia
+
+Geist, já hospedada no projeto. Geist Mono sai da interface.
+
+| Papel | Tamanho / linha | Peso |
+|---|---|---|
+| Valor principal | 44/48 px; celular 36/40 | 600, espaçamento `-0.03em` |
+| Título da página (h1) | 28/34; celular 24/29 | 600 |
+| Seção (h2) | 20/24 | 600 |
+| Resposta (faixa, placar) | 20/26 e 24/31 | 600 |
+| Corpo | 16/24 | 400 |
+| Botão, menu, tabela | 15/22 | 400 a 600 |
+| Data, ajuda, eixo | 13/20; eixo 12 | 400 |
+
+Mínimo de 12 px, só no menu inferior, no eixo e na tecla de atalho. Colunas de números usam `tabular-nums`; o valor principal, não. Texto corrido com até 65 caracteres por linha.
+
+### Forma e movimento
+
+- Espaço em múltiplos de 4. Raio: 8 (opção interna), 10 (botão, campo), 16 (painel).
+- Sombra só no que flutua: menu, dica, folha.
+- Transição de 160 ms em cor, `transform` e opacidade. Sem animação de entrada, inclusive no gráfico. `prefers-reduced-motion` desliga tudo.
+
+### Marca
+
+Arquivos em [`brand/`](brand/). Símbolo redesenhado sobre o contorno do original, com desvio menor que 1 px na escala do PNG ([comparação](brand/comparacao-original-svg.png)).
+
+| Arquivo | Uso |
 |---|---|
-| `≥1280` | composição completa, macroespaço e tabelas integrais |
-| `1024–1279` | margens menores, dock de indicadores reduzido |
-| `768–1023` | toolbar em duas linhas, indicadores colapsáveis |
-| `<768` | fluxo de uma coluna, barra inferior, drawers, tabelas adaptadas |
+| `horizontal-claro.svg` / `-escuro.svg` | barra lateral (36 px de altura), topo do celular (30), login (40) |
+| `simbolo-claro.svg` / `-escuro.svg` | espaço quadrado, mínimo de 24 px |
+| `favicon.svg`, `favicon-32.png` | aba do navegador; desenho simplificado |
+| `icone-app.svg`, `icon-192/512.png`, `icon-maskable-512.png`, `apple-touch-icon-180.png` | manifesto e tela inicial |
+| `simbolo-mono.svg` | uma cor, por `currentColor` |
 
-### 16.2 Requisitos
+Área livre em volta: um quarto da altura do símbolo. Não recolorir, inclinar nem pôr sombra. A letra vem da Outfit (licença OFL), convertida em curvas.
 
-- Contraste WCAG AA: texto comum `≥4.5:1`; texto grande e elementos gráficos `≥3:1`.
-- Foco visível: `2 px solid --cf-electric`, offset `2 px`.
-- Navegação completa por teclado: combobox, timeframe, toggles, ordenação, linhas, drawers e modais.
-- Inputs sempre com label; e-mail usa `type=email`, `autocomplete=email`, `spellcheck=false`; senha usa autocomplete correto; paste permitido.
-- Botões só-ícone recebem `aria-label`; ícones decorativos recebem `aria-hidden=true`.
-- Tabelas possuem `aria-sort`; linhas navegáveis usam links reais quando possível.
-- Toasts, mudanças de frescor e validação usam live region adequada.
-- `lang="pt-BR"`; aspas curvas; loading termina em `…`.
-- `—` significa apenas dado ausente.
+## 5. Layout
 
-## 17. Mockups aprovados
+| Largura | Comportamento |
+|---|---|
+| ≥ 1100 | conteúdo de até 1208 px com margem de 40; duas colunas `1,75 : 1`, vão de 40 |
+| 768 a 1099 | menu só com ícones; uma coluna; a tabela de posições esconde "Preço médio" e "No dia" |
+| ≤ 767 | margem de 16; barra inferior; tabela vira lista de duas linhas |
 
-| Ordem | Arquivo | Papel |
-|---:|---|---|
-| 1 | `mockups/current/01-login-imersivo.png` | Login e torus como substituto do visual provisório |
-| 2 | `mockups/current/02-home-abertura-narrativa.png` | Home narrativa |
-| 3 | `mockups/current/03-home-mudancas-mercado.png` | Home analítica |
-| 4 | `mockups/current/04-previsoes-resumo-horizontes.png` | resumo e horizontes |
-| 5 | `mockups/current/05-previsoes-tabela-cenarios.png` | tabela de previsões |
-| 6 | `mockups/current/06-previsoes-monte-carlo.png` | Monte Carlo |
+- Painel com borda só para lista, tabela, gráfico e formulário de resumo. Valor, título e frase ficam direto no fundo. **Nunca painel dentro de painel.**
+- Distância entre seções: 36 px; 28 no celular. Entre título e conteúdo: 12.
+- **Ordem no celular, página do ativo:** preço e ações, Faixa provável, Na sua carteira, gráfico, Sinais, Proventos. A ordem do HTML deve ser esta, com a grade reposicionando no desktop, para o leitor de tela e o Tab seguirem a mesma sequência.
 
-O Login aprovado usa provisoriamente uma esfera na imagem; a implementação final substitui esse elemento pelo **torus** definido na seção 8.2, preservando posição, escala, contraste e formulário.
+## 6. Componentes
 
-## 18. Critérios de aceite para implementação
+Exemplos nos dois temas: [`componentes.html`](prototypes/v4/componentes.html).
 
-A implementação visual só está concluída quando:
+| Componente | Base Nuxt UI | Regra |
+|---|---|---|
+| Botão principal | `UButton` solid | um por bloco; 44 px de altura |
+| Botão secundário | `UButton` outline | borda `border-strong` |
+| Botão de texto | `UButton` ghost | cor `link`; mesma altura |
+| Botão de apagar | `UButton` outline, cor `down` | nunca preenchido |
+| Opções (2 a 5) | `URadioGroup` com aparência de trilho | escolha única; troca na hora |
+| Abas da Carteira | `UNavigationMenu` | são links (`?aba=`), com `aria-current="page"` |
+| Chave | `USwitch` | muda na hora, com texto ao lado |
+| Campo | `UFormField` + `UInput` | rótulo sempre visível; 48 px; ajuda embaixo |
+| Escolher ativo | `UInputMenu` | busca por nome e código |
+| Lista | própria | linha inteira clicável quando leva a algum lugar; seta à direita só no Início |
+| Tabela | `UTable` | cabeçalho em `surface-2`; ordenável por botão no título |
+| Aviso | `UAlert` | três tipos: próximo passo, erro, feito |
+| Selo | `UBadge` outline | ícone + texto; "Simulado" com borda tracejada |
+| Ajuda `?` | `UPopover` | abre com toque, clique e Enter; até duas frases |
+| Data do dado | própria | relógio + texto; atrasado troca por alerta em `notice-text` |
 
-- a marca aparece como **CRYPTO FORECASTING** em todos os locais;
-- Geist/Geist Mono substituem as fontes anteriores;
-- Home e Previsões seguem a ordem narrativa → dados;
-- Leitura do Dia e Resumo da Rodada não têm card;
-- tabelas e Monte Carlo não têm container externo emoldurado;
-- fundos apresentam gradiente mineral e microgrão sem comprometer contraste;
-- o Login usa o torus ou poster aprovado e possui fallback de redução de movimento;
-- Monte Carlo desenha progressivamente e destaca verde/ciano/vermelho ao final;
-- snapshot, warm-up, stale, erros e sessão expirada seguem as regras deste documento;
-- desktop, tablet, mobile, teclado e redução de movimento foram verificados;
-- nenhuma regra de UI/UX depende de documento removido ou mockup legado.
+### Estados
+
+| Estado | Botão | Campo | Linha ou opção |
+|---|---|---|---|
+| Ponteiro | principal: `primary-hover`; outros: `surface-2` | sem mudança | `surface-2` |
+| Foco | anel de 2 px `focus`, afastado 2 px | igual | igual |
+| Pressionado | `scale(.98)` | | |
+| Selecionado | | | fundo `surface`, borda `border-strong`, peso 600 |
+| Desligado | `surface-2`, `text-3`, borda `border` | igual | não usar; esconder a opção |
+| Só leitura | | `surface-2`, sem borda forte | |
+| Enviando | ícone girando + verbo ("Salvando…"), `aria-busy`, bloqueado | bloqueado | |
+| Erro | volta ao normal; aviso acima | borda `down` de 2 px + ícone + frase | |
+
+**Variação:** `▲ +1,12%`, `▼ −2,14%`, `0,00%` sem seta nem cor. Usar o sinal de menos `−` (U+2212). Sem dado: "Sem dado", nunca `0`.
+
+| | Ocultar valores (ícone de olho) |
+|---|---|
+| Esconde | total e variação em reais; quantidade, preço médio e valor de cada posição, também em "Na sua carteira"; proventos da pessoa, recebidos e futuros; valores dentro de frases ("−R$ 101,88 na sua carteira"); total e saldo no resumo e na lista de ordens; carteira simulada; quantidades em "Uma quantidade não bate"; gráficos em reais, trocados por uma frase |
+| Continua visível | porcentagens; preço de mercado; provento por ação ou cota; preço limite e quantidade que a pessoa acabou de digitar |
+| Resumo da ordem | o botão principal vira **Mostrar valores**; depois do toque, revela aquele resumo e volta a confirmar. Ninguém confirma sem ver o total |
+
+Texto oculto: `R$ ••••`, `US$ ••••` ou `••••`. Vale em todas as telas e fica salvo no aparelho. Exemplos: `inicio-oculto`, `carteira-oculto`, `ordem-nova-oculto`.
+
+## 7. Gráficos
+
+### Cores
+
+| Token | Claro | Escuro | Quem usa | Traço em linha |
+|---|---|---|---|---|
+| `c1` | `#2691BF` | `#3AACC4` | Sua carteira · Ações · barras de uma série | contínuo, 3 px |
+| `c2` | `#B28016` | `#D38914` | CDI · FIIs · média 20 | tracejado, 2 px |
+| `c3` | `#533EB6` | `#7364DE` | Ibovespa ou Bitcoin · ETFs · média 50 | pontilhado, 2 px |
+| `c4` | `#B13D73` | `#BF4A7F` | BDRs | |
+| `line` | `#0F3D4C` | `#F3F0E8` | preço observado | contínuo, 2 px |
+| `band` + `band-edge` | `c1` a 16% + `c1` | `c1` a 20% + `c1` | faixa provável | borda de 2 px |
+
+A cor acompanha a série, não a posição: o CDI é sempre `c2`. Verde e vermelho só nas velas do modo avançado (alta vazada, baixa cheia).
+
+Validação com o script da skill `dataviz` (todos os pares, contra `surface`):
+
+| | Claro | Escuro | Mínimo |
+|---|---|---|---|
+| Pior par com daltonismo vermelho-verde (ΔE) | 11,7 | 11,8 | 8 |
+| Pior par na visão comum (ΔE) | 21,2 | 19,5 | 15 |
+| Contraste com o painel | ≥ 3,4:1 | ≥ 3,3:1 | 3:1 |
+
+### Regras
+
+- Título em frase com a conclusão: "Em 2026 sua carteira rendeu mais que o Ibovespa e menos que o CDI".
+- Um eixo Y. Grade fina e contínua. Nome e valor na ponta da linha.
+- Todo gráfico tem **Ver como tabela**, com os mesmos dados, no lugar do gráfico.
+- Ponteiro e setas do teclado mostram data e valores no mesmo balão. Arrastar com o dedo faz o mesmo e não trava a rolagem vertical.
+- Lightweight Charts não lê variável CSS: ler com `getComputedStyle` e reaplicar com `applyOptions` quando o tema mudar, sem recriar o gráfico.
+- Barra de comparação com valor negativo: linha do zero no meio, negativa para a esquerda, mesma cor.
+
+### Faixa provável
+
+Para quem nunca viu uma. Três camadas, nesta ordem:
+
+1. **Frase:** "Daqui a 1 mês, o preço deve estar entre R$ 35,90 e R$ 41,20". É o preço **no fim** do prazo, não o caminho até lá.
+2. **Dez pontos:** "1 termina abaixo", "Em 8 de cada 10 casos, termina na faixa", "1 termina acima". É a definição dos quantis 10 e 90. Os pontos são contagem e não indicam preços prováveis; por isso ficam igualmente espaçados.
+3. **Gráfico:** a mesma faixa saindo do último fechamento. A largura à direita da linha tracejada é fixa; o texto embaixo diz o prazo.
+
+Embaixo, o acerto **daquele prazo**, com link para o placar: "Nesse prazo, acertamos 77 de 100 vezes". Com menos de 100 previsões encerradas no prazo: "Ainda há poucas previsões encerradas para dizer quanto acertamos", sem link.
+
+A escolha de prazo (1 semana, 1 mês, 3 meses = 5, 21 e 63 sessões) muda a frase, os pontos, o acerto **e** o gráfico. Padrão: 1 mês, ou 21 dias em cripto.
+
+Com `is_fallback = true`, o título vira **Faixa histórica**, a frase vira "Pelo histórico, daqui a 1 mês o preço costuma terminar entre…" e não há acerto nem link ([exemplo](mockups/v4/estado-faixa-historica-celular-claro.png)).
+
+## 8. Telas
+
+Arquivos em `mockups/v4/{nome}-{desktop|celular}-{claro|escuro}.png`; protótipo com o mesmo nome.
+
+| Tela · rota | Mockup | Pergunta | Regras próprias |
+|---|---|---|---|
+| Início `/` | `inicio` | Como está meu dinheiro? | Seção 2. Comparação em três barras do ano corrente. Carteira com menos de 30 dias: o título é "Desde 02/12", não "Em 2026" |
+| Início sem carteira | `inicio-sem-carteira` | Como começo? | Convite, três linhas do que a pessoa verá depois e o link "Olhar o mercado". `/carteira` sem carteira mostra a mesma tela |
+| Descobrir `/descobrir` | `descobrir`, `descobrir-cripto` | O que existe no mercado? | Listas: Mais negociados, Maiores altas, Maiores baixas. Estado na URL: `mercado`, `tipo`, `lista`, `q`. 20 por vez. Altas e baixas só com ativos que negociaram mais de R$ 1 milhão no dia |
+| Ativo `/ativo/{market}/{symbol}` | `ativo`, `ativo-cripto` | Quanto vale e o que pode acontecer? | "Na sua carteira" só aparece se a pessoa tem o ativo, com o link "Lançar compra ou venda" já com o ativo escolhido. Quem não tem vê no lugar só o link "Já tenho este ativo". FII: "por cota" no lugar de "por ação" |
+| Ativo, modo avançado | `ativo-avancado` | | Acrescenta velas, médias, IFR, indicadores e a previsão em números. A chave vale para todos os ativos e fica nas preferências. Nada do modo simples some |
+| Carteira `/carteira?aba=` | `carteira`, `-desempenho`, `-proventos`, `-raio-x` | O que tenho e como vai? | Valor sempre no topo. Posições ordenadas por valor. "Adicionar" abre duas opções (`carteira-adicionar`): "Lançar compra ou venda" e "Atualizar pelo arquivo da B3". Menu no desktop, folha no celular. No celular, a frase "Resultado desde a compra, sem proventos" fica acima da lista |
+| Importar `/carteira/importar` | `importar`, `importar-conferir`, `carteira-importada` | Como trago minha carteira? | Escolher já envia. Aceita vários arquivos de uma vez, de Movimentação e de Posição; o tipo é detectado e a prévia é uma só. Ativo não reconhecido não impede importar o resto e volta como próximo passo. No celular, "Escolha o arquivo", sem falar em soltar |
+| Diferença `/carteira/conferir` | `importar-diferenca` | Por que não bate? | Aparece quando o arquivo de Posição informa quantidade diferente da calculada. Uma diferença por vez. "Usar 200" cria um lançamento de ajuste pelo preço médio atual, marcado como ajuste |
+| Lançar compra ou venda `/carteira/lancar?symbol=` | `cadastro-manual` | | Data começa em hoje. "Já tenho" pede quantidade e preço médio, sem data. A mesma tela edita e exclui lançamento |
+| Ordens `/ordens?tipo=` | `ordens`, `ordens-simuladas` | O que está pendente? | Abas "Para a corretora" e "Simulação". Abre em "Para a corretora" se houver pendência; senão, na última usada |
+| Nova ordem `/ordens/nova?market=&symbol=&modo=` | `ordem-nova`, `ordem-nova-preparar`, `ordem-nova-cripto` | Quanto custa e o que muda? | Um formulário para os dois modos; trocar o modo mantém os dados. O resumo se atualiza a cada mudança e é a confirmação. Abre com um lote (100) ou, na venda, com o que a pessoa tem. Na simulação, quem tem carteira vê também "Se fosse de verdade, ITUB4 iria de 19,8% para 27,0% da sua carteira" |
+| Ordem `/ordens/{id}` | `ordem-preparada`, `ordem-simulada`, `ordem-executada` | O que faço agora? | Copiar só em código, quantidade e preço. "Já executei" abre com a quantidade preparada, a data de hoje e o limite como preço, com o aviso "Este é o seu limite. Troque pelo preço da nota". Em ordem a preço do momento, o preço vem vazio |
+| Placar `/placar` | `placar` | Dá para confiar? | Entrada pela Faixa provável. Menos de 100 previsões encerradas: mostrar "34 previsões encerradas, ainda é pouco para uma conclusão", sem os 100 pontos |
+| Perfil `/perfil` | `perfil`, `perfil-apagar` | | Nome salva ao sair do campo; tema e chaves, na hora |
+| Entrada | `login`, `login-erro`, `criar-conta`, `confirmar-email`, `senha-esqueci`, `senha-nova` | | Rotas atuais mantidas. No celular, login e cadastro abrem com a frase que explica o app. Sem vídeo. Nunca confirmar se um e-mail existe |
+
+**Proventos.** Futuros antes dos recebidos. "Anunciado" e "Pago" sempre em texto. "Você vai receber" soma só os anunciados para os próximos 30 dias, já com o desconto estimado; cada linha traz "Ter até {data}". O valor grande é o líquido, com "R$ 35,50 antes do imposto" embaixo.
+
+| Tipo | Regra | O que mostrar |
+|---|---|---|
+| JCP | 17,5% na fonte para pagamentos desde 01/01/2026; 15% antes disso. Vale a data do pagamento ou crédito | líquido + "antes do imposto" |
+| Dividendo de empresa brasileira | sem retenção até R$ 50 mil no mês, da mesma empresa; acima disso, 10% sobre o total | valor cheio; se passar do limite, "antes do imposto" |
+| Rendimento de FII | isento para pessoa física nas condições da lei (cotas em bolsa, ao menos 100 cotistas, menos de 10% das cotas) | valor cheio |
+| BDR e qualquer outro | sem regra modelada | "antes do imposto" na linha **e** no total |
+
+Conferido em 30/12/2026 no texto do Planalto: [LC 224/2025, arts. 8º e 14](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp224.htm), [Lei 9.249/1995, art. 9º, § 2º](https://www.planalto.gov.br/ccivil_03/leis/l9249.htm), [Lei 15.270/2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm) e [Lei 11.033/2004, art. 3º](https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l11033.htm). A LC 224 não prevê outra alíquota de JCP para 2027, e não achamos mudança aprovada; repetir a conferência em janeiro. Alíquota e data de início ficam em configuração do servidor, nunca na tela.
+
+**Raio-X** abre com uma frase, sem julgamento: "Sua maior posição é ITUB4, com 1/5 da carteira. As 3 maiores somam 49%." Embaixo, a referência neutra: "Se os 7 ativos tivessem partes iguais, cada um teria 14,3%." Usar fração (1/2, 1/3, 1/4, 1/5, 1/10) só quando a diferença for de até 1 ponto; senão, porcentagem. Com até 3 ativos, omitir a segunda frase.
+
+**Ordem vencida** guarda "Já executei" no histórico, sem prazo.
+
+**Simulação em cripto** executa às 21h, quando começa o dia seguinte daquele mercado (00:00 UTC). Nunca falar em abertura às 10h.
+
+**Carteira só com relatório de Posição:** no lugar do gráfico de desempenho, até haver 5 pregões: "O rendimento começa a ser contado em 30/12/2026. Para ver o passado, importe também a Movimentação."
+
+**Lote e fracionário:** quantidade fora de múltiplos de 100 em ação mostra "Vai pelo mercado fracionário. O código na corretora é ITUB4F." Na ordem pronta, o código copiado já leva o `F`. Os botões − e + andam de 1 em 1.
+
+**Preferências que saem da tela:** telefone e avisos por e-mail ficam escondidos até existir envio (fase 9), sem apagar o que está salvo. "Velas de alta preenchidas" vai para o botão "Escolher", em Indicadores.
+
+### Situação da ordem
+
+| Estado na API | Texto | Ícone |
+|---|---|---|
+| `draft` | Rascunho | `pencil` |
+| `confirmed`, `pending` | Aguardando + "Executa na abertura de 30/12, 10h" | `hourglass` |
+| `handed_off` | Falta executar | `clipboard-list` |
+| `filled` | Executada | `check` |
+| `partially_filled` | Executada em parte + "30 de 50" | `check` |
+| `cancelled` | Cancelada | `x` |
+| `rejected` | Recusada + motivo | `x` |
+| `expired` | Venceu + "Já executei", se preparada | `clock` |
+| `unknown` | Conferindo com a corretora | `refresh-cw` |
+
+## 9. Estados
+
+Cada bloco carrega e falha sozinho. Uma falha em Proventos não derruba Posições.
+
+| Estado | Quando | O que mostrar | Mockup |
+|---|---|---|---|
+| Carregando | até 5 s | esqueleto com o formato final; nada nos primeiros 300 ms | `estado-carregando` |
+| Atualizando | troca de período ou filtro | manter o anterior a 60% de opacidade | |
+| Abrindo com cópia | há cópia no aparelho e a API ainda não respondeu | a tela inteira com os últimos valores e "Valores de 28/12, vistos ontem às 09:12. Atualizando…". Troca sozinha, sem mover a tela | `estado-atualizando` |
+| API acordando | sem cópia no aparelho e sem resposta há 5 s | "Ligando o servidor", barra de 0 a 60 s e contagem. Consultar `/health` a cada 3 s e abrir sozinho | `estado-acordando` |
+| Erro | 75 s sem resposta, sem rede ou 5xx | o que falhou, que os dados estão salvos e "Tentar de novo" | `estado-erro` |
+| Indisponível | 503 com `detail` em uma rota | "… ainda não estão disponíveis", só naquele bloco, sem repetir a tentativa | `estado-indisponivel` |
+| Dado atrasado | falta o fechamento de uma sessão já coletável (depois das 9h do dia seguinte) | linha de data com alerta e "no pregão de 23/12" no lugar de "no último pregão" | `estado-atrasado` |
+| Vazio | sem ordens, sem resultado | o que é, por que está vazio, uma ação | `estado-vazio-ordens`, `estado-busca-vazia` |
+| Arquivo recusado | formato, tamanho ou conteúdo | motivo exato e "Escolher outro arquivo" | `estado-arquivo-recusado` |
+| Sem previsão | 404 ou ativo fora do universo | o bloco Faixa provável dá lugar a "Ainda não há histórico suficiente para uma faixa." Sinais sem itens somem | |
+| Sessão vencida | 401 após renovar | volta ao login com aviso e retorna à mesma página depois | |
+| Página inexistente | rota ou ativo | "Não encontramos esta página" + busca | |
+
+**Cópia no aparelho.** Vale para Início e Carteira:
+
+- Guarda a última resposta boa dessas telas, com data dos preços e hora em que foi vista. Nada de CPF, conta, token ou arquivo importado.
+- É separada por pessoa (`sub`). Só abre com sessão ativa da mesma pessoa.
+- Apagada ao sair, ao apagar a conta, quando a sessão vence e quando entra outra pessoa. Vence em 30 dias.
+- Com "Ocultar valores" ligado, a tela já abre oculta; os números nunca aparecem por um instante.
+- Falhou depois de 75 s: a cópia continua, e a linha vira "Não conseguimos atualizar. Tentar de novo".
+- Botão que grava ("Já executei", "Importar") mostra "Enviando…" até a API responder. Nada é gravado só no aparelho.
+
+A API pode estar acordando **e** a pessoa no login: a entrada usa o Supabase e não espera. O aviso só aparece depois, na tela que precisa da API.
+
+Avisos rápidos (toast) só confirmam o que já terminou, com "Desfazer" quando existir. Somem em 6 s e pausam com ponteiro ou foco. Erro nunca vai em toast.
+
+## 10. Textos
+
+Português do Brasil, frase curta, "você". Botão começa com verbo e diz o resultado. Título em frase comum, sem caixa alta. Sem travessão, exclamação ou "ops".
+
+| Termo técnico | Na tela | Ajuda (`?`) |
+|---|---|---|
+| Volatilidade | Oscilação: baixa, média, alta, muito alta | "Quanto o preço costuma variar. Baixa: menos de 25% ao ano. Média: até 40%. Alta: até 60%." |
+| Intervalo de previsão | Faixa provável | "Onde o preço deve estar no fim do prazo, em 8 de cada 10 casos, segundo nosso modelo." |
+| Data-com | Para receber, ter até | "Quem tem o ativo no fim deste dia recebe o provento. É a data-com." |
+| Força relativa | Mais forte (ou mais fraco) que o Ibovespa | "Compara a variação dos dois no mesmo período." |
+| Drawdown | Maior queda | "Do ponto mais alto ao mais baixo no período." |
+| Beta | Se o Ibovespa cair 10% | "Estimativa pelos últimos 12 meses. Pode ser diferente na próxima queda." |
+| Ordem a mercado / limitada | Preço do momento / Definir um limite | |
+| Benchmark | o nome: CDI, Ibovespa | "CDI é a referência da renda fixa." |
+| JCP | JCP | "Juros sobre capital próprio: outra forma de a empresa dividir o lucro. Tem imposto de 17,5%, já descontado antes de cair na sua conta." |
+| Provento | Proventos | "Dinheiro que o ativo paga: dividendo, JCP ou rendimento de FII." |
+
+| Situação | Texto |
+|---|---|
+| Data em dia | Preços do fechamento de ontem, 29/12 |
+| Data, depois de fim de semana | Preços do fechamento de sexta, 08/01 |
+| Abrindo com cópia | Valores de 28/12, vistos ontem às 09:12. Atualizando… |
+| Provento sem imposto calculado | R$ 18,40 antes do imposto |
+| Diferença com a B3 | ITUB4: calculamos 180, a B3 informa 200. Pode faltar uma compra antiga, uma bonificação ou uma transferência entre corretoras. |
+| Ativo não reconhecido | Não reconhecemos o código ELET3. Se deixar para depois, importamos o resto e perguntamos de novo no Início. |
+| Data atrasada | Preços parados em 23/12, 2 pregões atrás. O valor pode ter mudado. |
+| Cripto | Atualizado hoje, 09:00 |
+| Previsão | É um cenário, não uma promessa. |
+| Login inválido | E-mail ou senha inválidos. Confira os dois e tente de novo. |
+| Sessão vencida | Sua sessão terminou. Entre de novo para voltar aonde estava. |
+| Cadastro | Se este e-mail for novo, enviamos um link para {e-mail}. Ele vale por 24 horas. |
+| Senha esquecida | Se existir uma conta com este e-mail, o link chega em instantes. |
+| Link vencido | Este link não vale mais. Peça um novo. |
+| Senha trocada | Senha atualizada. |
+| Arquivo não é Excel | Este arquivo não é da B3. "{nome}" não é Excel. Baixe o arquivo .xlsx de Movimentação e tente de novo. |
+| Excel de outro formato | Não reconhecemos as colunas de "{nome}". Baixe de novo em Extratos, Movimentação. |
+| Arquivo grande | "{nome}" passa de 5 MB. Baixe períodos menores e envie todos juntos. |
+| Nada novo no arquivo | Tudo deste arquivo já está na sua carteira. |
+| Importação pronta | Carteira atualizada. 34 lançamentos importados. |
+| Saldo simulado insuficiente | Faltam R$ 1.204,00 de saldo simulado. Diminua a quantidade. |
+| Venda maior que a posição | Você tem 200 ITUB4. Informe até 200. |
+| Falha ao confirmar ordem | Não sabemos se a ordem foi salva. Vamos conferir antes de tentar de novo. |
+| Sinal de preço fora da faixa | O preço passou da faixa provável. Previmos até R$ 39,80 em 1 semana; fechou em R$ 40,15. |
+
+Horários de Brasília, sem escrever o fuso. Datas `29/12`; com ano quando não for o corrente. "Hoje" e "ontem" sempre com a data.
+
+## 11. Tarefas e passos
+
+Passo é cada toque ou envio, a partir do Início, com a pessoa já dentro do app.
+
+| Tarefa | Caminho | Passos |
+|---|---|---:|
+| Saber como está a carteira | abrir | 0 |
+| Trazer a carteira, com o arquivo pronto | Importar da B3 → escolher arquivo → Importar 34 | 3 |
+| Atualizar pelo arquivo | Carteira → Adicionar → Atualizar pelo arquivo → escolher → Importar | 5 |
+| Lançar uma compra à mão, primeira vez | Lançar à mão → ativo, quantidade, preço → Salvar | 5 |
+| Lançar uma compra, com carteira | Carteira → Adicionar → Lançar → ativo, quantidade, preço → Salvar | 7 |
+| Lançar uma compra de ativo que já tem | Carteira → ativo → Lançar compra ou venda → quantidade, preço → Salvar | 6 |
+| Corrigir uma diferença com a B3 | Conferir → Usar 200 | 2 |
+| Ver a faixa provável de um ativo | buscar → escolher | 2 |
+| Simular uma compra | buscar → escolher → Simular → quantidade → Confirmar simulação | 5 |
+| Preparar uma ordem | buscar → escolher → Preparar ordem → quantidade → limite → Preparar ordem | 6 |
+| Dizer que executou | Já executei → conferir o preço → Atualizar carteira | 3 |
+| Ver quanto vai receber | abrir | 0 |
+| Comparar com CDI e Ibovespa | abrir; detalhe em Ver desempenho | 0 a 1 |
+| Ver se a previsão acerta | na página do ativo, link da faixa | 1 |
+| Trocar o tema | botão na barra lateral; no celular, Perfil → opção | 1 a 2 |
+
+A parte lenta da importação é na B3: entrar, abrir Extratos, filtrar e baixar. Por isso as instruções ficam na mesma tela do envio. O caminho dos menus veio de um guia da própria B3 e **precisa ser conferido** com o site atual antes de publicar.
+
+## 12. Acessibilidade
+
+Alvo: WCAG 2.2 AA.
+
+### Contraste medido
+
+| Texto ou elemento / fundo | Claro | Escuro | Mínimo |
+|---|---:|---:|---:|
+| `text` / `bg` | 13,09 | 15,16 | 4,5 |
+| `text` / `surface` | 13,77 | 13,63 | 4,5 |
+| `text` / `surface-2` | 12,21 | 11,84 | 4,5 |
+| `text` / `bg-nav` | 11,99 | 16,01 | 4,5 |
+| `text` / `selected` | 11,47 | 10,17 | 4,5 |
+| `text-2` / `bg` | 6,37 | 9,60 | 4,5 |
+| `text-2` / `surface` | 6,71 | 8,63 | 4,5 |
+| `text-2` / `surface-2` | 5,95 | 7,50 | 4,5 |
+| `text-2` / `bg-nav` | 5,84 | 10,14 | 4,5 |
+| `text-2` / `notice-bg` | 6,03 | 8,03 | 4,5 |
+| `text-3` / `bg` | 4,83 | 7,22 | 4,5 |
+| `text-3` / `surface` | 5,09 | 6,49 | 4,5 |
+| `text-3` / `surface-2` | 4,51 | 5,64 | 4,5 |
+| `link` / `bg` | 6,72 | 9,19 | 4,5 |
+| `link` / `surface` | 7,07 | 8,26 | 4,5 |
+| `link` / `surface-2` | 6,27 | 7,18 | 4,5 |
+| `link` / `notice-bg` | 6,36 | 7,69 | 4,5 |
+| `on-primary` / `primary` | 11,04 | 7,93 | 4,5 |
+| `on-primary` / `primary-hover` | 7,87 | 9,39 | 4,5 |
+| `notice-text` / `notice-bg` | 7,41 | 9,90 | 4,5 |
+| `up` / `bg` | 5,38 | 8,33 | 4,5 |
+| `up` / `surface` | 5,66 | 7,49 | 4,5 |
+| `up` / `surface-2` | 5,02 | 6,51 | 4,5 |
+| `down` / `bg` | 5,61 | 7,92 | 4,5 |
+| `down` / `surface` | 5,90 | 7,12 | 4,5 |
+| `down` / `surface-2` | 5,23 | 6,18 | 4,5 |
+| `down` / `down-bg` | 5,07 | 6,94 | 4,5 |
+| `border-strong` / `bg` | 3,25 | 4,71 | 3 |
+| `border-strong` / `surface` | 3,42 | 4,23 | 3 |
+| `border-strong` / `surface-2` | 3,04 | 3,68 | 3 |
+| `focus` / `bg` | 6,72 | 9,70 | 3 |
+| `focus` / `surface` | 7,07 | 8,72 | 3 |
+| `c1` / `surface` | 3,54 | 5,82 | 3 |
+| `c2` / `surface` | 3,47 | 5,44 | 3 |
+| `c3` / `surface` | 7,62 | 3,40 | 3 |
+| `c4` / `surface` | 5,50 | 3,33 | 3 |
+| `c1` / `bg` | 3,36 | 6,47 | 3 |
+| `c2` / `bg` | 3,30 | 6,05 | 3 |
+| `c3` / `bg` | 7,24 | 3,79 | 3 |
+| `line` / `surface` | 11,62 | 13,63 | 3 |
+
+Também medidos: texto no convite petróleo, 8,0:1; botão âmbar sobre ele, 6,6:1. `border` fica abaixo de 3:1 de propósito: é divisória, nunca o único limite de um controle.
+
+### Verificação dos protótipos (30/12/2026)
+
+- **axe-core**, regras A e AA: 45 páginas, dois temas, 1440 e 360 px. Nenhuma falha em 180 execuções.
+- **Teclado:** todo controle recebe foco visível, percorrido com Tab nas 45 páginas.
+- **Largura:** sem rolagem horizontal da página em 320, 360, 820 e 1440 px.
+- **Não testado:** leitor de tela, zoom de 200% e pessoas reais. O protótipo não implementa setas, `Esc` nem retorno de foco; isso se testa no app.
+
+### Teclado
+
+| Onde | Regra |
+|---|---|
+| Página | "Ir para o conteúdo" é o primeiro Tab. Ao trocar de rota, o foco vai para o `h1` |
+| `/` | foca a busca, exceto dentro de campo |
+| Busca e escolha de ativo | ↓ ↑ andam, Enter abre, Esc fecha e mantém o texto |
+| Opções (período, prazo, modo) | um Tab entra no grupo; ← → trocam |
+| Abas da Carteira | links comuns: Tab e Enter |
+| Gráfico | recebe foco; ← → andam por sessão, Home e End vão às pontas; o balão é lido por `aria-live` |
+| Ajuda e menus | Enter abre, Esc fecha e devolve o foco |
+| Quantidade | ↑ ↓ somam e tiram 1 |
+| Envio com erro | foco no primeiro campo errado; a mensagem é ligada por `aria-describedby` |
+| Apagar conta | botão só liga com "APAGAR" digitado; Enter no campo não envia |
+
+### Outros
+
+- Alvo de toque de 44 × 44 px. A ajuda `?` tem 28 px visíveis e 44 de área.
+- Seta e sinal: `▲` é `aria-hidden`; o texto lido é "alta de 1,12%" ou "queda de 2,14%".
+- Valores ocultos são lidos como "valor oculto".
+- `role="status"` para carregando e importado; `role="alert"` só para erro.
+- `lang="pt-BR"`; códigos de ativo com `translate="no"`. Campo de senha aceita colar e gerenciador.
+
+## 13. Dados por tela
+
+### Mapa
+
+Prefixo `/api/v1`. **Negrito** é rota que nenhum plano prevê.
+
+| Tela · rota do site | Rotas da API |
+|---|---|
+| Todas | `/health`, `/freshness`, `/preferences` |
+| Início `/` | `/portfolios`, `/portfolios/{id}/summary`, `/income`, `/orders?state=`, **`/portfolios/{id}/signals`** |
+| Descobrir `/descobrir` | `/assets?q=`, `/assets/lists` |
+| Ativo `/ativo/{market}/{symbol}` | `/assets/{m}/{s}`, `/bars`, `/events`, `/forecast`, `/signals`, `/forecasts/scorecard`; posição em `/summary` |
+| Ativo, modo avançado | as acima e **`/assets/{m}/{s}/indicators`** |
+| Carteira `/carteira?aba=` | `/portfolios/{id}/summary`, `/performance`, `/income`, `/risk` |
+| Importar `/carteira/importar` | `/portfolios/{id}/imports/preview`, `/imports`, **`DELETE …/imports/{batch}`** |
+| Diferença `/carteira/conferir` | **`/portfolios/{id}/differences`** |
+| Lançar `/carteira/lancar` | `/portfolios/{id}/transactions` |
+| Nova ordem `/ordens/nova` | **`POST /orders/preview`**, `POST /orders` |
+| Ordens `/ordens`, `/ordens/{id}` | `/orders`, `/orders/{id}`, **`POST /orders/{id}/executed`** |
+| Placar `/placar` | `/forecasts/scorecard` |
+| Perfil `/perfil` | `/preferences`, `/account/export`, `DELETE /account` |
+| Entrada | Supabase Auth |
+
+### Lista final por fase
+
+O que cada back-end precisa entregar **além** do que o plano da fase já descreve. Nomes são sugestão; o conteúdo é o que importa. Valores em dinheiro saem como `numeric`, porcentagens em pontos (`11.8`), datas de pregão sem hora.
+
+#### Fase 1, segunda entrega (proventos)
+
+| Rota | Campos |
+|---|---|
+| `/assets/{m}/{s}/events` | `kind` (`dividend`, `jcp`, `fii_income`, `other`), `status` (`announced`, `paid`), `gross_per_unit`, `net_per_unit`, `tax_status`, `record_date` (data-com), `payment_date` |
+| idem, resumo | `gross_per_unit_12m`, `yield_12m_pct` |
+
+`tax_status`: `exempt`, `estimated` ou `unknown`. Com `unknown`, `net_per_unit` é nulo e a tela escreve "antes do imposto". Regras e fontes na seção 8. A alíquota é escolhida pela data de pagamento.
+
+#### Fase 2
+
+| Rota | Campos |
+|---|---|
+| `/preferences` | `theme`, `default_market`, `advanced_mode` (já no plano) |
+| `/freshness`, para a B3 | `last_session`, `expected_session`, `sessions_behind` |
+| `/assets/lists?market=&list=&class=&limit=&offset=` | `list`: `most_traded`, `gainers`, `losers`. Linha: `symbol`, `name`, `asset_class`, `close`, `change_pct`, `financial_volume`, `volatility_level` (`low`, `medium`, `high`, `very_high`), `trade_date`. Mais `total`. Altas e baixas só com volume acima de R$ 1 milhão |
+| `/assets?q=` | aceitar busca sem `market`, nos dois mercados |
+| `/assets/{m}/{s}` | `change_pct`, `volatility_level`. Hoje só há `last_bar` |
+| `/assets/{m}/{s}/indicators` | médias 20, 50 e 200, IFR 14, MACD, volatilidade anual, beta, maior queda em 12 meses, volume contra a média. `/features` só cobre cripto. Enquanto não existir, o modo avançado mostra velas e previsão em números |
+
+A cópia no aparelho é só do site e não pede rota.
+
+#### Fase 3
+
+| Rota | Campos |
+|---|---|
+| `/portfolios/{id}/summary` | `total`, `day_change`, `day_change_pct`, `session_date`, `invested`, `last_transaction_date`, `open_issues` (`unrecognized`, `differences`) |
+| idem, por posição | `symbol`, `name`, `asset_class`, `quantity`, `average_price`, `price`, `value`, `weight_pct`, `day_change_pct`, `day_contribution`, `result_pct` |
+| idem, ano corrente | `return_pct`, `cdi_pct`, `ibov_pct`, `start_date` |
+| `/portfolios/{id}/performance?period=` | séries de carteira, CDI e IBOV em % acumulada desde a mesma data; `invested`, `market_value`, `income_received`, `total_result` |
+| `/portfolios/{id}/income` | futuros e recebidos com `symbol`, `kind`, `status`, `quantity`, `gross_amount`, `net_amount`, `tax_status`, `record_date`, `payment_date`; `upcoming_30d` e total por mês, com `has_unknown_tax` |
+| `/portfolios/{id}/risk` | `top_position`, `top3_weight_pct`, `positions_count`, `equal_weight_pct`, `sector_weights`, `daily_move_pct`, `daily_move_amount`, `max_drawdown_pct` com início, fim e `to_recover_pct`, `drop_if_ibov_minus_10_pct` |
+| `POST …/imports/preview` | vários arquivos em uma chamada. Por arquivo: `file_name`, `report_type`, `error`. No conjunto: contagens `new`, `existing`, `unrecognized`, linhas; por não reconhecido, `source_symbol`, `quantity`, `first_date`, `suggested_symbol` |
+| `POST …/imports` | aceita `resolutions[]` (`source_symbol`, `symbol` ou `later`). Itens `later` ficam guardados e aparecem em `open_issues` |
+| `DELETE …/imports/{batch}` | desfaz a importação |
+| `/portfolios/{id}/differences` | `symbol`, `computed_quantity`, `reported_quantity`, `reported_date`. `POST …/differences/{symbol}/adjust` cria o ajuste pelo preço médio atual |
+| `/portfolios/{id}/transactions` | tipos `buy`, `sell`, `initial_position` (quantidade e preço médio, sem data) e `adjustment` |
+| `/account` | contagem de ativos e ordens, para a tela de apagar |
+
+A confirmar com o arquivo real: se o valor de JCP na Movimentação já vem líquido. Se vier, não descontar de novo.
+
+#### Fase 4
+
+| Rota | Campos |
+|---|---|
+| `/assets/{m}/{s}/forecast` | por prazo: `horizon_sessions`, `lower`, `median`, `upper`, `volatility`. No conjunto: `reference_price`, `reference_date`, `target_date`, `is_fallback`, `model_version` |
+| `/assets/{m}/{s}/signals` | `kind`, `values` usados na frase, `date`, `horizon_sessions` |
+| `/portfolios/{id}/signals` | os mesmos campos, só dos ativos da carteira, em uma chamada; `is_new` desde o último pregão. Depende da fase 3 |
+| `/forecasts/scorecard?market=` | `hits`, `total`, `from`, `to`; o mesmo **por prazo**, usado também na página do ativo; últimas encerradas com `symbol`, `lower`, `upper`, `final_price`, `horizon_sessions`, `hit` |
+
+#### Fase 5
+
+| Rota | Campos |
+|---|---|
+| `POST /orders/preview` | `reference_price`, `reference_date`, `estimated_costs`, `total`, `executes_at`, `broker_symbol`, `lot_kind`, `weight_before_pct`, `weight_after_pct`. Na simulação, também `balance_after`; os pesos são os da carteira **real**, nulos se não houver |
+| `POST /orders/{id}/executed` | recebe `quantity`, `price`, `date` e cria o lançamento. Vale para `handed_off` **e** para `expired` de ordem preparada |
+| `POST /orders/{id}/not_executed` | encerra a pergunta. Em `expired`, registra que já foi perguntado |
+| `/orders` | filtros `state` e `executor`; `reject_reason`, `needs_answer` |
+| Carteira simulada | `free_balance`, `invested_value`, `result_pct`, `start_date`. Cripto com saldo próprio em dólar |
+| Cripto | aceitar só `executor` simulado; `executes_at` na próxima virada do dia UTC |
+
+**Fases 3 e 5, compra repetida:** uma ordem marcada como executada cria um lançamento, e o próximo arquivo da B3 traz a mesma compra com outra impressão digital. A prévia precisa casar por ativo, data, operação e quantidade e contar como `existing`.
+
+## 14. Pesquisa
+
+Fontes consultadas em 30/12/2026. "Resumo" indica que só o resumo da busca foi lido, sem acesso à página.
+
+| O que orientou | Fonte |
+|---|---|
+| Esconder a navegação reduz quase à metade a chance de ela ser achada; por isso, barras sempre visíveis | [NN/g, 179 participantes](https://www.nngroup.com/articles/hamburger-menus/) (resumo) |
+| Botões de período pequenos atrapalharam 4 de 7 pessoas; saldo sempre exposto incomodou. Daí os 44 px e o olho | [Estudo de caso do Robinhood](https://uxdesign.cc/4-ways-to-improve-robinhood-ux-case-study-38c21774238e) (resumo; amostra pequena) |
+| Quem começa tem mais problemas no início; "por onde começar" na tela inicial ajudou | [Markswebb](https://markswebb.com/projects/investment-apps-ux/) (resumo) |
+| Confete, cores fortes e lista de "populares" estimulam negociar por impulso | [NBC News](https://www.nbcnews.com/tech/tech-news/confetti-push-notifications-stock-app-robinhood-nudges-investors-toward-risk-n1053071) |
+| Mostrar incerteza como contagem de pontos melhora a estimativa e a decisão | [Kay, 2016](https://idl.uw.edu/papers/when-ish-is-my-bus) e [Fernandes, 2018](https://idl.uw.edu/papers/uncertainty-bus) (resumo) |
+| Profissionais leram mal faixas de previsão, mesmo com explicação curta. Por isso a frase vem antes do desenho | [arXiv 2610.18679](https://arxiv.org/pdf/2610.18679) (resumo) |
+| Lançamento manual e integração são as entradas usuais; a integração da B3 é paga e pode levar 3 dias úteis | [Investidor10](https://investidor10.com.br/conteudo/gerenciador-de-carteira-de-investimentos-investidor10-como-funciona-e-quais-recursos-oferece-121429/) |
+| Valor errado e dado atrasado estão entre as queixas do Kinvo e do TradeMap; por isso data sempre visível e diferença mostrada | [Reclame Aqui, Kinvo](https://www.reclameaqui.com.br/empresa/kinvo/lista-reclamacoes/) e [TradeMap](https://www.reclameaqui.com.br/trademap/trademap-falha-na-integracao-com-b3-e-constantes-desconexoes-de-conta-sem-retorno-do-suporte_kFK5-K75NFcCbhFo/) (resumo; relatos individuais) |
+| Caminho Extratos, Movimentação, Filtrar, baixar em Excel | [Guia da B3, 2022](https://b3.com.br/data/files/15/64/1A/AD/CDD8F710C3D7B7F7AC094EA8/Material_IR22_Area_logada_v4.pdf) |
+
+Não achamos descrição confiável da tela inicial do Wealthfront. Os dez pontos são adaptação nossa: nenhum estudo testou exatamente este formato. Vale confirmar com pessoas.
+
+## 15. Pronto quando
+
+- As telas batem com os mockups nos dois temas, em 1440 e 360 px.
+- Só tokens: nenhuma cor escrita direto em componente.
+- Todos os estados da seção 9 existem na tela.
+- axe sem falhas A e AA; tarefas da seção 11 feitas só com teclado.
+- Nenhum termo técnico sem ajuda fora do modo avançado; nenhum texto recomenda operação.
+- Simulado e real nunca somam no mesmo total.
+- Três pessoas que não conhecem o app dizem, em poucos segundos, o que o Início mostra.
+
+## 16. Ideias para depois
+
+Registradas da avaliação de 30/12/2026, sem desenho e fora das fases atuais:
+
+- Aviso de concentração em "O que mudou".
+- Mostrar quando um ETF repete ações que a pessoa já tem.
+- Definir ou reiniciar o saldo fictício.
+- Segundo caminho para o Placar, no fim de Descobrir.
+- Busca que tolera erro de grafia.
+- Tela final depois de apagar a conta.
