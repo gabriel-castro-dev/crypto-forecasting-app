@@ -32,10 +32,26 @@ _TITLES = {
     "outros comunicados ao mercado": "Comunicado ao mercado",
     "aviso aos acionistas": "Aviso aos acionistas",
     "aviso aos cotistas": "Aviso aos cotistas",
+    "apresentacao a analistas/agentes mercado": "Apresentação a analistas e ao mercado",
+    "esclarecimentos de questionamentos cvm/b3": "Resposta a perguntas da CVM ou da B3",
+    "aquisicao de participacao acionaria": "Aquisição de participação acionária",
+    "alienacao de participacao acionaria": "Venda de participação acionária",
     "relatorio gerencial": "Relatório gerencial",
     "ata reuniao do conselho de administracao": "Ata de reunião do conselho de administração",
     "transacao entre partes relacionadas": "Transação entre partes relacionadas",
 }
+
+# O que a CVM reúne em "Comunicado ao Mercado" e "Aviso aos Acionistas".
+_NOTICES = (
+    "outros comunicados ao mercado",
+    "comunicado ao mercado",
+    "aviso aos acionistas",
+    "aviso aos cotistas",
+    "apresentacao a analistas",
+    "esclarecimentos",
+    "aquisicao de participacao",
+    "alienacao de participacao",
+)
 
 
 class B3Filings:
@@ -86,6 +102,6 @@ def _item(row: dict) -> NewsItem | None:
 def _filing_type(subject: str) -> FilingType:
     if subject.startswith("fato relevante"):
         return FilingType.MATERIAL_FACT
-    if subject.startswith(("outros comunicados ao mercado", "comunicado ao mercado", "aviso aos")):
+    if subject.startswith(_NOTICES):
         return FilingType.NOTICE
     return FilingType.OTHER

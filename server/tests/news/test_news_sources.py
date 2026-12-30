@@ -210,6 +210,12 @@ def _b3(*headlines, answer=None):
             FilingType.NOTICE,
         ),
         (
+            "CASAS BAHIA (BHIA-NM) - Esclarecimentos de questionamentos CVM/B3- 08/12/26",
+            "BHIA",
+            "Resposta a perguntas da CVM ou da B3",
+            FilingType.NOTICE,
+        ),
+        (
             "PAGUE MENOS (PGMN-NM) - Polit. Divulgacao Ato ou Fato Relevante - 23/12/26",
             "PGMN",
             "Polit. Divulgacao Ato ou Fato Relevante",
