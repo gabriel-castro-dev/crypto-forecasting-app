@@ -26,7 +26,7 @@ const assets = useApiData<Asset[]>(
     <!-- Só aparece se houver ativos: aqui, mais um aviso de falha não ajuda. -->
     <div
       v-if="assets.data.value?.length"
-      class="ic-panel"
+      class="border-b border-line"
     >
       <AssetRow
         v-for="asset in assets.data.value"
