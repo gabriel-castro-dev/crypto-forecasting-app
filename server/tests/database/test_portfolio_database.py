@@ -220,3 +220,19 @@ def test_nothing_stored_identifies_the_broker_or_the_document(database, ana):
     stored = json.dumps(ana.repo.export())
     for secret in ("987654", "FICTICIA", "00.000.000", "posicao-"):
         assert secret not in stored
+
+
+def test_export_has_every_informed_quantity_once(database, bruno):
+    """Mais de uma página de 1.000 linhas, com muitas linhas por importação."""
+    database.sql(
+        "with batches as (insert into import_batches "
+        "(user_id, portfolio_id, reports, accepted, rejected) "
+        f"select '{bruno.sub}', '{bruno.portfolio}', '{{position}}', 0, 0 "
+        "from generate_series(1, 3) returning id) "
+        "insert into portfolio_snapshots "
+        "(import_batch_id, user_id, portfolio_id, source_symbol, quantity) "
+        f"select id, '{bruno.sub}', '{bruno.portfolio}', 'AA' || lpad(n::text, 4, '0'), 1 "
+        "from batches, generate_series(1, 900) n order by random()"
+    )
+    rows = bruno.repo.export()["portfolio_snapshots"]
+    assert len({(row["import_batch_id"], row["source_symbol"]) for row in rows}) == 2700
