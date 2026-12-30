@@ -2,8 +2,9 @@
 
 from postgrest.exceptions import APIError
 
-# PGRST205: fora do cache de schema do PostgREST. 42P01: undefined_table do Postgres.
-_MISSING_TABLE_CODES = {"PGRST205", "42P01"}
+# PGRST205 e PGRST202: tabela ou função fora do cache de schema do PostgREST.
+# 42P01 e 42883: undefined_table e undefined_function do Postgres.
+_MISSING_TABLE_CODES = {"PGRST205", "PGRST202", "42P01", "42883"}
 
 
 def is_missing_table(error: APIError) -> bool:
