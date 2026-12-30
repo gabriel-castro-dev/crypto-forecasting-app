@@ -8,7 +8,7 @@ const props = withDefaults(defineProps<{ title: string, description?: string, ti
     <div class="min-w-0 flex-[1_1_220px]">
       <p
         :id="props.titleId"
-        class="text-[0.9375rem] font-[550]"
+        class="text-[0.9375rem] font-semibold"
       >
         {{ props.title }}
       </p>

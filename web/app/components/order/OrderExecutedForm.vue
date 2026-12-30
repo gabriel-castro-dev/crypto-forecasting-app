@@ -152,7 +152,7 @@ async function save(isAnotherTrade = false) {
     <div v-else>
       <UButton
         variant="ghost"
-        icon="i-lucide-plus"
+        icon="i-ph-plus-bold"
         class="-ml-2.5"
         label="Informar taxas"
         @click="showCosts = true"
@@ -171,7 +171,7 @@ async function save(isAnotherTrade = false) {
     >
       <AppNotice
         kind="next"
-        icon="i-lucide-circle-question-mark"
+        icon="i-ph-question-bold"
         :title="`É o mesmo negócio de ${formatDay(similar)}?`"
       >
         Você já importou da B3 {{ props.order.side === 'buy' ? 'uma compra igual' : 'uma venda igual' }} de <span translate="no">{{ props.order.symbol }}</span>. Se for o mesmo, ele não entra de novo.

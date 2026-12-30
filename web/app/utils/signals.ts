@@ -22,7 +22,7 @@ export function signalView(signal: Signal, now = new Date()): SignalView | null 
       const range = signal.is_fallback ? 'faixa histórica' : 'faixa provável'
       const claim = `${signal.is_fallback ? 'O histórico apontava' : 'Previmos'} ${above ? 'até' : 'no mínimo'} ${formatMoney(limit)} em ${term}`
       return {
-        icon: above ? 'i-lucide-trending-up' : 'i-lucide-trending-down',
+        icon: above ? 'i-ph-trend-up-bold' : 'i-ph-trend-down-bold',
         title: above ? `O preço passou da ${range}` : `O preço ficou abaixo da ${range}`,
         text: `${claim}; terminou em ${formatMoney(values.price)} em ${formatDay(signal.date, now)}, já somando os proventos.`,
       }
@@ -31,7 +31,7 @@ export function signalView(signal: Signal, now = new Date()): SignalView | null 
     case 'risk_down': {
       if (values.volatility === undefined || values.usual_volatility === undefined) return null
       return {
-        icon: 'i-lucide-activity',
+        icon: 'i-ph-pulse-bold',
         title: signal.kind === 'risk_up' ? 'O preço está oscilando mais' : 'O preço está oscilando menos',
         text: `Oscila cerca de ${perSession(values.volatility)} por dia. O normal dele é ${perSession(values.usual_volatility)}. ${measured}`,
       }
@@ -42,7 +42,7 @@ export function signalView(signal: Signal, now = new Date()): SignalView | null 
       const stronger = signal.kind === 'stronger_than_ibovespa'
       const share = stronger ? values.relative_percentile : 100 - values.relative_percentile
       return {
-        icon: stronger ? 'i-lucide-trending-up' : 'i-lucide-trending-down',
+        icon: stronger ? 'i-ph-trend-up-bold' : 'i-ph-trend-down-bold',
         title: `Mais ${stronger ? 'forte' : 'fraco'} que o Ibovespa`,
         text: `Para ${term}, o modelo o vê ${stronger ? 'acima' : 'abaixo'} de ${Math.round(share)}% dos ativos que acompanhamos. ${measured}`,
       }

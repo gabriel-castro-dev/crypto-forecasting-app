@@ -66,7 +66,7 @@ const orderText = computed(() => {
   <AppNotice
     v-else-if="props.step.kind === 'sales'"
     kind="next"
-    icon="i-lucide-calendar-days"
+    icon="i-ph-calendar-dots-bold"
     :title="`Suas vendas de ${monthName(props.step.month)} tiveram ganho`"
     :description="`Pela regra geral, o prazo de pagamento é ${formatDay(props.step.deadline)}. O cálculo do imposto é feito no ReVar, da Receita.`"
   >
@@ -86,7 +86,7 @@ const orderText = computed(() => {
   <AppNotice
     v-else-if="props.step.kind === 'unrecognized'"
     kind="next"
-    icon="i-lucide-circle-question-mark"
+    icon="i-ph-question-bold"
     :title="props.step.items.length === 1 ? 'Um ativo precisa de você' : `${props.step.items.length} ativos precisam de você`"
   >
     Não reconhecemos o código <b translate="no">{{ props.step.items[0]?.source_symbol }}</b><template v-if="props.step.items.length > 1">
@@ -103,7 +103,7 @@ const orderText = computed(() => {
   <AppNotice
     v-else-if="props.step.kind === 'split'"
     kind="next"
-    icon="i-lucide-scale"
+    icon="i-ph-scales-bold"
     :title="props.step.items.length === 1 ? `O valor de ${props.step.items[0]!.symbol} pode estar errado` : `O valor de ${props.step.items.length} ativos pode estar errado`"
   >
     <b translate="no">{{ props.step.items[0]!.symbol }}</b> teve {{ SPLIT_NOUN[props.step.items[0]!.kind] }} em {{ formatDay(props.step.items[0]!.ex_date) }}
@@ -124,7 +124,7 @@ const orderText = computed(() => {
   <AppNotice
     v-else-if="props.step.kind === 'difference'"
     kind="next"
-    icon="i-lucide-scale"
+    icon="i-ph-scales-bold"
     :title="props.step.items.length === 1 ? 'Uma quantidade não bate' : `${props.step.items.length} quantidades não batem`"
   >
     <b translate="no">{{ props.step.items[0]?.symbol }}</b>: calculamos
@@ -141,7 +141,7 @@ const orderText = computed(() => {
   <AppNotice
     v-else-if="props.step.kind === 'outdated'"
     kind="next"
-    icon="i-lucide-refresh-cw"
+    icon="i-ph-arrows-clockwise-bold"
     :title="`Sua carteira mudou desde ${monthName(props.step.since)}?`"
     description="Seu último lançamento tem mais de 45 dias."
   >

@@ -6,7 +6,7 @@ import { formatPercent } from '~/utils/format'
 import { approximate, drawdownText, riskHeadline, sectorRows } from '~/utils/risk-text'
 import type { TextPart } from '~/utils/text-parts'
 
-/** Aba Raio-X: concentração e o que mexe com a carteira, sem julgamento. */
+/** Aba Risco: concentração e o que mexe com a carteira, sem julgamento. */
 const props = defineProps<{ summary: Summary }>()
 const risk = usePortfolioRisk()
 
@@ -53,15 +53,15 @@ const isShort = (data: Risk) => data.drop_if_ibov_minus_10_pct == null || data.d
 <template>
   <DataState
     :source="risk"
-    loading-label="Carregando o raio-x…"
-    error-title="Não conseguimos carregar o raio-x"
-    unavailable-title="O raio-x ainda não está disponível"
+    loading-label="Carregando o risco…"
+    error-title="Não conseguimos carregar o risco"
+    unavailable-title="O risco ainda não está disponível"
   >
     <template #default="{ data }">
       <EmptyState
         v-if="!data.positions_count"
-        icon="i-lucide-hourglass"
-        title="Ainda não há preço para montar o raio-x"
+        icon="i-ph-hourglass-bold"
+        title="Ainda não há preço para mostrar o risco"
         description="Ele aparece quando os preços chegarem, na manhã depois do próximo pregão."
       />
       <div
@@ -91,7 +91,7 @@ const isShort = (data: Risk) => data.drop_if_ibov_minus_10_pct == null || data.d
                 :key="fact.title"
                 class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-t border-line px-4 py-3.5 first:border-t-0 md:px-5"
               >
-                <dt class="font-[550]">
+                <dt class="font-semibold">
                   {{ fact.title }}
                   <HelpTip
                     v-if="fact.help"
@@ -131,7 +131,7 @@ const isShort = (data: Risk) => data.drop_if_ibov_minus_10_pct == null || data.d
                 <dd aria-hidden="true">
                   <span
                     class="block h-3.5 min-w-0.5 rounded-r-[4px]"
-                    :style="{ width: `${row.weight / (sectorRows(data)[0]?.weight || 1) * 100}%`, background: chartColorVar('c1') }"
+                    :style="{ width: `${row.weight / (sectorRows(data)[0]?.weight || 1) * 100}%`, background: chartColorVar('line') }"
                   />
                 </dd>
                 <dd class="num text-right font-semibold">

@@ -33,7 +33,7 @@ const entry = computed(() => ({ path: ENTRY, query: { market: 'b3', symbol: prop
     >
       <template #default="{ data }">
         <div class="ic-panel px-4 pt-2 pb-3 md:px-5">
-          <dl class="*:flex *:min-h-11 *:items-center *:justify-between *:gap-4 *:border-t *:border-line *:first:border-t-0 [&_dd]:font-[550] [&_dt]:text-[0.9375rem] [&_dt]:text-toned">
+          <dl class="*:flex *:min-h-11 *:items-center *:justify-between *:gap-4 *:border-t *:border-line *:first:border-t-0 [&_dd]:font-semibold [&_dt]:text-[0.9375rem] [&_dt]:text-toned">
             <div>
               <dt>Você tem</dt>
               <dd>
@@ -83,7 +83,7 @@ const entry = computed(() => ({ path: ENTRY, query: { market: 'b3', symbol: prop
             :to="entry"
             class="mt-1 -ml-2.5"
             variant="ghost"
-            icon="i-lucide-plus"
+            icon="i-ph-plus-bold"
             label="Lançar compra ou venda"
           />
         </div>
@@ -93,7 +93,7 @@ const entry = computed(() => ({ path: ENTRY, query: { market: 'b3', symbol: prop
           :to="entry"
           class="-ml-2.5"
           variant="ghost"
-          icon="i-lucide-plus"
+          icon="i-ph-plus-bold"
           label="Já tenho este ativo"
         />
       </template>

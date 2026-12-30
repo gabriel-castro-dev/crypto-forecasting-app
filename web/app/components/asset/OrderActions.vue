@@ -17,7 +17,7 @@ const target = (modo: 'simular' | 'preparar') => ({ path: NEW_ORDER, query: { ma
   >
     <UButton
       :to="target('simular')"
-      icon="i-lucide-flask-conical"
+      icon="i-ph-flask-bold"
       label="Simular"
     />
     <!-- Cripto só tem simulação. -->

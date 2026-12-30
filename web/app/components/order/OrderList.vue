@@ -19,7 +19,7 @@ const props = withDefaults(defineProps<{ orders: readonly Order[], simulated?: b
         <!-- A linha inteira abre a ordem; "Já executei" fica por cima. -->
         <NuxtLink
           :to="`/ordens/${order.id}`"
-          class="font-[550] after:absolute after:inset-0"
+          class="font-semibold after:absolute after:inset-0"
         >
           <span
             v-if="props.simulated"

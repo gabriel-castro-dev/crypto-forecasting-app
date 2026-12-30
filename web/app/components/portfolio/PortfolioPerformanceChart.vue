@@ -59,7 +59,7 @@ const tipX = computed(() => {
           :x="chart.area.left - 6"
           :y="tick.y + 4"
           text-anchor="end"
-          class="fill-(--ic-text-3)"
+          class="fill-(--ic-text-2)"
         >{{ tick.text }}</text>
       </g>
       <text
@@ -68,7 +68,7 @@ const tipX = computed(() => {
         :x="date.x"
         :y="height - 6"
         text-anchor="middle"
-        class="fill-(--ic-text-3)"
+        class="fill-(--ic-text-2)"
       >{{ date.text }}</text>
       <line
         v-if="active !== null"
@@ -76,7 +76,7 @@ const tipX = computed(() => {
         :x2="chart.x(active)"
         :y1="chart.area.top"
         :y2="chart.area.bottom"
-        stroke="var(--ic-text-3)"
+        stroke="var(--ic-text-2)"
       />
       <g
         v-for="line in [...chart.lines].reverse()"
@@ -113,7 +113,7 @@ const tipX = computed(() => {
 
     <div
       v-if="point"
-      class="ic-float pointer-events-none absolute top-2 w-44 border border-line px-3 py-2 text-[0.8125rem]"
+      class="ic-float pointer-events-none absolute top-2 w-44 border border-line px-3 py-2 text-sm"
       :style="{ left: `${tipX}px` }"
       aria-hidden="true"
     >

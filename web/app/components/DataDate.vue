@@ -37,8 +37,8 @@ const label = computed(() => {
 })
 const warning = computed(() => !props.liveNote && !copy.value && !failed.value && props.stale)
 const icon = computed(() => {
-  if (warning.value || failed.value) return 'i-lucide-triangle-alert'
-  return copy.value ? 'i-lucide-refresh-cw' : 'i-lucide-clock'
+  if (warning.value || failed.value) return 'i-ph-warning-bold'
+  return copy.value ? 'i-ph-arrows-clockwise-bold' : 'i-ph-clock-bold'
 })
 </script>
 
@@ -46,7 +46,7 @@ const icon = computed(() => {
   <p
     v-if="label"
     class="flex items-start gap-1.5"
-    :class="warning ? 'text-[0.9375rem] font-[550] text-notice-text' : 'ic-meta'"
+    :class="warning ? 'text-[0.9375rem] font-semibold text-default' : 'ic-meta'"
     :role="props.liveNote ? undefined : 'status'"
   >
     <UIcon

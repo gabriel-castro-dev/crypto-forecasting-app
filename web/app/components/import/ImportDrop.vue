@@ -22,11 +22,11 @@ onChange(send)
   <section
     ref="zone"
     class="grid justify-items-center gap-3 rounded-panel border-2 border-dashed border-strong px-6 py-11 text-center"
-    :class="isOverDropZone ? 'bg-selected' : 'bg-surface'"
+    :class="isOverDropZone ? 'bg-surface-2' : 'bg-surface'"
     :aria-busy="props.busy"
   >
     <UIcon
-      name="i-lucide-file-spreadsheet"
+      name="i-ph-file-xls-bold"
       class="size-5"
       aria-hidden="true"
     />
@@ -39,7 +39,7 @@ onChange(send)
       Fundos de investimento não aparecem na B3: envie aqui o extrato de fundos do Inter, em PDF.
     </p>
     <UButton
-      icon="i-lucide-upload"
+      icon="i-ph-upload-simple-bold"
       :loading="props.busy"
       :label="props.busy ? 'Lendo os arquivos…' : 'Escolher arquivos'"
       @click="open()"

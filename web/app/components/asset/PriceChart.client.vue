@@ -314,7 +314,7 @@ watch(colors, () => {
     >{{ props.range.text }}</span>
     <div
       v-if="balloon"
-      class="ic-float pointer-events-none absolute top-1 z-10 min-w-36 border border-line px-3 py-2 text-[0.8125rem]"
+      class="ic-float pointer-events-none absolute top-1 z-10 min-w-36 border border-line px-3 py-2 text-sm"
       :style="activeX > (container?.clientWidth ?? 0) / 2 ? { right: `calc(100% - ${activeX - 12}px)` } : { left: `${activeX + 12}px` }"
       aria-hidden="true"
     >

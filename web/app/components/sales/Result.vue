@@ -17,7 +17,7 @@ const rows = computed(() => resultRows(props.month))
         v-if="!props.month.is_complete"
         color="neutral"
         variant="outline"
-        icon="i-lucide-info"
+        icon="i-ph-info-bold"
         label="Conta parcial"
       />
     </div>

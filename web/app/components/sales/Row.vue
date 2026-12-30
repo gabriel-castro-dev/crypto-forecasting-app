@@ -19,7 +19,7 @@ const tone = computed(() => {
 <template>
   <div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-line px-4 py-3.5 first:border-t-0 md:px-5">
     <div>
-      <p class="font-[550]">
+      <p class="font-semibold">
         {{ props.title }}
       </p>
       <p class="text-sm text-toned">

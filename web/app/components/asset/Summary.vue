@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AssetDetail } from '~/types/api'
 import { assetLabel } from '~/utils/asset-label'
-import { ASSET_CLASS_LABEL } from '~/utils/assets'
+import { CLASS_LOOK } from '~/utils/asset-class'
 import { currencyOf, dayOf, formatDay } from '~/utils/br-format'
 import type { LivePrice } from '~/utils/live-prices'
 
@@ -34,7 +34,7 @@ const behind = props.asset.market === 'b3' ? useMarketDelay() : ref(0)
         <UBadge
           color="neutral"
           variant="outline"
-          :label="ASSET_CLASS_LABEL[props.asset.asset_class]"
+          :label="CLASS_LOOK[props.asset.asset_class].label"
         />
       </p>
       <template v-if="price != null">

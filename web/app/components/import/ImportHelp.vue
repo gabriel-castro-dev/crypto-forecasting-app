@@ -4,7 +4,7 @@
     <h2 class="ic-h2 mb-3">
       Ainda não tem o arquivo?
     </h2>
-    <ol class="grid gap-3.5 text-[0.9375rem] [counter-reset:passo] *:grid *:grid-cols-[28px_minmax(0,1fr)] *:gap-3 *:[counter-increment:passo] *:before:grid *:before:size-7 *:before:place-items-center *:before:rounded-full *:before:bg-selected *:before:text-sm *:before:font-semibold *:before:content-[counter(passo)]">
+    <ol class="grid gap-3.5 text-[0.9375rem] [counter-reset:passo] *:grid *:grid-cols-[28px_minmax(0,1fr)] *:gap-3 *:[counter-increment:passo] *:before:grid *:before:size-7 *:before:place-items-center *:before:rounded-full *:before:bg-surface-2 *:before:text-sm *:before:font-semibold *:before:content-[counter(passo)]">
       <li>
         <span>Entre na <a
           href="https://www.investidor.b3.com.br/"

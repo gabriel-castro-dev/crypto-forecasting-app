@@ -43,7 +43,7 @@ const announcement = computed(() => {
     />
     <EmptyState
       v-else-if="status === 'error'"
-      icon="i-lucide-triangle-alert"
+      icon="i-ph-warning-bold"
       title="A busca não respondeu"
       description="Espere alguns segundos e digite de novo."
       :actions="[{ label: 'Limpar busca', color: 'neutral', variant: 'outline', onClick: () => emit('clear') }]"

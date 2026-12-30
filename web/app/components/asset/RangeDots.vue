@@ -19,21 +19,21 @@ const props = defineProps<{ lower: string, upper: string }>()
       aria-label="Em cada 10 casos, 1 termina abaixo da faixa, 8 dentro e 1 acima"
     >
       <div class="border-t border-line px-0.5 pt-3 pb-2.5 text-xs leading-[1.3] text-toned">
-        <span class="mx-auto mb-2 block size-3 rounded-full border-2 border-(--ic-text-3)" />
+        <span class="mx-auto mb-2 block size-3 rounded-full border-2 border-(--ic-text-2)" />
         1 termina abaixo
       </div>
-      <div class="border-x-2 border-t border-x-(--ic-band-edge) border-t-transparent bg-(--ic-band) px-0.5 pt-3 pb-2.5 text-[0.8125rem] leading-[1.3] font-[550]">
+      <div class="border-x-2 border-t border-x-(--ic-range-edge) border-t-transparent bg-(--ic-range-to) px-0.5 pt-3 pb-2.5 text-sm leading-[1.3] font-semibold">
         <span class="mb-2 flex justify-center gap-1">
           <span
             v-for="i in 8"
             :key="i"
-            class="size-3 rounded-full bg-(--ic-band-edge)"
+            class="size-3 rounded-full bg-(--ic-range-edge)"
           />
         </span>
         Em 8 de cada 10 casos, termina na faixa
       </div>
       <div class="border-t border-line px-0.5 pt-3 pb-2.5 text-xs leading-[1.3] text-toned">
-        <span class="mx-auto mb-2 block size-3 rounded-full border-2 border-(--ic-text-3)" />
+        <span class="mx-auto mb-2 block size-3 rounded-full border-2 border-(--ic-text-2)" />
         1 termina acima
       </div>
     </div>

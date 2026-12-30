@@ -30,10 +30,10 @@ const tone = (result: number | null) => (hidden.value || !result ? '' : result >
         v-for="item in items"
         :key="item.key"
         type="button"
-        class="block w-full border-t border-line px-4 py-3.5 text-left -outline-offset-2! first:rounded-t-[15px] first:border-t-0 last:rounded-b-[15px] hover:bg-surface-2 md:px-5"
+        class="block w-full border-t border-line px-4 py-3.5 text-left -outline-offset-2! first:rounded-t-[13px] first:border-t-0 last:rounded-b-[13px] hover:bg-surface-2 md:px-5"
         @click="emit('choose', item.key)"
       >
-        <span class="block font-[550]">{{ item.title }}</span>
+        <span class="block font-semibold">{{ item.title }}</span>
         <span
           v-for="row in item.rows"
           :key="row.key"

@@ -19,7 +19,7 @@ const parts = computed<TextPart[]>(() => {
     <div class="ic-panel">
       <InfoRow
         to="/carteira/imposto"
-        icon="i-lucide-receipt-text"
+        icon="i-ph-receipt-bold"
         title="Vendas e imposto"
         arrow
       >

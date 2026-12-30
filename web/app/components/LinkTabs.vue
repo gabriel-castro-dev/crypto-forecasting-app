@@ -9,16 +9,17 @@ const props = defineProps<{
 </script>
 
 <template>
+  <!-- O respiro de 5 px é do anel de foco, que a rolagem cortaria. -->
   <nav
     :aria-label="props.label"
-    class="mb-5 flex justify-between gap-1 overflow-x-auto border-b border-line [scrollbar-width:none] md:mb-6 md:justify-start"
+    class="-mx-4 mt-[13px] mb-[9px] flex gap-1.5 overflow-x-auto px-4 py-[5px] [scrollbar-width:none] md:-mx-[5px] md:px-[5px]"
   >
     <NuxtLink
       v-for="item in props.items"
       :key="item.label"
       :to="item.to"
-      class="flex min-h-[46px] items-center border-b-2 px-1 text-[0.9375rem] whitespace-nowrap -outline-offset-2! md:px-3.5 md:text-base"
-      :class="item.active ? 'border-primary font-semibold text-default' : 'border-transparent font-medium text-toned hover:text-default'"
+      class="flex h-11 shrink-0 items-center rounded-control px-[13px] font-semibold whitespace-nowrap transition-colors duration-160 md:px-4"
+      :class="item.active ? 'bg-sun text-on-sun' : 'hover:bg-surface-2'"
       :aria-current="item.active ? 'page' : undefined"
     >
       {{ item.label }}

@@ -19,7 +19,7 @@ watch(chosen, (asset) => {
 <template>
   <AppNotice
     kind="next"
-    icon="i-lucide-circle-question-mark"
+    icon="i-ph-question-bold"
     title="Um ativo precisa de você"
   >
     Não reconhecemos o código <b translate="no">{{ props.item.source_symbol }}</b>, com

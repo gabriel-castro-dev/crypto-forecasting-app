@@ -15,7 +15,7 @@ const props = defineProps<{
       :aria-label="`O que é ${props.term}`"
     >
       <UIcon
-        name="i-lucide-circle-question-mark"
+        name="i-ph-question-bold"
         class="size-4"
         aria-hidden="true"
       />

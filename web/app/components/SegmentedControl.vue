@@ -20,7 +20,7 @@ const model = defineModel<V>({ required: true })
     :aria-label="props.label"
     orientation="horizontal"
     :disabled="props.disabled"
-    class="max-w-full gap-0.5 overflow-x-auto rounded-control bg-surface-2 p-[3px] [scrollbar-width:none]"
+    class="max-w-full gap-1 overflow-x-auto rounded-control bg-surface-2 [scrollbar-width:none]"
     :class="props.block ? 'flex' : 'inline-flex'"
     @update:model-value="model = $event as V"
   >
@@ -28,7 +28,7 @@ const model = defineModel<V>({ required: true })
       v-for="option in props.options"
       :key="option.value"
       :value="option.value"
-      class="inline-flex min-h-11 items-center justify-center rounded-option px-3.5 text-sm font-medium whitespace-nowrap text-toned transition-colors duration-160 hover:text-default data-[state=checked]:bg-surface data-[state=checked]:font-semibold data-[state=checked]:text-default data-[state=checked]:inset-ring data-[state=checked]:inset-ring-strong md:min-h-[38px]"
+      class="inline-flex min-h-11 items-center justify-center rounded-control px-3.5 -outline-offset-3! text-base font-semibold whitespace-nowrap text-toned transition-colors duration-160 hover:text-default data-[state=checked]:bg-sun data-[state=checked]:text-on-sun"
       :class="props.block ? 'flex-1' : ''"
     >
       {{ option.label }}

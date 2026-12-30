@@ -9,9 +9,9 @@ const parts = computed(() => new Intl.ListFormat('pt-BR').formatToParts(props.sy
 </script>
 
 <template>
-  <section class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 rounded-panel border border-line bg-selected p-4">
+  <section class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 rounded-panel border border-line bg-surface-2 p-4">
     <UIcon
-      name="i-lucide-wallet"
+      name="i-ph-wallet-bold"
       class="mt-0.5 size-5"
       aria-hidden="true"
     />

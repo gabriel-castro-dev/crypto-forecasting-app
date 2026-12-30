@@ -27,7 +27,7 @@ async function run() {
       v-if="props.copy"
       color="neutral"
       variant="ghost"
-      :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'"
+      :icon="copied ? 'i-ph-check-bold' : 'i-ph-copy-bold'"
       :aria-label="`Copiar ${props.label.toLowerCase()}${props.of}`"
       @click="run"
     />

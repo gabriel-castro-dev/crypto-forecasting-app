@@ -28,7 +28,7 @@ function paidItem(row: Income, now: Date): ChangeItem {
   const { main, unknownTax } = incomeAmounts(row)
   return {
     symbol: row.symbol,
-    icon: 'i-lucide-coins',
+    icon: 'i-ph-coins-bold',
     title: `${row.symbol} pagou ${INCOME_LABEL[row.kind] === 'JCP' ? 'JCP' : INCOME_LABEL[row.kind].toLowerCase()}`,
     detail: ['Você recebeu ', { money: main }, unknownTax ? ' antes do imposto' : '', ` em ${formatDay(row.payment_date ?? '', now)}.`],
     to: '/carteira?aba=proventos',
@@ -46,7 +46,7 @@ function heaviestItem(summary: Summary, news: NewsHighlights | null): ChangeItem
     move.symbol === top.symbol && move.session_date === summary.session_date && move.items_count > 0)
   return {
     symbol: top.symbol,
-    icon: rose ? 'i-lucide-arrow-up-right' : 'i-lucide-arrow-down-right',
+    icon: rose ? 'i-ph-arrow-up-right-bold' : 'i-ph-arrow-down-right-bold',
     title: `${top.symbol} ${rose ? 'subiu' : 'caiu'} ${formatNumber(Math.abs(top.day_change_pct!))}%`,
     detail: ['Foi o que mais pesou no dia: ', { money: top.day_contribution!, sign: true }, ' na sua carteira.', ...(hasTexts ? [' Veja o que saiu nesse dia.'] : [])],
     to: assetPath(top.market, top.symbol) + (hasTexts ? '#por-que-mexeu' : ''),
@@ -56,7 +56,7 @@ function heaviestItem(summary: Summary, news: NewsHighlights | null): ChangeItem
 function ruleItem({ change, symbols }: { change: RuleChange, symbols: string[] }, now: Date): ChangeItem {
   return {
     symbol: change.id,
-    icon: 'i-lucide-landmark',
+    icon: 'i-ph-bank-bold',
     title: change.title,
     detail: [`Regra nova ${isInEffect(change, now) ? 'desde' : 'em'} ${fullDate(change.effective_date)}. ${mayAffectLabel(symbols)}.`],
     to: `/mudancas/${change.id}`,
@@ -80,7 +80,7 @@ function materialFactItem(summary: Summary, news: NewsHighlights | null, listed:
   return {
     symbol,
     also,
-    icon: 'i-lucide-file-text',
+    icon: 'i-ph-file-text-bold',
     title: `${names} ${also.length ? 'publicaram' : 'publicou'} um fato relevante`,
     detail: [`Documento oficial de ${newsDate(chosen[0]!, now)}.`],
     to: `${assetPath('b3', symbol)}#noticias`,
@@ -101,7 +101,7 @@ function signalItem(signal: PortfolioSignal): ChangeItem | null {
       if (limit === undefined || price === undefined) return null
       return {
         ...base,
-        icon: above ? 'i-lucide-arrow-up-right' : 'i-lucide-arrow-down-right',
+        icon: above ? 'i-ph-arrow-up-right-bold' : 'i-ph-arrow-down-right-bold',
         title: `${signal.symbol} ficou ${above ? 'acima' : 'abaixo'} da ${range}`,
         detail: [`A faixa de ${horizon} ia ${above ? 'até' : 'a partir de'} ${formatMoney(limit)}; fechou em ${formatMoney(price)}.`],
       }
@@ -111,7 +111,7 @@ function signalItem(signal: PortfolioSignal): ChangeItem | null {
       const up = signal.kind === 'risk_up'
       return {
         ...base,
-        icon: 'i-lucide-activity',
+        icon: 'i-ph-pulse-bold',
         title: `O risco de ${signal.symbol} ${up ? 'subiu' : 'caiu'}`,
         detail: [`O preço deve oscilar ${up ? 'mais' : 'menos'} que o normal nas próximas semanas.`],
       }

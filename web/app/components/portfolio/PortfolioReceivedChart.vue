@@ -47,7 +47,7 @@ const reading = computed(() => (column.value ? `${column.value.month}: ${formatM
           :x="chart.area.left - 6"
           :y="tick.y + 4"
           text-anchor="end"
-          class="fill-(--ic-text-3)"
+          class="fill-(--ic-text-2)"
         >{{ formatNumber(tick.value, 0) }}</text>
       </g>
       <g
@@ -58,7 +58,7 @@ const reading = computed(() => (column.value ? `${column.value.month}: ${formatM
         <path
           v-if="item.value > 0"
           :d="`M${item.left} ${chart.area.bottom}V${Math.min(item.top + 4, chart.area.bottom)}q0 -4 4 -4h${item.width - 8}q4 0 4 4V${chart.area.bottom}Z`"
-          :fill="chartColorVar('c1')"
+          :fill="chartColorVar('line')"
           :opacity="active === null || active === i ? 1 : 0.5"
         />
         <text
@@ -72,13 +72,13 @@ const reading = computed(() => (column.value ? `${column.value.month}: ${formatM
           :x="item.center"
           :y="HEIGHT - 6"
           text-anchor="middle"
-          class="fill-(--ic-text-3)"
+          class="fill-(--ic-text-2)"
         >{{ width < 420 ? item.month.charAt(0).toUpperCase() : item.month }}</text>
       </g>
     </svg>
     <p
       v-if="column"
-      class="ic-float pointer-events-none absolute top-0 -translate-x-1/2 border border-line px-3 py-1.5 text-[0.8125rem] whitespace-nowrap"
+      class="ic-float pointer-events-none absolute top-0 -translate-x-1/2 border border-line px-3 py-1.5 text-sm whitespace-nowrap"
       :style="{ left: `${Math.min(Math.max(column.center, 64), width - 64)}px` }"
       aria-hidden="true"
     >
