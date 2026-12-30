@@ -2,6 +2,7 @@
 import type { FeatureRow } from '~/types/api'
 import type { useIndicatorPrefs } from '~/composables/useIndicatorPrefs'
 import type { AsyncStatus } from '~/utils/async-state'
+import { chartColorVar } from '~/utils/chart-colors'
 import { INDICATOR_DEFS, type IndicatorKey } from '~/utils/constants'
 import { warmupInfo } from '~/utils/chart-mapping'
 
@@ -23,6 +24,13 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ (e: 'retry-features'): void, (e: 'toggle-scenario', value: boolean): void }>()
 
 const toast = useToast()
+const hollow = useHollowCandles()
+const { update } = usePreferences()
+
+function setFilledCandles(filled: boolean) {
+  hollow.value = !filled
+  void update({ chart: { hollow_up_candles: !filled } })
+}
 
 const groups = [
   { key: 'price', label: 'Sobre o preço', defs: INDICATOR_DEFS.filter(d => d.group === 'price') },
@@ -126,7 +134,7 @@ function onRestore() {
                 @update:model-value="(v: boolean | 'indeterminate') => props.controller.toggle(def.key, v === true)"
               />
               <ChartSwatch
-                :color="def.color"
+                :color="chartColorVar(def.color)"
                 :style-name="def.lineStyle"
                 :kind="def.pane === 'volume' ? 'bars' : 'line'"
                 :width="18"
@@ -140,6 +148,18 @@ function onRestore() {
           </li>
         </ul>
       </fieldset>
+
+      <label
+        class="mb-5 flex cursor-pointer items-center gap-3 px-1.5"
+        :class="rowHeight"
+      >
+        <USwitch
+          :model-value="!hollow"
+          aria-label="Velas de alta preenchidas"
+          @update:model-value="setFilledCandles"
+        />
+        <span class="flex-1 text-[14px] text-default">Velas de alta preenchidas</span>
+      </label>
 
       <!-- Grupo Modelo: o ciano marca o que vem da IA (Design.md §4.2) -->
       <fieldset

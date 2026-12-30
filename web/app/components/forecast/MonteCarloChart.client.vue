@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useDocumentVisibility, useResizeObserver } from '@vueuse/core'
 import type { MonteCarloSeries } from '~/types/forecast'
-import { MONTE_CARLO_COLORS } from '~/utils/constants'
+import { advancedPalette } from '~/utils/chart-colors'
 import { filterPaths, quantileBand, sampleIndices, selectHighlighted, valueExtent } from '~/utils/monte-carlo'
 import { formatNumber, formatPercent, formatUtcShort } from '~/utils/format'
 import { easeSection } from '~/utils/motion'
@@ -34,6 +34,8 @@ const WAVES = 6
 const MAX_DRAWN = 320
 
 const reduced = useReducedMotion()
+const colors = useChartColors()
+const palette = computed(() => advancedPalette(colors.value).monteCarlo)
 const visibility = useDocumentVisibility()
 
 const host = ref<HTMLDivElement | null>(null)
@@ -202,11 +204,6 @@ function timeAt(index: number): number | null {
 const progress = ref(0)
 const crosshairIndex = ref<number | null>(null)
 
-function cssVar(name: string, fallback: string): string {
-  if (!host.value) return fallback
-  return getComputedStyle(host.value).getPropertyValue(name).trim() || fallback
-}
-
 function render() {
   const canvas = canvasEl.value
   const p = prepared.value
@@ -228,8 +225,8 @@ function render() {
   if (!l) return
   layout = l
 
-  const hairline = cssVar('--cf-hairline-soft', 'rgba(216,231,245,.07)')
-  const dim = cssVar('--cf-text-dim', '#66788f')
+  const hairline = colors.value.grid
+  const dim = colors.value.axis
   const t = progress.value
 
   drawGrid(ctx, l, hairline, dim)
@@ -274,7 +271,7 @@ function drawGrid(ctx: CanvasRenderingContext2D, l: Layout, hairline: string, di
   ctx.strokeStyle = hairline
   ctx.lineWidth = 1
   ctx.fillStyle = dim
-  ctx.font = '11px "Geist Mono", ui-monospace, monospace'
+  ctx.font = '12px Geist, system-ui, sans-serif'
   ctx.textBaseline = 'middle'
 
   const TICKS = 5
@@ -306,7 +303,7 @@ function drawGrid(ctx: CanvasRenderingContext2D, l: Layout, hairline: string, di
 function drawBand(ctx: CanvasRenderingContext2D, l: Layout, p: Prepared, t: number) {
   if (t <= 0) return
   ctx.save()
-  ctx.fillStyle = MONTE_CARLO_COLORS.band
+  ctx.fillStyle = palette.value.band
   ctx.globalAlpha = Math.min(1, t * 1.4)
   ctx.beginPath()
   let started = false
@@ -358,7 +355,7 @@ function drawSecondaryPaths(ctx: CanvasRenderingContext2D, l: Layout, p: Prepare
   if (t <= 0) return
   const skip = p.highlighted ? new Set([p.highlighted.best, p.highlighted.base, p.highlighted.worst]) : new Set<number>()
   ctx.save()
-  ctx.strokeStyle = MONTE_CARLO_COLORS.path
+  ctx.strokeStyle = palette.value.path
   ctx.lineWidth = 1
   ctx.lineJoin = 'round'
   let wave = 0
@@ -374,7 +371,7 @@ function drawSecondaryPaths(ctx: CanvasRenderingContext2D, l: Layout, p: Prepare
 
 function drawObserved(ctx: CanvasRenderingContext2D, l: Layout, p: Prepared) {
   ctx.save()
-  ctx.strokeStyle = MONTE_CARLO_COLORS.observed
+  ctx.strokeStyle = palette.value.observed
   ctx.lineWidth = 1.4
   ctx.lineJoin = 'round'
   ctx.beginPath()
@@ -397,7 +394,7 @@ function drawObserved(ctx: CanvasRenderingContext2D, l: Layout, p: Prepared) {
 function drawCutLine(ctx: CanvasRenderingContext2D, l: Layout, p: Prepared) {
   const x = Math.round(xOf(p.cutIndex, l)) + 0.5
   ctx.save()
-  ctx.strokeStyle = MONTE_CARLO_COLORS.cut
+  ctx.strokeStyle = palette.value.cut
   ctx.globalAlpha = 0.85
   ctx.setLineDash([3, 4])
   ctx.lineWidth = 1
@@ -407,7 +404,7 @@ function drawCutLine(ctx: CanvasRenderingContext2D, l: Layout, p: Prepared) {
   ctx.stroke()
   ctx.setLineDash([])
   ctx.globalAlpha = 1
-  ctx.fillStyle = MONTE_CARLO_COLORS.cut
+  ctx.fillStyle = palette.value.cut
   ctx.beginPath()
   ctx.arc(x, yOf(p.anchor.value, l), 3.5, 0, Math.PI * 2)
   ctx.fill()
@@ -419,9 +416,9 @@ function drawHighlights(ctx: CanvasRenderingContext2D, l: Layout, p: Prepared, t
   // Destaque cresce suavemente na reta final; rótulos só depois de terminar.
   const emphasis = Math.min(1, Math.max(0, (t - 0.7) / 0.3))
   const defs = [
-    { index: p.highlighted.worst, color: MONTE_CARLO_COLORS.worst, wave: 1 },
-    { index: p.highlighted.base, color: MONTE_CARLO_COLORS.base, wave: 0 },
-    { index: p.highlighted.best, color: MONTE_CARLO_COLORS.best, wave: 2 },
+    { index: p.highlighted.worst, color: palette.value.worst, wave: 1 },
+    { index: p.highlighted.base, color: palette.value.base, wave: 0 },
+    { index: p.highlighted.best, color: palette.value.best, wave: 2 },
   ]
   ctx.save()
   ctx.lineJoin = 'round'
@@ -517,6 +514,8 @@ function resumeAnimation() {
   startedAt = performance.now()
   frame = requestAnimationFrame(step)
 }
+
+watch(colors, () => scheduleRender())
 
 watch(visibility, (state) => {
   // Nenhum trabalho de animação com a aba oculta.
