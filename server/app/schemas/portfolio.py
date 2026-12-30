@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 from app.market_data.models import AssetClass, Market, SplitKind
 from app.portfolio.sales_tax import LeftOut, SalesWarning, TaxGroup
 from app.schemas.asset_forecast import SignalOut
+from app.schemas.funds import ImportFundOut
 
 PortfolioKind = Literal["real", "simulated"]
 Period = Literal["6m", "ytd", "12m", "all"]
@@ -444,7 +445,7 @@ class ImportFileOut(BaseModel):
     """``error`` explains why the whole file was refused; ``rejected`` lists single rows."""
 
     file_name: str
-    report_type: Optional[Literal["movements", "position"]] = None
+    report_type: Optional[Literal["movements", "position", "funds"]] = None
     error: Optional[str] = None
     ignored: int = 0
     rejected: list[ImportRowErrorOut] = []
@@ -465,7 +466,11 @@ class ImportLineOut(BaseModel):
 
 
 class ImportPreviewOut(BaseModel):
-    """``new`` counts known assets only; ``unrecognized`` counts the rows that wait."""
+    """``new`` counts known assets only; ``unrecognized`` counts the rows that wait.
+
+    These counts and ``lines`` are of the exchange. ``funds`` has what came in the fund
+    statements, with its own counts.
+    """
 
     files: list[ImportFileOut]
     new: int
@@ -473,23 +478,26 @@ class ImportPreviewOut(BaseModel):
     unrecognized: int
     lines: list[ImportLineOut]
     unrecognized_symbols: list[UnrecognizedOut]
+    funds: list[ImportFundOut] = []
 
 
 class ImportResultOut(BaseModel):
-    """``batch_id`` undoes the import, and is ``null`` when there was nothing to write."""
+    """``batch_id`` undoes the import, funds included, and is ``null`` when there was nothing
+    to write. ``fund_movements`` is not part of ``imported``."""
 
     batch_id: Optional[str] = None
     imported: int
     existing: int
     unrecognized: int
     rejected: int
+    fund_movements: int = 0
 
 
 class ImportBatchOut(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     id: str
-    reports: list[Literal["movements", "position"]]
+    reports: list[Literal["movements", "position", "funds"]]
     accepted: int
     rejected: int
     snapshot_date: Optional[dt.date] = None
@@ -503,3 +511,4 @@ class AccountOut(BaseModel):
     assets_count: int
     transactions_count: int
     orders_count: int = 0
+    fund_movements_count: int = 0

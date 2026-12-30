@@ -56,6 +56,26 @@ class ListedAsset:
 
 
 @dataclass(frozen=True, slots=True)
+class ListedFund:
+    """An investment fund in the registry. ``tax_rule`` is a ``FundTaxRule``."""
+
+    cnpj: str
+    name: str
+    fund_class: str | None
+    tax_rule: str
+
+
+@dataclass(frozen=True, slots=True)
+class FundQuote:
+    """Value of one quota on ``day``. ``subclass`` is empty in funds without subclasses."""
+
+    cnpj: str
+    subclass: str
+    day: date
+    quota: Decimal
+
+
+@dataclass(frozen=True, slots=True)
 class DailyBar:
     """One session. ``close`` is split-adjusted; ``adj_close`` also discounts payouts."""
 

@@ -59,6 +59,11 @@ def create_app() -> FastAPI:
                 "lançamentos e importação dos relatórios da B3. Só a dona vê e altera.",
             },
             {
+                "name": "funds",
+                "description": "Fundos de investimento da pessoa, vindos do extrato do banco ou "
+                "lançados à mão, com a cota diária da CVM.",
+            },
+            {
                 "name": "orders",
                 "description": "Ordens simuladas, com dinheiro fictício, e preparadas, que a "
                 "pessoa executa na corretora. Nenhuma ordem é enviada a uma corretora.",

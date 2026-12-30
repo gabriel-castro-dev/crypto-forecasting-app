@@ -4,6 +4,7 @@ Jobs depend on these protocols only, so replacing a source means writing one
 adapter in ``providers/`` and changing where it is built in ``jobs.py``.
 """
 
+from collections.abc import Collection
 from datetime import date
 from typing import Protocol
 
@@ -14,7 +15,9 @@ from app.market_data.models import (
     BenchmarkPoint,
     CorporateEvent,
     DailyBar,
+    FundQuote,
     ListedAsset,
+    ListedFund,
     NoticeBatch,
 )
 
@@ -38,6 +41,18 @@ class BenchmarkProvider(Protocol):
 class AssetCatalogProvider(Protocol):
     def list_assets(self) -> list[ListedAsset]:
         """Tradable assets, in no particular order."""
+        ...
+
+
+class FundsProvider(Protocol):
+    """Registry and daily quotas of investment funds."""
+
+    source: str
+
+    def list_funds(self) -> list[ListedFund]: ...
+
+    def fetch_quotes(self, month: date, cnpjs: Collection[str]) -> list[FundQuote]:
+        """Quotas of one month, given by its first day, for the given funds only."""
         ...
 
 

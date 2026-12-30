@@ -54,7 +54,9 @@ def statement(
 
 def pdf(pages: list[list[tuple]]) -> bytes:
     objects = ["<< /Type /Catalog /Pages 2 0 R >>", None]
-    objects.append("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
+    objects.append(
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
+    )
     kids = []
     for texts in pages:
         stream = "\n".join(
