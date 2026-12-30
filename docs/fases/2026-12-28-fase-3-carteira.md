@@ -58,6 +58,7 @@ Conta: `GET /account/export` e `DELETE /account`, que apaga Supabase **e** Fires
 - [x] `/account`, `/account/export` e `DELETE /account`.
 - [x] Preço diário para ativo de carteira fora do universo.
 - [ ] Validar com arquivos reais da B3.
+- [ ] Ligar os proventos anunciados quando a fase 1 entrar: em `get_portfolio_service` (`server/app/controllers/deps.py`), passar `payouts=PayoutsService(CorporateEventsRepository(supabase=supabase))`. Cálculo e testes já usam esse formato. Até lá, `/income` traz só o que veio no arquivo e responde `has_announcements: false`.
 - [x] `/portfolios/{id}/signals`: `is_new` compara com o pregão anterior que teve previsão, por ativo, tipo e prazo.
 
 ### Formato dos arquivos
