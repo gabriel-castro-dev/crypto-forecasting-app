@@ -62,15 +62,14 @@ class Settings(BaseSettings):
     FIRESTORE_COLLECTION: str = "user_preferences"
 
     # --- Gateways de LLM (leitura do dia; as chaves ficam SO no servidor) ---
-    # Cadeia de fallback, na ordem: OpenCode Zen deepseek-v4-flash-free ->
-    # OpenCode Zen nemotron-3-ultra-free -> OpenRouter nemotron :free.
-    # Slugs verificados em 2026-08-23 nos /models dos dois gateways: o Zen tem
-    # "deepseek-v4-flash-free"; no OpenRouter o deepseek v4 flash NAO tem
-    # variante ":free" (por isso o fallback la e o Nemotron gratuito).
-    # Um gateway sem chave configurada e pulado na cadeia.
+    # Cadeia de fallback, na ordem: modelo do Zen -> segundo modelo do Zen ->
+    # OpenRouter. Slugs conferidos em 2026-12-30 nos /models dos dois gateways.
+    # Modelos gratuitos saem do ar sem aviso: para trocar, defina a variavel de
+    # mesmo nome no ambiente, sem mudar codigo. OPENCODE_ZEN_FALLBACK_MODEL vazia
+    # tira a segunda tentativa. Um gateway sem chave configurada e pulado.
     OPENCODE_ZEN_API_KEY: Optional[str] = None
-    OPENCODE_ZEN_MODEL: str = "deepseek-v4-flash-free"
-    OPENCODE_ZEN_FALLBACK_MODEL: Optional[str] = "nemotron-3-ultra-free"
+    OPENCODE_ZEN_MODEL: str = "deepseek-v4.1-flash-free"
+    OPENCODE_ZEN_FALLBACK_MODEL: Optional[str] = "nemotron-3.5-lightning-free"
     OPENROUTER_API_KEY: Optional[str] = None
     OPENROUTER_MODEL: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
     DAILY_READINGS_COLLECTION: str = "daily_readings"

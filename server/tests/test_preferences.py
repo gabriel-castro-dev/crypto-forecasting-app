@@ -227,6 +227,21 @@ class PreferencesApiTests(unittest.TestCase):
         self.assertTrue(body["notifications"]["topics"]["forecast_gap"])
         self.assertTrue(body["chart"]["hollow_up_candles"])
 
+    def test_document_saved_before_the_new_fields_gets_their_defaults(self):
+        repo = MagicMock()
+        repo.get.return_value = _STORED
+        body = self._client(repo).get("/api/v1/preferences").json()
+        self.assertEqual(
+            (body["theme"], body["default_market"], body["advanced_mode"]), ("system", "b3", False)
+        )
+
+    def test_put_saves_theme_market_and_advanced_mode(self):
+        repo = MagicMock()
+        repo.upsert.side_effect = lambda _uid, data: data
+        chosen = {"theme": "dark", "default_market": "crypto", "advanced_mode": True}
+        body = self._client(repo).put("/api/v1/preferences", json=chosen).json()
+        self.assertEqual({key: body[key] for key in chosen}, chosen)
+
     def test_put_persists_under_the_token_owner(self):
         repo = MagicMock()
         repo.upsert.return_value = _STORED
@@ -267,6 +282,8 @@ class PreferencesApiTests(unittest.TestCase):
             ("email", {"email": "attacker@example.com"}),
             ("phone_sem_ddi", {"phone": "11981234567"}),
             ("canal_invalido", {"notifications": {"channel": "telegram"}}),
+            ("tema_invalido", {"theme": "sepia"}),
+            ("mercado_invalido", {"default_market": "nasdaq"}),
             ("topico_desconhecido", {"notifications": {"topics": {"pump_alerts": True}}}),
         )
         for case, payload in cases:
