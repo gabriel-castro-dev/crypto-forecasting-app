@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
-import type { Holdings } from '~/composables/useHoldings'
+import type { HoldingsView } from '~/composables/useHoldings'
 import type { WealthClass } from '~/utils/asset-class'
 import { formatShare } from '~/utils/br-format'
 import { formatPercent, toneOf } from '~/utils/format'
@@ -8,7 +8,7 @@ import type { GroupedColumn } from '~/utils/grouped-table'
 import type { Holding } from '~/utils/holdings'
 
 /** "O que tenho": blocos de classe e papéis, com a ficha ao lado. */
-const props = defineProps<{ holdings: Holdings }>()
+const props = defineProps<{ holdings: HoldingsView }>()
 /** Chave do papel com a ficha aberta. */
 const opened = defineModel<string | null>('opened', { default: null })
 

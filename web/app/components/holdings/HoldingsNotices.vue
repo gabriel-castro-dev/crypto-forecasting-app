@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { Holdings } from '~/composables/useHoldings'
+import type { HoldingsView } from '~/composables/useHoldings'
 import { needsAnswer } from '~/utils/funds'
 import { SPLITS_SETTLED_KEY, splitId } from '~/utils/splits'
 import type { TextPart } from '~/utils/text-parts'
 
 /** Faixas junto do total: o que ficou fora dele e o que a pessoa pode resolver aqui. */
-const props = defineProps<{ holdings: Holdings }>()
+const props = defineProps<{ holdings: HoldingsView }>()
 const emit = defineEmits<{ open: [key: string] }>()
 
 const { rows, summary, missingFromTotal } = props.holdings

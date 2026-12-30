@@ -87,4 +87,4 @@ export function useHoldings() {
   return { source, summary, liveNote: live.note, rows, groups, totals, dayPct, problems, missingFromTotal, isEmpty, retry: (key: string) => sources[key as HoldingsPart].refresh() }
 }
 
-export type Holdings = ReturnType<typeof useHoldings>
+export type HoldingsView = ReturnType<typeof useHoldings>

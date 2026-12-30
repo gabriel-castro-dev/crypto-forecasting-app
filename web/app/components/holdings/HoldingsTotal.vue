@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { Holdings } from '~/composables/useHoldings'
+import type { HoldingsView } from '~/composables/useHoldings'
 import { copyLabel, staleLabel } from '~/utils/br-format'
 import { formatPercent, toneOf } from '~/utils/format'
 import { valueDates } from '~/utils/holdings'
 
 /** O total de tudo, quanto rendeu desde a compra e de quando são os valores. */
-const props = defineProps<{ holdings: Holdings }>()
+const props = defineProps<{ holdings: HoldingsView }>()
 
 const { rows, totals, summary, liveNote, source } = props.holdings
 const behind = useMarketDelay()
