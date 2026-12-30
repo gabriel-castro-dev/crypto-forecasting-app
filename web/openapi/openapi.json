@@ -1695,6 +1695,84 @@
         }
       }
     },
+    "/api/v1/portfolios/{portfolio_id}/sales-tax": {
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Get Sales Tax",
+        "description": "Vendas de cada mês contra o limite, resultado e prejuízo a compensar.\n\nMostra a regra geral com os números da pessoa. Nunca o valor a pagar.",
+        "operationId": "get_sales_tax_api_v1_portfolios__portfolio_id__sales_tax_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 1990
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "padrão: o ano atual",
+              "title": "Year"
+            },
+            "description": "padrão: o ano atual"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesTaxOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "409": {
+            "description": "Carteira simulada: não há imposto."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/portfolios/{portfolio_id}/signals": {
       "get": {
         "tags": [
@@ -5456,6 +5534,18 @@
         "title": "KlineOut",
         "description": "One candlestick row from klines_{15m,1h,1d}."
       },
+      "LeftOut": {
+        "type": "string",
+        "enum": [
+          "possible_day_trade",
+          "unknown_cost",
+          "missing_history",
+          "unit",
+          "unknown_asset"
+        ],
+        "title": "LeftOut",
+        "description": "Why the result of a sale is not calculated."
+      },
       "Market": {
         "type": "string",
         "enum": [
@@ -5609,6 +5699,16 @@
             },
             "type": "array",
             "title": "Differences"
+          },
+          "sales_deadline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalesDeadlineOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -7332,6 +7432,343 @@
         "title": "RiskOut",
         "description": "Concentration and usual movement of what is held now.\n\n``daily_move`` and ``drop_if_ibov_minus_10_pct`` apply today's weights to the prices of\nthe last 12 months, and need 60 sessions. ``drawdown`` is of the real portfolio."
       },
+      "SaleNotCalculatedOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "trade_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trade Date"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/LeftOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "trade_date",
+          "amount",
+          "reason"
+        ],
+        "title": "SaleNotCalculatedOut",
+        "description": "A sale without a result. It counts as sold, except for ``unknown_asset``, whose type\nis not known. ``unit``: no official source tells if the stock limit covers units."
+      },
+      "SalesDeadlineOut": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "title": "Month",
+            "examples": [
+              "2026-03"
+            ]
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date",
+            "title": "Deadline"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "deadline"
+        ],
+        "title": "SalesDeadlineOut",
+        "description": "A closed month had a gain with sales, and the payment deadline has not passed."
+      },
+      "SalesGroupOut": {
+        "properties": {
+          "group": {
+            "$ref": "#/components/schemas/TaxGroup"
+          },
+          "sales": {
+            "type": "number",
+            "title": "Sales"
+          },
+          "sales_count": {
+            "type": "integer",
+            "title": "Sales Count"
+          },
+          "calculated_count": {
+            "type": "integer",
+            "title": "Calculated Count"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "losses_used": {
+            "type": "number",
+            "title": "Losses Used"
+          },
+          "gain_after_losses": {
+            "type": "number",
+            "title": "Gain After Losses"
+          },
+          "loss_balance": {
+            "type": "number",
+            "title": "Loss Balance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "group",
+          "sales",
+          "sales_count",
+          "calculated_count",
+          "losses_used",
+          "gain_after_losses",
+          "loss_balance"
+        ],
+        "title": "SalesGroupOut",
+        "description": "Assets whose losses offset each other: ``common`` is stocks, ETFs and BDRs.\n\n``sales`` and the counts cover every sale of the group. ``result`` leaves out the sales\nof ``not_calculated`` and the ``gain_within_limit`` of the month, and is ``null`` when\nnothing is left. ``gain_after_losses`` is not the tax. ``loss_balance`` is the loss to\noffset at the end of the month."
+      },
+      "SalesMonthOut": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "title": "Month",
+            "examples": [
+              "2026-03"
+            ]
+          },
+          "is_closed": {
+            "type": "boolean",
+            "title": "Is Closed"
+          },
+          "stock_sales": {
+            "type": "number",
+            "title": "Stock Sales"
+          },
+          "stock_sales_count": {
+            "type": "integer",
+            "title": "Stock Sales Count"
+          },
+          "stock_calculated_count": {
+            "type": "integer",
+            "title": "Stock Calculated Count"
+          },
+          "stock_result": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Result"
+          },
+          "is_within_limit": {
+            "type": "boolean",
+            "title": "Is Within Limit"
+          },
+          "gain_within_limit": {
+            "type": "number",
+            "title": "Gain Within Limit"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/SalesGroupOut"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "payment_deadline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Deadline"
+          },
+          "not_calculated": {
+            "items": {
+              "$ref": "#/components/schemas/SaleNotCalculatedOut"
+            },
+            "type": "array",
+            "title": "Not Calculated"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/SalesWarning"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "is_complete": {
+            "type": "boolean",
+            "title": "Is Complete"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "is_closed",
+          "stock_sales",
+          "stock_sales_count",
+          "stock_calculated_count",
+          "is_within_limit",
+          "gain_within_limit",
+          "groups",
+          "not_calculated",
+          "warnings",
+          "is_complete"
+        ],
+        "title": "SalesMonthOut",
+        "description": "One month, with or without sales; ``groups`` always has both.\n\n``stock_result`` is ``null`` when no stock sale could be calculated.\n``gain_within_limit`` is the part of it under the limit rule, which enters no group.\n``is_complete`` is ``false`` when ``not_calculated`` has something."
+      },
+      "SalesReminderOut": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "title": "Month",
+            "examples": [
+              "2026-03"
+            ]
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date",
+            "title": "Deadline"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/TaxGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "has_gain_above_limit": {
+            "type": "boolean",
+            "title": "Has Gain Above Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "deadline",
+          "groups",
+          "has_gain_above_limit"
+        ],
+        "title": "SalesReminderOut",
+        "description": "``groups`` had a gain after losses. ``has_gain_above_limit``: stocks passed the limit\nand had a gain; otherwise the gain of ``common`` came from ETFs or BDRs."
+      },
+      "SalesTaxOut": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "first_transaction_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Transaction Date"
+          },
+          "stock_sales_limit": {
+            "type": "number",
+            "title": "Stock Sales Limit"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/SalesMonthOut"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "years_with_sales": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Years With Sales"
+          },
+          "reminder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalesReminderOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warnings": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/SalesWarning"
+                },
+                {
+                  "type": "string",
+                  "const": "other_portfolios"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "is_complete": {
+            "type": "boolean",
+            "title": "Is Complete"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "year",
+          "stock_sales_limit",
+          "months",
+          "years_with_sales",
+          "warnings",
+          "is_complete"
+        ],
+        "title": "SalesTaxOut",
+        "description": "Sales of a year, month by month. It never tells the tax to pay.\n\n``months`` goes from the first transaction to the current month, oldest first.\n``reminder`` does not depend on the year asked. ``is_complete`` is ``false`` when, in\nany year, a sale was left out or a warning may change a result: losses are carried\nfrom one year to the next."
+      },
+      "SalesWarning": {
+        "type": "string",
+        "enum": [
+          "bonus_without_cost",
+          "etf_type_unknown"
+        ],
+        "title": "SalesWarning",
+        "description": "What may change a result that was calculated."
+      },
       "ScorecardOut": {
         "properties": {
           "hits": {
@@ -7814,6 +8251,10 @@
               }
             ]
           },
+          "has_sales": {
+            "type": "boolean",
+            "title": "Has Sales"
+          },
           "open_issues": {
             "$ref": "#/components/schemas/OpenIssuesOut"
           }
@@ -7824,10 +8265,11 @@
           "invested",
           "unpriced_count",
           "positions",
+          "has_sales",
           "open_issues"
         ],
         "title": "SummaryOut",
-        "description": "``total`` leaves out the positions without a price, counted in ``unpriced_count``."
+        "description": "``total`` leaves out the positions without a price, counted in ``unpriced_count``.\n\n``has_sales`` tells that ``/sales-tax`` has something to show; always ``false`` in a\nsimulated portfolio."
       },
       "SymbolMetricsOut": {
         "properties": {
@@ -7902,6 +8344,15 @@
         ],
         "title": "SymbolOut",
         "description": "One symbol from the symbols reference table (via symbols_with_tracking).\n\n``tracked`` is required (never null): true when the symbol belongs to\nthe analysis universe, i.e. it has candles in klines_1d. The symbols\ntable also holds every pair ever seen by the ticker job, which has no\ncandles/features."
+      },
+      "TaxGroup": {
+        "type": "string",
+        "enum": [
+          "common",
+          "fii"
+        ],
+        "title": "TaxGroup",
+        "description": "Assets whose losses offset each other's gains."
       },
       "TaxStatus": {
         "type": "string",

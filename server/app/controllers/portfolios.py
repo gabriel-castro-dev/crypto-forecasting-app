@@ -70,6 +70,24 @@ def get_risk(portfolio_id: UUID, service: PortfolioServiceDep) -> schemas.RiskOu
     return service.risk(str(portfolio_id))
 
 
+@router.get(
+    "/{portfolio_id}/sales-tax",
+    responses={409: {"description": "Carteira simulada: não há imposto."}},
+)
+def get_sales_tax(
+    portfolio_id: UUID,
+    service: PortfolioServiceDep,
+    year: Annotated[
+        Optional[int], Query(ge=1990, le=2100, description="padrão: o ano atual")
+    ] = None,
+) -> schemas.SalesTaxOut:
+    """Vendas de cada mês contra o limite, resultado e prejuízo a compensar.
+
+    Mostra a regra geral com os números da pessoa. Nunca o valor a pagar.
+    """
+    return service.sales_tax(str(portfolio_id), year)
+
+
 @router.get("/{portfolio_id}/signals")
 def list_portfolio_signals(
     portfolio_id: UUID, service: PortfolioServiceDep

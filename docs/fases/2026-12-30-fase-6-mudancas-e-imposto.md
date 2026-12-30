@@ -278,15 +278,44 @@ Cada linha é um PR, depois do design aprovado.
 
 | # | Entrega | Depende de |
 |---|---|---|
-| 1 | **Feita.** Arquivos dos avisos, todos como rascunho, e teste do formato | aprovação de cada texto pelo mantenedor |
-| 2 | **Feita.** `/mudancas`, detalhe e navegação | 1 e design |
-| 3 | `Step.realized` e `sales_tax.py`, com testes | — |
-| 4 | Rota, OpenAPI e tipos | 3 |
+| 1 | Arquivos dos avisos, todos como rascunho, e teste do formato (**feito**) | aprovação de cada texto pelo mantenedor |
+| 2 | `/mudancas`, detalhe e navegação (**feito**) | 1 e design |
+| 3 | `Step.realized` e `sales_tax.py`, com testes (**feito**) | — |
+| 4 | Rota, OpenAPI e tipos (**feito**) | 3 |
 | 5 | Tela de vendas e lembrete | 4 e design |
 | 6 | "Pode afetar sua carteira" e item no Início. As funções puras já existem: `ruleChangeImpact` e `mayAffectLabel`, em `web/app/utils/rule-changes.ts` | 2 |
 | 7 | Coleta semanal que abre issue e guia curto de redação para a IA | 1 |
 
 As entregas 1 e 2 não dependem da API e podem sair antes.
+
+## Back-end: o que foi decidido
+
+Entregas 3 e 4, em 30/12/2026. Nenhuma migration.
+
+**Regras pesquisadas em fonte oficial**
+
+| Dúvida | O que achamos | O que o app faz |
+|---|---|---|
+| Day trade entra na soma dos R$ 20 mil? | **Não confirmado.** Lei, IN 1.585 (art. 59, § 2º), P&R 707 e a [página de isenções](https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/bolsa-de-valores-1/isencoes) só negam a isenção ao day trade | soma, como no design: o total pode ficar maior que o da regra, nunca menor. O resultado fica fora |
+| Units têm a isenção? | **Não confirmado.** O [manual do ReVar](https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/pagamento/renda-variavel/manual) lista units separadas de ações e compensa o prejuízo no grupo geral, mas não cita o limite. A Cosit 145/2021 restringe o limite a "ativos da espécie ações" ([resumo em site privado](https://www.ibet.com.br/solucao-de-consulta-cosit-no-145-de-21-de-setembro-de-2021/)) e trata de ETF e bônus, não de units | soma no vendido e lista como não calculada, motivo `unit` |
+| Fiagro compensa com o quê? | **Confirmado** no manual do ReVar: mesmo grupo de FII, 20% | o cadastro ainda não tem Fiagro; a venda aparece como `unknown_asset` |
+| Prazo | **Confirmado** (IN 1.585, art. 56, § 5º; P&R 730) | último pregão do mês seguinte, pelo `exchange_calendars`. Comparado ao calendário bancário do `workalendar`: mesmo dia em todos os 143 meses, de 2016 a 2027 |
+
+**Campos além do plano**
+
+- `year` e, por mês: `stock_sales_count` e `stock_calculated_count`; `gain_within_limit`, o ganho isento, que não entra em `groups[].result`; `warnings` e `is_complete`.
+- `result` e `stock_result` são nulos quando nenhuma venda pôde ser calculada.
+- `reason` ganhou `unit` e `unknown_asset` (código do arquivo ainda não reconhecido). O segundo não entra em nenhum total, porque o tipo não é conhecido.
+- `reminder.has_gain_above_limit` escolhe a frase: "ganho acima do limite" ou "ganho com ETFs e BDRs".
+- `months` traz todos os meses, do primeiro lançamento ao atual, também os sem venda, para a tela mostrar o prejuízo neles.
+- O `is_complete` do mês é o do selo "Conta parcial". O da raiz é mais rígido: vale para todo o histórico e também cai com qualquer aviso.
+
+**Outras escolhas**
+
+- O valor de cada venda é arredondado para centavos. O preço por unidade do arquivo tem 8 casas, e a sobra jogaria uma venda de exatos R$ 20.000,00 para cima do limite.
+- Units são reconhecidas pelo final 11 em ativo do tipo ação.
+- As alíquotas não estão no código: nada as usa enquanto o imposto não é mostrado.
+- Venda de cripto na carteira real fica fora da conta até a fase 7.
 
 ## Critérios de aceite
 
@@ -294,12 +323,12 @@ As entregas 1 e 2 não dependem da API e podem sair antes.
 - [x] Todo aviso diz o que muda, para quem, a partir de quando e o que fazer.
 - [x] Arquivo inválido quebra o CI, não a tela.
 - [x] `/mudancas` funciona com a API fora do ar.
-- [ ] A tabela de conferência passa como teste, incluindo R$ 20.000,00 e R$ 20.000,01.
-- [ ] Prejuízo de FII nunca abate ganho do grupo comum, nem o contrário; prejuízo não volta para meses anteriores.
-- [ ] Venda sem custo, maior que o histórico ou com compra no mesmo dia aparece em `not_calculated` e não vira resultado zero.
-- [ ] Desdobramento, grupamento e bonificação entre a compra e a venda não distorcem o resultado.
-- [ ] Mês sem venda não aparece como problema; mês aberto não gera lembrete.
-- [ ] Uma pessoa não lê a conta de outra (teste); valores não aparecem no log.
+- [x] A tabela de conferência passa como teste, incluindo R$ 20.000,00 e R$ 20.000,01.
+- [x] Prejuízo de FII nunca abate ganho do grupo comum, nem o contrário; prejuízo não volta para meses anteriores.
+- [x] Venda sem custo, maior que o histórico ou com compra no mesmo dia aparece em `not_calculated` e não vira resultado zero.
+- [x] Desdobramento, grupamento e bonificação entre a compra e a venda não distorcem o resultado.
+- [x] Mês sem venda não aparece como problema; mês aberto não gera lembrete.
+- [x] Uma pessoa não lê a conta de outra (teste); valores não aparecem no log.
 - [ ] Nenhum texto manda comprar ou vender, promete imposto zero ou diz que a pessoa deve um valor.
 - [ ] A coleta não publica, não faz merge e não tem segredo do Supabase; rodar duas vezes não repete a issue.
 - [ ] Conferir com um caso real no ReVar, se o mantenedor quiser usar o próprio.
@@ -327,7 +356,8 @@ As entregas 1 e 2 não dependem da API e podem sair antes.
 - [ ] Abrir no navegador a IN 1.585/2015 e a IN 2.291/2025 no site da Receita e conferir os artigos citados.
 - [ ] Achar regulamentação da Lei 15.588 sobre a declaração da pessoa física.
 - [ ] Localizar a lista do BC de empresas de cripto em transição.
-- [ ] Confirmar o tratamento de units no limite de R$ 20 mil e de Fiagro na compensação.
+- [ ] Confirmar o tratamento de units no limite de R$ 20 mil: segue sem fonte oficial (ver "Back-end: o que foi decidido").
+- [x] Fiagro na compensação: o manual do ReVar junta com FII.
 - [ ] Confirmar se vendas de day trade entram na soma dos R$ 20 mil. As fontes lidas só dizem que a isenção não vale para elas.
 
 ## Fora do escopo
