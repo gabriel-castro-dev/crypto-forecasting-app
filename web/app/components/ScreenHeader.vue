@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { PROFILE_NAV } from '~/utils/nav'
+
 /**
  * Topo de toda tela com menu: título à esquerda; ações da tela, busca e avisos à direita.
  * Botões da tela vão em `actions`. O slot padrão é para controle largo (escolha de mercado): no
@@ -14,7 +16,9 @@ const props = withDefaults(defineProps<{
   back?: { label: string, to: string }
   /** Nome curto do topo. O título inteiro fica embaixo. */
   barTitle?: string
-}>(), { portfolio: false, hideTitle: false, back: undefined, barTitle: undefined })
+  /** Início: no celular o Perfil não está na barra de baixo, e a entrada é um botão aqui. */
+  profile?: boolean
+}>(), { profile: false, portfolio: false, hideTitle: false, back: undefined, barTitle: undefined })
 </script>
 
 <template>
@@ -56,6 +60,16 @@ const props = withDefaults(defineProps<{
       <!-- Em tela interna do celular o título precisa do espaço; a busca está em toda tela do menu. -->
       <AssetSearchDialog :class="props.back ? 'max-md:hidden' : ''" />
       <NotificationsBell />
+      <UButton
+        v-if="props.profile"
+        class="md:hidden"
+        :to="PROFILE_NAV.to"
+        color="neutral"
+        variant="outline"
+        size="xl"
+        :icon="PROFILE_NAV.icon"
+        :aria-label="PROFILE_NAV.label"
+      />
     </div>
     <h1
       v-if="props.barTitle"

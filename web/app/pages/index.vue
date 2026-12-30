@@ -65,6 +65,7 @@ function hideOutdated() {
     <ScreenHeader
       title="Início"
       portfolio
+      profile
     />
 
     <DataState
