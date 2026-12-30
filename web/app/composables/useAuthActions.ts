@@ -25,6 +25,7 @@ export const AUTH_COPY = {
   sessionExpired: 'Sua sessão terminou. Entre de novo para voltar aonde estava.',
   linkExpired: 'Este link não vale mais. Peça um novo.',
   emailConfirmed: 'E-mail confirmado.',
+  accountDeleted: 'Sua conta foi apagada.',
 } as const
 
 function isNetworkError(error: { status?: number, message?: string } | null | undefined): boolean {
@@ -76,10 +77,10 @@ export function useAuthActions() {
     return { ok: true, message: AUTH_COPY.passwordUpdated }
   }
 
-  async function signOut(): Promise<void> {
+  async function signOut(reason?: 'deleted'): Promise<void> {
     // A sessão some e o plugin account-guard apaga os dados da pessoa.
     await supabase.auth.signOut()
-    await navigateTo('/login')
+    await navigateTo({ path: '/login', query: reason && { reason } })
   }
 
   return { signIn, signUp, resendConfirmation, forgotPassword, updatePassword, signOut }

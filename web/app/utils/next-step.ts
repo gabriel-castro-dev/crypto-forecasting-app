@@ -1,0 +1,68 @@
+import type { Difference, Summary, Unrecognized } from '~/types/portfolio'
+import { dayOf } from './br-format'
+import { isEmptyPortfolio } from './portfolio'
+
+/**
+ * Ordem preparada que espera resposta. A fase 5 preenche a partir de `GET /orders`:
+ * `handed_off` ainda vale; `expired` venceu e só é perguntada enquanto `needs_answer` for verdade.
+ */
+export interface OrderToAnswer {
+  id: string
+  state: 'handed_off' | 'expired'
+  needs_answer: boolean
+  side: 'buy' | 'sell'
+  symbol: string
+  quantity: number
+  limit_price: number | null
+  created_at: string
+}
+
+export type NextStep
+  = | { kind: 'start' }
+    | { kind: 'order', order: OrderToAnswer }
+    | { kind: 'expired-order', order: OrderToAnswer }
+    | { kind: 'unrecognized', items: Unrecognized[] }
+    | { kind: 'difference', items: Difference[] }
+    | { kind: 'outdated', since: string }
+
+export const OUTDATED_AFTER_DAYS = 45
+const DAY_MS = 86_400_000
+
+/** O único próximo passo do Início: o primeiro que for verdade (Design.md, seção 2). */
+export function nextStep(input: {
+  /** `null` quando a pessoa ainda não tem carteira. */
+  summary: Summary | null
+  orders?: readonly OrderToAnswer[]
+  /** Até quando "Não mudou" esconde a pergunta (ISO). */
+  unchangedUntil?: string | null
+  now?: Date
+}): NextStep | null {
+  const { summary, orders = [], unchangedUntil = null, now = new Date() } = input
+  if (!summary || isEmptyPortfolio(summary)) return { kind: 'start' }
+
+  const waiting = orders.find(order => order.state === 'handed_off' && order.needs_answer)
+  if (waiting) return { kind: 'order', order: waiting }
+  const expired = orders.find(order => order.state === 'expired' && order.needs_answer)
+  if (expired) return { kind: 'expired-order', order: expired }
+
+  const { unrecognized, differences } = summary.open_issues
+  if (unrecognized.length) return { kind: 'unrecognized', items: unrecognized }
+  if (differences.length) return { kind: 'difference', items: differences }
+
+  // Ordem executada vira lançamento, então a última data já conta com ela.
+  const last = summary.last_transaction_date
+  const asked = unchangedUntil !== null && Date.parse(unchangedUntil) > now.getTime()
+  if (last && !asked && (Date.parse(dayOf(now)) - Date.parse(last)) / DAY_MS > OUTDATED_AFTER_DAYS) {
+    return { kind: 'outdated', since: last }
+  }
+  return null
+}
+
+const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+
+/** `novembro`; com ano quando não é o corrente: `novembro de 2025`. */
+export function monthName(day: string, now = new Date()): string {
+  const [year, month] = day.split('-')
+  const name = MONTHS[Number(month) - 1] ?? ''
+  return year === dayOf(now).slice(0, 4) ? name : `${name} de ${year}`
+}

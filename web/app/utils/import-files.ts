@@ -1,0 +1,59 @@
+import type { ImportPreview, Resolution } from '~/types/portfolio'
+
+export const MAX_FILES = 10
+const MAX_FILE_BYTES = 5 * 1024 * 1024
+const MAX_TOTAL_BYTES = 15 * 1024 * 1024
+
+export interface RefusedFile { name: string, reason: string }
+
+/** Recusa na hora o que a API recusaria, para a pessoa não esperar o envio. */
+export function checkFiles<F extends { name: string, size: number }>(files: readonly F[]): { accepted: F[], refused: RefusedFile[], problem: string | null } {
+  const accepted: F[] = []
+  const refused: RefusedFile[] = []
+  for (const file of files) {
+    if (!/\.xlsx$/i.test(file.name)) {
+      refused.push({ name: file.name, reason: `“${file.name}” não é Excel. Baixe o arquivo .xlsx de Movimentação e tente de novo.` })
+    } else if (file.size > MAX_FILE_BYTES) {
+      refused.push({ name: file.name, reason: `“${file.name}” passa de 5 MB. Baixe períodos menores e envie todos juntos.` })
+    } else {
+      accepted.push(file)
+    }
+  }
+  const total = accepted.reduce((sum, file) => sum + file.size, 0)
+  const problem = accepted.length > MAX_FILES
+    ? `Envie até ${MAX_FILES} arquivos por vez.`
+    : total > MAX_TOTAL_BYTES ? 'Os arquivos passam de 15 MB juntos. Envie menos por vez.' : null
+  return { accepted, refused, problem }
+}
+
+/** Os arquivos vão de novo em cada pedido: o servidor lê e descarta, nunca guarda. */
+export function importForm(files: readonly File[], resolutions: readonly Resolution[]): FormData {
+  const form = new FormData()
+  for (const file of files) form.append('files', file, file.name)
+  if (resolutions.length) form.append('resolutions', JSON.stringify(resolutions))
+  return form
+}
+
+/** Código do arquivo → código atual, para os que a pessoa respondeu; `later` para os outros. */
+export function toResolutions(answers: Readonly<Record<string, string>>, waiting: readonly string[] = []): Resolution[] {
+  return [
+    ...Object.entries(answers).map(([source_symbol, symbol]) => ({ source_symbol, symbol, later: false })),
+    ...waiting.filter(source => !answers[source]).map(source_symbol => ({ source_symbol, later: true })),
+  ]
+}
+
+export type ImportAction = 'import' | 'check' | 'later' | 'nothing'
+
+/**
+ * O que o botão principal faz. Sem lançamento novo, a Posição ainda serve para conferir
+ * quantidades, e código sem ativo ainda precisa ser guardado para depois.
+ */
+export function importAction(preview: ImportPreview): ImportAction {
+  if (preview.new) return 'import'
+  if (preview.unrecognized) return 'later'
+  return preview.files.some(file => file.report_type === 'position') ? 'check' : 'nothing'
+}
+
+export function countOf(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`
+}
