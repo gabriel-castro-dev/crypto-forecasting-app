@@ -1,6 +1,5 @@
-import type { AssetClass } from '~/types/api'
 import type { Income, Position, Summary } from '~/types/portfolio'
-import type { ChartColorName } from './chart-colors'
+import { CLASS_LOOK, WEALTH_CLASSES } from './asset-class'
 import { dayOf, formatDay } from './br-format'
 
 export const MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
@@ -16,20 +15,10 @@ export function sessionPhrase(sessionDate: string, late: boolean, now = new Date
   return late ? `no pregão de ${formatDay(sessionDate, now)}` : 'no último pregão'
 }
 
-const CLASSES: { key: AssetClass, label: string, color: ChartColorName }[] = [
-  { key: 'stock', label: 'Ações', color: 'c1' },
-  { key: 'fii', label: 'FIIs', color: 'c2' },
-  { key: 'etf', label: 'ETFs', color: 'c3' },
-  { key: 'bdr', label: 'BDRs', color: 'c4' },
-  { key: 'crypto', label: 'Cripto', color: 'axis' },
-]
-
-export const CLASS_LABEL = Object.fromEntries(CLASSES.map(c => [c.key, c.label])) as Record<AssetClass, string>
-
-/** Divisão por tipo, em ordem fixa: a cor acompanha o tipo, não o tamanho. */
+/** Divisão por tipo, em ordem fixa. A cor sai de `classFill(key)`. */
 export function classWeights(positions: readonly Position[]) {
-  return CLASSES
-    .map(c => ({ ...c, weight: positions.filter(p => p.asset_class === c.key).reduce((sum, p) => sum + (p.weight_pct ?? 0), 0) }))
+  return WEALTH_CLASSES
+    .map(key => ({ key, label: CLASS_LOOK[key].plural, weight: positions.filter(p => p.asset_class === key).reduce((sum, p) => sum + (p.weight_pct ?? 0), 0) }))
     .filter(c => c.weight > 0)
 }
 

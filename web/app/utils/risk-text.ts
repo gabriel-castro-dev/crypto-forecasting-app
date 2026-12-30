@@ -1,7 +1,7 @@
 import type { Risk } from '~/types/portfolio'
 import { formatDay } from './br-format'
 import { formatNumber } from './format'
-import { CLASS_LABEL } from './portfolio'
+import { CLASS_LOOK } from './asset-class'
 
 const FRACTIONS = [2, 3, 4, 5, 10]
 
@@ -46,7 +46,7 @@ const MAX_SECTORS = 8
 /** Peso por setor; quem não tem setor aparece pelo tipo. Do nono em diante, "Outros". */
 export function sectorRows(risk: Risk): { label: string, weight: number }[] {
   const rows = risk.sector_weights.map(row => ({
-    label: row.sector ?? (row.asset_class === 'stock' ? 'Ações sem setor' : row.asset_class ? CLASS_LABEL[row.asset_class] : 'Sem setor'),
+    label: row.sector ?? (row.asset_class === 'stock' ? 'Ações sem setor' : row.asset_class ? CLASS_LOOK[row.asset_class].plural : 'Sem setor'),
     weight: row.weight_pct,
   })).sort((a, b) => b.weight - a.weight)
   if (rows.length <= MAX_SECTORS) return rows

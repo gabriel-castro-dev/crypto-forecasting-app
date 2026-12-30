@@ -1,13 +1,4 @@
-import type { Asset, AssetClass, Market } from '~/types/api'
-
-/** Tipo do ativo como aparece ao lado do nome. */
-export const ASSET_CLASS_LABEL: Record<AssetClass, string> = {
-  stock: 'Ação',
-  etf: 'ETF',
-  fii: 'FII',
-  bdr: 'BDR',
-  crypto: 'Cripto',
-}
+import type { Asset, Market } from '~/types/api'
 
 export const MARKET_OPTIONS: { value: Market, label: string }[] = [
   { value: 'b3', label: 'Ações' },

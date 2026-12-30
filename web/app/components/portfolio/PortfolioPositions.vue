@@ -2,7 +2,7 @@
 import type { Summary } from '~/types/portfolio'
 import { assetPath } from '~/utils/assets'
 import { decimalsOf } from '~/utils/br-number'
-import { chartColorVar } from '~/utils/chart-colors'
+import { classFill } from '~/utils/asset-class'
 import { formatShare } from '~/utils/br-format'
 import { classWeights, sortPositions, type PositionSort } from '~/utils/portfolio'
 
@@ -48,7 +48,8 @@ const missingHistory = computed(() => props.summary.positions.filter(p => p.has_
           v-for="item in classes"
           :key="item.key"
           class="rounded-[3px]"
-          :style="{ flex: item.weight, background: chartColorVar(item.color) }"
+          :class="classFill(item.key)"
+          :style="{ flex: item.weight }"
         />
       </div>
       <ul class="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-toned">
@@ -59,7 +60,7 @@ const missingHistory = computed(() => props.summary.positions.filter(p => p.has_
         >
           <span
             class="size-3 rounded-[3px]"
-            :style="{ background: chartColorVar(item.color) }"
+            :class="classFill(item.key)"
             aria-hidden="true"
           />
           {{ item.label }} <b class="num text-default">{{ formatShare(item.weight) }}</b>
@@ -74,7 +75,7 @@ const missingHistory = computed(() => props.summary.positions.filter(p => p.has_
 
       <div class="ic-panel hidden overflow-hidden md:block">
         <table class="w-full text-[0.9375rem]">
-          <thead class="bg-surface-2 text-[0.8125rem] text-toned">
+          <thead class="bg-surface-2 text-sm text-toned">
             <tr>
               <th
                 v-for="column in COLUMNS"
@@ -92,7 +93,7 @@ const missingHistory = computed(() => props.summary.positions.filter(p => p.has_
                   {{ column.label }}
                   <UIcon
                     v-if="sort.by === column.key"
-                    :name="sort.descending ? 'i-lucide-arrow-down' : 'i-lucide-arrow-up'"
+                    :name="sort.descending ? 'i-ph-arrow-down-bold' : 'i-ph-arrow-up-bold'"
                     class="size-3.5"
                     aria-hidden="true"
                   />
@@ -117,7 +118,7 @@ const missingHistory = computed(() => props.summary.positions.filter(p => p.has_
                 >
                   {{ row.symbol }}
                 </NuxtLink>
-                <span class="block truncate text-[0.8125rem] text-toned">{{ row.name }}</span>
+                <span class="block truncate text-sm text-toned">{{ row.name }}</span>
               </th>
               <td>
                 <PersonalNumber
@@ -182,7 +183,7 @@ const missingHistory = computed(() => props.summary.positions.filter(p => p.has_
             v-for="row in byValue"
             :key="row.symbol"
             :to="assetPath(row.market, row.symbol)"
-            class="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-t border-line px-4 py-3.5 -outline-offset-2! first:rounded-t-[15px] first:border-t-0 last:rounded-b-[15px] hover:bg-surface-2"
+            class="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-t border-line px-4 py-3.5 -outline-offset-2! first:rounded-t-[13px] first:border-t-0 last:rounded-b-[13px] hover:bg-surface-2"
           >
             <span class="min-w-0">
               <span
