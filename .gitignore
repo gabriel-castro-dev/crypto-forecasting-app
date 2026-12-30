@@ -84,6 +84,7 @@ dmypy.json
 server/**/*.json
 # Config declarativa do Firebase (nao e segredo; o deploy das regras depende dela)
 !server/firebase.json
+!server/tests/ml/golden_training.json
 *.bak
 *.tmp
 

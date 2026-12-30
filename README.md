@@ -52,7 +52,7 @@ autorização acontece na API, sempre a partir do token validado do Supabase.
 | **Banco de Dados** | Supabase | PostgreSQL persistente com RLS para séries históricas, indicadores, previsões e versionamento de modelos. | Supabase Cloud | Em produção |
 | **Preferências do Usuário** | Firestore (Firebase Admin SDK) | Documento por usuário (id = `sub` do Supabase) com dados pessoais, notificações e acessibilidade. Regras negam acesso de cliente: só a API escreve. | Firebase (Spark) | Em produção |
 | **Back-end (API)** | FastAPI | Endpoints REST (klines, features, symbols, tickers 24h, preferences), autenticação via Supabase Auth (JWT/JWKS + RLS) e ponte de identidade com o Firebase, Swagger. | Render, plano grátis (`render.yaml`) | Em desenvolvimento (v1 pronta; deploy em configuração) |
-| **Machine Learning** | LightGBM + GRU (PyTorch) com baselines e gate vs naive | Treino diário global multi-símbolo, previsões 1–7 dias com banda de incerteza, monitoramento semanal do erro realizado (ADR-0004). | GitHub Actions (imagem `crypto-ml`) | Implementado (v1) |
+| **Machine Learning** | LightGBM e ridge com baselines e gate vs naive | Treino diário global multi-símbolo, previsões 1–7 dias com banda de incerteza, monitoramento semanal do erro realizado (ADR-0004). | GitHub Actions (imagem `crypto-ml`) | Implementado (v1) |
 | **Front-end** | Vue 3 + Nuxt 4 + Nuxt UI (Tailwind v4) + Lightweight Charts | Dashboard SPA: login/cadastro (Supabase Auth), gráfico de candles com indicadores, resumo 24h e tabela de mercado; consome a API com Bearer token. | Vercel (estático) | Em desenvolvimento (v1 funcional; deploy pendente) |
 
 ---
@@ -80,7 +80,7 @@ autorização acontece na API, sempre a partir do token validado do Supabase.
 * **Retenção Programada:** Limpeza automática por tabela conforme política declarada em YAML (ex.: klines 15m por 7 dias, features 24h permanentes).
 
 ### Inteligência Artificial & Computação
-* **Predição de Séries Temporais:** Modelo **global multi-símbolo** treinado diariamente sobre as `features_24h` (5 anos de histórico), prevendo **log-retornos de 1–7 dias** por ativo com banda de incerteza. Escada empírica de candidatos — baselines (naive/drift/ridge) → LightGBM → GRU (PyTorch) → ensemble — avaliados em walk-forward com split temporal por data e embargo (ADR-0004).
+* **Predição de Séries Temporais:** Modelo **global multi-símbolo** treinado diariamente sobre as `features_24h` (5 anos de histórico), prevendo **log-retornos de 1–7 dias** por ativo com banda de incerteza. Escada empírica de candidatos — baselines (naive/drift/ridge) → LightGBM → ensemble — avaliados em walk-forward com split temporal por data e embargo (ADR-0004).
 * **Gate de publicação:** o campeão só publica se **bater o naive (random walk)** na validação (skill score > 0); caso contrário sai um fallback naive marcado (`is_fallback`) — o dashboard nunca fica sem curva e a degradação fica visível.
 * **Versionamento:** rastreabilidade completa modelo→métrica→previsão via `model_version = {data}-{git_sha}-{tipo}` (tabelas `predictions` e `model_metrics`, com MAE/RMSE/acurácia direcional por horizonte e por símbolo).
 * **Monitoramento:** job semanal compara previsões passadas com o close realizado, grava `realized_metrics` e **falha alto** (exit ≠ 0) se o modelo perder do naive por rodadas consecutivas.
@@ -205,8 +205,8 @@ crypto-forecasting-app/
 │   │   │   └── retention/           # Limpeza programada por retenção
 │   │   └── ml/                      # Pipeline de forecasting (ADR-0004)
 │   │       ├── config/ml.yml        # horizontes, splits/embargo, gate, hiperparâmetros
-│   │       ├── dataset.py · splits.py · scaling.py   # dataset anti-leakage
-│   │       ├── models/              # baselines, LightGBM, GRU, ensemble
+│   │       ├── dataset.py · scaling.py  # dataset anti-leakage e escala no Pipeline
+│   │       ├── models/              # baselines, LightGBM, ensemble
 │   │       ├── evaluation/          # métricas, walk-forward, gate de publicação
 │   │       ├── backtest/            # simulação long/flat com custos
 │   │       ├── training.py · inference.py · monitoring.py

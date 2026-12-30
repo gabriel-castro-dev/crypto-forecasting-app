@@ -9,16 +9,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np
 import pandas as pd
 
+from app.ml.config import SplitsConfig
 from app.ml.dataset import build_dataset
 from app.ml.evaluation.metrics import skill_by_horizon
-from app.ml.evaluation.walkforward import evaluate_walk_forward
+from app.ml.evaluation.walkforward import (
+    WalkForwardFold,
+    evaluate_walk_forward,
+    walk_forward_folds,
+)
 from app.ml.models.baselines import (
     DriftBaseline,
     NaiveZeroReturn,
     RidgeBaseline,
     is_degenerate_prediction,
 )
-from app.ml.splits import WalkForwardFold, walk_forward_windows
 from tests.ml.synthetic import make_drift_market, ml_config
 
 
@@ -26,15 +30,15 @@ def _drift_setup():
     config = ml_config(min_history_days=10)
     features, klines = make_drift_market({"AAAUSDT": 0.01, "BBBUSDT": -0.01})
     dataset = build_dataset(features, klines, config.dataset)
-    dates = pd.DatetimeIndex(dataset.frame["timestamp"].unique()).sort_values()
-    folds = walk_forward_windows(dates, eval_days=20, embargo_days=2, n_folds=2)
+    splits = SplitsConfig(embargo_days=2, validation_days=40, n_folds=2)
+    folds = walk_forward_folds(dataset.frame["timestamp"], splits)
     return config, dataset, folds
 
 
 class BaselineBehaviorTests(unittest.TestCase):
     def test_naive_predicts_zero_and_is_flagged_degenerate(self):
         frame = pd.DataFrame({"symbol": ["AAA"], "y_1": [0.5]})
-        naive = NaiveZeroReturn().fit(frame, (), ("y_1",))
+        naive = NaiveZeroReturn().fit(frame[["symbol"]], frame[["y_1"]])
         predictions = naive.predict(frame)
         self.assertEqual(predictions["y_1"].tolist(), [0.0])
         self.assertTrue(is_degenerate_prediction(predictions))
@@ -43,7 +47,7 @@ class BaselineBehaviorTests(unittest.TestCase):
         train = pd.DataFrame(
             {"symbol": ["AAA", "AAA", "BBB", "BBB"], "y_1": [0.01, 0.01, -0.02, -0.02]}
         )
-        drift = DriftBaseline().fit(train, (), ("y_1",))
+        drift = DriftBaseline().fit(train[["symbol"]], train[["y_1"]])
         out = drift.predict(pd.DataFrame({"symbol": ["AAA", "BBB", "NOVA"]}, index=[7, 8, 9]))
         self.assertAlmostEqual(out.loc[7, "y_1"], 0.01, places=12)
         self.assertAlmostEqual(out.loc[8, "y_1"], -0.02, places=12)
@@ -54,7 +58,7 @@ class BaselineBehaviorTests(unittest.TestCase):
         rng = np.random.default_rng(1)
         x = rng.normal(0.0, 1.0, 500)
         train = pd.DataFrame({"symbol": "AAA", "feat": x, "y_1": 3.0 * x})
-        ridge = RidgeBaseline(alpha=1e-8).fit(train, ("feat",), ("y_1",))
+        ridge = RidgeBaseline(alpha=1e-8).fit(train[["symbol", "feat"]], train[["y_1"]])
         holdout = pd.DataFrame({"symbol": "AAA", "feat": [1.0, -2.0]}, index=[0, 1])
         predictions = ridge.predict(holdout)
         self.assertAlmostEqual(predictions.loc[0, "y_1"], 3.0, places=5)
@@ -81,13 +85,14 @@ class WalkForwardHarnessTests(unittest.TestCase):
         observed: list[tuple[pd.Timestamp, pd.Timestamp]] = []
 
         class SpyModel(NaiveZeroReturn):
-            def fit(self, train_frame, feature_columns, target_columns):
-                self._max_train = train_frame["timestamp"].max()
-                return super().fit(train_frame, feature_columns, target_columns)
+            def fit(self, X, y):
+                self._max_train = dataset.frame.loc[X.index, "timestamp"].max()
+                return super().fit(X, y)
 
-            def predict(self, frame):
-                observed.append((self._max_train, frame["timestamp"].min()))
-                return super().predict(frame)
+            def predict(self, X):
+                first_eval = dataset.frame.loc[X.index, "timestamp"].min()
+                observed.append((self._max_train, first_eval))
+                return super().predict(X)
 
         evaluate_walk_forward(dataset, SpyModel, folds, config)
         self.assertEqual(len(observed), len(folds))
@@ -104,10 +109,7 @@ class WalkForwardHarnessTests(unittest.TestCase):
         dataset = build_dataset(
             pd.concat([features, late_features]), pd.concat([klines, late_klines]), config.dataset
         )
-        dates = pd.DatetimeIndex(dataset.frame["timestamp"].unique()).sort_values()
-        folds = walk_forward_windows(
-            dates, eval_days=10, embargo_days=2, n_folds=2, min_train_days=43
-        )
+        folds = walk_forward_folds(dataset.frame["timestamp"], config.splits)
         result = evaluate_walk_forward(dataset, NaiveZeroReturn, folds, config)
 
         entered = [set(report.per_symbol.index) for report in result.fold_reports]

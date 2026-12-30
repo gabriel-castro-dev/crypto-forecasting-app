@@ -9,12 +9,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np
 import pandas as pd
 
+from app.ml.config import SplitsConfig
 from app.ml.dataset import build_dataset
 from app.ml.evaluation.metrics import skill_by_horizon
-from app.ml.evaluation.walkforward import evaluate_walk_forward
+from app.ml.evaluation.walkforward import evaluate_walk_forward, walk_forward_folds
 from app.ml.models.baselines import NaiveZeroReturn
 from app.ml.models.gbm import LightGBMModel
-from app.ml.splits import walk_forward_windows
 from tests.ml.synthetic import make_drift_market, ml_config
 
 
@@ -35,8 +35,8 @@ class LightGBMCapacityTests(unittest.TestCase):
     def test_learns_planted_step_pattern(self):
         train = _tabular(seed=0)
         holdout = _tabular(seed=1, rows=200)
-        model = LightGBMModel(seed=42).fit(train, ("feat",), ("y_1",))
-        predictions = model.predict(holdout)
+        model = LightGBMModel(seed=42).fit(train[["symbol", "feat"]], train[["y_1"]])
+        predictions = model.predict(holdout[["symbol", "feat"]])
         positive = holdout["feat"] > 0
         self.assertAlmostEqual(predictions.loc[positive, "y_1"].mean(), 0.03, places=3)
         self.assertAlmostEqual(predictions.loc[~positive, "y_1"].mean(), -0.01, places=3)
@@ -44,8 +44,16 @@ class LightGBMCapacityTests(unittest.TestCase):
     def test_same_seed_same_predictions(self):
         train = _tabular(seed=2)
         holdout = _tabular(seed=3, rows=100)
-        first = LightGBMModel(seed=42).fit(train, ("feat",), ("y_1",)).predict(holdout)
-        second = LightGBMModel(seed=42).fit(train, ("feat",), ("y_1",)).predict(holdout)
+        first = (
+            LightGBMModel(seed=42)
+            .fit(train[["symbol", "feat"]], train[["y_1"]])
+            .predict(holdout[["symbol", "feat"]])
+        )
+        second = (
+            LightGBMModel(seed=42)
+            .fit(train[["symbol", "feat"]], train[["y_1"]])
+            .predict(holdout[["symbol", "feat"]])
+        )
         pd.testing.assert_frame_equal(first, second)
 
     def test_symbol_categorical_carries_signal(self):
@@ -59,11 +67,11 @@ class LightGBMCapacityTests(unittest.TestCase):
                 "y_1": np.where(symbols == "AAAUSDT", 0.02, -0.02),
             }
         )
-        model = LightGBMModel(seed=42).fit(train, ("feat",), ("y_1",))
+        model = LightGBMModel(seed=42).fit(train[["symbol", "feat"]], train[["y_1"]])
         holdout = pd.DataFrame(
             {"symbol": ["AAAUSDT", "BBBUSDT", "NOVAUSDT"], "feat": [0.0, 0.0, 0.0]}
         )
-        predictions = model.predict(holdout)
+        predictions = model.predict(holdout[["symbol", "feat"]])
         self.assertAlmostEqual(predictions.loc[0, "y_1"], 0.02, places=3)
         self.assertAlmostEqual(predictions.loc[1, "y_1"], -0.02, places=3)
         # Símbolo nunca visto não pode explodir — só cai num palpite neutro.
@@ -81,7 +89,7 @@ class LightGBMCapacityTests(unittest.TestCase):
                 "y_1": 0.05 * signal,
             }
         )
-        model = LightGBMModel(seed=42).fit(train, ("signal", "noise"), ("y_1",))
+        model = LightGBMModel(seed=42).fit(train.drop(columns="y_1"), train[["y_1"]])
         importance = model.feature_importance()
         self.assertEqual(importance.index[0], "signal")
 
@@ -91,8 +99,8 @@ class LightGBMWalkForwardTests(unittest.TestCase):
         config = ml_config(min_history_days=10)
         features, klines = make_drift_market({"AAAUSDT": 0.01, "BBBUSDT": -0.01})
         dataset = build_dataset(features, klines, config.dataset)
-        dates = pd.DatetimeIndex(dataset.frame["timestamp"].unique()).sort_values()
-        folds = walk_forward_windows(dates, eval_days=20, embargo_days=2, n_folds=2)
+        splits = SplitsConfig(embargo_days=2, validation_days=40, n_folds=2)
+        folds = walk_forward_folds(dataset.frame["timestamp"], splits)
 
         gbm_result = evaluate_walk_forward(dataset, lambda: LightGBMModel(seed=42), folds, config)
         naive_result = evaluate_walk_forward(dataset, NaiveZeroReturn, folds, config)

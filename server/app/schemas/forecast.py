@@ -24,7 +24,7 @@ class ForecastOut(BaseModel):
 
     symbol: str
     model_version: str
-    model_type: str | None = None  # candidato campeão (drift, gbm, gru, ensemble-a-b…)
+    model_type: str | None = None  # candidato campeão (drift, ridge, gbm, ensemble:a+b…)
     run_at: datetime
     target_time: datetime
     horizon_days: int
