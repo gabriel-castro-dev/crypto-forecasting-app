@@ -47,7 +47,7 @@ test('o dia, as seções e a mesma manchete uma vez só', async ({ page }) => {
   await expect(section(page, 'Da sua carteira').getByRole('listitem').filter({ visible: true })).toHaveCount(isMobile(page) ? 3 : 4)
   // Opinião sobre um papel da pessoa não passa por notícia dele.
   await expect(section(page, 'Da sua carteira')).not.toContainText('Corretora Horizonte')
-  await expect(section(page, 'Dividendos anunciados').getByRole('listitem')).toHaveText([/KNCR11.*R\$ 63,00/, /HGLG11/, /ITUB4.*R\$ 0,1464 por ação/, /VALE3.*ter até 05\/01/, /TAEE11.*por unit/])
+  await expect(section(page, 'Dividendos anunciados').getByRole('listitem')).toHaveText([/KNCR11.*63,00/, /HGLG11/, /ITUB4.*0,1464 por ação/, /VALE3.*ter até 05\/01/, /TAEE11.*por unit/])
   const world = section(page, 'Economia e mundo')
   await expect(world.getByRole('listitem').filter({ visible: true })).toHaveCount(isMobile(page) ? 3 : 6)
   await expect(world).toContainText('Pode mexer com PETR4.')

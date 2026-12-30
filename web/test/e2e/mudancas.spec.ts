@@ -48,7 +48,7 @@ test('site publicado: só as mudanças aprovadas aparecem em Regras e impostos',
   await expect(page).toHaveURL(/\/noticias\?assunto=regras$/)
   await expect(page.getByRole('heading', { name: 'Regras e impostos' })).toBeVisible()
   await expect(page.locator('main a[href^="/mudancas/"]')).toHaveCount(published.length)
-  await expect(page.getByText(/^Nenhuma mudança publicada\./)).toHaveCount(published.length ? 0 : 1)
+  await expect(page.getByText('Nenhuma mudança publicada.')).toHaveCount(published.length ? 0 : 1)
 })
 
 test.describe('com avisos fictícios', () => {

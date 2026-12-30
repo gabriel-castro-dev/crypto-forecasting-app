@@ -5,6 +5,7 @@ import type { NewsContext } from '~/composables/useMarketNews'
 /** Assunto Regras e impostos: as mudanças aprovadas, que abrem sem a API, e o que saiu nos jornais. */
 const props = defineProps<{ context: NewsContext }>()
 
+const hasChanges = ruleChanges.length > 0
 const news = useTopicNews(['tax'])
 </script>
 
@@ -14,7 +15,7 @@ const news = useTopicNews(['tax'])
       <h2 class="ic-h2">
         Regras e impostos
       </h2>
-      <template v-if="ruleChanges.length">
+      <template v-if="hasChanges">
         <p class="mt-1 mb-1.5 text-pretty text-toned">
           O que mudou para quem investe, com a fonte oficial de cada mudança.
         </p>
