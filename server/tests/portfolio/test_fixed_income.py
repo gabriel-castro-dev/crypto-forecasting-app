@@ -217,6 +217,39 @@ def test_positions_follow_the_common_interface():
     assert (position.invested, str(position.value)) == (1000, "1005.01")
 
 
+@pytest.mark.parametrize(
+    ("indexer", "rate", "expected"),
+    [
+        # CDI de 0,05% ao dia: 1,0005^252 − 1 = 13,4246% ao ano.
+        ("cdi", D(110), 0.147671),
+        ("cdi_plus", D(2), 0.156931),
+        ("selic", None, 0.134246),
+        ("prefixed", D(12), 0.12),
+        ("ipca", D(6), None),
+        ("cdi", None, None),
+        (None, None, None),
+    ],
+)
+def test_positions_tell_the_maturity_and_the_yearly_rate(indexer, rate, expected):
+    due = date(2028, 6, 1)
+    terms = paper(indexer=indexer and Indexer(indexer), rate=rate, maturity_date=due)
+    position = only(book(terms, move("application", START, 1000)).positions(TEN_DAYS))
+    assert position.maturity == due
+    assert position.annual_rate == (expected and pytest.approx(D(str(expected)), abs=D("2e-6")))
+
+
+@pytest.mark.parametrize(("indexer", "expected"), [(None, "0.1074"), ("prefixed", "0.1060")])
+def test_yearly_rate_seen_in_redemptions(indexer, expected):
+    # 80% do CDI: 13,4246% × 0,8. No prefixado, 1,0004^252 − 1.
+    held = book(
+        paper(indexer=indexer and Indexer(indexer)),
+        move("application", START, 1000),
+        move("redemption", TEN_DAYS, "301.20", 300, price="1.00400721"),
+    )
+    rate = only(held.positions(TWENTY_DAYS)).annual_rate
+    assert rate.quantize(D("0.0001")) == D(expected)
+
+
 def test_cdi_known_until_the_next_business_day():
     index = CdiIndex(CDI[:5])  # a taxa da sexta, 5/6, rende até a segunda, 8/6
     assert index.known_until(date(2026, 6, 7)) == date(2026, 6, 7)

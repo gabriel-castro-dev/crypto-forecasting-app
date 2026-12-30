@@ -33,6 +33,9 @@ class OffExchangePosition:
         key: Code of the paper or CNPJ of the fund, unique in the portfolio.
         invested: Cost of what is still held, without what was redeemed.
         value: Gross value on ``value_date``, before income tax.
+        maturity: Day the paper ends and the money comes back; ``None`` in funds.
+        annual_rate: Gross yearly rate expected from now on, as a fraction (0.12 is 12%).
+            ``None`` when unknown, and in funds.
     """
 
     key: str
@@ -42,6 +45,8 @@ class OffExchangePosition:
     value: Decimal
     value_date: date
     basis: ValueBasis
+    maturity: date | None = None
+    annual_rate: Decimal | None = None
 
 
 @dataclass(frozen=True, slots=True)

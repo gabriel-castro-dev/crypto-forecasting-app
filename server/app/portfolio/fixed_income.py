@@ -189,6 +189,11 @@ class CdiIndex:
             reached += timedelta(days=1)
         return min(day, reached)
 
+    @property
+    def annual_rate(self) -> float | None:
+        """Yearly rate of the last day known, as a fraction."""
+        return (1 + self._rates[-1]) ** _BUSINESS_DAYS - 1 if self._rates else None
+
     def business_days(self, start: date, end: date) -> int:
         return max(bisect_left(self._days, end) - bisect_left(self._days, start), 0)
 
@@ -229,6 +234,7 @@ class PaperHolding:
 
     Attributes:
         invested: Cost of what is still held; ``None`` when B3 does not tell it.
+        annual_rate: Gross yearly rate from now on, as a fraction; ``None`` when unknown.
         gain: Value minus cost; ``None`` when the value is only the cost.
         observed_cdi_pct: Percent of the CDI seen in the redemptions, when it is the source.
         reported_quantity: What B3 informed, when it differs from the movements.
@@ -247,6 +253,7 @@ class PaperHolding:
     reported_quantity: Decimal | None
     is_matured: bool
     tax: RedemptionTax | None
+    annual_rate: Decimal | None = None
 
     @classmethod
     def closed(cls, paper: Paper, day: date) -> "PaperHolding":
@@ -291,6 +298,7 @@ class _PaperBook:
         self._cdi = cdi
         self.steps = list(_walk(self._movements))
         self.observed_share: float | None = None
+        self._observed_pace: float | None = None
         self.cost_reason: CostReason | None = None
         self._log_growth = self._choose_growth()
 
@@ -319,6 +327,25 @@ class _PaperBook:
             unit *= Decimal(repr(exp(self._log_growth(start, stop))))
             start, basis = end, ValueBasis.ESTIMATED
         return lot.quantity * unit, start, basis
+
+    @property
+    def annual_rate(self) -> Decimal | None:
+        """Yearly rate from now on, as a fraction, if the CDI stays where it is."""
+        indexer, cdi = self.paper.indexer, self._cdi.annual_rate
+        rate = None if self.paper.rate is None else float(self.paper.rate) / 100
+        if indexer is Indexer.PREFIXED:
+            pace = self._observed_pace
+            annual = rate if rate is not None or pace is None else exp(pace * _BUSINESS_DAYS) - 1
+        elif cdi is None or indexer in (Indexer.IPCA, Indexer.OTHER):
+            annual = None
+        elif indexer in (Indexer.CDI_PLUS, Indexer.SELIC):
+            if rate is None and indexer is Indexer.SELIC:
+                rate = 0.0
+            annual = None if rate is None else (1 + cdi) * (1 + rate) - 1
+        else:
+            share = self.observed_share if rate is None else rate
+            annual = None if share is None else cdi * share
+        return None if annual is None else Decimal(repr(round(annual, 6)))
 
     def _choose_growth(self) -> Callable[[date, date], float] | None:
         indexer, rate, cdi = self.paper.indexer, self.paper.rate, self._cdi
@@ -384,7 +411,7 @@ class _PaperBook:
             or max(paces) - min(paces) > _SHARE_TOLERANCE * max(paces)
         ):
             return None
-        self.observed_share = shares[-1]
+        self.observed_share, self._observed_pace = shares[-1], paces[-1]
         return paces[-1]
 
 
@@ -440,6 +467,8 @@ class FixedIncomeBook:
                 value=h.value,
                 value_date=h.value_date,
                 basis=h.basis,
+                maturity=h.paper.maturity_date,
+                annual_rate=h.annual_rate,
             )
             for h in self.holdings(today)
         ]
@@ -565,6 +594,7 @@ def _describe(book: _PaperBook, lots: tuple[_Lot, ...], today: date) -> PaperHol
         reported_quantity=None,
         is_matured=maturity is not None and maturity <= today,
         tax=RedemptionTax.total(taxes) if taxes and None not in taxes else None,
+        annual_rate=book.annual_rate,
     )
 
 
