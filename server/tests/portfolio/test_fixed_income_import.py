@@ -9,7 +9,7 @@ from b3_files import SETTLEMENT, movements, papers_position, treasury_position, 
 
 from app.portfolio import b3_format
 from app.portfolio.b3_statement import read_statement
-from app.portfolio.fixed_income import Indexer, PaperKind
+from app.portfolio.fixed_income import Indexer, PaperKind, held_quantity
 from app.portfolio.fixed_income_import import plan_fixed_income
 
 TODAY = date(2026, 12, 30)
@@ -146,6 +146,29 @@ def test_position_opens_only_papers_without_history(has_history):
         "TESOURO SELIC 2029": 7120,
     }
     assert plan.papers["CDB0000TEST"].maturity_date == date(2028, 12, 1)
+
+
+def test_a_redemption_without_its_application_does_not_hide_the_paper():
+    # Movimentação de um mês só: traz o resgate de parte do CDB, e não a aplicação.
+    short = read(
+        movements(("Debito", "10/12/2026", "RESGATE ANTECIPADO/", REDEEMED, 2000, 1, 2000))
+    )
+    first = plan_fixed_income([short, position_file()], [])
+    opened = {m.code: m.kind.value for m in first.new if m.kind.value == "opening"}
+    assert opened == {"CDB0000TEST": "opening", "TESOURO SELIC 2029": "opening"}
+    assert held_quantity([m for m in first.new if m.code == "CDB0000TEST"]) == 8000
+
+    # Depois chega a planilha completa: a história explica tudo e nada entra em dobro.
+    whole = read(
+        movements(
+            ("Credito", "01/12/2026", "APLICAÇÃO", CDB, 10000, 1, 10000),
+            ("Debito", "10/12/2026", "RESGATE ANTECIPADO/", REDEEMED, 2000, 1, 2000),
+        )
+    )
+    second = plan_fixed_income([whole, position_file()], first.new)
+    assert [(m.code, m.kind.value) for m in second.new] == [("CDB0000TEST", "application")]
+    assert second.existing == 1
+    assert held_quantity([m for m in [*first.new, *second.new] if m.code == "CDB0000TEST"]) == 8000
 
 
 @pytest.mark.parametrize(

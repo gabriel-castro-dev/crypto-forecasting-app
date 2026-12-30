@@ -5,7 +5,13 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from app.portfolio.b3_statement import Statement
-from app.portfolio.fixed_income import MovementKind, Paper, PaperMovement, ReportedValue
+from app.portfolio.fixed_income import (
+    MovementKind,
+    Paper,
+    PaperMovement,
+    ReportedValue,
+    missing_quantity,
+)
 
 
 @dataclass(slots=True)
@@ -60,12 +66,16 @@ def plan_fixed_income(
     positions = [s for s in statements if s.report == "position"]
     if positions:
         latest = max(positions, key=lambda s: s.holdings_date)
-        with_history = {m.code for m in [*existing, *plan.new]}
+        known: dict[str, list[PaperMovement]] = {}
+        for movement in [*existing, *plan.new]:
+            known.setdefault(movement.code, []).append(movement)
+        # Resgate sem a aplicação, de planilha que cobre poucos meses, não explica o que sobrou.
+        explained = {code for code, moves in known.items() if not missing_quantity(moves)}
         plan.reports = [h.reported(latest.holdings_date) for h in latest.paper_holdings.values()]
         plan.new += [
             _opening(holding, latest.holdings_date)
             for code, holding in latest.paper_holdings.items()
-            if code not in with_history
+            if code not in explained
         ]
     used = {m.code for m in plan.new} | {r.code for r in plan.reports}
     plan.papers = {code: paper for code, paper in papers.items() if code in used}
