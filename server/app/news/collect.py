@@ -9,6 +9,7 @@ from app.market_data.calendar import next_session
 from app.news.matching import AssetMatcher
 from app.news.models import FilingType, LinkedItem, NewsItem, NewsKind
 from app.news.ports import NewsProvider
+from app.news.rescue import HeadlineRescue, RescueReport
 from app.repositories.news_repository import NewsRepository, SourceState
 
 logger = logging.getLogger(__name__)
@@ -33,6 +34,7 @@ class NewsReport:
         kept: Items about a followed asset or about the market, by source.
         failed: Why each failed source failed.
         problems: What makes the run fail: every source down, or one down for 3 runs.
+        rescue: What the AI model brought back from what the rules would lose.
     """
 
     added: int = 0
@@ -40,6 +42,7 @@ class NewsReport:
     kept: dict[str, int] = field(default_factory=dict)
     failed: dict[str, str] = field(default_factory=dict)
     problems: list[str] = field(default_factory=list)
+    rescue: RescueReport = field(default_factory=RescueReport)
 
 
 def collect_news(
@@ -47,13 +50,18 @@ def collect_news(
     matcher: AssetMatcher,
     repo: NewsRepository,
     now: datetime,
+    rescue: HeadlineRescue | None = None,
 ) -> NewsReport:
     """Read every source, store what matters and apply the retention.
 
     One failing source never stops the others. Running again adds only what was published
     in between.
+
+    Args:
+        rescue: Without it, only the rules choose the headlines.
     """
-    report = NewsReport()
+    rescue = rescue or HeadlineRescue()
+    report = NewsReport(rescue=rescue.report)
     states = repo.source_states()
     for provider in providers:
         source = provider.source
@@ -68,8 +76,13 @@ def collect_news(
             if state.consecutive_failures >= _MAX_FAILURES:
                 report.problems.append(f"{source}: {state.consecutive_failures} falhas seguidas")
             continue
-        linked = [matcher.link(item) for item in _usable(items, now)]
-        linked = [each for each in linked if each]
+        linked, left_out = [], []
+        for item in _usable(items, now):
+            if link := matcher.link(item):
+                linked.append(link)
+            elif item.kind is NewsKind.NEWS and _is_new(item, state):
+                left_out.append(item)
+        linked += rescue.rescue(left_out)
         if source == _REGULATOR:
             linked = _missing_from_exchange(linked, repo)
         report.read[source], report.kept[source] = len(items), len(linked)
@@ -85,7 +98,27 @@ def collect_news(
         report.kept,
         ", ".join(report.failed) or "nenhuma",
     )
+    looked = report.rescue
+    logger.info(
+        "Conferência por IA (%s, pedido %s): %s conferidas, %s resgatadas, %s sem conferência; "
+        "%s chamadas, %s tokens de entrada e %s de saída.",
+        looked.model or "desligada",
+        looked.prompt,
+        looked.checked,
+        looked.rescued,
+        looked.unchecked,
+        looked.calls,
+        looked.input_tokens,
+        looked.output_tokens,
+    )
     return report
+
+
+def _is_new(item: NewsItem, state: SourceState) -> bool:
+    """Whether no earlier run saw it. What is left out is not stored, and every run reads the
+    last 48 hours again: without this, the model would be paid for the same headline many times.
+    """
+    return state.last_success_at is None or item.published_at >= state.last_success_at - _OVERLAP
 
 
 def _since(state: SourceState, now: datetime) -> datetime:

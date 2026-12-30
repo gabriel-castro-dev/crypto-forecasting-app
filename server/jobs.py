@@ -30,6 +30,7 @@ from app.market_data.providers.yahoo import YahooDailyBars, YahooIbovespa
 from app.news.collect import collect_news
 from app.news.matching import AssetMatcher
 from app.news.models import AssetKey
+from app.news.rescue import HeadlineRescue
 from app.news.sources import all_sources, company_names, topic_rules
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
@@ -47,7 +48,7 @@ from app.repositories.symbols_repository import SymbolsRepository
 from app.repositories.tickers_repository import TickersRepository
 from app.services.binance_market_data_service import BinanceMarketService
 from app.services.payouts_service import PayoutsService
-from config import setup_logging
+from config import get_settings, setup_logging
 
 logger = logging.getLogger(__name__)
 
@@ -262,6 +263,20 @@ def _followed_assets() -> list[tuple[AssetKey, str | None]]:
     ]
 
 
+def _headline_rescue() -> HeadlineRescue:
+    """The AI model that looks again at what the rules leave out, when turned on."""
+    settings = get_settings()
+    if not settings.NEWS_AI_RESCUE:
+        return HeadlineRescue()
+    if not settings.ANTHROPIC_API_KEY:
+        logger.warning("NEWS_AI_RESCUE ligado sem ANTHROPIC_API_KEY: valem só as regras.")
+        return HeadlineRescue()
+    # Só aqui: os outros jobs não precisam da biblioteca.
+    from app.clients.claude_client import ClaudeClient
+
+    return HeadlineRescue(ClaudeClient(settings.ANTHROPIC_API_KEY, settings.NEWS_AI_MODEL))
+
+
 def _run_news() -> None:
     """Headlines and official documents of the followed assets, from every enabled source."""
     started_at = datetime.now(timezone.utc)
@@ -271,7 +286,9 @@ def _run_news() -> None:
             # Nenhuma fonte redireciona: seguir levaria o job a um endereço fora da lista.
             client.follow_redirects = False
             providers = [source.build(client) for source in all_sources() if source.enabled]
-            report = collect_news(providers, matcher, NewsRepository(), started_at)
+            report = collect_news(
+                providers, matcher, NewsRepository(), started_at, _headline_rescue()
+            )
     except APIError as error:
         if not (is_missing_table(error) or is_missing_column(error)):
             raise
