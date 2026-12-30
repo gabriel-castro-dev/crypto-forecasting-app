@@ -5,6 +5,7 @@ import { newsTopicRoute } from '~/utils/news-topics'
 
 /** "Dividendos anunciados" em Tudo: até 3 da pessoa e 2 de outras empresas. */
 const { source } = useMarketPayouts()
+const OTHERS = 'Outras empresas'
 
 const mine = computed(() => source.data.value?.mine ?? null)
 const others = computed(() => source.data.value?.others)
@@ -13,7 +14,7 @@ const groups = computed(() => {
   const paying = byPayment((mine.value ?? []).filter(payout => payout.you_receive != null)).slice(0, 3)
   const list: { title: string, items: MarketPayout[] }[] = [
     { title: 'Para você', items: paying },
-    { title: 'Outras empresas', items: (others.value?.items ?? []).slice(0, paying.length ? 2 : 4) },
+    { title: OTHERS, items: (others.value?.items ?? []).slice(0, paying.length ? 2 : 4) },
   ]
   return list.filter(group => group.items.length)
 })
@@ -33,6 +34,7 @@ const intro = computed(() => {
       Dividendos anunciados
     </h2>
     <DataState
+      class="mt-1"
       :source="source"
       loading-label="Carregando os dividendos…"
       error-title="Não conseguimos carregar os dividendos"
@@ -47,7 +49,12 @@ const intro = computed(() => {
           />
         </div>
       </template>
-      <p class="mt-1 text-sm text-pretty text-toned">
+      <template #unavailable>
+        <p class="text-sm text-toned">
+          Dividendos ainda não estão disponíveis.
+        </p>
+      </template>
+      <p class="text-sm text-pretty text-toned">
         {{ intro }}
       </p>
       <template
@@ -56,7 +63,7 @@ const intro = computed(() => {
       >
         <h3
           class="mt-3 text-sm font-semibold text-toned"
-          :class="groups.length === 1 && mine ? 'sr-only' : ''"
+          :class="groups.length === 1 && group.title === OTHERS ? 'sr-only' : ''"
         >
           {{ group.title }}
         </h3>
@@ -71,7 +78,7 @@ const intro = computed(() => {
       <NuxtLink
         v-if="total"
         :to="newsTopicRoute('dividendos')"
-        class="ic-link mt-2 inline-flex min-h-11 items-center"
+        class="ic-link mt-1 inline-flex min-h-11 items-center"
       >
         {{ total === 1 ? 'Ver o anúncio' : `Ver os ${total} anúncios` }}
       </NuxtLink>

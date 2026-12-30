@@ -1,6 +1,7 @@
 <template>
   <div
-    class="mb-[30px]"
+    class="mb-[26px]"
+    aria-busy="true"
     role="status"
   >
     <span class="sr-only">Carregando o resumo do dia…</span>

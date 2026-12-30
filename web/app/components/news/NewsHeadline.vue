@@ -30,9 +30,17 @@ const url = computed(() => safeUrl(props.item.url))
     :spoken="url ? `${props.item.title}, ${source}. ${props.effect} Abre em outra aba` : undefined"
   >
     <p class="text-sm">
-      {{ source }}<template v-if="props.effect">
-        . {{ props.effect }}
-      </template>
+      {{ props.effect ? `${source}. ${props.effect}` : source }}
     </p>
+    <template
+      v-if="url"
+      #end
+    >
+      <UIcon
+        name="i-ph-arrow-square-out-bold"
+        class="size-5 align-middle text-toned"
+        aria-hidden="true"
+      />
+    </template>
   </TileRow>
 </template>

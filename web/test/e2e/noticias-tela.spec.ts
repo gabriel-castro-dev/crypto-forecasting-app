@@ -15,6 +15,7 @@ const photo = async (page: Page, name: string) => {
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${name}-${page.viewportSize()!.width}.png`, fullPage: true })
 }
 const settled = async (page: Page) => {
+  await expect(tabs(page)).toBeVisible()
   await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0)
   await page.evaluate(() => document.fonts.ready)
 }
@@ -144,7 +145,7 @@ test('sem carteira: só o mercado', async ({ page, api }) => {
   await settled(page)
   await expect(section(page, 'A bolsa subiu 0,21% ontem')).not.toContainText(/sua parte|Na sua carteira/)
   await expect(section(page, 'Da sua carteira')).toHaveCount(0)
-  await expect(section(page, 'Economia e mundo')).toBeVisible()
+  await expect(section(page, 'Economia e mundo').getByRole('listitem').filter({ visible: true })).toHaveCount(isMobile(page) ? 3 : 6)
   await expect(section(page, 'Dividendos anunciados')).toContainText('VALE3')
   await photo(page, 'sem-carteira')
   await page.goto('/noticias?assunto=carteira')
@@ -219,7 +220,7 @@ test('notícias ainda não disponíveis e pregão sem dado', async ({ page, api 
   for (const key of ['GET /market/session', 'GET /news', `GET ${PORTFOLIO}/news`, 'GET /market/payouts']) api.answers[key] = reply(503, { detail: 'Ainda não disponível' })
   await page.goto('/noticias')
   await expect(page.getByRole('heading', { name: 'Notícias ainda não estão disponíveis' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Dividendos ainda não estão disponíveis' })).toBeVisible()
+  await expect(page.getByText('Dividendos ainda não estão disponíveis.')).toBeVisible()
   await expect(page.getByRole('heading', { name: /bolsa/ })).toHaveCount(0)
   await photo(page, 'indisponivel')
 })
@@ -233,6 +234,11 @@ test('nada novo e coleta parada', async ({ page, api }) => {
   await photo(page, 'vazio')
   await page.goto('/noticias?assunto=analistas')
   await expect(page.getByText('Nada novo sobre este assunto nos últimos 7 dias.')).toBeVisible()
+})
+
+test('no celular, o assunto aberto fica à vista', async ({ page }) => {
+  await page.goto('/noticias?assunto=regras')
+  await expect(tabs(page).getByRole('link', { name: 'Regras e impostos' })).toBeInViewport({ ratio: 1 })
 })
 
 test('no menu: Notícias no lugar de Mudanças; no celular, Perfil no topo do Início', async ({ page }) => {

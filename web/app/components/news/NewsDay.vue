@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
+import type { NewsItem } from '~/types/news'
 import { formatNumber, formatPercent, toneOf } from '~/utils/format'
 import { dayLineNote, portfolioEffect, type MarketDayView } from '~/utils/market-day'
 
 /** O dia: como foi a bolsa, o efeito na carteira, Ibovespa, dólar e as maiores altas e baixas. */
-const props = defineProps<{ day: MarketDayView }>()
+const props = defineProps<{ day: MarketDayView, headlines: readonly NewsItem[] }>()
 
 /** Abaixo disto as etiquetas da linha não cabem em uma fileira. */
 const fitsLine = useMediaQuery('(min-width: 1200px)')
@@ -16,14 +17,14 @@ const dollarChange = computed(() => props.day.numbers?.dollar?.change_pct)
 
 <template>
   <section
-    class="mb-[30px]"
+    class="mb-[26px]"
     aria-labelledby="titulo-dia"
   >
     <div class="grid gap-x-10 gap-y-[18px] md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
       <div>
         <h2
           id="titulo-dia"
-          class="mb-1.5 text-[min(2.75rem,11.3vw)] leading-[1.05] font-extrabold tracking-[-0.02em] [font-variant-numeric:normal] md:text-[3.625rem] desk:text-[4.125rem]"
+          class="mb-1.5 text-[min(2.75rem,11.3vw)] leading-[1.05] font-extrabold tracking-[-0.02em] md:text-[3.625rem] desk:text-[4.125rem]"
         >
           {{ props.day.title }}
         </h2>
@@ -37,8 +38,9 @@ const dollarChange = computed(() => props.day.numbers?.dollar?.change_pct)
           v-else-if="effect"
           class="ic-lead text-pretty"
         >
-          <NewsDayEffect :effect="effect" /><template v-if="effect.pulled">
-            {{ effect.pulled }}<span
+          <NewsDayEffect :effect="effect" />
+          <template v-if="effect.pulled">
+            {{ ` ${effect.pulled}` }}<span
               v-if="effect.held"
               class="max-md:hidden"
             >; {{ effect.held }}</span>.
@@ -116,11 +118,11 @@ const dollarChange = computed(() => props.day.numbers?.dollar?.change_pct)
     </template>
 
     <ul
-      v-if="props.day.headlines.length"
+      v-if="props.headlines.length"
       class="mt-3 max-w-[860px]"
     >
       <NewsHeadline
-        v-for="item in props.day.headlines.slice(0, 3)"
+        v-for="item in props.headlines"
         :key="item.id"
         :item="item"
         code="Bolsa"

@@ -2,6 +2,8 @@
 import { ruleChanges } from '#build/mudancas'
 import type { NewsContext } from '~/composables/useMarketNews'
 import type { PagedNews } from '~/composables/usePagedNews'
+import type { NewsItem } from '~/types/news'
+import type { MarketDayView } from '~/utils/market-day'
 import { describeError, messageOf } from '~/utils/api-errors'
 import { isRecent, variedHeadlines } from '~/utils/news-feed'
 import { newsTopicRoute } from '~/utils/news-topics'
@@ -10,7 +12,7 @@ import { newsTopicRoute } from '~/utils/news-topics'
  * "Tudo": um pouco de cada assunto. Cada seção carrega sozinha, e a mesma manchete aparece uma vez
  * só, na primeira em que couber. As falhas das notícias viram um aviso só, com um botão.
  */
-const props = defineProps<{ portfolio: PagedNews, economy: PagedNews, context: NewsContext }>()
+const props = defineProps<{ portfolio: PagedNews, economy: PagedNews, context: NewsContext, day: MarketDayView | null, alreadyShown: readonly NewsItem[] }>()
 const { portfolio, economy } = props
 const { effects, loading: contextLoading } = props.context
 
@@ -26,7 +28,7 @@ const tax = ruleChanges.length < RULES ? useTopicNews(['tax']) : null
 
 const hasPortfolio = computed(() => portfolio.first.phase.value !== 'missing')
 const cited = computed(() => portfolio.items.value.filter(item => isRecent(item)).slice(0, MINE.count))
-const pool = computed(() => (economy.first.data.value?.items ?? []).filter(item => isRecent(item)))
+const pool = computed(() => (economy.first.data.value?.items ?? []).filter(item => isRecent(item) && !props.alreadyShown.some(shown => shown.id === item.id)))
 /** Ninguém citou os papéis: o que costuma mexer com as classes que a pessoa tem. */
 const related = computed(() => (!cited.value.length && hasPortfolio.value
   ? variedHeadlines(pool.value.filter(item => item.label && effects.value.has(item.label.id)), MINE.count)
@@ -63,12 +65,28 @@ const retry = () => Promise.all(failed.value.map(source => source.refresh()))
       :updated-at="updatedAt"
     />
     <ErrorState
-      v-if="failed.length"
-      :title="failed.length === sources.length ? 'Não conseguimos carregar as notícias' : 'Parte das notícias não carregou'"
+      v-if="failed.length === sources.length"
+      title="Não conseguimos carregar as notícias"
       :description="messageOf(failed[0]!.error.value)"
       :detail="describeError(failed[0]!.error.value)"
       @retry="retry"
     />
+    <AppNotice
+      v-else-if="failed.length"
+      kind="error"
+      title="Parte das notícias não carregou"
+      :description="messageOf(failed[0]!.error.value)"
+    >
+      <template #actions>
+        <UButton
+          color="neutral"
+          variant="outline"
+          icon="i-ph-arrows-clockwise-bold"
+          label="Tentar de novo"
+          @click="retry"
+        />
+      </template>
+    </AppNotice>
     <EmptyState
       v-else-if="unavailable"
       icon="i-ph-newspaper-bold"
@@ -118,7 +136,7 @@ const retry = () => Promise.all(failed.value.map(source => source.refresh()))
           <NuxtLink
             v-if="cited.length"
             :to="newsTopicRoute('carteira')"
-            class="ic-link mt-2 inline-flex min-h-11 items-center"
+            class="ic-link mt-0.5 inline-flex min-h-11 items-center"
           >Ver mais da sua carteira</NuxtLink>
         </template>
       </section>
@@ -177,7 +195,7 @@ const retry = () => Promise.all(failed.value.map(source => source.refresh()))
         />
         <NuxtLink
           :to="newsTopicRoute('regras')"
-          class="ic-link mt-2 inline-flex min-h-11 items-center"
+          class="ic-link mt-0.5 inline-flex min-h-11 items-center"
         >{{ ruleChanges.length ? 'Ver todas as mudanças' : 'Ver mais de regras e impostos' }}</NuxtLink>
       </section>
     </div>
@@ -186,6 +204,8 @@ const retry = () => Promise.all(failed.value.map(source => source.refresh()))
       v-if="updatedAt"
       class="md:-mt-7"
       :updated-at="updatedAt"
-    />
+    >
+      {{ props.day?.numbers?.dollar ? 'Dólar: cotação oficial do Banco Central, do começo da tarde.' : '' }}
+    </NewsFeedNote>
   </div>
 </template>

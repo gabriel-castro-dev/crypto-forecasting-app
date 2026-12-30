@@ -46,7 +46,7 @@ const props = defineProps<{
       />
       <NuxtLink
         :to="newsTopicRoute('economia')"
-        class="ic-link mt-2 inline-flex min-h-11 items-center"
+        class="ic-link mt-0.5 inline-flex min-h-11 items-center"
       >Ver mais de economia e mundo</NuxtLink>
     </template>
   </section>

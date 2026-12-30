@@ -78,12 +78,12 @@ const columns = 'grid-cols-[62px_1.5fr_repeat(5,minmax(0,1fr))]'
         v-if="groups.length"
         role="table"
         aria-label="Dividendos anunciados"
-        class="mt-3.5 hidden wide:block"
+        class="mt-4 hidden wide:block"
       >
         <div role="rowgroup">
           <div
             role="row"
-            class="grid items-center gap-3.5 px-3.5 text-sm text-toned"
+            class="grid items-center gap-3.5 px-3.5 py-0.5 text-sm text-toned"
             :class="columns"
           >
             <span
@@ -99,7 +99,7 @@ const columns = 'grid-cols-[62px_1.5fr_repeat(5,minmax(0,1fr))]'
               role="columnheader"
               class="text-right"
             >Ter até <HelpTip
-              class="-mr-1.5"
+              class="-mr-1.5 -ml-1.5"
               term="Ter até"
               :text="RECORD_DATE_HELP"
             /></span>
@@ -120,7 +120,7 @@ const columns = 'grid-cols-[62px_1.5fr_repeat(5,minmax(0,1fr))]'
           :aria-label="group.title"
         >
           <h3
-            class="ic-h2-2 mt-3.5 mb-1 ml-3.5"
+            class="ic-h2-2 mt-[18px] mb-1 ml-3.5"
             role="presentation"
           >
             {{ group.title }}

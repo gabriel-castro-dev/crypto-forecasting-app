@@ -13,6 +13,7 @@ const tabs = computed(() => newsTabs(tab.value))
 const session = useMarketSession()
 /** Sem o resumo do pregão, a tela começa nos assuntos. */
 const day = computed(() => (session.data.value ? marketDayView(session.data.value) : null))
+const dayHeadlines = computed(() => day.value?.headlines.slice(0, 3) ?? [])
 
 const context = useNewsContext()
 const portfolioNews = usePortfolioHeadlines()
@@ -23,7 +24,7 @@ const economy = useTopicNews(ECONOMY_TOPICS)
   <div>
     <ScreenHeader
       title="Notícias"
-      :class="tab === 'tudo' ? 'mb-2.5! md:mb-3!' : 'mb-2! md:mb-3!'"
+      :class="tab === 'tudo' ? 'mb-2.5!' : 'mb-2.5! md:mb-[25px]!'"
     />
 
     <template v-if="tab === 'tudo'">
@@ -31,6 +32,7 @@ const economy = useTopicNews(ECONOMY_TOPICS)
       <NewsDay
         v-else-if="day"
         :day="day"
+        :headlines="dayHeadlines"
       />
     </template>
 
@@ -44,6 +46,8 @@ const economy = useTopicNews(ECONOMY_TOPICS)
       v-if="tab === 'tudo'"
       :portfolio="portfolioNews"
       :economy="economy"
+      :day="day"
+      :already-shown="dayHeadlines"
       :context="context"
     />
     <NewsTopicList

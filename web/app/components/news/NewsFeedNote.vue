@@ -18,6 +18,6 @@ const stopped = computed(() => stoppedSince(props.updatedAt))
     v-else-if="!props.warning"
     class="ic-meta text-pretty"
   >
-    Mostramos a manchete, o jornal e a data. A matéria abre no site do jornal. {{ stopped ? '' : collectedAt(props.updatedAt) }}
+    Mostramos a manchete, o jornal e a data. A matéria abre no site do jornal. {{ stopped ? '' : collectedAt(props.updatedAt) }} <slot />
   </p>
 </template>
