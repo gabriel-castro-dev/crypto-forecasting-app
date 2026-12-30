@@ -24,6 +24,12 @@ const LONGEST_DAYS = 90
 const BIGGEST = 1_000_000_000
 
 const daysFrom = (now: Date, days: number) => dayOf(new Date(now.getTime() + days * DAY_MS))
+/** Dez dias; se cair em fim de semana, a sexta antes, porque a corretora só aceita dia de pregão. */
+function suggestedValidity(now: Date): string {
+  const day = daysFrom(now, LIMIT_DAYS)
+  const weekday = new Date(`${day}T12:00:00Z`).getUTCDay()
+  return daysFrom(now, LIMIT_DAYS - (weekday === 6 ? 1 : weekday === 0 ? 2 : 0))
+}
 export const validityRange = (now = new Date()) => ({ min: dayOf(now), max: daysFrom(now, LONGEST_DAYS) })
 
 /** Pela URL chegam só mercado, código, lado e modo, nunca valores. */
@@ -37,7 +43,7 @@ export function formFromQuery(query: Record<string, unknown>, now = new Date()):
     amount: '',
     priceType: 'market',
     limit: '',
-    validUntil: daysFrom(now, LIMIT_DAYS),
+    validUntil: suggestedValidity(now),
   }
 }
 
