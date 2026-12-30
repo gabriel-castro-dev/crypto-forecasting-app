@@ -32,6 +32,10 @@ const published = z.strictObject({
   affects: z.strictObject({
     asset_classes: z.array(z.enum(['stock', 'etf', 'fii', 'bdr', 'crypto'])),
     crypto_mode: z.boolean(),
+    papers: z.strictObject({
+      kinds: z.array(z.enum(['cdb', 'rdb', 'lc', 'lci', 'lca', 'lcd', 'lig', 'lf', 'cri', 'cra', 'debenture', 'treasury', 'other'])).min(1, 'falta o tipo de título'),
+      issued_from: day.optional(),
+    }).optional(),
     note: text.optional(),
   }),
   sources: z.array(z.strictObject({

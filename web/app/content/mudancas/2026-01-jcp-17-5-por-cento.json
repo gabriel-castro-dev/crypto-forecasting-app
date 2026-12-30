@@ -1,11 +1,11 @@
 {
-  "approved": false,
+  "approved": true,
   "review_note": "Há projetos para mudar essa alíquota de novo, como o PL 5855/2026, que propõe aumento. Nenhum foi aprovado, e por isso não entram no texto.",
   "id": "2026-01-jcp-17-5-por-cento",
   "title": "O imposto sobre JCP subiu de 15% para 17,5%",
   "topic": "bolsa",
   "effective_date": "2026-01-01",
-  "published_on": "2026-12-31",
+  "published_on": "2026-12-30",
   "checked_on": "2026-12-30",
   "what_changes": "Juros sobre capital próprio (JCP), uma das formas de a empresa dividir o lucro, têm desconto de 17,5%. Antes eram 15%.",
   "who": "Quem recebe JCP de empresas brasileiras.",

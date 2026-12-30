@@ -7,10 +7,12 @@ import { mayAffectLabel, ruleChangeImpact, sortRuleChanges } from '~/utils/rule-
 const props = defineProps<{ context: NewsContext, limit?: number }>()
 
 const { positions, classes } = props.context
+const fixedIncome = usePortfolioFixedIncome()
 const rows = computed(() => sortRuleChanges(ruleChanges).slice(0, props.limit).map((change) => {
-  const { symbols } = ruleChangeImpact(change, { positions: positions.value })
-  const kinds = new Set(symbols.map(symbol => classes.value.get(symbol)))
-  return { change, effect: symbols.length ? `${mayAffectLabel(symbols)}.` : '', assetClass: kinds.size === 1 ? [...kinds][0] : null }
+  const { symbols, papers } = ruleChangeImpact(change, { positions: positions.value, papers: fixedIncome.data.value?.papers })
+  const kinds = new Set([...symbols.map(symbol => classes.value.get(symbol)), ...papers.map(() => 'fixed_income' as const)])
+  const names = [...symbols, ...papers]
+  return { change, effect: names.length ? `${mayAffectLabel(names)}.` : '', assetClass: kinds.size === 1 ? [...kinds][0] : null }
 }))
 </script>
 

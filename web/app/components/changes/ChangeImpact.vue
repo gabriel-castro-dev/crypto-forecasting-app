@@ -2,10 +2,10 @@
 import { assetPath } from '~/utils/assets'
 
 /** "Pode afetar sua carteira", no detalhe de um aviso: os ativos da pessoa e o que não sabemos. */
-const props = defineProps<{ symbols: readonly string[], note?: string }>()
+const props = defineProps<{ symbols: readonly string[], papers: readonly string[], note?: string }>()
 
-/** `KNCR11, HGLG11 e BOVA11`, com os separadores à parte para cada código ser um link. */
-const parts = computed(() => new Intl.ListFormat('pt-BR').formatToParts(props.symbols))
+/** `KNCR11, HGLG11 e BOVA11`, com os separadores à parte para cada código ser um link; título de renda fixa não tem página. */
+const parts = computed(() => new Intl.ListFormat('pt-BR').formatToParts([...props.symbols, ...props.papers]))
 </script>
 
 <template>
@@ -25,7 +25,7 @@ const parts = computed(() => new Intl.ListFormat('pt-BR').formatToParts(props.sy
           :key="i"
         >
           <NuxtLink
-            v-if="part.type === 'element'"
+            v-if="part.type === 'element' && props.symbols.includes(part.value)"
             :to="assetPath('b3', part.value)"
             class="ic-link"
             translate="no"
