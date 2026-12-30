@@ -228,14 +228,16 @@ test('ordens: real e simulado em listas que não se misturam', async ({ page, ap
   await expect(page.getByRole('main')).not.toContainText('R$ 3.880,17')
 })
 
-test('tabelas ausentes: as telas avisam e o resto do app segue', async ({ page, api }) => {
+test('tabelas ausentes: as telas avisam antes de a pessoa preencher', async ({ page, api }) => {
   serveOrders(api)
   for (const route of ['GET /orders', 'GET /simulations', 'POST /orders/preview']) api.answers[route] = notReady
   await page.goto('/ordens')
   await expect(page.getByRole('heading', { name: 'Ordens ainda não estão disponíveis' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Nova ordem' })).toHaveCount(0)
   await page.goto('/ordens/nova?symbol=ITUB4')
-  await expect(summary(page)).toContainText('Ordens ainda não estão disponíveis')
+  await expect(page.getByRole('heading', { name: 'Ordens ainda não estão disponíveis' })).toBeVisible()
+  await expect(page.getByLabel('Quantas ações')).toBeDisabled()
+  await expect(summary(page)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Confirmar simulação' })).toHaveCount(0)
 })
 

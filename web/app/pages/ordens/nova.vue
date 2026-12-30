@@ -20,6 +20,10 @@ const executor = computed(() => (form.value.asset?.market === 'crypto' ? 'simula
 const { preview, error, updating, refresh } = useOrderPreview(body)
 const fresh = computed(() => (updating.value ? null : preview.value))
 
+// Pergunta ao abrir: a pessoa não pode preencher tudo para só então saber que não dá.
+const orders = useApiData('orders', () => api.get('/api/v1/orders'))
+const unavailable = computed(() => orders.phase.value === 'unavailable' || error.value?.kind === 'unavailable')
+
 // ---------- Ativo ----------
 
 const loadingAsset = ref(false)
@@ -100,6 +104,14 @@ function confirmShown() {
       title="Nova ordem"
       :back="back"
     />
+    <AppNotice
+      v-if="unavailable"
+      class="mb-7 max-w-[720px]"
+      kind="next"
+      icon="i-lucide-hourglass"
+      title="Ordens ainda não estão disponíveis"
+      description="Por enquanto, não dá para simular nem preparar. Estamos preparando esta parte."
+    />
     <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-9 wide:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] wide:gap-10">
       <OrderFields
         v-model="form"
@@ -108,11 +120,12 @@ function confirmShown() {
         :last-close="lastClose"
         :loading-asset="loadingAsset"
         :asset-note="assetNote"
-        :disabled="sending || unsure"
+        :disabled="sending || unsure || unavailable"
         @pick="pick"
         @sized="suggested = false"
       />
       <OrderSummary
+        v-if="!unavailable"
         v-model:concealed="concealed"
         class="wide:sticky wide:top-7"
         :executor="executor"

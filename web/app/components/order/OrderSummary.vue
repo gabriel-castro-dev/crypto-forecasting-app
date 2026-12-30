@@ -75,29 +75,19 @@ const show = computed(() => props.preview !== null && !props.error)
       {{ props.missing }}
     </p>
 
-    <template v-else-if="props.error && !props.updating">
-      <template v-if="props.error.kind === 'unavailable'">
-        <p class="font-semibold">
-          Ordens ainda não estão disponíveis
-        </p>
-        <p class="mt-1 text-toned">
-          Estamos preparando esta parte. O resto do app funciona normalmente.
-        </p>
-      </template>
-      <div
-        v-else
-        role="alert"
-      >
-        <p>{{ props.error.message }}</p>
-        <UButton
-          v-if="props.error.kind !== 'client'"
-          class="mt-3"
-          icon="i-lucide-refresh-cw"
-          label="Tentar de novo"
-          @click="emit('reload')"
-        />
-      </div>
-    </template>
+    <div
+      v-else-if="props.error && !props.updating"
+      role="alert"
+    >
+      <p>{{ props.error.message }}</p>
+      <UButton
+        v-if="props.error.kind !== 'client'"
+        class="mt-3"
+        icon="i-lucide-refresh-cw"
+        label="Tentar de novo"
+        @click="emit('reload')"
+      />
+    </div>
 
     <div
       v-else-if="show && props.preview"
