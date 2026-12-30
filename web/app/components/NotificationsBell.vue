@@ -6,7 +6,7 @@ const { unreadCount } = useNotifications()
 const open = ref(false)
 const isMobile = useMediaQuery('(max-width: 767px)')
 /** 10 px abaixo do sino, contando a seta. O nome é do painel, que o leitor de tela anuncia. */
-const content = { 'align': 'end', 'sideOffset': 2, 'collisionPadding': 16, 'aria-label': 'Avisos' } as const
+const content = { 'align': 'end', 'sideOffset': 1, 'collisionPadding': 16, 'aria-label': 'Avisos' } as const
 </script>
 
 <template>

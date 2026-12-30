@@ -20,7 +20,7 @@ function open(notice: Notice) {
 
 <template>
   <div>
-    <header class="flex min-h-7 items-center justify-between gap-3 px-2.5">
+    <header class="flex items-center justify-between gap-3 px-2.5">
       <h2 class="ic-h2">
         Avisos
       </h2>
@@ -66,7 +66,7 @@ function open(notice: Notice) {
       >
         <p
           :id="`avisos-${section.look}-${section.title.length}`"
-          class="px-2.5 pt-3 pb-1.5 text-sm leading-[1.2] font-semibold text-toned"
+          class="px-2.5 pt-3 pb-1.5 text-sm font-semibold text-toned"
         >
           {{ section.title }}
         </p>
