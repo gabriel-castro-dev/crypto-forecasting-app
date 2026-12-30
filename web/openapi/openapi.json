@@ -5470,6 +5470,31 @@
         ],
         "title": "BrokerLotOut"
       },
+      "CdiComparisonOut": {
+        "properties": {
+          "earned": {
+            "type": "number",
+            "title": "Earned"
+          },
+          "difference": {
+            "type": "number",
+            "title": "Difference"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "earned",
+          "difference",
+          "until"
+        ],
+        "title": "CdiComparisonOut",
+        "description": "The same money, on the same days, at 100% of the CDI, before tax.\n\nWhat left the portfolio, payouts included, leaves the comparison on the same day.\n``difference`` is ``earned`` of the year minus this ``earned``: negative when the CDI would\nhave made more. ``until``: last day the CDI is known for."
+      },
       "ChartSettings": {
         "properties": {
           "hollow_up_candles": {
@@ -5620,6 +5645,98 @@
         ],
         "title": "DailyReadingOut",
         "description": "One generated market reading, the same for every user.\n\nAttributes:\n    market: Market the reading is about.\n    date: Day the reading refers to (``YYYY-MM-DD``): the UTC day in crypto, the last\n        closed session on B3.\n    generated_at: When the text was generated.\n    model: Model slug that actually produced the text (post-fallback).\n    text: The reading itself, in pt-BR, grounded on the day's numbers.\n    disclaimer: Fixed sentence every forecast surface must show."
+      },
+      "DayChangeOut": {
+        "properties": {
+          "session_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Session Date"
+          },
+          "previous_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Previous Date"
+          },
+          "change": {
+            "type": "number",
+            "title": "Change"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DayItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "without_close": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Without Close"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_date",
+          "previous_date",
+          "change",
+          "items",
+          "without_close"
+        ],
+        "title": "DayChangeOut",
+        "description": "What moved the value in the last closed session, trades of the day discounted.\n\nOnly what has a price on the exchange. The ``change`` of the items adds up to ``change``,\nto the cent. ``change_pct`` is over everything the person has, fixed income and funds\nincluded. ``without_close``: held, but without a close of this session, so in no amount."
+      },
+      "DayItemOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "asset_class": {
+            "$ref": "#/components/schemas/AssetClass"
+          },
+          "change": {
+            "type": "number",
+            "title": "Change"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "asset_class",
+          "change"
+        ],
+        "title": "DayItemOut",
+        "description": "What one asset made or lost in the session. ``change_pct`` is of its price."
       },
       "DifferenceOut": {
         "properties": {
@@ -7590,7 +7707,9 @@
             "enum": [
               "no_price",
               "no_cost",
-              "no_rate"
+              "no_rate",
+              "no_index",
+              "no_quota"
             ],
             "title": "Reason"
           },
@@ -7614,7 +7733,7 @@
           "reason"
         ],
         "title": "IncompleteItemOut",
-        "description": "An item that does not enter some number, and why.\n\n``no_price``: held, but outside every amount; ``invested`` tells how much was paid.\n``no_cost``: in ``total``, outside ``invested`` and ``result``.\n``no_rate``: counted by the amount invested, because its rate is unknown."
+        "description": "An item that does not enter some number, and why.\n\n``no_price``: held, but outside every amount; ``invested`` tells how much was paid.\n``no_cost``: in ``total``, outside ``invested`` and ``result``.\nThe others count by the amount invested. ``no_rate``: the person can tell the rate.\n``no_index``: the rate is known, but not the index it follows. ``no_quota``: the fund has\nnot published the quota of the application yet."
       },
       "Indexer": {
         "type": "string",
@@ -7980,6 +8099,36 @@
         ],
         "title": "MonteCarloSeriesOut",
         "description": "``MonteCarloSeries`` do front (camelCase): nuvem real simulada pelo job.\n\n``paths`` são trajetórias em preço, uma por linha, ``horizon_days`` passos de\n``step_seconds`` a partir da linha de corte (última vela fechada de ``observed``).\n``simulated_count`` é o número realmente simulado; ``classified`` aponta índices\nem ``paths`` (maior/menor terminal e o mais próximo da mediana)."
+      },
+      "MonthBeforeStartOut": {
+        "properties": {
+          "exists": {
+            "type": "boolean",
+            "const": false,
+            "title": "Exists",
+            "default": false
+          },
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "title": "Month",
+            "examples": [
+              "2026-03"
+            ]
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "until"
+        ],
+        "title": "MonthBeforeStartOut",
+        "description": "A month before the portfolio began. It has no amounts, which is not the same as zero."
       },
       "MoveHighlightOut": {
         "properties": {
@@ -8648,11 +8797,13 @@
           "order_answer",
           "quantity_difference",
           "maturity",
+          "missing_rate",
           "payout_paid",
           "payout_announced",
           "material_fact",
           "out_of_range",
-          "risk_change"
+          "risk_change",
+          "news"
         ],
         "title": "NoticeKind"
       },
@@ -8679,6 +8830,48 @@
             "format": "date",
             "title": "Date"
           },
+          "event_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Date"
+          },
+          "asset_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetClass"
+              },
+              {
+                "$ref": "#/components/schemas/OffExchangeClass"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Class"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "símbolo ou palavra curta, como Taxa, Juros e Bolsa"
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -8700,6 +8893,17 @@
             "type": "array",
             "title": "Detail"
           },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Name"
+          },
           "target": {
             "$ref": "#/components/schemas/NoticeTargetOut"
           },
@@ -8714,13 +8918,14 @@
           "kind",
           "importance",
           "date",
+          "label",
           "title",
           "detail",
           "target",
           "is_read"
         ],
         "title": "NoticeOut",
-        "description": "One notice. ``detail`` is a sentence in pieces: amounts and units of the person come\napart from the text, so that the screen can hide them. ``importance``: ``high`` asks\nsomething of the person, ``medium`` is about money or an official document, ``low`` is\ngood to know."
+        "description": "One notice. ``detail`` is a sentence in pieces: amounts and units of the person come\napart from the text, so that the screen can hide them. ``importance``: ``high`` asks\nsomething of the person, ``medium`` is about money or an official document, ``low`` is\ngood to know.\n\nThe colored square: color of ``asset_class`` (neutral when ``null``: several classes, or the\nwhole market), with the day of ``event_date`` in a ``maturity`` and ``label`` in the others.\n``event_date`` is when the thing happens; ``date`` is when it became known. In ``news``,\n``title`` is the headline as published by ``source_name``."
       },
       "NoticeTargetOut": {
         "properties": {
@@ -8733,7 +8938,8 @@
               "orders",
               "payouts",
               "differences",
-              "fixed_income"
+              "fixed_income",
+              "external"
             ],
             "title": "Screen"
           },
@@ -8758,6 +8964,28 @@
               }
             ],
             "title": "Order Id"
+          },
+          "portfolio_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Id"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
           }
         },
         "type": "object",
@@ -8765,7 +8993,7 @@
           "screen"
         ],
         "title": "NoticeTargetOut",
-        "description": "Where the touch goes. ``symbol`` in ``asset`` and ``asset_news``; ``order_id`` in\n``order``; ``orders``, ``payouts``, ``differences`` and ``fixed_income`` are lists."
+        "description": "Where the touch goes. ``symbol`` in ``asset`` and ``asset_news``; ``order_id`` in\n``order``; ``orders``, ``payouts``, ``differences`` and ``fixed_income`` are lists;\n``external`` opens ``url``, an https page of the newspaper. ``portfolio_id`` is ``null``\nwhen the notice is about more than one portfolio, or about none."
       },
       "NotificationSettings": {
         "properties": {
@@ -8830,6 +9058,13 @@
             "type": "array",
             "title": "Items"
           },
+          "see_now": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "See Now"
+          },
           "unread_count": {
             "type": "integer",
             "title": "Unread Count"
@@ -8849,12 +9084,13 @@
         "type": "object",
         "required": [
           "items",
+          "see_now",
           "unread_count",
           "omitted_count",
           "read_rule_changes"
         ],
         "title": "NotificationsOut",
-        "description": "``items`` by importance and then by date. ``unread_count`` counts only them.\n\n``omitted_count``: less important ones left out by the limit of each day.\n``read_rule_changes``: keys of the rule changes already read, ``rule_change:<id>@<date>``.\nThe approved texts live in the site, which adds them to this list."
+        "description": "``items`` by importance and then by date. ``unread_count`` counts only them.\n\n``see_now``: keys of up to 3 of the ``items`` that ask for something or have a day coming,\nin the order of the home screen. Reading them does not take them out.\n``omitted_count``: less important ones left out by the limit of each day.\n``read_rule_changes``: keys of the rule changes already read, ``rule_change:<id>@<date>``.\nThe approved texts live in the site, which adds them to this list."
       },
       "ObservedPointOut": {
         "properties": {
@@ -10964,9 +11200,23 @@
             "type": "number",
             "title": "Lower Change Pct"
           },
+          "middle_change_pct": {
+            "type": "number",
+            "title": "Middle Change Pct"
+          },
           "upper_change_pct": {
             "type": "number",
             "title": "Upper Change Pct"
+          },
+          "whole": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WholeRangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "uses_historical_ranges": {
             "type": "boolean",
@@ -10996,12 +11246,13 @@
           "middle_change",
           "upper_change",
           "lower_change_pct",
+          "middle_change_pct",
           "upper_change_pct",
           "uses_historical_ranges",
           "left_out"
         ],
         "title": "ProjectionOut",
-        "description": "Probable range of what is held now, without new deposits. Never a promise.\n\n``lower`` to ``upper`` should hold the result about ``confidence_pct`` times out of 100.\nThey, ``middle`` and ``covered_value`` are only about the part that has a forecast:\ncompare them with ``covered_value``, never with ``total``. The changes are from it.\nAmounts have three significant digits. ``represents_portfolio`` is ``false`` when less\nthan half of the total is covered: do not show it as the range of the portfolio.\n``uses_historical_ranges``: some range is the past swing of the asset, not a model."
+        "description": "Probable range of what is held now, without new deposits. Never a promise.\n\n``lower`` to ``upper`` should hold the result about ``confidence_pct`` times out of 100.\nThey, ``middle`` and ``covered_value`` are only about the part that has a forecast:\ncompare them with ``covered_value``, never with ``total``. The changes are from it.\nAmounts have three significant digits. ``represents_portfolio`` is ``false`` when less\nthan half of the total is covered: do not show it as the range of the portfolio, and\n``whole`` is ``null``.\n``uses_historical_ranges``: some range is the past swing of the asset, not a model."
       },
       "QuoteOut": {
         "properties": {
@@ -12769,6 +13020,86 @@
         ],
         "title": "UnrecognizedOut"
       },
+      "UpcomingOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "asset_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetClass"
+              },
+              {
+                "$ref": "#/components/schemas/OffExchangeClass"
+              }
+            ],
+            "title": "Asset Class"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dividend",
+              "jcp",
+              "fii_income",
+              "other",
+              "maturity"
+            ],
+            "title": "Kind"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "announced",
+              "estimated",
+              "current_value"
+            ],
+            "title": "Basis"
+          },
+          "tax": {
+            "type": "string",
+            "enum": [
+              "exempt",
+              "deducted",
+              "unknown"
+            ],
+            "title": "Tax"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "asset_class",
+          "kind",
+          "amount",
+          "basis",
+          "tax"
+        ],
+        "title": "UpcomingOut",
+        "description": "Money on its way to the bank account.\n\n``basis``: ``announced`` by the company or fund; ``estimated`` for the end of a paper, by\nits rate; ``current_value`` when the rate is unknown, and then ``amount`` is what the paper\nis worth today, not what will come. ``tax``: ``exempt``, ``deducted`` from ``amount`` or\n``unknown``, and then ``amount`` is before tax. ``date`` is ``null`` for a payout without a\nday of payment."
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -12911,6 +13242,12 @@
       },
       "WealthMonthOut": {
         "properties": {
+          "exists": {
+            "type": "boolean",
+            "const": true,
+            "title": "Exists",
+            "default": true
+          },
           "month": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}$",
@@ -12948,6 +13285,14 @@
             "type": "number",
             "title": "Income"
           },
+          "earned": {
+            "type": "number",
+            "title": "Earned"
+          },
+          "contributions_total": {
+            "type": "number",
+            "title": "Contributions Total"
+          },
           "has_informed_positions": {
             "type": "boolean",
             "title": "Has Informed Positions"
@@ -12967,11 +13312,13 @@
           "contributions",
           "result",
           "income",
+          "earned",
+          "contributions_total",
           "has_informed_positions",
           "is_estimated"
         ],
         "title": "WealthMonthOut",
-        "description": "``previous_value + contributions + result = value``, to the cent.\n\n``contributions`` is what was put in minus what was taken out. Positions informed without\na purchase (``has_informed_positions``) enter it by the price of that day. ``income`` is\nthe payouts received in the month: they went to the bank account, so they are outside\nthe equation. ``is_partial``: the current month, up to ``until``."
+        "description": "``previous_value + contributions + result = value``, to the cent.\n\n``contributions`` is what was put in minus what was taken out. Positions informed without\na purchase (``has_informed_positions``) enter it by the price of that day. ``income`` is\nthe payouts received in the month: they went to the bank account, so they are outside\nthe equation. ``earned`` is ``result + income``. ``contributions_total`` is everything put\nin minus taken out since the portfolio began, up to ``until``. ``is_partial``: the current\nmonth, up to ``until``."
       },
       "WealthOut": {
         "properties": {
@@ -13059,9 +13406,28 @@
             "type": "array",
             "title": "Incomplete"
           },
+          "started_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started On"
+          },
           "months": {
             "items": {
-              "$ref": "#/components/schemas/WealthMonthOut"
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/WealthMonthOut"
+                },
+                {
+                  "$ref": "#/components/schemas/MonthBeforeStartOut"
+                }
+              ]
             },
             "type": "array",
             "title": "Months"
@@ -13072,6 +13438,33 @@
             },
             "type": "array",
             "title": "History Left Out"
+          },
+          "day": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayChangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "year": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YearAccountOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/UpcomingOut"
+            },
+            "type": "array",
+            "title": "Upcoming"
           },
           "projections": {
             "items": {
@@ -13092,10 +13485,11 @@
           "incomplete",
           "months",
           "history_left_out",
+          "upcoming",
           "projections"
         ],
         "title": "WealthOut",
-        "description": "Everything in one real portfolio.\n\n``unavailable_classes`` could not be read now, so they are in no amount: say so next to\n``total``. ``result`` compares only items with a known cost. ``months`` is oldest first.\n``history_left_out`` lists assets held in these months that have no price at all.\n``projections`` is empty when nothing held can be projected."
+        "description": "Everything in one real portfolio.\n\n``unavailable_classes`` could not be read now, so they are in no amount: say so next to\n``total``. ``result`` compares only items with a known cost. ``months`` is oldest first and\nhas one entry for each month asked, even before ``started_on``.\n``history_left_out`` lists assets held in these months that have no price at all.\n``projections`` is empty when nothing held can be projected. ``day`` is ``null`` before two\nsessions with prices, and ``year`` in an empty portfolio. ``upcoming`` is by date, up to\none year ahead, with what has no date at the end."
       },
       "WeightOut": {
         "properties": {
@@ -13131,6 +13525,116 @@
         ],
         "title": "WeightOut",
         "description": "``sector`` is ``null`` for assets without one: group them by ``asset_class``."
+      },
+      "WholeRangeOut": {
+        "properties": {
+          "lower": {
+            "type": "number",
+            "title": "Lower"
+          },
+          "middle": {
+            "type": "number",
+            "title": "Middle"
+          },
+          "upper": {
+            "type": "number",
+            "title": "Upper"
+          },
+          "lower_pct": {
+            "type": "number",
+            "title": "Lower Pct"
+          },
+          "middle_pct": {
+            "type": "number",
+            "title": "Middle Pct"
+          },
+          "upper_pct": {
+            "type": "number",
+            "title": "Upper Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lower",
+          "middle",
+          "upper",
+          "lower_pct",
+          "middle_pct",
+          "upper_pct"
+        ],
+        "title": "WholeRangeOut",
+        "description": "The range on the scale of ``total``, for the chart: what has no projection stands still.\nPercentages are over ``total``."
+      },
+      "YearAccountOut": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date",
+            "description": "31/12 anterior, ou o dia em que a carteira começou"
+          },
+          "start_value": {
+            "type": "number",
+            "title": "Start Value"
+          },
+          "contributions": {
+            "type": "number",
+            "title": "Contributions"
+          },
+          "earned": {
+            "type": "number",
+            "title": "Earned"
+          },
+          "income": {
+            "type": "number",
+            "title": "Income"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "income_has_gross": {
+            "type": "boolean",
+            "title": "Income Has Gross"
+          },
+          "has_informed_positions": {
+            "type": "boolean",
+            "title": "Has Informed Positions"
+          },
+          "is_estimated": {
+            "type": "boolean",
+            "title": "Is Estimated"
+          },
+          "cdi": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CdiComparisonOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "start_date",
+          "start_value",
+          "contributions",
+          "earned",
+          "income",
+          "value",
+          "income_has_gross",
+          "has_informed_positions",
+          "is_estimated"
+        ],
+        "title": "YearAccountOut",
+        "description": "``start_value + contributions + earned - income = value``, to the cent.\n\n``earned`` includes ``income``, the payouts that went to the bank account, after tax.\n``income_has_gross``: some of them has no known tax rule and is before tax.\n``contributions`` is negative when more was taken out than put in. ``cdi`` is ``null``\nwhen it cannot be compared."
       },
       "YearOut": {
         "properties": {

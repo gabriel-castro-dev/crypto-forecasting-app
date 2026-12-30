@@ -166,3 +166,26 @@ O contrato ganhou dois campos **opcionais** em `OffExchangePosition`, porque sem
 - [x] RLS, limite de linhas, exclusão da conta e número de consultas no Postgres local
 - [x] Ligar os livros reais (integração)
 - [ ] Telas
+
+## 9. O que o Início v5 usa (branch `feat/dados-das-telas`)
+
+O Início abre com **três chamadas**: `/portfolios`, `/portfolios/{id}/wealth` e `/notifications`. Os tipos estão em `web/app/types/openapi.d.ts`.
+
+| Parte da tela | De onde vem | Regra |
+|---|---|---|
+| Valor grande | `total` | |
+| "+R$ 6,83 no último pregão" | `day.change`, `day.change_pct`, `day.session_date` | A porcentagem é sobre a carteira toda. `day` nulo: a frase some. |
+| O que mexeu no valor | `day.items` | Somam `day.change` no centavo. `change_pct` é do preço. Só bolsa. `without_close`: sem fechamento nesse pregão, fora da soma. |
+| Quanto rendeu em cada mês | `months[].earned` | Sempre um item por mês pedido. `exists: false` é mês antes da carteira: sem barra e sem número. "Sua carteira começou em…" vem de `started_on`. |
+| Para onde pode ir | `months[].value`, `months[].contributions_total`, `projections[].whole` | `whole` já está na escala do total, com porcentagem sobre ele; o que não tem projeção entra parado. `whole` nulo ou lista vazia: gráfico sem faixa. |
+| Vai cair na conta | `upcoming` | Proventos e vencimentos até um ano à frente. |
+| 2026 em uma conta | `year` | `start_value + contributions + earned − income = value`, no centavo. |
+| "A 100% do CDI" | `year.cdi` | `difference` negativo: o CDI teria rendido mais. Nulo: a frase some. |
+| Para ver agora | `see_now` de `/notifications` | Chaves de até 3 avisos de `items`, já em ordem. Não é outra regra. |
+| Sino | `items` de `/notifications` | Três blocos: `see_now`, o resto, e "Nos jornais" (`kind: "news"`). |
+
+**Quadradinho do aviso:** cor de `asset_class` (nula: neutra). Em `maturity`, o dia de `event_date`; nos outros, `label`.
+
+**`upcoming`:** `basis: "estimated"` → "vencimento, estimado". `basis: "current_value"` → a taxa não é conhecida: `amount` é o valor de hoje; escrever "vale R$ X hoje", nunca "vai cair". `tax`: `deducted` → "sem o imposto"; `unknown` → "antes do imposto".
+
+**Manchete:** `title` é o texto do jornal, `source_name` é o nome dele e `target.url` é o link. Abrir em outra aba com `rel="noopener noreferrer"`, sempre como texto, nunca como HTML.
