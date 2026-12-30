@@ -72,18 +72,17 @@ Arquivos em [`brand/`](brand/). Na barra lateral e na inferior, só o símbolo d
 | Carteira | `/carteira` | `wallet` |
 | Descobrir | `/descobrir` | `compass` |
 | Ordens | `/ordens` | `receipt` |
-| Mudanças | `/mudancas` | `scales` |
+| Notícias | `/noticias` | `newspaper` |
 | Perfil | `/perfil` | `user` |
 
 - **Computador:** barra lateral de 104 px, ícone com nome embaixo. **Amarela no claro, petróleo no escuro.** Perfil no rodapé, com o primeiro nome. O tema troca no Perfil.
-- **Celular (até 767 px):** barra inferior de 74 px com os cinco primeiros itens, menos Mudanças, que fica no topo do Perfil.
-- Proposta em aberto: [Notícias](#notícias-noticias) no lugar de Mudanças, e Perfil no topo do Início no celular.
-- Mudanças só existe quando há aviso publicado. Nada de "em breve".
+- **Celular (até 767 px):** barra inferior de 74 px com os cinco primeiros itens. Perfil é o último botão do topo do Início.
+- Mudanças de regra ficam em Notícias, no assunto "Regras e impostos"; só as aprovadas aparecem. Nada de "em breve".
 - **Topo:** nome da carteira (abre a troca, "Renomear" e "Nova carteira"; com uma só carteira, o menu traz só "Renomear" e "Nova carteira"), buscar e avisos. Em tela interna: voltar e título.
 - **Voltar** leva à origem. Aberta por link direto, a página do ativo volta para Descobrir.
 - **Busca:** tecla `/`; procura nos dois mercados e mostra a etiqueta da classe.
 - **Ações ou Cripto** só em Descobrir e Ordens. Cripto é mostrada como moeda ("BTC"), em US$, com o dia fechando às 21h, comparada com o Bitcoin, e só simula ordem.
-- Redirecionamentos antigos continuam (`/graficos`, `/previsoes`, `/mercado`, `/preferencias`).
+- Redirecionamentos antigos continuam (`/graficos`, `/previsoes`, `/mercado`, `/preferencias`, e `/mudancas`, que abre "Regras e impostos").
 
 | Largura | O que muda |
 |---|---|
@@ -330,13 +329,11 @@ Ordem: lembrete (só com prazo aberto) · mês, com setas · vendido contra o li
 
 ### Notícias `/noticias`
 
-> **Proposta de 30/12/2026, à espera da escolha do mantenedor.** Só vale como regra depois de aprovada.
+> Aprovada pelo mantenedor em 30/12/2026.
 
 **Pergunta:** como foi o dia, o que mexeu com o meu dinheiro e o que mais está acontecendo?
 
 Mockups: [computador](mockups/v5/noticias/noticias.png) · [escuro](mockups/v5/noticias/noticias-escuro.png) · [celular](mockups/v5/noticias/noticias-celular.png) · [carteira pequena](mockups/v5/noticias/noticias-pequena.png) · [sem pregão](mockups/v5/noticias/noticias-sem-pregao.png) · [Dividendos](mockups/v5/noticias/noticias-dividendos.png) · [Início com o resumo](mockups/v5/noticias/inicio-resumo.png) · [no celular](mockups/v5/noticias/inicio-resumo-celular.png). HTML em [`prototypes/v5/noticias/`](prototypes/v5/noticias/).
-
-**Navegação, se aprovada:** Notícias (`newspaper`) ocupa o lugar de Mudanças na barra lateral e o de Perfil na barra do celular. Mudanças continua em `/mudancas`, aberta pelo assunto "Regras e impostos". No celular, Perfil vira o último botão do topo do Início.
 
 | Ordem | Bloco | Quantos | Celular |
 |---|---|---|---|
@@ -366,6 +363,7 @@ O resto fica no assunto, de 10 em 10, com "Mostrar mais". Os outros assuntos abr
 | Dado do próprio dia já disponível | A bolsa subiu 0,21% hoje | "Pregão de hoje, 30/12, já fechado." |
 | Menos de 0,05% | A bolsa ficou parada ontem | |
 | Sem pregão | Hoje a bolsa não abre | motivo, quando volta e "Os números abaixo são do último pregão" |
+| Noite do pregão, só com manchetes | A bolsa já fechou hoje; de madrugada, "Como foi a bolsa ontem" | "Os números entram de manhã. Por enquanto, veja o que os jornais publicaram." Até 3 manchetes, sem os números do pregão anterior |
 | Sem carteira, ou sem papel de bolsa | igual | a frase do efeito e a fileira de baixo somem |
 
 - **Efeito na carteira:** "A sua parte na bolsa subiu 0,26%: +R$ 106,48." Compara bolsa com bolsa; renda fixa e fundos ficam fora. Com um papel só: "O seu BOVA11 foi junto". Se foi ao contrário do índice: "O seu BOVA11 foi para o outro lado". Com valores ocultos, fica só a porcentagem.
@@ -383,11 +381,11 @@ O resto fica no assunto, de 10 em 10, com "Mostrar mais". Os outros assuntos abr
 
 - Quadradinho com o dia do **pagamento**; sem data, "Sem data". "Para você" primeiro, com o valor por ação e o total, já sem o imposto. Depois, outras empresas, com o valor antes do imposto.
 - "Ter até" é informação, não convite: sem contagem de dias, sem destaque de cor, sem ordenar por quem paga mais. A nota diz que o preço costuma cair no dia seguinte.
-- O assunto Dividendos abre a tabela com tipo, valor, ter até, pagamento e o que a pessoa recebe; "Todas" ou "Só o que tenho". No celular, cada linha vira a do bloco.
+- O assunto Dividendos abre a tabela com tipo, valor, ter até, pagamento e o que a pessoa recebe; "Todas" ou "Só o que tenho". No celular, cada linha vira a do bloco. Embaixo, "Nos jornais": a manchete de um dividendo costuma sair dias antes do valor oficial.
 
 **Início:** uma linha embaixo da data dos valores: "Ibovespa +0,21%, dólar −0,35%. Ver o dia". Ocupa cerca de 30 px. Sem altas, baixas ou manchetes, que ficam em Notícias. Com dado de outro dia que não o dos valores, a linha some.
 
-**Estados:** cada seção carrega e falha sozinha. Sem preço do dia: o título vira "Notícias" e a tela começa nos assuntos. Sem notícia no assunto: "Nada novo sobre este assunto nos últimos 7 dias." Coleta parada há mais de 24 h: faixa "Notícias paradas desde 28/12, 20:40." Com 503: "Notícias ainda não estão disponíveis", e o bloco do dia continua.
+**Estados:** cada seção carrega e falha sozinha. Sem preço do dia: o título vira "Notícias" e a tela começa nos assuntos. Sem notícia no assunto: "Nada novo sobre este assunto nos últimos 7 dias." Coleta parada há mais de 24 h: faixa "Notícias paradas desde 28/12, 20:40." Falha em mais de uma lista de notícias vira um aviso só. Com 503: "Notícias ainda não estão disponíveis", e o bloco do dia continua. Com menos de duas mudanças aprovadas, as manchetes de imposto completam "Regras e impostos".
 
 | Dado | Situação |
 |---|---|
@@ -399,9 +397,9 @@ O resto fica no assunto, de 10 em 10, com "Mostrar mais". Os outros assuntos abr
 
 **De onde veio:** a M1 separa [notícias dos papéis e notícias da economia](https://help.m1.com/en/articles/12315347-news-snapshot) e avisa que carteira de ETF vê mais economia; o Investidor 10 organiza as [notícias por assunto](https://investidor10.com.br/noticias/) e deixa ver os [dividendos](https://investidor10.com.br/acoes/dividendos/) só do que a pessoa tem. Só a organização serviu de referência.
 
-### Mudanças
+### Mudanças de regra
 
-Lista: "Podem afetar sua carteira" e "Outras mudanças", da mais próxima para a mais distante, com "Vai valer em {data}" ou "Vale desde {data}". Detalhe: o que muda, para quem, a partir de quando, o que fazer, fonte oficial e "Conferido em {data}". "Pode afetar", nunca "afeta". Não espera a API.
+Assunto "Regras e impostos" de Notícias, com as manchetes de imposto embaixo; o detalhe é `/mudancas/{id}`. Lista: "Podem afetar sua carteira" e "Outras mudanças", da mais próxima para a mais distante, com "Vai valer em {data}" ou "Vale desde {data}". Detalhe: o que muda, para quem, a partir de quando, o que fazer, fonte oficial e "Conferido em {data}". "Pode afetar", nunca "afeta". Não espera a API.
 
 ## 9. Estados
 
