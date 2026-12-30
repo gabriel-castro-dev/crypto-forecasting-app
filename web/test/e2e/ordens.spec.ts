@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page, Route } from '@playwright/test'
 import type { OrderIn } from '../../app/types/orders'
 import { expect, signedIn, test } from './fixtures'
+import { withMarketData } from './market-data'
 import { NOW, notReady, ORDERS, serveOrders } from './orders-data'
 
 const summary = (page: Page) => page.getByRole('region', { name: 'Resumo' })
@@ -41,6 +42,25 @@ test('simular: resumo, confirmação e lista, sempre com o selo', async ({ page,
   await page.getByRole('link', { name: 'Ver simulações' }).click()
   await expect(page.getByRole('radio', { name: 'Simulação' })).toBeChecked()
   await expect(page.getByRole('link', { name: /Simulação: Comprar 101 ITUB4/ })).toBeVisible()
+})
+
+test('da página do ativo até a ordem confirmada, simulada e preparada', async ({ page, api }) => {
+  withMarketData(api)
+  const { sent } = serveOrders(api)
+  await page.goto('/ativo/b3/ITUB4')
+  await page.getByRole('link', { name: 'Simular' }).click()
+  await expect(page.getByRole('radio', { name: 'Simular' })).toBeChecked()
+  await expect(page.getByRole('main').getByRole('link', { name: /ITUB4/ }).filter({ visible: true })).toHaveAttribute('href', '/ativo/b3/ITUB4')
+  await page.getByRole('button', { name: 'Confirmar simulação' }).click()
+  await expect(page.getByRole('heading', { name: 'Simulação confirmada' })).toBeAttached()
+
+  await page.goBack()
+  await expect(page).toHaveURL(/\/ativo\/b3\/ITUB4$/)
+  await page.getByRole('link', { name: 'Preparar ordem' }).click()
+  await expect(page.getByRole('radio', { name: 'Preparar para a corretora' })).toBeChecked()
+  await page.getByRole('button', { name: 'Preparar ordem' }).click()
+  await expect(page.getByRole('heading', { name: 'Ordem pronta' })).toBeAttached()
+  expect(sent.map(body => body.executor)).toEqual(['simulated', 'prepared'])
 })
 
 test('informar em reais confirma a quantidade que o servidor devolveu', async ({ page, api }) => {
@@ -180,14 +200,16 @@ test('tabelas ausentes: as telas avisam e o resto do app segue', async ({ page, 
   await expect(page.getByRole('button', { name: 'Confirmar simulação' })).toHaveCount(0)
 })
 
-test('telas de ordens em claro e escuro, sem falha de acesso nem rolagem lateral', async ({ page, api }) => {
-  serveOrders(api)
-  const paths = ['/ordens', '/ordens?tipo=simulacao', '/ordens/nova?symbol=ITUB4', '/ordens/nova?symbol=ITUB4&modo=preparar', ...[0, 1, 3, 5].map(i => `/ordens/${ORDERS[i]!.id}`), `/ordens/${ORDERS[0]!.id}/executada`]
-  for (const theme of ['light', 'dark'] as const) {
+for (const theme of ['light', 'dark'] as const) {
+  test(`telas de ordens sem falha de acesso nem rolagem lateral (${theme})`, async ({ page, api }) => {
+    test.slow()
+    serveOrders(api)
+    const paths = ['/ordens', '/ordens?tipo=simulacao', '/ordens/nova?symbol=ITUB4', '/ordens/nova?symbol=ITUB4&modo=preparar', ...[0, 1, 3, 5].map(i => `/ordens/${ORDERS[i]!.id}`), `/ordens/${ORDERS[0]!.id}/executada`]
     api.preferences.theme = theme
     for (const path of paths) {
       await page.goto(path)
       await expect(page.locator('html')).toHaveClass(new RegExp(theme))
+      await expect(page.locator('main :is(h2, form)').first()).toBeVisible()
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
       expect(violations.map(v => `${path} ${v.id}: ${v.nodes.map(n => n.target).join(' | ')}`)).toEqual([])
@@ -198,5 +220,5 @@ test('telas de ordens em claro e escuro, sem falha de acesso nem rolagem lateral
         await page.setViewportSize(size)
       }
     }
-  }
-})
+  })
+}

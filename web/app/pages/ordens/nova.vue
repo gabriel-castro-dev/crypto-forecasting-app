@@ -24,6 +24,7 @@ const fresh = computed(() => (updating.value ? null : preview.value))
 
 const loadingAsset = ref(false)
 const assetNote = ref('')
+const lastClose = ref<number | null>(null)
 /** A quantidade é sugestão nossa até a pessoa mexer nela. */
 const suggested = ref(true)
 
@@ -32,6 +33,7 @@ function suggestSize() {
 }
 function pick(asset: PickedAsset | null) {
   form.value.asset = asset && { ...asset, market: asset.market ?? 'b3' }
+  lastClose.value = null
   form.value.limit = ''
   form.value.priceType = 'market'
   assetNote.value = ''
@@ -44,7 +46,9 @@ onMounted(async () => {
   if (!wanted) return
   loadingAsset.value = true
   try {
-    pick(await api.get('/api/v1/assets/{market}/{symbol}', { params: { path: wanted } }))
+    const asset = await api.get('/api/v1/assets/{market}/{symbol}', { params: { path: wanted } })
+    pick(asset)
+    lastClose.value = asset.last_bar?.close ?? null
   } catch {
     assetNote.value = `Não conseguimos abrir ${wanted.symbol}. Escolha o ativo na lista.`
   } finally {
@@ -101,6 +105,7 @@ function confirmShown() {
         v-model="form"
         :errors="reading.errors"
         :preview="fresh"
+        :last-close="lastClose"
         :loading-asset="loadingAsset"
         :asset-note="assetNote"
         :disabled="sending || unsure"

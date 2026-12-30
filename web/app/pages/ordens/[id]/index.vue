@@ -30,7 +30,7 @@ const account = useApiData('simulations', () => api.get('/api/v1/simulations'))
 const freeBalance = computed(() => (simulated.value ? account.data.value?.find(row => row.market === order.value?.market)?.free_balance : undefined))
 
 const justRecorded = computed(() => route.query.feito === '1' && executed.value && !simulated.value)
-const hasPortfolio = useRouter().getRoutes().some(row => row.path === '/carteira')
+const hasPortfolio = useRouteExists('/carteira')
 </script>
 
 <template>

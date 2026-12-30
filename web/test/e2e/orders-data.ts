@@ -104,7 +104,7 @@ export function serveOrders(api: FakeApi, options: { orders?: Order[], simulatio
   }
   for (const row of [...orders]) put(row)
 
-  api.answers['GET /assets/b3/ITUB4'] = { market: 'b3', symbol: 'ITUB4', name: NAMES.ITUB4, asset_class: 'stock', currency: 'BRL', forecast_enabled: true }
+  api.answers['GET /assets/b3/ITUB4'] = { market: 'b3', symbol: 'ITUB4', name: NAMES.ITUB4, asset_class: 'stock', currency: 'BRL', forecast_enabled: true, last_bar: { trade_date: '2026-12-29', open: 38, high: 38.6, low: 37.9, close: 38.42, adj_close: 38.42, volume: 21_000_000, source: 'teste' } }
   api.answers['GET /orders'] = () => orders
   api.answers['GET /simulations'] = options.simulations ?? SIMULATIONS
   api.answers['POST /orders/preview'] = (route: Route) => preview(json(route))

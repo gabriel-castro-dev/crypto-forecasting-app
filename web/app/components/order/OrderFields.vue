@@ -12,6 +12,8 @@ const props = defineProps<{
   errors: OrderFormReading['errors']
   /** Resumo em dia, para o último preço e o que a pessoa tem. */
   preview: OrderPreview | null
+  /** Último fechamento, para o limite não depender de o resumo já ter chegado. */
+  lastClose: number | null
   loadingAsset: boolean
   assetNote: string
   disabled: boolean
@@ -76,11 +78,15 @@ async function switchSize() {
   await nextTick()
   sizeField.value?.querySelector('input')?.focus()
 }
-function choosePrice(type: OrderType) {
-  form.value.priceType = type
-  const reference = quoted.value?.reference_price
-  if (type === 'limit' && !form.value.limit && reference) form.value.limit = toInputNumber(reference, 2)
-}
+// "Definir um limite" abre com o último preço, mesmo que ele chegue depois do toque.
+const reference = computed(() => quoted.value?.reference_price ?? props.lastClose)
+const limitTouched = ref(false)
+watch(() => form.value.asset?.symbol, () => {
+  limitTouched.value = false
+})
+watch([() => form.value.priceType, reference], ([type, price]) => {
+  if (type === 'limit' && price && !form.value.limit && !limitTouched.value) form.value.limit = toInputNumber(price, 2)
+})
 </script>
 
 <template>
@@ -159,7 +165,7 @@ function choosePrice(type: OrderType) {
           inputmode="decimal"
           autocomplete="off"
           class="w-full"
-          :ui="{ base: crypto ? '' : 'px-12 text-center text-lg font-semibold', leading: 'ps-0.5', trailing: 'pe-0.5' }"
+          :ui="{ base: crypto ? '' : 'px-12 text-center text-lg font-semibold md:text-lg', leading: 'ps-0.5', trailing: 'pe-0.5' }"
           @input="emit('sized')"
           @keydown.up.prevent="step(1)"
           @keydown.down.prevent="step(-1)"
@@ -210,7 +216,7 @@ function choosePrice(type: OrderType) {
         v-else
         label="Quanto usar"
         :error="props.errors.amount"
-        help="Compramos ou vendemos só unidades que cabem neste valor, já com os custos."
+        help="Calculamos quantas unidades cabem neste valor, já com os custos."
       >
         <UInput
           v-model="form.amount"
@@ -232,11 +238,10 @@ function choosePrice(type: OrderType) {
         Preço
       </p>
       <SegmentedControl
-        :model-value="form.priceType"
+        v-model="form.priceType"
         :options="PRICES"
         label="Preço"
         block
-        @update:model-value="choosePrice"
       />
       <p class="ic-meta mt-1.5">
         {{ priceHelp }}
@@ -257,6 +262,7 @@ function choosePrice(type: OrderType) {
           autocomplete="off"
           class="w-full"
           :ui="{ leading: 'pointer-events-none text-toned', base: 'ps-13' }"
+          @input="limitTouched = true"
         >
           <template #leading>
             {{ symbol }}
