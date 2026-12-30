@@ -1,20 +1,35 @@
-# Fase 6 — Rascunhos dos avisos
+# Fase 6 — Avisos
 
-**Nada aqui está publicado.** São nove textos para o mantenedor aprovar, corrigir ou recusar. Plano: [fase 6](2026-12-30-fase-6-mudancas-e-imposto.md). Fontes lidas em 30/12/2026. O texto da Lei 15.588 e o da Lei 15.270 foram conferidos também na cópia do Senado.
+O mantenedor aprovou os nove textos em 30/12/2026. Na conferência final com as fontes oficiais, **sete foram publicados e dois ficaram retidos**, porque o texto aprovado precisa de correção de sentido. Plano: [fase 6](2026-12-30-fase-6-mudancas-e-imposto.md).
 
-Os nove já são arquivos em `web/app/content/mudancas/`, com `"approved": false`. **Corrija e aprove lá**, não aqui: [como aprovar](2026-12-30-fase-6-mudancas-e-imposto.md#como-aprovar-um-aviso). Este documento fica como registro da pesquisa.
+Os textos que valem são os arquivos em `web/app/content/mudancas/`: [como aprovar](2026-12-30-fase-6-mudancas-e-imposto.md#como-aprovar-um-aviso). As seções numeradas abaixo são o registro da pesquisa, com os rascunhos como foram aprovados.
 
-| | Aviso | Vale desde | Confiança |
+| | Aviso | Vale desde | Situação |
 |---|---|---|---|
-| [ ] | 1. LCI, LCA, CRI, CRA e LIG novos | 01/01/2027 | alta, com uma dúvida anotada |
-| [ ] | 2. FII e Fiagro que investem nesses títulos | 01/01/2027 | alta |
-| [ ] | 3. JCP com 17,5% | 01/01/2026 | alta |
-| [ ] | 4. Dividendos acima de R$ 50 mil no mês | 01/01/2026 | alta |
-| [ ] | 5. Imposto mínimo para renda acima de R$ 600 mil | declaração de 2027 | média: caso complexo |
-| [ ] | 6. DeCripto | 01/07/2026 | média: texto lido em cópia |
-| [ ] | 7. Espera de 24 horas para enviar cripto | 01/01/2027 | alta |
-| [ ] | 8. Empresas de cripto sem autorização | 06/11/2026 | alta, com uma pendência |
-| [ ] | 9. Troca de corretora sem resgatar | 02/01/2026 | alta |
+| [x] | 1. LCI, LCA, CRI, CRA e LIG novos | 01/01/2027 | publicado |
+| [x] | 2. FII e Fiagro que investem nesses títulos | 01/01/2027 | publicado |
+| [x] | 3. JCP com 17,5% | 01/01/2026 | publicado |
+| [ ] | 4. Dividendos acima de R$ 50 mil no mês | 01/01/2026 | **retido**: falta a decisão do STF |
+| [ ] | 5. Imposto mínimo para renda acima de R$ 600 mil | declaração de 2027 | **retido**: falta a exceção dos dividendos de lucros até 2025 |
+| [x] | 6. DeCripto | 01/07/2026 | publicado |
+| [x] | 7. Espera de 24 horas para enviar cripto | 01/01/2027 | publicado |
+| [x] | 8. Empresas de cripto sem autorização | 06/11/2026 | publicado |
+| [x] | 9. Troca de corretora sem resgatar | 02/01/2026 | publicado |
+
+## Conferência de 30/12/2026
+
+**Retidos, com o texto proposto para nova aprovação**
+
+- **Aviso 4, campo `when`.** O STF, em [decisão provisória de 26/12/2025](https://noticias.stf.jus.br/postsnoticias/stf-prorroga-prazo-para-aprovacao-de-lucros-e-dividendos-ate-janeiro-de-2026/) (ADIs 7912 e 7914), levou para 31/01/2026 o prazo de aprovação dos lucros de 2025. O julgamento no plenário foi interrompido em fevereiro de 2026. O portal de processos do STF recusou a consulta: **conferir o andamento antes de publicar**. Proposta: "1º de janeiro de 2026. Ficam fora os lucros apurados até 2025 com distribuição aprovada até 31/12/2025, se forem pagos como previsto na aprovação. Uma decisão provisória do STF estendeu esse prazo até 31/01/2026 e ainda depende do plenário." Para citar o STF como fonte, `stf.jus.br` precisa entrar na lista de domínios de `web/config/rule-changes.ts`.
+- **Aviso 5, campo `who`.** O art. 16-A, § 1º, XII, tira da base os dividendos de lucros apurados até 2025 e aprovados no prazo; o texto diz, sem ressalva, que dividendos entram na soma. A lista de exclusões também parecia completa sem ser. Proposta: "Quem somou mais de R$ 600 mil de renda no ano. Dividendos e ganhos em bolsa entram na conta. Ficam fora da base do cálculo, entre outros: dividendos de lucros apurados até 2025 e aprovados no prazo da lei; rendimentos de poupança, LCI, LCA, LIG, CRI e CRA; e rendimentos de FII que cumprem as condições da lei." A mesma decisão do STF mexe nesse prazo.
+
+**Resolvido nos publicados**
+
+- **Aviso 1:** não achamos norma da Receita sobre os 5% até 30/12/2026; o texto não afirma nada sobre a declaração. A nota "O app ainda não acompanha renda fixa" deixou de ser verdade e foi trocada.
+- **Aviso 2:** "tende a aparecer aos poucos" continua sendo conclusão nossa, escrita como tendência.
+- **Aviso 6:** artigos lidos no site da Receita; a fonte agora é o [link direto da norma](https://normasinternet2.receita.fazenda.gov.br/#/consulta/externa/147709).
+- **Aviso 8:** a [lista do Banco Central](https://www.bcb.gov.br/estabilidadefinanceira/autorizabc?modalAberto=spsavs-pedido-fase) entrou nas fontes. "Podem deixar de funcionar" é conclusão nossa, apoiada no art. 91, parágrafo único, da Resolução BCB 520, que inclui contas e transações de pagamento.
+- **Avisos 1 e 2, a partir de 01/01/2027:** "hoje isento" e "pagarão" envelhecem na virada do ano. Continuam corretos hoje; trocar pede nova aprovação.
 
 ---
 
