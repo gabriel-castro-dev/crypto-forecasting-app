@@ -14,7 +14,7 @@ const fixedIncome = usePortfolioFixedIncome()
 const impact = computed(() => (change
   ? ruleChangeImpact(change, { positions: portfolio.data.value?.summary?.positions ?? [], papers: fixedIncome.data.value?.papers })
   : null))
-const sections = computed(() => (change ? ruleChangeSections(change, { withNote: !impact.value?.mayAffect }) : []))
+const sections = computed(() => (change ? ruleChangeSections(change, { withNote: !impact.value?.mayAffect && !impact.value?.spared.length }) : []))
 
 const opened = useDeviceList(CHANGES_OPENED_KEY)
 onMounted(() => {
@@ -25,7 +25,7 @@ useHead({ title })
 </script>
 
 <template>
-  <div class="max-w-[680px]">
+  <div>
     <ScreenHeader
       :title="title"
       bar-title="Mudança"
@@ -34,7 +34,7 @@ useHead({ title })
 
     <article
       v-if="change"
-      class="grid gap-[26px]"
+      class="grid max-w-[680px] gap-[26px]"
     >
       <div class="-mt-2 md:-mt-4">
         <ChangesEffectiveBadge :change="change" />
@@ -51,6 +51,10 @@ useHead({ title })
         :symbols="impact.symbols"
         :papers="impact.papers"
         :note="change.affects.note"
+      />
+      <ChangesNotAffected
+        v-else-if="impact?.spared.length"
+        :papers="impact.spared"
       />
 
       <section

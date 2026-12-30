@@ -77,18 +77,22 @@ export interface Holdings {
 /**
  * O aviso pode afetar esta pessoa? `symbols` são os ativos dela de um tipo listado no aviso, na
  * ordem recebida, e `papers`, os nomes dos títulos de renda fixa; em aviso de cripto os dois podem
- * vir vazios, porque a carteira ainda é só da B3.
+ * vir vazios, porque a carteira ainda é só da B3. `spared`: títulos do tipo do aviso que seguem a
+ * regra antiga; quem tem LCI lê o título do aviso e quer saber da sua.
  */
-export function ruleChangeImpact(change: RuleChange, holdings: Holdings): { mayAffect: boolean, symbols: string[], papers: string[] } {
+export function ruleChangeImpact(change: RuleChange, holdings: Holdings, now = new Date()): { mayAffect: boolean, symbols: string[], papers: string[], spared: string[] } {
   const { asset_classes, crypto_mode, papers: rule } = change.affects
   const symbols = holdings.positions
     .filter(position => position.asset_class && asset_classes.includes(position.asset_class))
     .map(position => position.symbol)
-  // Título emitido antes da regra fica de fora; sem a data de emissão, ele ainda pode ser afetado.
-  const isUnderRule = ({ kind, issued_on }: Pick<Paper, 'kind' | 'issued_on'>) =>
-    !!rule?.kinds.includes(kind) && !(rule.issued_from && issued_on && issued_on < rule.issued_from)
-  const papers = [...new Set((holdings.papers ?? []).filter(isUnderRule).map(paper => paper.name))]
-  return { mayAffect: symbols.length + papers.length > 0 || (crypto_mode && !!holdings.usesCrypto), symbols, papers }
+  // Título emitido antes da regra fica de fora. Sem a data de emissão, ele ainda pode ser afetado, a
+  // não ser que a regra nem tenha começado: o que a pessoa já tem foi emitido antes dela.
+  const today = dayOf(now)
+  const ofKind = (holdings.papers ?? []).filter(paper => rule?.kinds.includes(paper.kind))
+  const isOlder = ({ issued_on }: Pick<Paper, 'issued_on'>) => !!rule?.issued_from && (issued_on || today) < rule.issued_from
+  const papers = [...new Set(ofKind.filter(paper => !isOlder(paper)).map(paper => paper.name))]
+  const spared = ofKind.filter(isOlder).map(paper => paper.name)
+  return { mayAffect: symbols.length + papers.length > 0 || (crypto_mode && !!holdings.usesCrypto), symbols, papers, spared }
 }
 
 /** Avisos já abertos: de quem e quais, só neste aparelho. */

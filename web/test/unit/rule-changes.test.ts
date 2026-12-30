@@ -86,12 +86,12 @@ describe('pode afetar a carteira', () => {
   const positions = [{ symbol: 'KNCR11', asset_class: 'fii' }, { symbol: 'ITUB4', asset_class: 'stock' }, { symbol: 'HGLG11', asset_class: 'fii' }, { symbol: 'XXXX3', asset_class: null }] as const
 
   it('só com ativo de um tipo listado no aviso', () => {
-    expect(ruleChangeImpact(change, { positions })).toEqual({ mayAffect: true, symbols: ['KNCR11', 'HGLG11'], papers: [] })
-    expect(ruleChangeImpact(change, { positions: [] })).toEqual({ mayAffect: false, symbols: [], papers: [] })
+    expect(ruleChangeImpact(change, { positions })).toEqual({ mayAffect: true, symbols: ['KNCR11', 'HGLG11'], papers: [], spared: [] })
+    expect(ruleChangeImpact(change, { positions: [] })).toEqual({ mayAffect: false, symbols: [], papers: [], spared: [] })
   })
   it('aviso de cripto vale para quem usa cripto, mesmo sem posição', () => {
     const crypto = { ...change, affects: { asset_classes: [], crypto_mode: true } }
-    expect(ruleChangeImpact(crypto, { positions, usesCrypto: true })).toEqual({ mayAffect: true, symbols: [], papers: [] })
+    expect(ruleChangeImpact(crypto, { positions, usesCrypto: true })).toEqual({ mayAffect: true, symbols: [], papers: [], spared: [] })
     expect(ruleChangeImpact(crypto, { positions }).mayAffect).toBe(false)
     expect(ruleChangeImpact(change, { positions: [], usesCrypto: true }).mayAffect).toBe(false)
   })
@@ -99,8 +99,11 @@ describe('pode afetar a carteira', () => {
     const rule = { ...change, affects: { asset_classes: [], crypto_mode: false, papers: { kinds: ['lci' as const, 'lca' as const], issued_from: '2027-01-01' } } }
     const paper = (name: string, kind: 'lci' | 'lca' | 'cdb', issued_on: string | null) => ({ name, kind, issued_on })
     const papers = [paper('LCI Nova', 'lci', '2027-01-01'), paper('LCI Antiga', 'lci', '2026-12-31'), paper('LCA Sem Data', 'lca', null), paper('LCA Sem Data', 'lca', null), paper('CDB', 'cdb', '2027-02-01')]
-    expect(ruleChangeImpact(rule, { positions, papers })).toEqual({ mayAffect: true, symbols: [], papers: ['LCI Nova', 'LCA Sem Data'] })
-    expect(ruleChangeImpact(rule, { positions })).toEqual({ mayAffect: false, symbols: [], papers: [] })
+    const [before, after] = [new Date('2026-12-30T15:00:00Z'), new Date('2027-02-10T15:00:00Z')]
+    expect(ruleChangeImpact(rule, { positions, papers }, after)).toEqual({ mayAffect: true, symbols: [], papers: ['LCI Nova', 'LCA Sem Data'], spared: ['LCI Antiga'] })
+    // Antes de a regra começar, o título sem data só pode ser antigo.
+    expect(ruleChangeImpact(rule, { positions, papers: papers.slice(1) }, before)).toEqual({ mayAffect: false, symbols: [], papers: [], spared: ['LCI Antiga', 'LCA Sem Data', 'LCA Sem Data'] })
+    expect(ruleChangeImpact(rule, { positions }, after)).toEqual({ mayAffect: false, symbols: [], papers: [], spared: [] })
     expect(ruleChangeImpact(change, { positions: [], papers }).mayAffect).toBe(false)
   })
   it('lista até três ativos; depois, conta', () => {
