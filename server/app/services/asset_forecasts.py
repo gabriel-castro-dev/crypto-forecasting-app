@@ -44,7 +44,32 @@ class AssetForecasts:
 
     def signals(self, asset_ids: list[int]) -> dict[int, list[SignalOut]]:
         """Facts of the last session with forecasts; assets with none are absent."""
+        return self._signals(asset_ids, self._latest_rows(asset_ids))
+
+    def signals_since_previous(
+        self, asset_ids: list[int]
+    ) -> dict[int, list[tuple[SignalOut, bool]]]:
+        """``signals``, each with whether the previous session with forecasts lacked it."""
         latest = self._latest_rows(asset_ids)
+        if not latest:
+            return {}
+        previous = self._signals(
+            asset_ids, self._repo.latest_before(asset_ids, latest[0]["origin_date"])
+        )
+        known = {
+            (asset_id, signal.kind, signal.horizon_sessions)
+            for asset_id, signals in previous.items()
+            for signal in signals
+        }
+        return {
+            asset_id: [
+                (signal, (asset_id, signal.kind, signal.horizon_sessions) not in known)
+                for signal in signals
+            ]
+            for asset_id, signals in self._signals(asset_ids, latest).items()
+        }
+
+    def _signals(self, asset_ids: list[int], latest: list[dict]) -> dict[int, list[SignalOut]]:
         if not latest:
             return {}
         ended = self._repo.ended_on(asset_ids, latest[0]["origin_date"])

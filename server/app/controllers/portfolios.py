@@ -1,0 +1,187 @@
+"""Portfolios of the signed-in person: screens, entries and imports."""
+
+from typing import Annotated, Optional
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
+
+from app.controllers.deps import (
+    PortfolioImportServiceDep,
+    PortfolioRepoDep,
+    PortfolioServiceDep,
+    get_claims,
+)
+from app.controllers.uploads import IMPORT_BODY, ImportFormDep
+from app.schemas import portfolio as schemas
+
+router = APIRouter(
+    prefix="/api/v1/portfolios",
+    tags=["portfolios"],
+    dependencies=[Depends(get_claims)],
+    responses={
+        404: {"description": "Carteira, ativo ou lançamento não encontrado."},
+        503: {"description": "Carteira ainda não disponível."},
+    },
+)
+
+_REFUSED = {409: {"description": "Pedido recusado; `detail` traz o motivo para a pessoa."}}
+_Symbol = Annotated[str, Path(pattern=r"^[A-Za-z0-9]{1,20}$", description="ex.: PETR4")]
+
+
+@router.get("")
+def list_portfolios(repo: PortfolioRepoDep) -> list[schemas.PortfolioOut]:
+    """Carteiras reais, da mais antiga para a mais nova. Lista vazia: ainda não tem.
+
+    As simuladas ficam em `/simulations`, para nunca entrarem na soma do que é real.
+    """
+    rows = repo.list_portfolios()
+    return [schemas.PortfolioOut.model_validate(row) for row in rows if row["kind"] == "real"]
+
+
+@router.post("", status_code=status.HTTP_201_CREATED, responses=_REFUSED)
+def create_portfolio(payload: schemas.PortfolioIn, repo: PortfolioRepoDep) -> schemas.PortfolioOut:
+    """Cria a carteira. Repetir com o mesmo nome e tipo devolve a que já existe."""
+    return schemas.PortfolioOut.model_validate(repo.get_or_create(payload.name, payload.kind))
+
+
+@router.get("/{portfolio_id}/summary")
+def get_summary(portfolio_id: UUID, service: PortfolioServiceDep) -> schemas.SummaryOut:
+    """Valor, posições, resultado do ano e o que precisa da pessoa."""
+    return service.summary(str(portfolio_id))
+
+
+@router.get("/{portfolio_id}/performance")
+def get_performance(
+    portfolio_id: UUID, service: PortfolioServiceDep, period: schemas.Period = "ytd"
+) -> schemas.PerformanceOut:
+    """Rentabilidade ponderada pelo tempo, com CDI e Ibovespa desde a mesma data."""
+    return service.performance(str(portfolio_id), period)
+
+
+@router.get("/{portfolio_id}/income")
+def get_income(portfolio_id: UUID, service: PortfolioServiceDep) -> schemas.PortfolioIncomeOut:
+    """Proventos a receber e recebidos, conforme a quantidade na data-com."""
+    return service.income(str(portfolio_id))
+
+
+@router.get("/{portfolio_id}/risk")
+def get_risk(portfolio_id: UUID, service: PortfolioServiceDep) -> schemas.RiskOut:
+    """Raio-X: concentração, oscilação, maior queda e sensibilidade ao Ibovespa."""
+    return service.risk(str(portfolio_id))
+
+
+@router.get("/{portfolio_id}/signals")
+def list_portfolio_signals(
+    portfolio_id: UUID, service: PortfolioServiceDep
+) -> list[schemas.PortfolioSignalOut]:
+    """Sinais dos ativos que a pessoa tem, os novos primeiro. Nunca diz o que fazer."""
+    return service.signals(str(portfolio_id))
+
+
+@router.get("/{portfolio_id}/transactions")
+def list_transactions(
+    portfolio_id: UUID,
+    service: PortfolioServiceDep,
+    symbol: Annotated[Optional[str], Query(pattern=r"^[A-Za-z0-9]{1,20}$")] = None,
+) -> list[schemas.TransactionOut]:
+    """Lançamentos, do mais recente para o mais antigo."""
+    return service.transactions(str(portfolio_id), symbol and symbol.upper())
+
+
+@router.post(
+    "/{portfolio_id}/transactions", status_code=status.HTTP_201_CREATED, responses=_REFUSED
+)
+def create_transaction(
+    portfolio_id: UUID, payload: schemas.TransactionIn, service: PortfolioServiceDep
+) -> schemas.TransactionOut:
+    """Lança compra, venda, posição que a pessoa já tem ou evento da empresa."""
+    return service.add(str(portfolio_id), payload)
+
+
+@router.put("/{portfolio_id}/transactions/{transaction_id}", responses=_REFUSED)
+def update_transaction(
+    portfolio_id: UUID,
+    transaction_id: UUID,
+    payload: schemas.TransactionIn,
+    service: PortfolioServiceDep,
+) -> schemas.TransactionOut:
+    """Corrige um lançamento, inclusive importado. O mesmo arquivo não o traz de volta."""
+    return service.update(str(portfolio_id), str(transaction_id), payload)
+
+
+@router.delete(
+    "/{portfolio_id}/transactions/{transaction_id}", status_code=status.HTTP_204_NO_CONTENT
+)
+def delete_transaction(
+    portfolio_id: UUID, transaction_id: UUID, service: PortfolioServiceDep
+) -> Response:
+    """Exclui um lançamento. Se veio de arquivo, importar de novo o traz de volta."""
+    service.delete(str(portfolio_id), str(transaction_id))
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{portfolio_id}/imports/preview",
+    openapi_extra=IMPORT_BODY,
+    responses={400: {"description": "Envio inválido."}, 413: {"description": "Mais de 15 MB."}},
+)
+def preview_import(
+    portfolio_id: UUID, form: ImportFormDep, service: PortfolioImportServiceDep
+) -> schemas.ImportPreviewOut:
+    """Mostra o que entraria, sem gravar. Cada arquivo recusado traz o motivo em `error`."""
+    return service.preview(str(portfolio_id), form.files, form.resolutions)
+
+
+@router.post(
+    "/{portfolio_id}/imports",
+    status_code=status.HTTP_201_CREATED,
+    openapi_extra=IMPORT_BODY,
+    responses={
+        400: {"description": "Envio inválido."},
+        413: {"description": "Mais de 15 MB."},
+        **_REFUSED,
+    },
+)
+def create_import(
+    portfolio_id: UUID, form: ImportFormDep, service: PortfolioImportServiceDep
+) -> schemas.ImportResultOut:
+    """Importa os mesmos arquivos da prévia, com as respostas em `resolutions`."""
+    return service.run(str(portfolio_id), form.files, form.resolutions)
+
+
+@router.get("/{portfolio_id}/imports")
+def list_imports(portfolio_id: UUID, repo: PortfolioRepoDep) -> list[schemas.ImportBatchOut]:
+    """Importações feitas, da mais recente para a mais antiga."""
+    return [schemas.ImportBatchOut.model_validate(row) for row in repo.imports(str(portfolio_id))]
+
+
+@router.delete("/{portfolio_id}/imports/{batch_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_import(portfolio_id: UUID, batch_id: UUID, repo: PortfolioRepoDep) -> Response:
+    """Desfaz uma importação: saem os lançamentos que ela criou."""
+    if not repo.delete_import(str(portfolio_id), str(batch_id)):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Importação não encontrada.")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{portfolio_id}/resolutions")
+def resolve_symbols(
+    portfolio_id: UUID, payload: list[schemas.ResolutionIn], service: PortfolioServiceDep
+) -> schemas.ResolvedOut:
+    """Responde, depois da importação, qual é o ativo de um código não reconhecido."""
+    return schemas.ResolvedOut(transactions=service.resolve(str(portfolio_id), payload))
+
+
+@router.get("/{portfolio_id}/differences")
+def list_differences(
+    portfolio_id: UUID, service: PortfolioServiceDep
+) -> list[schemas.DifferenceOut]:
+    """Ativos em que a quantidade calculada não bate com a última Posição importada."""
+    return service.differences(str(portfolio_id))
+
+
+@router.post("/{portfolio_id}/differences/{symbol}/adjust", status_code=status.HTTP_201_CREATED)
+def adjust_difference(
+    portfolio_id: UUID, symbol: _Symbol, service: PortfolioServiceDep
+) -> schemas.TransactionOut:
+    """Aceita a quantidade da B3, com um lançamento de ajuste pelo preço médio atual."""
+    return service.adjust(str(portfolio_id), symbol.upper())

@@ -1,19 +1,27 @@
+<script setup lang="ts">
+useThemeFromAccount()
+</script>
+
 <template>
-  <div class="flex min-h-dvh flex-col">
+  <div class="flex min-h-dvh">
     <a
       href="#conteudo"
-      class="sr-only rounded-md bg-elevated px-4 py-2 text-[14px] text-hi focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70]"
+      class="sr-only z-50 rounded-control bg-primary px-4 py-3 text-inverted focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
     >Ir para o conteúdo</a>
 
-    <AppHeader />
+    <AppSidebar />
 
     <main
       id="conteudo"
-      class="flex-1 pb-[calc(var(--cf-tabbar-h)+8px)] md:pb-0"
+      tabindex="-1"
+      class="min-w-0 flex-1 px-4 pt-5 pb-[calc(var(--ic-tab-bar)+32px)] outline-none md:px-7 md:pt-7 md:pb-18 wide:px-10"
     >
-      <slot />
+      <div class="mx-auto w-full max-w-[1128px]">
+        <ServerWaking />
+        <slot />
+      </div>
     </main>
 
-    <AppTabBar />
+    <AppBottomNav />
   </div>
 </template>

@@ -13,6 +13,7 @@ from app.market_data.calendar import HISTORY_START, closed_sessions
 from app.market_data.models import Benchmark, Market
 from app.market_data.ports import BenchmarkProvider, DailyBarsProvider
 from app.market_data.quality import keep_valid, suspect_jumps, was_readjusted
+from app.market_data.splits import find_split
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
@@ -26,14 +27,22 @@ _MAX_FAILURE_RATE = 0.05
 
 @dataclass
 class BarsReport:
-    """Outcome of one price ingestion."""
+    """Outcome of one price ingestion.
+
+    ``assets``, ``failed`` and ``stale`` cover the forecast universe. The others, followed
+    only because someone holds them, may trade once a week: missing them is expected and
+    goes to ``others_missing``. ``splits`` holds ``asset_id``, ``ex_date`` and ``ratio``, as
+    text: the history of runs keeps it for the simulated portfolios.
+    """
 
     assets: int = 0
     rows: int = 0
     failed: list[str] = field(default_factory=list)
     stale: list[str] = field(default_factory=list)
+    others_missing: list[str] = field(default_factory=list)
     reloaded: list[str] = field(default_factory=list)
     suspect: list[str] = field(default_factory=list)
+    splits: list[dict] = field(default_factory=list)
 
     @property
     def is_acceptable(self) -> bool:
@@ -59,21 +68,32 @@ def ingest_bars(
     report = BarsReport()
     for asset in assets_repo.list_active(Market.B3):
         symbol, recent = asset["symbol"], stored.get(asset["id"], {})
-        report.assets += 1
+        in_universe = asset.get("forecast_enabled", True)
+        report.assets += in_universe
         try:
-            bars = []
+            bars, split = [], None
             if recent:
                 bars = keep_valid(provider.fetch_bars(symbol, window_start), known_sessions)
+                split = find_split(recent, bars)
             if not recent or was_readjusted(recent, bars):
                 bars = keep_valid(provider.fetch_bars(symbol, HISTORY_START), known_sessions)
                 report.reloaded.append(symbol)
             report.rows += bars_repo.upsert(asset["id"], bars, provider.source)
+            if split:
+                report.splits.append(
+                    {
+                        "asset_id": asset["id"],
+                        "ex_date": split.ex_date.isoformat(),
+                        "ratio": str(split.ratio),
+                    }
+                )
         except Exception as error:
             logger.exception("Preços de %s falharam.", symbol)
-            report.failed.append(f"{symbol}: {type(error).__name__}")
+            missing = report.failed if in_universe else report.others_missing
+            missing.append(f"{symbol}: {type(error).__name__}")
         else:
             if not bars or bars[-1].trade_date < last_session:
-                report.stale.append(symbol)
+                (report.stale if in_universe else report.others_missing).append(symbol)
             report.suspect += [
                 f"{symbol} {day}: {change:+.0%}" for day, change in suspect_jumps(bars)
             ]

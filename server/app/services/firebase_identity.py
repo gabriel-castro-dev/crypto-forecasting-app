@@ -73,6 +73,17 @@ class FirebaseIdentityService:
             )
             return False
 
+    def delete_user(self, uid: str) -> None:
+        """Remove the mirrored user. Deleting what does not exist is a success.
+
+        Args:
+            uid: Supabase user id, reused as the Firebase uid.
+        """
+        try:
+            self.auth.delete_user(uid)
+        except self.auth.UserNotFoundError:
+            pass
+
     def mint_custom_token(self, uid: str) -> str:
         """Mint a short-lived Firebase custom token for this user.
 

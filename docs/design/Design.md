@@ -41,11 +41,12 @@ Mostrar **no máximo um**, o primeiro que for verdade:
 | 1 | Sem carteira | Convite ocupa o topo da tela | Importar da B3 · Lançar à mão |
 | 2 | Ordem preparada sem resposta | Você já executou esta ordem? | Já executei · Ver ordem |
 | 3 | Ordem preparada que venceu, perguntada **uma única vez** | Esta ordem venceu. Você chegou a executar? | Já executei · Não executei |
-| 4 | Ativo não reconhecido deixado para depois | Um ativo precisa de você | Resolver |
-| 5 | Quantidade diferente da informada pela B3 | Uma quantidade não bate | Conferir |
-| 6 | Último lançamento há mais de 45 dias e nenhuma ordem executada depois | Sua carteira mudou desde novembro? | Atualizar carteira · Não mudou |
+| 4 | Mês fechado com ganho a apurar e prazo ainda aberto (fase 6) | Suas vendas de novembro tiveram ganho | Ver vendas · Já resolvi |
+| 5 | Ativo não reconhecido deixado para depois | Um ativo precisa de você | Resolver |
+| 6 | Quantidade diferente da informada pela B3 | Uma quantidade não bate | Conferir |
+| 7 | Último lançamento há mais de 45 dias e nenhuma ordem executada depois | Sua carteira mudou desde novembro? | Atualizar carteira · Não mudou |
 
-"Não mudou" esconde o passo 6 por 45 dias. Dado atrasado **não** é próximo passo, porque a pessoa não pode resolver: aparece na linha de data (seção 9).
+"Não mudou" esconde o passo 7 por 45 dias. Dado atrasado **não** é próximo passo, porque a pessoa não pode resolver: aparece na linha de data (seção 9).
 
 ### O que mudou no seu dinheiro
 
@@ -53,9 +54,28 @@ Até 3 itens, nesta ordem, sem repetir ativo:
 
 1. Provento anunciado ou pago desde o último pregão.
 2. Ativo que mais pesou no resultado do dia, para cima ou para baixo, se passar de 0,1% da carteira.
-3. Sinal novo em ativo que a pessoa tem: preço fora da faixa ou mudança de risco.
+3. Fato relevante de ativo da pessoa, publicado desde o último pregão. No máximo um: o do ativo com maior peso.
+4. Sinal novo em ativo que a pessoa tem: preço fora da faixa ou mudança de risco.
+
+A ordem acima decide quem entra. Na tela, o que mais pesou no dia vem primeiro.
 
 Nenhum item: "Nada importante mudou no último pregão."
+
+**Notícias no Início (fase 9).** Entram nesta lista, sem bloco próprio ([mockup](mockups/v4/inicio-noticias-desktop-claro.png)):
+
+- Se o ativo que mais pesou teve variação forte **e** há texto daquele período, a linha ganha "Veja o que saiu nesse dia." e abre a página do ativo em "Por que mexeu?".
+- Fato relevante vira item próprio: "WEGE3 publicou um fato relevante". Abre a página do ativo, em Notícias e documentos.
+- **Manchete de jornal nunca aparece no Início.** Notícia sem variação forte fica só na página do ativo.
+
+Por quê: a pergunta do Início é sobre dinheiro, e a notícia só interessa ali quando ajuda a entender uma mudança. Um bloco próprio ficaria vazio na maioria dos dias, porque poucos ativos têm cobertura, e nos outros viraria lista de manchetes. O limite de 3 itens continua.
+
+**Mudança de regra no Início (fase 6).** Entra nesta lista ([mockup](mockups/v4/inicio-mudanca-desktop-claro.png)), no máximo uma, e só se **tudo** for verdade:
+
+- pode afetar a carteira: a pessoa tem ativo de um tipo listado no aviso;
+- é nova para ela: não foi aberta neste aparelho e saiu há até 30 dias;
+- a regra vai valer, ou começou a valer há até 30 dias quando o aviso foi publicado. Regra antiga publicada agora fica só em Mudanças.
+
+Ela ocupa a terceira vaga, à frente do fato relevante e do sinal novo, porque aparece poucas vezes por ano e some ao ser aberta. Duas no mesmo período: a que começa a valer primeiro. Título do aviso na primeira linha; na segunda, "Regra nova em 01/01/2027. Pode afetar KNCR11 e HGLG11."
 
 ## 3. Navegação
 
@@ -86,10 +106,22 @@ Nenhum item: "Nada importante mudou no último pregão."
 
 **A Carteira reúne só investimentos da B3 por enquanto.** A tela de importação diz isso. Na página de um ativo de cripto não há "Na sua carteira" nem "Preparar ordem".
 
+**Mudanças (fase 6).** A barra inferior continua com cinco itens. A pessoa chega por quatro caminhos:
+
+| Onde | Como |
+|---|---|
+| Desktop | item "Mudanças" na barra lateral, depois de Ordens, ícone `landmark` |
+| Celular | linha "Mudanças nas regras" no topo do Perfil (`perfil-mudancas`), com "1 nova pode afetar sua carteira" quando houver |
+| Início | item em "O que mudou", só quando for nova e puder afetar a carteira |
+| Link direto | `/mudancas` e `/mudancas/{id}` podem ser compartilhados |
+
+Por quê: é uma tela de poucas visitas por ano. Um sexto item apertaria os cinco que a pessoa usa sempre, e o Início já avisa quando importa.
+
+**Sem aviso publicado, o item da barra lateral e a linha do Perfil não existem.** A lista de avisos vem no próprio site, então o menu sabe disso sem consultar a API e não pisca. Quem abrir `/mudancas` pelo endereço vê a tela vazia (`mudancas-vazia`).
+
 **Lugares reservados**, sem nada visível até existirem:
 
-- **Mudanças** (impostos e regras): item em "O que mudou" com ícone `landmark`, que abre `/mudancas`. Quando a tela existir, entra na barra lateral depois de Ordens e, no celular, como linha no Perfil. A barra inferior continua com cinco itens.
-- **Termômetro de sentimento:** bloco na página do ativo, logo abaixo de Sinais, no mesmo formato de lista. Frase, quantidade de textos e data. Nunca dentro da Faixa provável, porque não entra na previsão.
+- **Tom das notícias e Humor do mercado:** só existem se o sentimento passar no teste da fase 9. O tom entra no topo de Notícias e documentos, na página do ativo; o humor, em Descobrir, acima da lista, no modo Ações. Regras na seção 8.
 
 **Redirecionamentos:** `/graficos` e `/previsoes` vão para `/ativo/crypto/{symbol}` (sem símbolo, para `/descobrir`); `/mercado` vai para `/descobrir?mercado=crypto`; `/preferencias` vai para `/perfil`. Preservar `symbol` e `tf`.
 
@@ -166,7 +198,7 @@ Arquivos em [`brand/`](brand/). Símbolo redesenhado sobre o contorno do origina
 
 - Painel com borda só para lista, tabela, gráfico e formulário de resumo. Valor, título e frase ficam direto no fundo. **Nunca painel dentro de painel.**
 - Distância entre seções: 36 px; 28 no celular. Entre título e conteúdo: 12.
-- **Ordem no celular, página do ativo:** preço e ações, Faixa provável, Na sua carteira, gráfico, Sinais, Proventos. A ordem do HTML deve ser esta, com a grade reposicionando no desktop, para o leitor de tela e o Tab seguirem a mesma sequência.
+- **Ordem no celular, página do ativo:** preço e ações, Por que mexeu? (se houver), Faixa provável, Na sua carteira, gráfico, Sinais, Notícias e documentos, Proventos. A ordem do HTML deve ser esta, com a grade reposicionando no desktop, para o leitor de tela e o Tab seguirem a mesma sequência.
 
 ## 6. Componentes
 
@@ -188,6 +220,11 @@ Exemplos nos dois temas: [`componentes.html`](prototypes/v4/componentes.html).
 | Aviso | `UAlert` | três tipos: próximo passo, erro, feito |
 | Selo | `UBadge` outline | ícone + texto; "Simulado" com borda tracejada |
 | Ajuda `?` | `UPopover` | abre com toque, clique e Enter; até duas frases |
+| Linha de mudança | própria, sobre Lista | título inteiro, ativos que pode afetar, selo de data; seta à direita |
+| Vendido contra o limite | própria | barra de 14 px em `c1`, com contorno; acima do limite, um traço marca onde ele fica. Texto embaixo diz "Dentro do limite" ou "Acima do limite". Sem verde, vermelho, porcentagem ou "quanto falta" |
+| Linha de notícia | própria, sobre Lista | manchete inteira, sem cortar; embaixo, fonte e data; ícone `external-link` à direita. A linha toda é o link |
+| Documento oficial | a mesma linha | ícone `file-text` e "Documento oficial" antes da fonte |
+| Tom (futuro) | própria | rótulo, frase, três contagens com ícone e base; sem cor de alta ou baixa |
 | Data do dado | própria | relógio + texto; atrasado troca por alerta em `notice-text` |
 
 ### Estados
@@ -207,7 +244,7 @@ Exemplos nos dois temas: [`componentes.html`](prototypes/v4/componentes.html).
 
 | | Ocultar valores (ícone de olho) |
 |---|---|
-| Esconde | total e variação em reais; quantidade, preço médio e valor de cada posição, também em "Na sua carteira"; proventos da pessoa, recebidos e futuros; valores dentro de frases ("−R$ 101,88 na sua carteira"); total e saldo no resumo e na lista de ordens; carteira simulada; quantidades em "Uma quantidade não bate"; gráficos em reais, trocados por uma frase |
+| Esconde | total e variação em reais; quantidade, preço médio e valor de cada posição, também em "Na sua carteira"; proventos da pessoa, recebidos e futuros; valores dentro de frases ("−R$ 101,88 na sua carteira"); total e saldo no resumo e na lista de ordens; carteira simulada; vendas, resultado e prejuízo em Vendas e imposto, com a barra trocada pela frase "Dentro do limite" ou "Acima do limite"; quantidades em "Uma quantidade não bate"; gráficos em reais, trocados por uma frase |
 | Continua visível | porcentagens; preço de mercado; provento por ação ou cota; preço limite e quantidade que a pessoa acabou de digitar |
 | Resumo da ordem | o botão principal vira **Mostrar valores**; depois do toque, revela aquele resumo e volta a confirmar. Ninguém confirma sem ver o total |
 
@@ -269,6 +306,7 @@ Arquivos em `mockups/v4/{nome}-{desktop|celular}-{claro|escuro}.png`; protótipo
 | Início sem carteira | `inicio-sem-carteira` | Como começo? | Convite, três linhas do que a pessoa verá depois e o link "Olhar o mercado". `/carteira` sem carteira mostra a mesma tela |
 | Descobrir `/descobrir` | `descobrir`, `descobrir-cripto` | O que existe no mercado? | Listas: Mais negociados, Maiores altas, Maiores baixas. Estado na URL: `mercado`, `tipo`, `lista`, `q`. 20 por vez. Altas e baixas só com ativos que negociaram mais de R$ 1 milhão no dia |
 | Ativo `/ativo/{market}/{symbol}` | `ativo`, `ativo-cripto` | Quanto vale e o que pode acontecer? | "Na sua carteira" só aparece se a pessoa tem o ativo, com o link "Lançar compra ou venda" já com o ativo escolhido. Quem não tem vê no lugar só o link "Já tenho este ativo". FII: "por cota" no lugar de "por ação" |
+| Ativo, com notícias (fase 9) | `ativo-noticias`, `ativo-sem-noticias` | O que saiu sobre ele? | Regras abaixo, em Notícias |
 | Ativo, modo avançado | `ativo-avancado` | | Acrescenta velas, médias, IFR, indicadores e a previsão em números. A chave vale para todos os ativos e fica nas preferências. Nada do modo simples some |
 | Carteira `/carteira?aba=` | `carteira`, `-desempenho`, `-proventos`, `-raio-x` | O que tenho e como vai? | Valor sempre no topo. Posições ordenadas por valor. "Adicionar" abre duas opções (`carteira-adicionar`): "Lançar compra ou venda" e "Atualizar pelo arquivo da B3". Menu no desktop, folha no celular. No celular, a frase "Resultado desde a compra, sem proventos" fica acima da lista |
 | Importar `/carteira/importar` | `importar`, `importar-conferir`, `carteira-importada` | Como trago minha carteira? | Escolher já envia. Aceita vários arquivos de uma vez, de Movimentação e de Posição; o tipo é detectado e a prévia é uma só. Ativo não reconhecido não impede importar o resto e volta como próximo passo. No celular, "Escolha o arquivo", sem falar em soltar |
@@ -279,6 +317,9 @@ Arquivos em `mockups/v4/{nome}-{desktop|celular}-{claro|escuro}.png`; protótipo
 | Ordem `/ordens/{id}` | `ordem-preparada`, `ordem-simulada`, `ordem-executada` | O que faço agora? | Copiar só em código, quantidade e preço. "Já executei" abre com a quantidade preparada, a data de hoje e o limite como preço, com o aviso "Este é o seu limite. Troque pelo preço da nota". Em ordem a preço do momento, o preço vem vazio |
 | Placar `/placar` | `placar` | Dá para confiar? | Entrada pela Faixa provável. Menos de 100 previsões encerradas: mostrar "34 previsões encerradas, ainda é pouco para uma conclusão", sem os 100 pontos |
 | Perfil `/perfil` | `perfil`, `perfil-apagar` | | Nome salva ao sair do campo; tema e chaves, na hora |
+| Mudanças `/mudancas` (fase 6) | `mudancas`, `mudancas-vazia` | O que mudou para quem investe? | Regras abaixo |
+| Mudança `/mudancas/{id}` (fase 6) | `mudanca` | Isso me afeta? O que faço? | Regras abaixo |
+| Vendas e imposto `/carteira/imposto` (fase 6) | `vendas`, `vendas-acima`, `carteira-vendas` | Quanto vendi no mês? | Regras abaixo |
 | Entrada | `login`, `login-erro`, `criar-conta`, `confirmar-email`, `senha-esqueci`, `senha-nova` | | Rotas atuais mantidas. No celular, login e cadastro abrem com a frase que explica o app. Sem vídeo. Nunca confirmar se um e-mail existe |
 
 **Proventos.** Futuros antes dos recebidos. "Anunciado" e "Pago" sempre em texto. "Você vai receber" soma só os anunciados para os próximos 30 dias, já com o desconto estimado; cada linha traz "Ter até {data}". O valor grande é o líquido, com "R$ 35,50 antes do imposto" embaixo.
@@ -291,6 +332,81 @@ Arquivos em `mockups/v4/{nome}-{desktop|celular}-{claro|escuro}.png`; protótipo
 | BDR e qualquer outro | sem regra modelada | "antes do imposto" na linha **e** no total |
 
 Conferido em 30/12/2026 no texto do Planalto: [LC 224/2025, arts. 8º e 14](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp224.htm), [Lei 9.249/1995, art. 9º, § 2º](https://www.planalto.gov.br/ccivil_03/leis/l9249.htm), [Lei 15.270/2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm) e [Lei 11.033/2004, art. 3º](https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l11033.htm). A LC 224 não prevê outra alíquota de JCP para 2027, e não achamos mudança aprovada; repetir a conferência em janeiro. Alíquota e data de início ficam em configuração do servidor, nunca na tela.
+
+**Mudanças (fase 6).** Os textos dos mockups são rascunhos, ainda não aprovados.
+
+*Lista*
+
+- Com carteira: "Podem afetar sua carteira" e depois "Outras mudanças". Sem carteira, com erro na API ou enquanto ela acorda: uma lista só, sem os ativos. A tela nunca espera a API.
+- Ordem: as que ainda vão valer, da mais próxima para a mais distante; depois as que já valem, da mais recente para a mais antiga. Sem filtro enquanto houver menos de 15.
+- A linha mostra o título, "Pode afetar KNCR11 e HGLG11" e o selo "Vai valer em {data}" ou "Vale desde {data}". Mais de 3 ativos: "KNCR11, HGLG11 e mais 2". O resto fica no detalhe, para a lista ser lida de uma vez.
+
+*Detalhe*, sempre nesta ordem: título, selo, "Pode afetar sua carteira", O que muda, Para quem, A partir de quando, O que fazer, Fonte oficial e "Conferido em {data}".
+
+- "Pode afetar" lista os ativos com link e a nota do aviso, como "Não sabemos quais fundos têm esses títulos". Nunca dizer "afeta". Sem ativo relacionado, o bloco some; se o aviso tiver nota, ela vai para o fim de "Para quem".
+- Aviso corrigido: "Corrigido em {data}: {o que mudou}", logo abaixo do selo. Volta a contar como novo.
+- Fonte abre em outra aba. Endereço de aviso que não existe: "Não encontramos este aviso" e link para a lista.
+
+**Vendas e imposto (fase 6).** Página própria, e não aba da Carteira: quatro abas já ocupam a largura do celular, e quem investe no longo prazo vende poucas vezes. Entradas:
+
+- linha "Vendas e imposto" no fim da aba Posições (`carteira-vendas`), quando houver ao menos uma venda no histórico;
+- aviso rápido depois de lançar uma venda: "Venda salva. Ver vendas do mês";
+- próximo passo do Início, com prazo aberto.
+
+Ordem da tela:
+
+1. **Lembrete**, só com prazo aberto. "Novembro teve ganho acima do limite. Pela regra geral, o prazo de pagamento é 30/12." Em FII, ETF e BDR: "Novembro teve ganho com FIIs". Aparece em qualquer mês que a pessoa abrir. "Já resolvi" esconde naquele aparelho.
+2. **Mês**, com setas. Abre no mês atual ou, com lembrete, no mês dele. Mês em andamento: "Você vendeu R$ 4.210,00 em ações até agora, em dezembro".
+3. **Vendido contra o limite**, com a regra em duas frases e "Vendas feitas fora desta carteira também contam para o limite."
+4. **Resultado do mês**, só com os grupos que tiveram venda. Se algo ficou fora, selo "Conta parcial".
+5. **Ficou fora da conta**, com ativo, data, valor e motivo. Venda sem custo tem o link "Lançar a compra".
+6. **Prejuízo a compensar**, separado em "Ações, ETFs e BDRs" e "FIIs", com a data do primeiro lançamento.
+7. **Outros meses** do ano, só os que tiveram venda; toque troca o mês.
+8. **Para calcular e pagar**, com o link do ReVar. Some se o lembrete já estiver na tela.
+
+| Situação | O que muda |
+|---|---|
+| Sem carteira | o convite do Início |
+| Nenhuma venda no mês | "Nenhuma venda em dezembro." sem barra; prejuízo e outros meses continuam |
+| Nenhuma venda no histórico | "Você ainda não lançou nenhuma venda." |
+| Acima do limite, com prejuízo | "Acima do limite", resultado negativo e o prejuízo somado ao acumulado; sem lembrete |
+| Mais de uma carteira real | "Esta conta usa só esta carteira. O limite vale para a soma de todas." |
+| Bonificação sem valor | "O ganho pode estar maior que o real: uma bonificação está sem valor." |
+| Venda de ETF | "Se o ETF for de renda fixa, a regra é outra." |
+
+Nunca mostrar valor a pagar, alíquota sobre o número da pessoa, "você deve", "ainda pode vender" ou quanto falta para o limite. "Ganho depois do prejuízo" leva sempre "Não é o valor do imposto".
+
+**Notícias (fase 9).** Dois blocos na página do ativo. As manchetes e os jornais dos mockups são inventados.
+
+*Por que mexeu?*
+
+- Só aparece quando a última sessão teve variação forte, pela regra do plano da fase. Some no pregão seguinte.
+- Abre com o fato: "PETR4 caiu 2,14% em 29/12. No mesmo dia, o Ibovespa subiu 0,58%." Em cripto, a comparação é com o Bitcoin; no próprio Bitcoin, sem comparação.
+- Depois, até 3 textos do período, documentos oficiais primeiro, com a frase "Saíram perto dessa data. Isso não quer dizer que foram a causa."
+- Sem texto: "Não encontramos notícia nem documento perto dessa data." O bloco continua, porque a comparação com o índice já ajuda.
+- Nunca escrever "por causa de", "após" ou "puxada por".
+
+*Notícias e documentos*
+
+- 3 itens, do mais novo ao mais antigo; "Mostrar mais" abre de 10 em 10, na mesma página. Embaixo, "Atualizado hoje, 07:40", sem prometer horário.
+- O que já está em "Por que mexeu?" não se repete; nesse caso, o título vira "Outras notícias e documentos". Se não sobrar nenhum, o bloco some.
+- Link abre em outra aba, com `rel="noopener noreferrer"`. Manchete é texto puro, nunca `v-html`.
+- Sem nenhuma: uma frase, sem painel vazio, com os nomes das fontes ligadas.
+- 503 ou erro: os dois blocos somem. É conteúdo de apoio, e um aviso em todo ativo só atrapalharia. Exceção à regra da seção 9.
+
+*Tom das notícias e Humor do mercado: futuro.* Desenho em [`futuro-tom`](mockups/v4/futuro-tom-desktop-claro.png). **Não implementar antes de o sentimento passar no teste** ([ADR-0013](../adr/0013-noticias-e-sentimento.md)). Até lá, nada aparece, nem "em breve".
+
+| Situação | Frase |
+|---|---|
+| Negativas passam das positivas em 2 ou mais | Mais negativas que positivas |
+| Positivas passam das negativas em 2 ou mais | Mais positivas que negativas |
+| Diferença de até 1 | Tom dividido |
+| Neutras são mais da metade (vale antes das outras) | Maioria neutra |
+| Abaixo do mínimo | Dados insuficientes + "2 textos em 7 dias. Precisamos de pelo menos 5, de 3 fontes." |
+
+- Sempre com contagens e base ("12 textos de 4 fontes, em 7 dias"). Sem nota de 0 a 100, ponteiro, rosto ou cor de alta e baixa.
+- Com dados insuficientes, não mostrar as contagens por tom, e nunca pôr o humor do mercado no lugar.
+- Não vira sinal, não entra na Faixa provável, não aparece no Início nem perto de Simular e Preparar ordem.
 
 **Raio-X** abre com uma frase, sem julgamento: "Sua maior posição é ITUB4, com 1/5 da carteira. As 3 maiores somam 49%." Embaixo, a referência neutra: "Se os 7 ativos tivessem partes iguais, cada um teria 14,3%." Usar fração (1/2, 1/3, 1/4, 1/5, 1/10) só quando a diferença for de até 1 ponto; senão, porcentagem. Com até 3 ativos, omitir a segunda frase.
 
@@ -333,6 +449,9 @@ Cada bloco carrega e falha sozinho. Uma falha em Proventos não derruba Posiçõ
 | Dado atrasado | falta o fechamento de uma sessão já coletável (depois das 9h do dia seguinte) | linha de data com alerta e "no pregão de 23/12" no lugar de "no último pregão" | `estado-atrasado` |
 | Vazio | sem ordens, sem resultado | o que é, por que está vazio, uma ação | `estado-vazio-ordens`, `estado-busca-vazia` |
 | Arquivo recusado | formato, tamanho ou conteúdo | motivo exato e "Escolher outro arquivo" | `estado-arquivo-recusado` |
+| Sem mudança publicada | nenhum aviso aprovado | menu e Perfil sem o item; no endereço, "Nenhuma mudança publicada" | `mudancas-vazia` |
+| Conta parcial | alguma venda ficou fora | selo no resultado e a lista do que faltou | `vendas-acima` |
+| Sem notícias | nenhuma ligada ao ativo em 90 dias | frase única com as fontes; "Por que mexeu?" fica, se houver variação forte | `ativo-sem-noticias` |
 | Sem previsão | 404 ou ativo fora do universo | o bloco Faixa provável dá lugar a "Ainda não há histórico suficiente para uma faixa." Sinais sem itens somem | |
 | Sessão vencida | 401 após renovar | volta ao login com aviso e retorna à mesma página depois | |
 | Página inexistente | rota ou ativo | "Não encontramos esta página" + busca | |
@@ -365,6 +484,11 @@ Português do Brasil, frase curta, "você". Botão começa com verbo e diz o res
 | Ordem a mercado / limitada | Preço do momento / Definir um limite | |
 | Benchmark | o nome: CDI, Ibovespa | "CDI é a referência da renda fixa." |
 | JCP | JCP | "Juros sobre capital próprio: outra forma de a empresa dividir o lucro. Tem imposto de 17,5%, já descontado antes de cair na sua conta." |
+| Prejuízo a compensar | Prejuízo a compensar | "Perda de vendas passadas que pode abater ganho futuro do mesmo grupo. Precisa ter sido informada na declaração." |
+| Day trade | possível day trade | "Compra e venda do mesmo ativo no mesmo dia. Tem regra própria, que o app não calcula." |
+| DARF | guia de pagamento (DARF) | "Documento usado para pagar imposto federal." |
+| Fato relevante | Fato relevante | "Aviso oficial que a empresa é obrigada a publicar quando algo pode afetar o preço." |
+| Sentimento (futuro) | Tom das notícias; Humor do mercado | "Conta se as manchetes são boas, ruins ou neutras. Não mede o que os investidores pensam." |
 | Provento | Proventos | "Dinheiro que o ativo paga: dividendo, JCP ou rendimento de FII." |
 
 | Situação | Texto |
@@ -392,6 +516,14 @@ Português do Brasil, frase curta, "você". Botão começa com verbo e diz o res
 | Saldo simulado insuficiente | Faltam R$ 1.204,00 de saldo simulado. Diminua a quantidade. |
 | Venda maior que a posição | Você tem 200 ITUB4. Informe até 200. |
 | Falha ao confirmar ordem | Não sabemos se a ordem foi salva. Vamos conferir antes de tentar de novo. |
+| Regra do limite | Regra geral: até R$ 20 mil vendidos em ações no mês, o ganho com ações é isento. Conta o total vendido, não o lucro. ETFs, BDRs e FIIs não têm essa isenção. |
+| Ferramenta oficial | O Investclaro não calcula o imposto. O ReVar, da Receita, é gratuito, faz a conta e emite a guia de pagamento (DARF). |
+| Venda sem custo | Não sabemos o preço de compra. Lançar a compra |
+| Nenhuma mudança | Nenhuma mudança publicada. Quando uma regra ou imposto mudar para quem investe, o aviso aparece aqui, com a fonte oficial. |
+| Sem notícia | Nenhuma notícia encontrada nas fontes que acompanhamos: B3, InfoMoney, Valor e Agência Brasil. |
+| Variação forte sem texto | Não encontramos notícia nem documento perto dessa data. |
+| Variação forte com texto | Saíram perto dessa data. Isso não quer dizer que foram a causa. |
+| Link de notícia, para leitor de tela | {manchete}, {fonte}, {data}, abre em outra aba |
 | Sinal de preço fora da faixa | O preço passou da faixa provável. Previmos até R$ 39,80 em 1 semana; fechou em R$ 40,15. |
 
 Horários de Brasília, sem escrever o fuso. Datas `29/12`; com ano quando não for o corrente. "Hoje" e "ontem" sempre com a data.
@@ -414,6 +546,11 @@ Passo é cada toque ou envio, a partir do Início, com a pessoa já dentro do ap
 | Preparar uma ordem | buscar → escolher → Preparar ordem → quantidade → limite → Preparar ordem | 6 |
 | Dizer que executou | Já executei → conferir o preço → Atualizar carteira | 3 |
 | Ver quanto vai receber | abrir | 0 |
+| Ver o que saiu quando um ativo da carteira caiu | linha em "O que mudou" | 1 |
+| Abrir a notícia | linha em "O que mudou" → manchete | 2 |
+| Entender uma regra nova que pode afetar a carteira | linha em "O que mudou" | 1 |
+| Ver todas as mudanças | barra lateral; no celular, Perfil → Mudanças nas regras | 1 a 2 |
+| Ver quanto vendeu no mês | Carteira → Vendas e imposto | 2 |
 | Comparar com CDI e Ibovespa | abrir; detalhe em Ver desempenho | 0 a 1 |
 | Ver se a previsão acerta | na página do ativo, link da faixa | 1 |
 | Trocar o tema | botão na barra lateral; no celular, Perfil → opção | 1 a 2 |
@@ -473,8 +610,8 @@ Também medidos: texto no convite petróleo, 8,0:1; botão âmbar sobre ele, 6,6
 
 ### Verificação dos protótipos (30/12/2026)
 
-- **axe-core**, regras A e AA: 45 páginas, dois temas, 1440 e 360 px. Nenhuma falha em 180 execuções.
-- **Teclado:** todo controle recebe foco visível, percorrido com Tab nas 45 páginas.
+- **axe-core**, regras A e AA: 57 páginas, dois temas, 1440 e 360 px. Nenhuma falha em 228 execuções, 32 delas nas telas da fase 6.
+- **Teclado:** todo controle recebe foco visível, percorrido com Tab nas 57 páginas.
 - **Largura:** sem rolagem horizontal da página em 320, 360, 820 e 1440 px.
 - **Não testado:** leitor de tela, zoom de 200% e pessoas reais. O protótipo não implementa setas, `Esc` nem retorno de foco; isso se testa no app.
 
@@ -510,9 +647,9 @@ Prefixo `/api/v1`. **Negrito** é rota que nenhum plano prevê.
 | Tela · rota do site | Rotas da API |
 |---|---|
 | Todas | `/health`, `/freshness`, `/preferences` |
-| Início `/` | `/portfolios`, `/portfolios/{id}/summary`, `/income`, `/orders?state=`, **`/portfolios/{id}/signals`** |
+| Início `/` | `/portfolios`, `/portfolios/{id}/summary`, `/income`, `/orders?state=`, **`/portfolios/{id}/signals`**. Fase 9: **`/portfolios/{id}/news-highlights`** |
 | Descobrir `/descobrir` | `/assets?q=`, `/assets/lists` |
-| Ativo `/ativo/{market}/{symbol}` | `/assets/{m}/{s}`, `/bars`, `/events`, `/forecast`, `/signals`, `/forecasts/scorecard`; posição em `/summary` |
+| Ativo `/ativo/{market}/{symbol}` | `/assets/{m}/{s}`, `/bars`, `/events`, `/forecast`, `/signals`, `/forecasts/scorecard`; posição em `/summary`. Fase 9: `/news`, `/moves` |
 | Ativo, modo avançado | as acima e **`/assets/{m}/{s}/indicators`** |
 | Carteira `/carteira?aba=` | `/portfolios/{id}/summary`, `/performance`, `/income`, `/risk` |
 | Importar `/carteira/importar` | `/portfolios/{id}/imports/preview`, `/imports`, **`DELETE …/imports/{batch}`** |
@@ -522,6 +659,8 @@ Prefixo `/api/v1`. **Negrito** é rota que nenhum plano prevê.
 | Ordens `/ordens`, `/ordens/{id}` | `/orders`, `/orders/{id}`, **`POST /orders/{id}/executed`** |
 | Placar `/placar` | `/forecasts/scorecard` |
 | Perfil `/perfil` | `/preferences`, `/account/export`, `DELETE /account` |
+| Mudanças `/mudancas`, `/mudancas/{id}` | nenhuma: arquivos do site; `/portfolios/{id}/summary` só para "pode afetar" |
+| Vendas e imposto `/carteira/imposto` | `/portfolios/{id}/sales-tax?year=` |
 | Entrada | Supabase Auth |
 
 ### Lista final por fase
@@ -590,6 +729,33 @@ A confirmar com o arquivo real: se o valor de JCP na Movimentação já vem líq
 | Cripto | aceitar só `executor` simulado; `executes_at` na próxima virada do dia UTC |
 
 **Fases 3 e 5, compra repetida:** uma ordem marcada como executada cria um lançamento, e o próximo arquivo da B3 traz a mesma compra com outra impressão digital. A prévia precisa casar por ativo, data, operação e quantidade e contar como `existing`.
+
+#### Fase 6
+
+O plano já traz o formato do aviso e quase todos os campos de `/sales-tax`. Falta:
+
+| Onde | Campos |
+|---|---|
+| Aviso (JSON) | nada a acrescentar. A tela usa `title`, `effective_date`, `published_on`, `checked_on`, `affects`, `correction`, `sources` e os quatro textos |
+| `/portfolios/{id}/sales-tax?year=` | por mês, `sales_count` e `calculated_count` em cada grupo ("6 vendas, 4 na conta"); na raiz, `reminder` com `month`, `deadline` e `groups`, também quando o prazo cai em outro ano (dezembro vence em janeiro); `years_with_sales`, para as setas |
+| `/portfolios/{id}/summary` | em `open_issues`, `sales_deadline` (`month`, `deadline`), para o Início não chamar `/sales-tax`; `has_sales`, para a linha em Posições |
+
+Aviso aberto e "Já resolvi" ficam só no aparelho, separados por pessoa, e somem ao sair, como a cópia da seção 9.
+
+**A decidir no plano:** se day trade entra na soma dos R$ 20 mil. O mockup soma, porque o total pode ficar maior que o da regra, mas nunca menor.
+
+#### Fase 9
+
+| Rota | Campos |
+|---|---|
+| `/assets/{m}/{s}/news?limit=&before=` | `id`, `kind` (`news`, `filing`), `filing_type` (`material_fact`, `notice`, `other`), `title`, `source_name` (nome para exibir), `url`, `published_at`; no conjunto, `updated_at` (última coleta concluída), `sources` (nomes das fontes ligadas) e `next_before`, nulo no fim |
+| `/assets/{m}/{s}/moves?limit=1` | `session_date`, `return_pct`, `benchmark` (`IBOV`, `BTC` ou nulo), `benchmark_return_pct`, `is_latest_session`, `items[]` com os campos de `news`, documentos primeiro |
+| **`/portfolios/{id}/news-highlights`** (o plano não prevê) | só dos ativos da carteira, em uma chamada: `moves[]` com `symbol`, `session_date` e `items_count`; `material_facts[]` com `symbol`, `published_at` e `news_id`, desde o último pregão. Depende da fase 3 |
+| `/assets/{m}/{s}/sentiment` e `/markets/{m}/sentiment` (entrega 4, futuro) | `status`, `positive`, `negative`, `neutral`, `texts`, `sources_count`, `window_hours`, `min_texts`, `min_sources`, `model_version`. A frase é montada no site |
+
+O site tira de `/news` o que já veio em `/moves`, comparando `id`.
+
+**A decidir no plano, janela do "Por que mexeu?":** ele vai até as 20h da sessão, mas um texto publicado depois do fechamento não pode ter mexido no preço daquele dia. Proposta: terminar a janela no fechamento, e o que sair depois contar para a sessão seguinte.
 
 ## 14. Pesquisa
 

@@ -13,7 +13,7 @@ const props = withDefaults(defineProps<{
   label: string
   prefix?: string
   variant?: 'line' | 'chip'
-}>(), { prefix: 'SNAPSHOT', variant: 'line' })
+}>(), { prefix: 'Dados', variant: 'line' })
 
 const TOOLTIP = 'Candles e indicadores atualizam 1x/dia (~00:05 UTC); resumo 24h de hora em hora. Nada é tempo real.'
 

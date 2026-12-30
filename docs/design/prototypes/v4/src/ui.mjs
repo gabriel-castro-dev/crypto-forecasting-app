@@ -18,12 +18,13 @@ export function head(title, d) {
 <title>${title} · Investclaro (protótipo)</title><link rel="icon" href="${root(d)}../../brand/favicon.svg"><link rel="stylesheet" href="${root(d)}tokens.css"><link rel="stylesheet" href="${root(d)}app.css"><script src="${root(d)}proto.js"></script></head>`
 }
 const marca = (d, dark) => `${root(d)}../../brand/horizontal-${dark ? 'escuro' : 'claro'}.svg`
-export function page({ title, on, body, d = '', back, search = true, h1 = true, acts = '' }) {
+export function page({ title, on, body, d = '', back, search = true, h1 = true, acts = '', mud = false, faixa = 'Protótipo com dados de exemplo' }) {
+  const lado = mud ? [...NAV, ['Mudanças', 'landmark', 'mudancas.html']] : NAV
   const logo = `<img class="lg" src="${marca(d)}" data-claro="${marca(d)}" data-escuro="${marca(d, 1)}" alt="Investclaro">`
   return `${head(title, d)}
-<body><a class="skip" href="#conteudo">Ir para o conteúdo</a><div class="proto">Protótipo com dados de exemplo</div>
+<body><a class="skip" href="#conteudo">Ir para o conteúdo</a><div class="proto">${faixa}</div>
 <div class="shell"><aside class="side"><div><a class="brand" href="${root(d)}inicio.html" aria-label="Investclaro, início">${logo}</a>
-<nav aria-label="Principal">${NAV.map(([t, ic, h]) => `<a class="nav" href="${root(d)}${h}" ${on === t ? 'aria-current="page"' : ''}>${i(ic)}<span>${t}</span></a>`).join('')}</nav>
+<nav aria-label="Principal">${lado.map(([t, ic, h]) => `<a class="nav" href="${root(d)}${h}" ${on === t ? 'aria-current="page"' : ''}>${i(ic)}<span>${t}</span></a>`).join('')}</nav>
 <div class="foot"><button class="nav" type="button" data-tema>${i('moon', 'so-claro')}${i('sun', 'so-escuro')}<span>Tema escuro</span></button><a class="nav" href="${root(d)}perfil.html" ${on === 'Perfil' ? 'aria-current="page"' : ''}>${i('user-round')}<span>Marina Duarte</span></a></div></div></aside>
 <header class="mbar">${back ? `<a class="ib" style="margin-left:-12px" href="${back[1]}" aria-label="Voltar para ${back[0]}">${i('arrow-left')}</a><span class="t">${h1 === true || !h1 ? title : h1}</span>` : logo}<a class="ib" href="${root(d)}descobrir.html" aria-label="Buscar ativo">${i('search')}</a></header>
 <main class="main" id="conteudo">${h1 || search ? `<div class="top ${back || !h1 ? 'hide-m' : ''}">${back ? `<a class="back" href="${back[1]}">${i('arrow-left', 's')}${back[0]}</a>` : ''}${h1 ? `<h1 ${back ? 'style="font-size:1.375rem"' : ''}>${h1 === true ? title : h1}</h1>` : '<span style="margin-right:auto"></span>'}${acts}${search ? `<a class="inp search" href="${root(d)}descobrir.html">${i('search', 's')}Buscar ação, FII, ETF…<span class="kbd">/</span></a>` : ''}</div>` : ''}

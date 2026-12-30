@@ -4,30 +4,51 @@ import logging
 import sys
 from collections.abc import Callable
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
+
+from postgrest.exceptions import APIError
 
 from app.ingestion.b3_daily import ingest_bars, ingest_benchmark
+from app.ingestion.b3_events import ingest_events
+from app.ingestion.b3_registry import refresh_registry
 from app.ingestion.b3_universe import refresh_universe
 from app.ingestion.klines import ingest_klines
+from app.ingestion.simulated_orders import BarsReader, settle_simulations
 from app.ingestion.tickers import ingest_orderbook_tickers, ingest_ticker_24hr
+from app.market_data.calendar import session_closes
 from app.market_data.http import build_http_client
-from app.market_data.models import Benchmark
+from app.market_data.models import Benchmark, Market, Split
+from app.market_data.providers.b3 import B3Registry
 from app.market_data.providers.bcb import BcbCdi
 from app.market_data.providers.brapi import BrapiCatalog
+from app.market_data.providers.cvm import CvmPayoutNotices
+from app.market_data.providers.fnet import FnetPayoutNotices
 from app.market_data.providers.yahoo import YahooDailyBars, YahooIbovespa
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
+from app.repositories.corporate_events_repository import CorporateEventsRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
+from app.repositories.errors import is_missing_table
 from app.repositories.ingestion_runs_repository import IngestionRunsRepository
 from app.repositories.klines_repository import KlinesRepository
+from app.repositories.market_sessions_repository import MarketSessionsRepository
+from app.repositories.simulations_repository import SimulationsRepository
 from app.repositories.tickers_repository import TickersRepository
 from app.services.binance_market_data_service import BinanceMarketService
+from app.services.payouts_service import PayoutsService
 from config import setup_logging
 
 logger = logging.getLogger(__name__)
 
 # 1d primeiro: klines_1d é permanente e guarda o target do ML.
 _DAILY_INTERVALS = ("1d", "1h", "15m")
+# Avisos lidos na primeira coleta de proventos, ou depois de muito tempo sem uma coleta
+# completa; o que veio antes já está na lista da B3.
+_MAX_EVENTS_PERIOD = timedelta(days=45)
+
+# Desdobramentos vistos nas últimas coletas; o que já entrou na simulação não entra de novo.
+_SPLITS_WINDOW = timedelta(days=30)
 
 
 class IncompleteJobError(Exception):
@@ -42,8 +63,34 @@ def _run_hourly() -> None:
     ingest_ticker_24hr(BinanceMarketService(), TickersRepository())
 
 
+def _settle_simulations(
+    market: Market, read_bars: BarsReader, sources: Callable[[], dict] = dict
+) -> str | None:
+    """Execute simulated orders with the prices just stored.
+
+    Returns:
+        What went wrong, or ``None``. Nobody's prices depend on it, so it never raises.
+    """
+    try:
+        report = settle_simulations(
+            market,
+            SimulationsRepository(),
+            AssetsRepository(),
+            read_bars,
+            datetime.now(timezone.utc),
+            **sources(),
+        )
+    except Exception as error:
+        if isinstance(error, APIError) and is_missing_table(error):
+            logger.warning("Simulação ainda sem tabelas no banco: %s.", error.code)
+            return None
+        logger.error("Simulação %s falhou: %s.", market, type(error).__name__)
+        return f"simulação: {type(error).__name__}"
+    return f"simulação: {report.failed} carteiras" if report.failed else None
+
+
 def _run_daily() -> None:
-    """Ingest every kline interval, isolating failures."""
+    """Ingest every kline interval, isolating failures, then execute simulated orders."""
     market_service, klines_repo = BinanceMarketService(), KlinesRepository()
     failed: list[str] = []
     for interval in _DAILY_INTERVALS:
@@ -52,25 +99,57 @@ def _run_daily() -> None:
         except Exception:
             logger.exception("Ingestão de klines %s falhou.", interval)
             failed.append(interval)
+    # Só no log: falhar aqui pararia as features e as previsões, que dependem deste job. O
+    # que ficou para trás executa no dia seguinte, com o preço do dia certo.
+    _settle_simulations(Market.CRYPTO, klines_repo.daily_bars)
     if failed:
         raise IncompleteJobError(", ".join(failed))
 
 
 def _run_b3_universe() -> None:
     started_at = datetime.now(timezone.utc)
+    assets_repo = AssetsRepository()
     with build_http_client() as client:
         details = refresh_universe(
-            BrapiCatalog(client), YahooDailyBars(client), AssetsRepository(), started_at.date()
+            BrapiCatalog(client), YahooDailyBars(client), assets_repo, started_at.date()
+        )
+        # Setor e ISIN mudam raramente: uma vez por trimestre basta. Falha não desfaz o universo.
+        details["registry_failed"] = refresh_registry(
+            B3Registry(client), assets_repo, assets_repo.list_active(Market.B3)
         )
     IngestionRunsRepository().record(
         "b3-universe", started_at, datetime.now(timezone.utc), details=details
     )
 
 
+def _activate_held_assets() -> None:
+    """Include what people hold in the collection; prices do not stop if this fails."""
+    try:
+        logger.info(
+            "%s ativos de carteiras passam a ter preço.", AssetsRepository().activate_held()
+        )
+    except APIError as error:
+        logger.warning("Ativos de carteiras não incluídos (%s): %s", error.code, error.message)
+
+
+def _recent_splits(now: datetime, found_now: list[dict]) -> dict[int, list[Split]]:
+    """Splits by asset. The last runs are read too, in case one stopped before using its own."""
+    earlier = IngestionRunsRepository().splits_since(now - _SPLITS_WINDOW)
+    splits: dict[int, set[Split]] = {}
+    for row in [*earlier, *found_now]:
+        split = Split(date.fromisoformat(row["ex_date"]), Decimal(row["ratio"]))
+        splits.setdefault(row["asset_id"], set()).add(split)
+    return {
+        asset_id: sorted(found, key=lambda split: split.ex_date)
+        for asset_id, found in splits.items()
+    }
+
+
 def _run_b3_daily() -> None:
-    """Prices first, then benchmarks; one source failing does not stop the others."""
+    """Prices, benchmarks and simulated orders; one part failing does not stop the others."""
     started_at = datetime.now(timezone.utc)
     problems: list[str] = []
+    _activate_held_assets()
     with build_http_client() as client:
         report = ingest_bars(
             YahooDailyBars(client), AssetsRepository(), DailyBarsRepository(), started_at
@@ -88,6 +167,16 @@ def _run_b3_daily() -> None:
             except Exception as error:
                 logger.exception("%s falhou.", code)
                 problems.append(f"{code}: {type(error).__name__}")
+        problem = _settle_simulations(
+            Market.B3,
+            lambda asset_id, _symbol, start: DailyBarsRepository().session_bars(asset_id, start),
+            lambda: {
+                "splits": _recent_splits(started_at, report.splits),
+                "payouts_source": PayoutsService(CorporateEventsRepository()),
+            },
+        )
+        if problem:
+            problems.append(problem)
     IngestionRunsRepository().record(
         "b3-daily",
         started_at,
@@ -100,12 +189,48 @@ def _run_b3_daily() -> None:
         raise IncompleteJobError("; ".join(problems))
 
 
+def _run_b3_events() -> None:
+    """Session calendar, registry data of new assets, then payouts."""
+    started_at = datetime.now(timezone.utc)
+    assets_repo, runs_repo = AssetsRepository(), IngestionRunsRepository()
+    MarketSessionsRepository().sync(Market.B3, session_closes())
+    last_success = runs_repo.last_success("b3-events")
+    oldest = started_at - _MAX_EVENTS_PERIOD
+    since = max(last_success or oldest, oldest).date()
+    with build_http_client() as client, build_http_client(keep_alive=False) as cvm_client:
+        registry = B3Registry(client)
+        new_assets = [a for a in assets_repo.list_active(Market.B3) if a["isin"] is None]
+        registry_failed = refresh_registry(registry, assets_repo, new_assets)
+        report = ingest_events(
+            registry,
+            [
+                CvmPayoutNotices(cvm_client, assets_repo.list_issuers(Market.B3)),
+                FnetPayoutNotices(client),
+            ],
+            assets_repo,
+            CorporateEventsRepository(),
+            since,
+            started_at.date(),
+        )
+    runs_repo.record(
+        "b3-events",
+        started_at,
+        datetime.now(timezone.utc),
+        rows_written=report.written,
+        details=asdict(report) | {"registry_failed": registry_failed},
+        error="; ".join(report.problems) or None,
+    )
+    if report.problems:
+        raise IncompleteJobError("; ".join(report.problems))
+
+
 _JOBS: dict[str, Callable[[], None]] = {
     "five-minutes": _run_five_minutes,
     "hourly": _run_hourly,
     "daily": _run_daily,
     "b3-universe": _run_b3_universe,
     "b3-daily": _run_b3_daily,
+    "b3-events": _run_b3_events,
 }
 
 
@@ -119,6 +244,7 @@ def main() -> int:
       timeframe does not stop the others, but still yields exit code 1.
     - 'b3-universe': choose which B3 assets are followed (quarterly).
     - 'b3-daily': bring B3 prices, CDI and Ibovespa up to the last session.
+    - 'b3-events': bring B3 payouts, session calendar and registry data up to date.
 
     Returns:
         Process exit code: 0 on success, 1 on failure, 2 on unknown job.
@@ -132,6 +258,17 @@ def main() -> int:
         _JOBS[job_type]()
     except IncompleteJobError as error:
         logger.error("Job %s incompleto: %s.", job_type, error)
+        return 1
+    except APIError as error:
+        if is_missing_table(error):
+            logger.error(
+                "Job %s parou: falta uma tabela no banco (%s). Aplique as migrations de "
+                "supabase/migrations/ e rode de novo.",
+                job_type,
+                error.message,
+            )
+        else:
+            logger.exception("Job %s falhou.", job_type)
         return 1
     except Exception:
         logger.exception("Job %s falhou.", job_type)

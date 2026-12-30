@@ -30,7 +30,8 @@ def create_app() -> FastAPI:
             {"name": "health", "description": "Liveness da API (público)."},
             {
                 "name": "assets",
-                "description": "Ativos da B3 e de cripto no mesmo formato, com barras diárias.",
+                "description": "Ativos da B3 e de cripto no mesmo formato, com barras diárias "
+                "e proventos.",
             },
             {"name": "benchmarks", "description": "CDI e Ibovespa, para comparação."},
             {"name": "symbols", "description": "Pares de cripto rastreados pela plataforma."},
@@ -47,6 +48,17 @@ def create_app() -> FastAPI:
                 "com banda de incerteza, run mais recente). `is_fallback=true` indica "
                 "curva naive publicada porque o campeão não passou no gate.",
             },
+            {
+                "name": "portfolios",
+                "description": "Carteiras da pessoa: posições, desempenho, proventos, risco, "
+                "lançamentos e importação dos relatórios da B3. Só a dona vê e altera.",
+            },
+            {
+                "name": "orders",
+                "description": "Ordens simuladas, com dinheiro fictício, e preparadas, que a "
+                "pessoa executa na corretora. Nenhuma ordem é enviada a uma corretora.",
+            },
+            {"name": "account", "description": "Cópia e exclusão dos dados da pessoa."},
             {
                 "name": "freshness",
                 "description": "Data do último dado de cada fonte e aviso de coleta parada.",
@@ -75,7 +87,7 @@ def create_app() -> FastAPI:
             origin.strip() for origin in settings.API_CORS_ORIGINS.split(",") if origin.strip()
         ],
         allow_credentials=True,
-        allow_methods=["GET", "PUT", "POST"],  # PUT: preferencias | POST: token Firebase
+        allow_methods=["GET", "PUT", "POST", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
     register_error_handlers(application)

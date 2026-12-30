@@ -8,9 +8,12 @@ from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from postgrest.exceptions import APIError
+
 from app.ingestion import b3_universe
 from app.ingestion.b3_daily import BarsReport, ingest_bars, ingest_benchmark
 from app.ingestion.b3_universe import refresh_universe, select_universe
+from app.ingestion.simulated_orders import SettlementReport
 from app.market_data.calendar import HISTORY_START, closed_sessions
 from app.market_data.models import (
     AssetClass,
@@ -103,6 +106,17 @@ class IngestBarsTests(unittest.TestCase):
         report = self._run(FakeSource({"PETR4": _bars(sessions=_SESSIONS[-10:-1])}), FakeBars())
         self.assertEqual(report.stale, ["PETR4"])
 
+    def test_asset_followed_only_by_a_portfolio_does_not_fail_the_job(self):
+        assets = MagicMock()
+        assets.list_active.return_value = [
+            {"id": 1, "symbol": "RARO3", "forecast_enabled": False},
+            {"id": 2, "symbol": "PETR4", "forecast_enabled": True},
+        ]
+        source = FakeSource({"RARO3": _bars(sessions=_SESSIONS[-10:-1]), "PETR4": _bars()})
+        report = ingest_bars(source, assets, FakeBars(), _NOW, pause=0)
+        self.assertEqual((report.others_missing, report.stale), (["RARO3"], []))
+        self.assertTrue(report.is_acceptable)
+
     def test_todays_open_session_is_not_stored(self):
         repo = FakeBars()
         self._run(FakeSource({"PETR4": _bars(sessions=[_SESSIONS[-1], date(2026, 12, 29)])}), repo)
@@ -168,6 +182,14 @@ class UniverseTests(unittest.TestCase):
         chosen = repo.replace_forecast_universe.call_args.args[1]
         self.assertEqual([asset.symbol for asset in chosen], ["PETR4"])
 
+    def test_every_listed_asset_can_be_found_for_a_portfolio(self):
+        repo = MagicMock()
+        repo.replace_forecast_universe.return_value = []
+        source = FakeSource({"NOVA3": [], "PETR4": _bars()})
+        self._refresh(source, [_listed("NOVA3"), _listed("PETR4")], repo)
+        registered = repo.register_listed.call_args.args[1]
+        self.assertEqual([asset.symbol for asset in registered], ["NOVA3", "PETR4"])
+
     def test_source_outage_keeps_the_current_universe(self):
         repo = MagicMock()
         source = FakeSource({"AAAA3": MarketDataError("HTTP 429"), "PETR4": _bars()})
@@ -177,6 +199,13 @@ class UniverseTests(unittest.TestCase):
 
 
 class RepositoryTests(unittest.TestCase):
+    def test_registering_never_changes_an_asset_already_there(self):
+        supabase = MagicMock()
+        AssetsRepository(supabase).register_listed("b3", [_listed("NOVA3")])
+        upsert = supabase.table.return_value.upsert.call_args
+        self.assertTrue(upsert.kwargs["ignore_duplicates"])
+        self.assertFalse(upsert.args[0][0]["is_active"])
+
     def test_bars_are_written_oldest_first(self):
         supabase = MagicMock()
         DailyBarsRepository(supabase).upsert(7, list(reversed(_bars())), "fake")
@@ -195,7 +224,8 @@ class RepositoryTests(unittest.TestCase):
 
 
 class B3DailyJobTests(unittest.TestCase):
-    def test_benchmark_failure_is_recorded_and_fails_the_job(self):
+    def _run(self, benchmarks, simulation):
+        """Exit code and what was recorded about the run."""
         import jobs
 
         with (
@@ -206,12 +236,28 @@ class B3DailyJobTests(unittest.TestCase):
             patch.object(jobs, "BenchmarksRepository"),
             patch.object(jobs, "IngestionRunsRepository") as runs,
             patch.object(jobs, "ingest_bars", return_value=BarsReport(assets=1, rows=5)),
-            patch.object(jobs, "ingest_benchmark", side_effect=[MarketDataError("x"), 3]),
+            patch.object(jobs, "ingest_benchmark", side_effect=benchmarks),
+            patch.object(jobs, "SimulationsRepository"),
+            patch.object(jobs, "CorporateEventsRepository"),
+            patch.object(jobs, "settle_simulations", side_effect=[simulation]),
         ):
-            self.assertEqual(jobs.main(), 1)
-        recorded = runs.return_value.record.call_args.kwargs
-        self.assertEqual(recorded["rows_written"], 8)
+            runs.return_value.splits_since.return_value = []
+            code = jobs.main()
+        return code, runs.return_value.record.call_args.kwargs
+
+    def test_benchmark_failure_is_recorded_and_fails_the_job(self):
+        code, recorded = self._run([MarketDataError("x"), 3], SettlementReport())
+        self.assertEqual((code, recorded["rows_written"]), (1, 8))
         self.assertEqual(recorded["error"], "CDI: MarketDataError")
+
+    def test_simulation_without_its_migration_changes_nothing(self):
+        code, recorded = self._run([2, 3], APIError({"code": "PGRST202"}))
+        self.assertEqual((code, recorded["error"]), (0, None))
+
+    def test_simulation_failure_is_visible_after_everything_was_stored(self):
+        code, recorded = self._run([2, 3], SettlementReport(portfolios=2, failed=1))
+        self.assertEqual((code, recorded["rows_written"]), (1, 10))
+        self.assertEqual(recorded["error"], "simulação: 1 carteiras")
 
 
 if __name__ == "__main__":

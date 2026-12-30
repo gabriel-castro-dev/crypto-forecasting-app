@@ -43,14 +43,19 @@ class AssetForecastsRepository(BaseRepository):
 
         An asset whose last forecast is older than that origin is left out.
         """
-        newest = (
-            self.supabase.table(self._FORECASTS)
-            .select("origin_date")
-            .in_("asset_id", asset_ids)
-            .order("origin_date", desc=True)
-            .limit(1)
-            .execute()
-        ).data
+        return self._newest(asset_ids)
+
+    def latest_before(self, asset_ids: list[int], day: str) -> list[dict]:
+        """What ``latest`` answered until the session before ``day``."""
+        return self._newest(asset_ids, before=day)
+
+    def _newest(self, asset_ids: list[int], before: str | None = None) -> list[dict]:
+        query = (
+            self.supabase.table(self._FORECASTS).select("origin_date").in_("asset_id", asset_ids)
+        )
+        if before is not None:
+            query = query.lt("origin_date", before)
+        newest = query.order("origin_date", desc=True).limit(1).execute().data
         if not newest:
             return []
         return self._of_assets("*", asset_ids, "origin_date", newest[0]["origin_date"])

@@ -55,6 +55,10 @@ class PreferencesRepository:
             return None
         return snapshot.to_dict()
 
+    def delete(self, uid: str) -> None:
+        """Remove one user's preferences. Deleting what does not exist is a success."""
+        self._document(uid).delete()
+
     def upsert(self, uid: str, data: dict) -> dict:
         """Create or update one user's preferences.
 

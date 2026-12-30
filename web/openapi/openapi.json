@@ -386,6 +386,80 @@
         }
       }
     },
+    "/api/v1/assets/{market}/{symbol}/events": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "List Events",
+        "description": "Proventos anunciados e pagos, da data-com mais recente para a mais antiga.\n\nO resumo de 12 meses não depende de `limit`. Cripto não tem proventos: a lista vem vazia.",
+        "operationId": "list_events_api_v1_assets__market___symbol__events_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Market"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,20}$",
+              "description": "ex.: PETR4",
+              "title": "Symbol"
+            },
+            "description": "ex.: PETR4"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetEventsOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dados ainda não disponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/assets/{market}/{symbol}/indicators": {
       "get": {
         "tags": [
@@ -510,7 +584,7 @@
             }
           },
           "503": {
-            "description": "Previsões ainda não disponíveis."
+            "description": "Dados ainda não disponíveis."
           },
           "422": {
             "description": "Validation Error",
@@ -576,7 +650,7 @@
             }
           },
           "503": {
-            "description": "Previsões ainda não disponíveis."
+            "description": "Dados ainda não disponíveis."
           },
           "422": {
             "description": "Validation Error",
@@ -1269,7 +1343,7 @@
           "freshness"
         ],
         "summary": "List Freshness",
-        "description": "Data do último dado de cada fonte e se ela está atrasada.\n\n`stale` indica coleta parada ou atrasada; os dados antigos continuam\ndisponíveis nas demais rotas.",
+        "description": "Data do último dado de cada fonte e se ela está atrasada.\n\n`stale` indica coleta parada ou atrasada; os dados antigos continuam\ndisponíveis nas demais rotas. Na B3 a idade conta desde o fechamento do primeiro\npregão que falta, então fim de semana e feriado não contam como atraso.",
         "operationId": "list_freshness_api_v1_freshness_get",
         "responses": {
           "200": {
@@ -1285,6 +1359,1768 @@
                 }
               }
             }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/portfolios": {
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "List Portfolios",
+        "description": "Carteiras reais, da mais antiga para a mais nova. Lista vazia: ainda não tem.\n\nAs simuladas ficam em `/simulations`, para nunca entrarem na soma do que é real.",
+        "operationId": "list_portfolios_api_v1_portfolios_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PortfolioOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Portfolios Api V1 Portfolios Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Create Portfolio",
+        "description": "Cria a carteira. Repetir com o mesmo nome e tipo devolve a que já existe.",
+        "operationId": "create_portfolio_api_v1_portfolios_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortfolioIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/summary": {
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Get Summary",
+        "description": "Valor, posições, resultado do ano e o que precisa da pessoa.",
+        "operationId": "get_summary_api_v1_portfolios__portfolio_id__summary_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/performance": {
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Get Performance",
+        "description": "Rentabilidade ponderada pelo tempo, com CDI e Ibovespa desde a mesma data.",
+        "operationId": "get_performance_api_v1_portfolios__portfolio_id__performance_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "6m",
+                "ytd",
+                "12m",
+                "all"
+              ],
+              "type": "string",
+              "default": "ytd",
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerformanceOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/income": {
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Get Income",
+        "description": "Proventos a receber e recebidos, conforme a quantidade na data-com.",
+        "operationId": "get_income_api_v1_portfolios__portfolio_id__income_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioIncomeOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/risk": {
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Get Risk",
+        "description": "Raio-X: concentração, oscilação, maior queda e sensibilidade ao Ibovespa.",
+        "operationId": "get_risk_api_v1_portfolios__portfolio_id__risk_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/signals": {
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "List Portfolio Signals",
+        "description": "Sinais dos ativos que a pessoa tem, os novos primeiro. Nunca diz o que fazer.",
+        "operationId": "list_portfolio_signals_api_v1_portfolios__portfolio_id__signals_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PortfolioSignalOut"
+                  },
+                  "title": "Response List Portfolio Signals Api V1 Portfolios  Portfolio Id  Signals Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/transactions": {
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "List Transactions",
+        "description": "Lançamentos, do mais recente para o mais antigo.",
+        "operationId": "list_transactions_api_v1_portfolios__portfolio_id__transactions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9]{1,20}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TransactionOut"
+                  },
+                  "title": "Response List Transactions Api V1 Portfolios  Portfolio Id  Transactions Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Create Transaction",
+        "description": "Lança compra, venda, posição que a pessoa já tem ou evento da empresa.",
+        "operationId": "create_transaction_api_v1_portfolios__portfolio_id__transactions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/transactions/{transaction_id}": {
+      "put": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Update Transaction",
+        "description": "Corrige um lançamento, inclusive importado. O mesmo arquivo não o traz de volta.",
+        "operationId": "update_transaction_api_v1_portfolios__portfolio_id__transactions__transaction_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Delete Transaction",
+        "description": "Exclui um lançamento. Se veio de arquivo, importar de novo o traz de volta.",
+        "operationId": "delete_transaction_api_v1_portfolios__portfolio_id__transactions__transaction_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/imports/preview": {
+      "post": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Preview Import",
+        "description": "Mostra o que entraria, sem gravar. Cada arquivo recusado traz o motivo em `error`.",
+        "operationId": "preview_import_api_v1_portfolios__portfolio_id__imports_preview_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreviewOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "400": {
+            "description": "Envio inválido."
+          },
+          "413": {
+            "description": "Mais de 15 MB."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "files"
+                ],
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "maxItems": 10,
+                    "description": "Relatórios .xlsx da B3, até 5 MB cada e 15 MB no total"
+                  },
+                  "resolutions": {
+                    "type": "string",
+                    "description": "JSON com a lista de ResolutionIn, opcional"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/imports": {
+      "post": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Create Import",
+        "description": "Importa os mesmos arquivos da prévia, com as respostas em `resolutions`.",
+        "operationId": "create_import_api_v1_portfolios__portfolio_id__imports_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResultOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "400": {
+            "description": "Envio inválido."
+          },
+          "413": {
+            "description": "Mais de 15 MB."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "files"
+                ],
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "maxItems": 10,
+                    "description": "Relatórios .xlsx da B3, até 5 MB cada e 15 MB no total"
+                  },
+                  "resolutions": {
+                    "type": "string",
+                    "description": "JSON com a lista de ResolutionIn, opcional"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "List Imports",
+        "description": "Importações feitas, da mais recente para a mais antiga.",
+        "operationId": "list_imports_api_v1_portfolios__portfolio_id__imports_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImportBatchOut"
+                  },
+                  "title": "Response List Imports Api V1 Portfolios  Portfolio Id  Imports Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/imports/{batch_id}": {
+      "delete": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Delete Import",
+        "description": "Desfaz uma importação: saem os lançamentos que ela criou.",
+        "operationId": "delete_import_api_v1_portfolios__portfolio_id__imports__batch_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/resolutions": {
+      "post": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Resolve Symbols",
+        "description": "Responde, depois da importação, qual é o ativo de um código não reconhecido.",
+        "operationId": "resolve_symbols_api_v1_portfolios__portfolio_id__resolutions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ResolutionIn"
+                },
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolvedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/differences": {
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "List Differences",
+        "description": "Ativos em que a quantidade calculada não bate com a última Posição importada.",
+        "operationId": "list_differences_api_v1_portfolios__portfolio_id__differences_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DifferenceOut"
+                  },
+                  "title": "Response List Differences Api V1 Portfolios  Portfolio Id  Differences Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/differences/{symbol}/adjust": {
+      "post": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Adjust Difference",
+        "description": "Aceita a quantidade da B3, com um lançamento de ajuste pelo preço médio atual.",
+        "operationId": "adjust_difference_api_v1_portfolios__portfolio_id__differences__symbol__adjust_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,20}$",
+              "description": "ex.: PETR4",
+              "title": "Symbol"
+            },
+            "description": "ex.: PETR4"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/preview": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Preview Order",
+        "description": "Resumo para a tela de confirmação, sem gravar. `refusal` diz por que não dá para seguir.",
+        "operationId": "preview_order_api_v1_orders_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderPreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPreviewOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ordem ou ativo não encontrado."
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/orders": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Create Order",
+        "description": "Guarda a ordem confirmada. Repetir com a mesma `idempotency_key` devolve a mesma ordem.",
+        "operationId": "create_order_api_v1_orders_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ordem ou ativo não encontrado."
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "List Orders",
+        "description": "Ordens, da mais recente para a mais antiga. `state` pode ser repetido.",
+        "operationId": "list_orders_api_v1_orders_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderState"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "executor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ExecutorName"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Executor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderOut"
+                  },
+                  "title": "Response List Orders Api V1 Orders Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ordem ou ativo não encontrado."
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Get Order",
+        "description": "Uma ordem, com o histórico.",
+        "operationId": "get_order_api_v1_orders__order_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ordem ou ativo não encontrado."
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/cancel": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Cancel Order",
+        "description": "Cancela. Simulada que já passou por uma abertura fica com `cancel_requested`.",
+        "operationId": "cancel_order_api_v1_orders__order_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ordem ou ativo não encontrado."
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/executed": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Mark Order Executed",
+        "description": "A pessoa executou na corretora: cria o lançamento na carteira real. Vale para vencida.",
+        "operationId": "mark_order_executed_api_v1_orders__order_id__executed_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderExecutedIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ordem ou ativo não encontrado."
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/not_executed": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Mark Order Not Executed",
+        "description": "Encerra a pergunta: cancela a ordem pronta ou registra a resposta na vencida.",
+        "operationId": "mark_order_not_executed_api_v1_orders__order_id__not_executed_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ordem ou ativo não encontrado."
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/simulations": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "List Simulations",
+        "description": "Dinheiro fictício em cada mercado. Antes da primeira ordem, mostra os valores padrão.",
+        "operationId": "list_simulations_api_v1_simulations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SimulationOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Simulations Api V1 Simulations Get"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/simulations/{market}": {
+      "put": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Configure Simulation",
+        "description": "Escolhe o saldo inicial, até a primeira ordem, e o custo das ordens, quando quiser.",
+        "operationId": "configure_simulation_api_v1_simulations__market__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Market"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Get Account",
+        "description": "Quanto há guardado, para a tela de apagar a conta.",
+        "operationId": "get_account_api_v1_account_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ainda não disponível, ou exclusão incompleta."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Delete Account",
+        "description": "Apaga a conta e tudo o que é da pessoa, sem volta.\n\nSe uma parte falhar, responde 503 e a conta continua: repetir termina a exclusão.",
+        "operationId": "delete_account_api_v1_account_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Ainda não disponível, ou exclusão incompleta."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/account/export": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "Export Account",
+        "description": "Tudo o que o app guarda sobre a pessoa, em JSON.",
+        "operationId": "export_account_api_v1_account_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "503": {
+            "description": "Ainda não disponível, ou exclusão incompleta."
           }
         },
         "security": [
@@ -1470,6 +3306,41 @@
   },
   "components": {
     "schemas": {
+      "AccountOut": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "assets_count": {
+            "type": "integer",
+            "title": "Assets Count"
+          },
+          "transactions_count": {
+            "type": "integer",
+            "title": "Transactions Count"
+          },
+          "orders_count": {
+            "type": "integer",
+            "title": "Orders Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "assets_count",
+          "transactions_count"
+        ],
+        "title": "AccountOut",
+        "description": "What would be deleted with the account."
+      },
       "AssetClass": {
         "type": "string",
         "enum": [
@@ -1570,6 +3441,116 @@
         ],
         "title": "AssetDetailOut",
         "description": "An asset with its most recent session (``null`` before the first load).\n\n``change_pct`` is in points, against the previous session. ``volatility_level`` is\n``null`` with less than 60 returns of history."
+      },
+      "AssetEventOut": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PayoutKind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "announced",
+              "paid"
+            ],
+            "title": "Status"
+          },
+          "gross_per_unit": {
+            "type": "number",
+            "title": "Gross Per Unit"
+          },
+          "net_per_unit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Per Unit"
+          },
+          "tax_status": {
+            "$ref": "#/components/schemas/TaxStatus"
+          },
+          "record_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Record Date"
+          },
+          "ex_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ex Date"
+          },
+          "payment_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Date"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "status",
+          "gross_per_unit",
+          "tax_status",
+          "record_date",
+          "source"
+        ],
+        "title": "AssetEventOut",
+        "description": "One cash payout per share or quota, in BRL.\n\n``record_date`` (data-com) is the last day that gives right to it. ``status`` follows\nthe calendar: ``paid`` from the payment date on, and ``announced`` before it or while\n``payment_date`` is ``null``. ``net_per_unit`` is ``null`` when ``tax_status`` is\n``unknown``. ``kind`` is ``other`` for amortization and while the source does not tell\ndividend from JCP."
+      },
+      "AssetEventsOut": {
+        "properties": {
+          "gross_per_unit_12m": {
+            "type": "number",
+            "title": "Gross Per Unit 12M"
+          },
+          "yield_12m_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yield 12M Pct"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AssetEventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gross_per_unit_12m",
+          "events"
+        ],
+        "title": "AssetEventsOut",
+        "description": "Payouts of an asset.\n\n``gross_per_unit_12m`` is what was paid per share or quota in the last twelve months,\nof every kind and before tax; amounts from before a split are not adjusted.\n``yield_12m_pct`` divides it by the last close, and is ``null`` without a price."
       },
       "AssetForecastOut": {
         "properties": {
@@ -2026,6 +4007,24 @@
         "title": "BenchmarkValueOut",
         "description": "CDI in percent per day; IBOV in closing points."
       },
+      "BrokerLotOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "quantity"
+        ],
+        "title": "BrokerLotOut"
+      },
       "ChartSettings": {
         "properties": {
           "hollow_up_candles": {
@@ -2167,6 +4166,72 @@
         "title": "DailyReadingOut",
         "description": "One generated market reading, the same for every user.\n\nAttributes:\n    market: Market the reading is about.\n    date: Day the reading refers to (``YYYY-MM-DD``): the UTC day in crypto, the last\n        closed session on B3.\n    generated_at: When the text was generated.\n    model: Model slug that actually produced the text (post-fallback).\n    text: The reading itself, in pt-BR, grounded on the day's numbers.\n    disclaimer: Fixed sentence every forecast surface must show."
       },
+      "DifferenceOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "computed_quantity": {
+            "type": "number",
+            "title": "Computed Quantity"
+          },
+          "reported_quantity": {
+            "type": "number",
+            "title": "Reported Quantity"
+          },
+          "reported_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Reported Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "computed_quantity",
+          "reported_quantity",
+          "reported_date"
+        ],
+        "title": "DifferenceOut",
+        "description": "``reported_quantity`` is what B3 informed on ``reported_date``."
+      },
+      "DrawdownOut": {
+        "properties": {
+          "max_drawdown_pct": {
+            "type": "number",
+            "title": "Max Drawdown Pct"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "to_recover_pct": {
+            "type": "number",
+            "title": "To Recover Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "max_drawdown_pct",
+          "start_date",
+          "end_date",
+          "to_recover_pct"
+        ],
+        "title": "DrawdownOut",
+        "description": "Largest fall in 12 months. ``to_recover_pct`` is zero when it was recovered."
+      },
       "EndedForecastOut": {
         "properties": {
           "symbol": {
@@ -2222,6 +4287,15 @@
         ],
         "title": "EndedForecastOut",
         "description": "``final_price`` includes payouts of the period, to compare with the range."
+      },
+      "ExecutorName": {
+        "type": "string",
+        "enum": [
+          "simulated",
+          "prepared"
+        ],
+        "title": "ExecutorName",
+        "description": "Who carries the order out. Real brokers join in phases 7 and 8."
       },
       "FeatureRowOut": {
         "properties": {
@@ -2818,6 +4892,410 @@
         "title": "HorizonMetricsOut",
         "description": "Validation error for one horizon, in LOG-RETURN units (never USDT)."
       },
+      "ImportBatchOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "reports": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "movements",
+                "position"
+              ]
+            },
+            "type": "array",
+            "title": "Reports"
+          },
+          "accepted": {
+            "type": "integer",
+            "title": "Accepted"
+          },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected"
+          },
+          "snapshot_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Date"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reports",
+          "accepted",
+          "rejected",
+          "created_at"
+        ],
+        "title": "ImportBatchOut"
+      },
+      "ImportFileOut": {
+        "properties": {
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "report_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "movements",
+                  "position"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Type"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "ignored": {
+            "type": "integer",
+            "title": "Ignored",
+            "default": 0
+          },
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/ImportRowErrorOut"
+            },
+            "type": "array",
+            "title": "Rejected",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "file_name"
+        ],
+        "title": "ImportFileOut",
+        "description": "``error`` explains why the whole file was refused; ``rejected`` lists single rows."
+      },
+      "ImportLineOut": {
+        "properties": {
+          "trade_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trade Date"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trade_date",
+          "kind",
+          "symbol",
+          "quantity"
+        ],
+        "title": "ImportLineOut"
+      },
+      "ImportPreviewOut": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/ImportFileOut"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "new": {
+            "type": "integer",
+            "title": "New"
+          },
+          "existing": {
+            "type": "integer",
+            "title": "Existing"
+          },
+          "unrecognized": {
+            "type": "integer",
+            "title": "Unrecognized"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ImportLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "unrecognized_symbols": {
+            "items": {
+              "$ref": "#/components/schemas/UnrecognizedOut"
+            },
+            "type": "array",
+            "title": "Unrecognized Symbols"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files",
+          "new",
+          "existing",
+          "unrecognized",
+          "lines",
+          "unrecognized_symbols"
+        ],
+        "title": "ImportPreviewOut",
+        "description": "``new`` counts known assets only; ``unrecognized`` counts the rows that wait."
+      },
+      "ImportResultOut": {
+        "properties": {
+          "batch_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
+          },
+          "imported": {
+            "type": "integer",
+            "title": "Imported"
+          },
+          "existing": {
+            "type": "integer",
+            "title": "Existing"
+          },
+          "unrecognized": {
+            "type": "integer",
+            "title": "Unrecognized"
+          },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "imported",
+          "existing",
+          "unrecognized",
+          "rejected"
+        ],
+        "title": "ImportResultOut",
+        "description": "``batch_id`` undoes the import, and is ``null`` when there was nothing to write."
+      },
+      "ImportRowErrorOut": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "reason"
+        ],
+        "title": "ImportRowErrorOut"
+      },
+      "IncomeMonthOut": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "has_unknown_tax": {
+            "type": "boolean",
+            "title": "Has Unknown Tax"
+          },
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "title": "Month",
+            "examples": [
+              "2026-03"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "has_unknown_tax",
+          "month"
+        ],
+        "title": "IncomeMonthOut"
+      },
+      "IncomeOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "dividend",
+              "jcp",
+              "fii_income",
+              "other"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "announced",
+              "paid"
+            ],
+            "title": "Status"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "gross_amount": {
+            "type": "number",
+            "title": "Gross Amount"
+          },
+          "net_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Amount"
+          },
+          "tax_status": {
+            "type": "string",
+            "enum": [
+              "exempt",
+              "estimated",
+              "unknown",
+              "reported"
+            ],
+            "title": "Tax Status"
+          },
+          "record_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Date"
+          },
+          "payment_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "kind",
+          "status",
+          "quantity",
+          "gross_amount",
+          "tax_status"
+        ],
+        "title": "IncomeOut",
+        "description": "One payout, for the whole position.\n\n``net_amount`` is ``null`` when ``tax_status`` is ``unknown``. ``reported`` is the\namount B3 informed in the file, already after tax."
+      },
+      "IncomeTotalOut": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "has_unknown_tax": {
+            "type": "boolean",
+            "title": "Has Unknown Tax"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "has_unknown_tax"
+        ],
+        "title": "IncomeTotalOut",
+        "description": "``amount`` is after tax, except for payouts of unknown tax, which enter in full."
+      },
       "IndicatorPointOut": {
         "properties": {
           "trade_date": {
@@ -3116,6 +5594,1399 @@
         ],
         "title": "ObservedPointOut"
       },
+      "OpenIssuesOut": {
+        "properties": {
+          "unrecognized": {
+            "items": {
+              "$ref": "#/components/schemas/UnrecognizedOut"
+            },
+            "type": "array",
+            "title": "Unrecognized"
+          },
+          "differences": {
+            "items": {
+              "$ref": "#/components/schemas/DifferenceOut"
+            },
+            "type": "array",
+            "title": "Differences"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unrecognized",
+          "differences"
+        ],
+        "title": "OpenIssuesOut"
+      },
+      "OrderDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "executor": {
+            "$ref": "#/components/schemas/ExecutorName"
+          },
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "order_type": {
+            "$ref": "#/components/schemas/OrderType"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "limit_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Price"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid Until"
+          },
+          "state": {
+            "$ref": "#/components/schemas/OrderState"
+          },
+          "reject_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RejectReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Confirmed At"
+          },
+          "executes_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executes At"
+          },
+          "reference_price": {
+            "type": "number",
+            "title": "Reference Price"
+          },
+          "estimated_costs": {
+            "type": "number",
+            "title": "Estimated Costs"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "executed_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed Quantity"
+          },
+          "executed_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed Price"
+          },
+          "executed_costs": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed Costs"
+          },
+          "executed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed On"
+          },
+          "broker_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker Symbol"
+          },
+          "lot_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "fractional",
+                  "mixed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Kind"
+          },
+          "broker_lots": {
+            "items": {
+              "$ref": "#/components/schemas/BrokerLotOut"
+            },
+            "type": "array",
+            "title": "Broker Lots"
+          },
+          "needs_answer": {
+            "type": "boolean",
+            "title": "Needs Answer"
+          },
+          "can_cancel": {
+            "type": "boolean",
+            "title": "Can Cancel"
+          },
+          "can_mark_executed": {
+            "type": "boolean",
+            "title": "Can Mark Executed"
+          },
+          "cancel_requested": {
+            "type": "boolean",
+            "title": "Cancel Requested"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/OrderEventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "executor",
+          "market",
+          "symbol",
+          "name",
+          "currency",
+          "side",
+          "order_type",
+          "quantity",
+          "valid_until",
+          "state",
+          "confirmed_at",
+          "reference_price",
+          "estimated_costs",
+          "total",
+          "broker_lots",
+          "needs_answer",
+          "can_cancel",
+          "can_mark_executed",
+          "cancel_requested",
+          "events"
+        ],
+        "title": "OrderDetailOut",
+        "description": "``events`` is the history, oldest first."
+      },
+      "OrderEventOut": {
+        "properties": {
+          "event": {
+            "type": "string",
+            "title": "Event"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event",
+          "at"
+        ],
+        "title": "OrderEventOut",
+        "description": "A state the order reached, or ``cancel_requested`` or ``not_executed``."
+      },
+      "OrderExecutedIn": {
+        "properties": {
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,19}0*$)\\d{0,10}\\.\\d{0,8}0*$)"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,19}0*$)\\d{0,10}\\.\\d{0,8}0*$)"
+              }
+            ],
+            "title": "Price"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date",
+            "description": "hoje, quando omitida"
+          },
+          "costs": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "quantity",
+          "price"
+        ],
+        "title": "OrderExecutedIn",
+        "description": "What the broker's note says. ``costs`` is estimated when omitted."
+      },
+      "OrderIn": {
+        "properties": {
+          "executor": {
+            "$ref": "#/components/schemas/ExecutorName"
+          },
+          "market": {
+            "$ref": "#/components/schemas/Market",
+            "default": "b3"
+          },
+          "symbol": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{1,20}$",
+            "title": "Symbol"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "order_type": {
+            "$ref": "#/components/schemas/OrderType",
+            "default": "market"
+          },
+          "limit_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,19}0*$)\\d{0,10}\\.\\d{0,8}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Price"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until",
+            "description": "obrigatória na limitada; na outra, o servidor escolhe"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Idempotency Key"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,19}0*$)\\d{0,10}\\.\\d{0,8}0*$)"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "executor",
+          "symbol",
+          "side",
+          "idempotency_key",
+          "quantity"
+        ],
+        "title": "OrderIn",
+        "description": "The order the person confirmed.\n\n``idempotency_key`` is a UUID made when the summary opens. Send the same one when\nrepeating after a failure: it never makes a second order."
+      },
+      "OrderOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "executor": {
+            "$ref": "#/components/schemas/ExecutorName"
+          },
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "order_type": {
+            "$ref": "#/components/schemas/OrderType"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "limit_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Price"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid Until"
+          },
+          "state": {
+            "$ref": "#/components/schemas/OrderState"
+          },
+          "reject_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RejectReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Confirmed At"
+          },
+          "executes_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executes At"
+          },
+          "reference_price": {
+            "type": "number",
+            "title": "Reference Price"
+          },
+          "estimated_costs": {
+            "type": "number",
+            "title": "Estimated Costs"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "executed_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed Quantity"
+          },
+          "executed_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed Price"
+          },
+          "executed_costs": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed Costs"
+          },
+          "executed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed On"
+          },
+          "broker_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker Symbol"
+          },
+          "lot_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "fractional",
+                  "mixed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Kind"
+          },
+          "broker_lots": {
+            "items": {
+              "$ref": "#/components/schemas/BrokerLotOut"
+            },
+            "type": "array",
+            "title": "Broker Lots"
+          },
+          "needs_answer": {
+            "type": "boolean",
+            "title": "Needs Answer"
+          },
+          "can_cancel": {
+            "type": "boolean",
+            "title": "Can Cancel"
+          },
+          "can_mark_executed": {
+            "type": "boolean",
+            "title": "Can Mark Executed"
+          },
+          "cancel_requested": {
+            "type": "boolean",
+            "title": "Cancel Requested"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "executor",
+          "market",
+          "symbol",
+          "name",
+          "currency",
+          "side",
+          "order_type",
+          "quantity",
+          "valid_until",
+          "state",
+          "confirmed_at",
+          "reference_price",
+          "estimated_costs",
+          "total",
+          "broker_lots",
+          "needs_answer",
+          "can_cancel",
+          "can_mark_executed",
+          "cancel_requested"
+        ],
+        "title": "OrderOut",
+        "description": "One order.\n\n``total`` is what was executed, or the estimate while it was not. ``executes_at`` exists\nwhile a simulated order waits for its first session; a limit order may take longer.\n``needs_answer``: ask whether the person executed it at the broker.\n``cancel_requested``: a session may have used the order already, so the answer comes with\nthe next prices. ``can_mark_executed`` stays true for an expired prepared order."
+      },
+      "OrderPreviewIn": {
+        "properties": {
+          "executor": {
+            "$ref": "#/components/schemas/ExecutorName"
+          },
+          "market": {
+            "$ref": "#/components/schemas/Market",
+            "default": "b3"
+          },
+          "symbol": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{1,20}$",
+            "title": "Symbol"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "order_type": {
+            "$ref": "#/components/schemas/OrderType",
+            "default": "market"
+          },
+          "limit_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,19}0*$)\\d{0,10}\\.\\d{0,8}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Price"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until",
+            "description": "obrigatória na limitada; na outra, o servidor escolhe"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,19}0*$)\\d{0,10}\\.\\d{0,8}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "executor",
+          "symbol",
+          "side"
+        ],
+        "title": "OrderPreviewIn",
+        "description": "Either ``quantity`` or ``amount``, the money to use, costs included."
+      },
+      "OrderPreviewOut": {
+        "properties": {
+          "executor": {
+            "$ref": "#/components/schemas/ExecutorName"
+          },
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "order_type": {
+            "$ref": "#/components/schemas/OrderType"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "limit_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Price"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid Until"
+          },
+          "reference_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Price"
+          },
+          "reference_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Date"
+          },
+          "reference_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference At"
+          },
+          "cost_pct": {
+            "type": "number",
+            "title": "Cost Pct"
+          },
+          "estimated_costs": {
+            "type": "number",
+            "title": "Estimated Costs"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "available_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Quantity"
+          },
+          "executes_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executes At"
+          },
+          "balance_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance After"
+          },
+          "broker_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker Symbol"
+          },
+          "lot_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "fractional",
+                  "mixed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Kind"
+          },
+          "broker_lots": {
+            "items": {
+              "$ref": "#/components/schemas/BrokerLotOut"
+            },
+            "type": "array",
+            "title": "Broker Lots"
+          },
+          "weight_before_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Before Pct"
+          },
+          "weight_after_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight After Pct"
+          },
+          "refusal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "executor",
+          "market",
+          "symbol",
+          "name",
+          "currency",
+          "side",
+          "order_type",
+          "quantity",
+          "valid_until",
+          "cost_pct",
+          "estimated_costs",
+          "total",
+          "broker_lots"
+        ],
+        "title": "OrderPreviewOut",
+        "description": "The summary to confirm.\n\n``reference_price`` is the last known price, never the one of the execution, and is\n``null`` for an asset without a recent price, which only accepts limit orders.\n``estimated_costs`` and ``total`` use the limit when there is one.\n``refusal`` is ready to show; while it is there, confirming answers 409 with the same text.\n``executes_at`` and ``balance_after`` exist only in simulations. The weights are of the\n**real** portfolio, even in simulations, and are ``null`` without one.\n``broker_lots`` has two items when the quantity needs two orders at the broker, and\n``broker_symbol`` is the first; both are empty in crypto."
+      },
+      "OrderState": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "confirmed",
+          "pending",
+          "filled",
+          "partially_filled",
+          "handed_off",
+          "cancelled",
+          "rejected",
+          "expired",
+          "unknown"
+        ],
+        "title": "OrderState",
+        "description": "The allowed changes between states are in the database (``check_order_transition``)."
+      },
+      "OrderType": {
+        "type": "string",
+        "enum": [
+          "market",
+          "limit"
+        ],
+        "title": "OrderType"
+      },
+      "PayoutKind": {
+        "type": "string",
+        "enum": [
+          "dividend",
+          "jcp",
+          "fii_income",
+          "other"
+        ],
+        "title": "PayoutKind",
+        "description": "Kind as the screens name it."
+      },
+      "PerformanceOut": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "6m",
+              "ytd",
+              "12m",
+              "all"
+            ],
+            "title": "Period"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "from_position_only": {
+            "type": "boolean",
+            "title": "From Position Only"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PerformancePointOut"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "invested": {
+            "type": "number",
+            "title": "Invested"
+          },
+          "market_value": {
+            "type": "number",
+            "title": "Market Value"
+          },
+          "realized_result": {
+            "type": "number",
+            "title": "Realized Result"
+          },
+          "income_received": {
+            "type": "number",
+            "title": "Income Received"
+          },
+          "total_result": {
+            "type": "number",
+            "title": "Total Result"
+          },
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Left Out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "from_position_only",
+          "points",
+          "invested",
+          "market_value",
+          "realized_result",
+          "income_received",
+          "total_result",
+          "left_out"
+        ],
+        "title": "PerformanceOut",
+        "description": "Time-weighted return, so deposits and withdrawals do not change the comparison.\n\n``points`` starts at zero and is empty while no session closed after ``start_date``.\n``from_position_only`` tells that nothing older than the B3 position is known.\n\nThe amounts cover the whole life of the portfolio, whatever the period:\n``total_result = market_value - invested + realized_result + income_received``.\nPositions without a price or without a known cost stay out of ``market_value`` and\n``invested``, and are listed in ``left_out``."
+      },
+      "PerformancePointOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "portfolio_pct": {
+            "type": "number",
+            "title": "Portfolio Pct"
+          },
+          "cdi_pct": {
+            "type": "number",
+            "title": "Cdi Pct"
+          },
+          "ibov_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ibov Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "portfolio_pct",
+          "cdi_pct"
+        ],
+        "title": "PerformancePointOut",
+        "description": "Accumulated percentages since the first point."
+      },
+      "PortfolioIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "default": "Minha carteira"
+          },
+          "kind": {
+            "type": "string",
+            "const": "real",
+            "title": "Kind",
+            "default": "real"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PortfolioIn"
+      },
+      "PortfolioIncomeOut": {
+        "properties": {
+          "has_announcements": {
+            "type": "boolean",
+            "title": "Has Announcements"
+          },
+          "upcoming_30d": {
+            "$ref": "#/components/schemas/IncomeTotalOut"
+          },
+          "upcoming_30d_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Upcoming 30D Until"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/IncomeOut"
+            },
+            "type": "array",
+            "title": "Upcoming"
+          },
+          "received": {
+            "items": {
+              "$ref": "#/components/schemas/IncomeOut"
+            },
+            "type": "array",
+            "title": "Received"
+          },
+          "received_by_month": {
+            "items": {
+              "$ref": "#/components/schemas/IncomeMonthOut"
+            },
+            "type": "array",
+            "title": "Received By Month"
+          }
+        },
+        "type": "object",
+        "required": [
+          "has_announcements",
+          "upcoming_30d",
+          "upcoming_30d_until",
+          "upcoming",
+          "received",
+          "received_by_month"
+        ],
+        "title": "PortfolioIncomeOut",
+        "description": "``has_announcements`` is ``false`` while payout announcements are unavailable: then\nonly what came in the imported files is listed."
+      },
+      "PortfolioOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "real",
+              "simulated"
+            ],
+            "title": "Kind"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "created_at"
+        ],
+        "title": "PortfolioOut"
+      },
+      "PortfolioSignalOut": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SignalKind"
+          },
+          "reason_values": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Reason Values"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "horizon_sessions": {
+            "type": "integer",
+            "title": "Horizon Sessions"
+          },
+          "is_fallback": {
+            "type": "boolean",
+            "title": "Is Fallback"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_new": {
+            "type": "boolean",
+            "title": "Is New"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "reason_values",
+          "date",
+          "horizon_sessions",
+          "is_fallback",
+          "symbol",
+          "name",
+          "is_new"
+        ],
+        "title": "PortfolioSignalOut",
+        "description": "A signal of an asset the person holds. ``is_new``: the previous session did not have\nit, for the same asset, kind and horizon."
+      },
+      "PositionOut": {
+        "properties": {
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "asset_class": {
+            "$ref": "#/components/schemas/AssetClass"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "average_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Price"
+          },
+          "invested": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invested"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "price_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Date"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "weight_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Pct"
+          },
+          "day_change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Change Pct"
+          },
+          "day_contribution": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Contribution"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "result_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Pct"
+          },
+          "has_missing_history": {
+            "type": "boolean",
+            "title": "Has Missing History",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "market",
+          "symbol",
+          "name",
+          "asset_class",
+          "quantity"
+        ],
+        "title": "PositionOut",
+        "description": "One asset held.\n\n``price`` and what depends on it are ``null`` until the asset has a collected price,\nusually the morning after it enters the portfolio. ``average_price`` and ``result_pct``\nare ``null`` when part of the units came without a price. ``has_missing_history`` tells\nthat some sale was larger than the purchases known."
+      },
       "PreferencesIn": {
         "properties": {
           "display_name": {
@@ -3301,6 +7172,166 @@
         "title": "RealizedMetricsOut",
         "description": "Realized error filled by the weekly ``ml-evaluate`` job (same log-return units)."
       },
+      "RejectReason": {
+        "type": "string",
+        "enum": [
+          "insufficient_balance",
+          "insufficient_quantity",
+          "split"
+        ],
+        "title": "RejectReason"
+      },
+      "ResolutionIn": {
+        "properties": {
+          "source_symbol": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{1,20}$",
+            "title": "Source Symbol"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9]{1,20}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "later": {
+            "type": "boolean",
+            "title": "Later",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_symbol"
+        ],
+        "title": "ResolutionIn",
+        "description": "Which asset a code of the file is now, or ``later`` to be asked again."
+      },
+      "ResolvedOut": {
+        "properties": {
+          "transactions": {
+            "type": "integer",
+            "title": "Transactions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transactions"
+        ],
+        "title": "ResolvedOut"
+      },
+      "RiskOut": {
+        "properties": {
+          "positions_count": {
+            "type": "integer",
+            "title": "Positions Count"
+          },
+          "top_position": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopPositionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "top3_weight_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top3 Weight Pct"
+          },
+          "equal_weight_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Equal Weight Pct"
+          },
+          "sector_weights": {
+            "items": {
+              "$ref": "#/components/schemas/WeightOut"
+            },
+            "type": "array",
+            "title": "Sector Weights"
+          },
+          "class_weights": {
+            "items": {
+              "$ref": "#/components/schemas/WeightOut"
+            },
+            "type": "array",
+            "title": "Class Weights"
+          },
+          "daily_move_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Move Pct"
+          },
+          "daily_move_amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Move Amount"
+          },
+          "drop_if_ibov_minus_10_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drop If Ibov Minus 10 Pct"
+          },
+          "drawdown": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DrawdownOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "positions_count",
+          "sector_weights",
+          "class_weights"
+        ],
+        "title": "RiskOut",
+        "description": "Concentration and usual movement of what is held now.\n\n``daily_move`` and ``drop_if_ibov_minus_10_pct`` apply today's weights to the prices of\nthe last 12 months, and need 60 sessions. ``drawdown`` is of the real portfolio."
+      },
       "ScorecardOut": {
         "properties": {
           "hits": {
@@ -3383,6 +7414,14 @@
         ],
         "title": "ScorecardOut"
       },
+      "Side": {
+        "type": "string",
+        "enum": [
+          "buy",
+          "sell"
+        ],
+        "title": "Side"
+      },
       "SignalKind": {
         "type": "string",
         "enum": [
@@ -3432,6 +7471,196 @@
         "title": "SignalOut",
         "description": "An observable fact about an asset. It never says what to do.\n\n``reason_values`` brings the numbers that explain it, by ``kind``:\n\n- range: ``lower``, ``upper``, ``reference_price``, ``price``;\n- risk: ``volatility``, ``usual_volatility``, in points per year;\n- strength: ``relative_percentile``."
       },
+      "SimulatedPositionOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "asset_class": {
+            "$ref": "#/components/schemas/AssetClass"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "average_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Price"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "result_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "asset_class",
+          "quantity",
+          "value"
+        ],
+        "title": "SimulatedPositionOut"
+      },
+      "SimulationIn": {
+        "properties": {
+          "initial_balance": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initial Balance"
+          },
+          "cost_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Pct"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SimulationIn",
+        "description": "What is omitted keeps its value, or gets the default in the first time.\n\n``initial_balance`` cannot change after the first simulated order. ``cost_pct`` is a\npercentage of each trade and applies to the executions from then on."
+      },
+      "SimulationOut": {
+        "properties": {
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "USDT"
+            ],
+            "title": "Currency"
+          },
+          "portfolio_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Id"
+          },
+          "initial_balance": {
+            "type": "number",
+            "title": "Initial Balance"
+          },
+          "cost_pct": {
+            "type": "number",
+            "title": "Cost Pct"
+          },
+          "free_balance": {
+            "type": "number",
+            "title": "Free Balance"
+          },
+          "reserved_balance": {
+            "type": "number",
+            "title": "Reserved Balance"
+          },
+          "invested_value": {
+            "type": "number",
+            "title": "Invested Value"
+          },
+          "result_pct": {
+            "type": "number",
+            "title": "Result Pct"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/SimulatedPositionOut"
+            },
+            "type": "array",
+            "title": "Positions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "market",
+          "currency",
+          "initial_balance",
+          "cost_pct",
+          "free_balance",
+          "reserved_balance",
+          "invested_value",
+          "result_pct",
+          "positions"
+        ],
+        "title": "SimulationOut",
+        "description": "Fictitious money in one market. Never add it to the real portfolio.\n\n``portfolio_id`` and ``start_date`` are ``null`` before the first order: the other values\nare the defaults it would start with. ``free_balance`` already discounts\n``reserved_balance``, the purchases waiting for a price. ``invested_value`` is what the\npositions are worth now."
+      },
       "SourceFreshnessOut": {
         "properties": {
           "source": {
@@ -3462,6 +7691,41 @@
               "empty"
             ],
             "title": "Status"
+          },
+          "last_session": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Session"
+          },
+          "expected_session": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Session"
+          },
+          "sessions_behind": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessions Behind"
           }
         },
         "type": "object",
@@ -3471,7 +7735,99 @@
           "status"
         ],
         "title": "SourceFreshnessOut",
-        "description": "How recent one data source is.\n\nAttributes:\n    source: Stable identifier of the source.\n    last_data_at: Newest record, or ``null`` when there is none yet.\n    stale_after_hours: Age from which the source counts as stale.\n    status: ``empty`` when nothing was ever collected."
+        "description": "How recent one data source is.\n\nAttributes:\n    source: Stable identifier of the source.\n    last_data_at: Newest record, or ``null`` when there is none yet. For B3, the\n        closing time of the newest session stored.\n    stale_after_hours: Age from which the source counts as stale. For B3, hours since\n        the close of the oldest session still missing.\n    status: ``empty`` when nothing was ever collected.\n    last_session: B3 only. Newest session stored.\n    expected_session: B3 only. Newest session that should be stored by now.\n    sessions_behind: B3 only. Sessions missing up to ``expected_session``."
+      },
+      "SummaryOut": {
+        "properties": {
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "invested": {
+            "type": "number",
+            "title": "Invested"
+          },
+          "day_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Change"
+          },
+          "day_change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Change Pct"
+          },
+          "session_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Date"
+          },
+          "last_transaction_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Transaction Date"
+          },
+          "unpriced_count": {
+            "type": "integer",
+            "title": "Unpriced Count"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/PositionOut"
+            },
+            "type": "array",
+            "title": "Positions"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YearOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "open_issues": {
+            "$ref": "#/components/schemas/OpenIssuesOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "invested",
+          "unpriced_count",
+          "positions",
+          "open_issues"
+        ],
+        "title": "SummaryOut",
+        "description": "``total`` leaves out the positions without a price, counted in ``unpriced_count``."
       },
       "SymbolMetricsOut": {
         "properties": {
@@ -3546,6 +7902,15 @@
         ],
         "title": "SymbolOut",
         "description": "One symbol from the symbols reference table (via symbols_with_tracking).\n\n``tracked`` is required (never null): true when the symbol belongs to\nthe analysis universe, i.e. it has candles in klines_1d. The symbols\ntable also holds every pair ever seen by the ticker job, which has no\ncandles/features."
+      },
+      "TaxStatus": {
+        "type": "string",
+        "enum": [
+          "exempt",
+          "estimated",
+          "unknown"
+        ],
+        "title": "TaxStatus"
       },
       "Ticker24hOut": {
         "properties": {
@@ -3721,6 +8086,261 @@
         "title": "Timeframe",
         "description": "A market-data timeframe and everything derived from it.\n\nCanonical values are the kline spellings (\"15m\", \"1h\", \"1d\");\n\"24h\" is accepted as an alias for D1 because the feature tables\nuse that historical name (features_24h)."
       },
+      "TopPositionOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "weight_pct": {
+            "type": "number",
+            "title": "Weight Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "weight_pct"
+        ],
+        "title": "TopPositionOut"
+      },
+      "TransactionIn": {
+        "properties": {
+          "market": {
+            "$ref": "#/components/schemas/Market",
+            "default": "b3"
+          },
+          "symbol": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{1,20}$",
+            "title": "Symbol"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell",
+              "initial_position",
+              "adjustment",
+              "split",
+              "reverse_split",
+              "bonus"
+            ],
+            "title": "Kind"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,21}0*$)\\d{0,12}\\.\\d{0,8}0*$)"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,21}0*$)\\d{0,12}\\.\\d{0,8}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "costs": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)"
+              }
+            ],
+            "title": "Costs",
+            "default": "0"
+          },
+          "trade_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trade Date",
+            "description": "hoje, quando omitida"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "symbol",
+          "kind",
+          "quantity"
+        ],
+        "title": "TransactionIn",
+        "description": "An entry typed by the person.\n\n``initial_position`` means \"I hold this many today\": ``price`` is the average paid, and\nmay be left out; it replaces what earlier entries add up to. In ``split``, ``quantity``\nis how many units were credited; in ``reverse_split``, the total after it. Only an\n``adjustment`` accepts a negative quantity."
+      },
+      "TransactionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "market": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Market"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "source_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Symbol"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "trade_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trade Date"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "costs": {
+            "type": "number",
+            "title": "Costs"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "b3_movements",
+              "b3_position",
+              "order",
+              "simulation"
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "trade_date",
+          "quantity",
+          "costs",
+          "source"
+        ],
+        "title": "TransactionOut",
+        "description": "``symbol`` is ``null`` while the code from the file is not recognized."
+      },
+      "UnrecognizedOut": {
+        "properties": {
+          "source_symbol": {
+            "type": "string",
+            "title": "Source Symbol"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "first_date": {
+            "type": "string",
+            "format": "date",
+            "title": "First Date"
+          },
+          "suggested_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Symbol"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_symbol",
+          "quantity",
+          "first_date"
+        ],
+        "title": "UnrecognizedOut"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -3770,6 +8390,77 @@
           "very_high"
         ],
         "title": "VolatilityLevel"
+      },
+      "WeightOut": {
+        "properties": {
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
+          "asset_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetClass"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weight_pct": {
+            "type": "number",
+            "title": "Weight Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weight_pct"
+        ],
+        "title": "WeightOut",
+        "description": "``sector`` is ``null`` for assets without one: group them by ``asset_class``."
+      },
+      "YearOut": {
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "return_pct": {
+            "type": "number",
+            "title": "Return Pct"
+          },
+          "cdi_pct": {
+            "type": "number",
+            "title": "Cdi Pct"
+          },
+          "ibov_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ibov Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_date",
+          "return_pct",
+          "cdi_pct"
+        ],
+        "title": "YearOut",
+        "description": "Current year, or since ``start_date`` when the portfolio is newer than that."
       }
     },
     "securitySchemes": {
@@ -3786,7 +8477,7 @@
     },
     {
       "name": "assets",
-      "description": "Ativos da B3 e de cripto no mesmo formato, com barras diárias."
+      "description": "Ativos da B3 e de cripto no mesmo formato, com barras diárias e proventos."
     },
     {
       "name": "benchmarks",
@@ -3811,6 +8502,18 @@
     {
       "name": "forecasts",
       "description": "Previsões de preço do modelo de ML (curva de 1–7 dias com banda de incerteza, run mais recente). `is_fallback=true` indica curva naive publicada porque o campeão não passou no gate."
+    },
+    {
+      "name": "portfolios",
+      "description": "Carteiras da pessoa: posições, desempenho, proventos, risco, lançamentos e importação dos relatórios da B3. Só a dona vê e altera."
+    },
+    {
+      "name": "orders",
+      "description": "Ordens simuladas, com dinheiro fictício, e preparadas, que a pessoa executa na corretora. Nenhuma ordem é enviada a uma corretora."
+    },
+    {
+      "name": "account",
+      "description": "Cópia e exclusão dos dados da pessoa."
     },
     {
       "name": "freshness",

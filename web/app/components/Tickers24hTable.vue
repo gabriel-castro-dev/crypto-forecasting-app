@@ -13,7 +13,7 @@ const props = defineProps<{
   rows: readonly Ticker24h[]
   selectedSymbol: string | null
   loading: boolean
-  /** Timeframe vigente — os links para /graficos preservam o estado compartilhado. */
+  /** Timeframe vigente — os links do ativo preservam o estado compartilhado. */
   tf: string
 }>()
 
@@ -134,7 +134,7 @@ defineExpose({ sortKey, sortDir })
           >
             <template v-if="col.key === 'symbol'">
               <NuxtLink
-                :to="{ path: '/graficos', query: { symbol: t.symbol, tf: props.tf } }"
+                :to="{ path: assetPath('crypto', t.symbol), query: { tf: props.tf } }"
                 class="num rounded-sm text-[15px] text-hi"
                 translate="no"
               >

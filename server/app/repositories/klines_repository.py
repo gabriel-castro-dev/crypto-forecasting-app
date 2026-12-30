@@ -1,7 +1,7 @@
 """Persistence and reads for candlestick tables."""
 
 import logging
-from datetime import datetime
+from datetime import date, datetime
 
 import pandas as pd
 
@@ -89,6 +89,19 @@ class KlinesRepository(BaseRepository):
         if end is not None:
             query = query.lte("open_time", end.isoformat())
         return query.execute().data
+
+    def daily_bars(self, _asset_id: int, symbol: str, start: date) -> list[dict]:
+        """Daily candles of one symbol since ``start``, oldest first, the open one included."""
+        rows = self._fetch_all(
+            lambda: (
+                self.supabase.table(Timeframe.D1.kline_table)
+                .select("open_time,open,high,low")
+                .eq("symbol", symbol)
+                .gte("open_time", start.isoformat())
+                .order("open_time")
+            )
+        )
+        return [{**row, "trade_date": date.fromisoformat(row["open_time"][:10])} for row in rows]
 
     def upsert_klines(self, interval: str, df: pd.DataFrame) -> int:
         prepared = self.normalize_klines(df)

@@ -4,27 +4,15 @@ import type { AsyncStatus } from '~/utils/async-state'
 import { asyncView } from '~/utils/async-state'
 import { symbolName } from '~/utils/constants'
 
-/**
- * Uma das três faixas de "Mudanças do mercado" (Design.md §9.2).
- * Faixa aberta: numeral estrutural, título, explicação e até cinco linhas.
- * Nenhum card — só macroespaço e hairlines.
- */
+/** Um ranking de cripto da v3 no Início, até a tela nova entrar. */
 const props = withDefaults(defineProps<{
-  index: number
   title: string
   subtitle: string
-  glyph: 'wave' | 'curve' | 'bars'
   rows: readonly InsightRow[]
   status: AsyncStatus
-  /** Conteúdo do modelo: ganha o selo `IA · v0 · EM VALIDAÇÃO` e ciano nos valores. */
-  ai?: boolean
-  /** O modelo ainda não publicou esta leitura: estado honesto, sem números. */
-  pendingModel?: boolean
   formatValue?: (row: InsightRow) => string
   valueTone?: (row: InsightRow) => 'up' | 'down' | 'flat' | 'ai' | 'plain'
 }>(), {
-  ai: false,
-  pendingModel: false,
   formatValue: (row: InsightRow) => String(row.value),
   valueTone: () => 'plain' as const,
 })
@@ -33,11 +21,9 @@ const emit = defineEmits<{ (e: 'retry'): void }>()
 
 const MOBILE_LIMIT = 2
 const expanded = ref(false)
-const stagger = useStagger(60)
 
-const view = computed(() => (props.pendingModel ? 'model-pending' : asyncView(props.status, props.rows.length > 0)))
+const view = computed(() => asyncView(props.status, props.rows.length > 0))
 const visibleRows = computed(() => props.rows.slice(0, 5))
-const numeral = computed(() => String(props.index).padStart(2, '0'))
 
 function toneClass(row: InsightRow) {
   return {
@@ -57,73 +43,18 @@ const listId = useId()
     class="relative min-w-0"
     :aria-labelledby="`${listId}-title`"
   >
-    <div class="flex items-start gap-4 md:gap-5">
-      <span
-        class="num shrink-0 text-[44px] leading-none font-medium text-[var(--cf-text-dim)]/45 md:text-[56px]"
-        aria-hidden="true"
-      >{{ numeral }}</span>
-
-      <div class="min-w-0 pt-1">
-        <svg
-          class="mb-3 h-5 w-[64px] text-[var(--cf-electric)]"
-          viewBox="0 0 64 20"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            v-if="props.glyph === 'wave'"
-            d="M1 12 L8 12 L11 4 L15 17 L19 8 L23 13 L27 10 L34 10 L38 6 L42 14 L46 11 L63 11"
-            stroke="currentColor"
-            stroke-width="1.4"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-          <template v-else-if="props.glyph === 'curve'">
-            <path
-              d="M1 16 C14 16 18 5 30 5 C42 5 46 11 56 11"
-              stroke="currentColor"
-              stroke-width="1.4"
-              stroke-linecap="round"
-            />
-            <circle
-              cx="58"
-              cy="11"
-              r="3"
-              fill="currentColor"
-            />
-          </template>
-          <template v-else>
-            <rect
-              v-for="(h, i) in [7, 13, 5, 17, 10]"
-              :key="i"
-              :x="1 + i * 8"
-              :y="19 - h"
-              width="4"
-              :height="h"
-              rx="1"
-              fill="currentColor"
-            />
-          </template>
-        </svg>
-
-        <h3
-          :id="`${listId}-title`"
-          class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-[15px] font-medium tracking-[0.06em] text-hi uppercase md:text-[16px]"
-        >
-          {{ props.title }}
-          <span
-            v-if="props.ai"
-            class="num text-[10px] tracking-[0.1em] text-ai normal-case"
-          >IA · v0 · EM VALIDAÇÃO</span>
-        </h3>
-        <p class="mt-1.5 text-[13px] text-muted">
-          {{ props.subtitle }}
-        </p>
-      </div>
-    </div>
+    <h2
+      :id="`${listId}-title`"
+      class="ic-h2"
+    >
+      {{ props.title }}
+    </h2>
+    <p class="mt-1 text-sm text-toned">
+      {{ props.subtitle }}
+    </p>
 
     <!-- Linhas -->
-    <div class="mt-7">
+    <div class="mt-3">
       <div
         v-if="view === 'loading' || view === 'idle'"
         class="space-y-0"
@@ -139,19 +70,6 @@ const listId = useId()
           <USkeleton class="h-3.5 w-16" />
         </div>
         <span class="sr-only">Carregando {{ props.title.toLowerCase() }}…</span>
-      </div>
-
-      <div
-        v-else-if="view === 'model-pending'"
-        class="cf-hairline-t max-w-[38ch] pt-5"
-        role="status"
-      >
-        <p class="text-[14px] text-muted">
-          O modelo ainda não publicou previsões para este ativo.
-        </p>
-        <p class="mt-2 text-[13px] text-dimmed">
-          Esta leitura estreia com a primeira rodada de previsões.
-        </p>
       </div>
 
       <div
@@ -181,12 +99,11 @@ const listId = useId()
         <li
           v-for="(row, i) in visibleRows"
           :key="row.symbol"
-          v-reveal="{ delay: stagger(i), y: 14 }"
           class="cf-rule"
           :class="i >= MOBILE_LIMIT && !expanded ? 'hidden md:block' : ''"
         >
           <NuxtLink
-            :to="{ path: '/graficos', query: { symbol: row.symbol } }"
+            :to="assetPath('crypto', row.symbol)"
             class="group flex min-h-11 items-center gap-4 py-3 transition-colors hover:bg-[var(--cf-electric)]/6 focus-visible:bg-[var(--cf-electric)]/6"
           >
             <span

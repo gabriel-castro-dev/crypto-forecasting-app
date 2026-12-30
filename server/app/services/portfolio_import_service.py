@@ -1,0 +1,137 @@
+"""Preview and import of B3 reports. The files exist only in memory, during the request."""
+
+import threading
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
+
+from app.market_data.models import Market
+from app.portfolio.b3_format import RENAMED
+from app.portfolio.b3_statement import Statement, StatementError, read_statement
+from app.portfolio.importing import ImportPlan, plan_import
+from app.repositories.assets_repository import AssetsRepository
+from app.repositories.portfolio_repository import PortfolioRepository
+from app.schemas import portfolio as out
+from app.services.portfolio_service import (
+    PortfolioError,
+    PortfolioService,
+    unrecognized_rows,
+)
+
+_BRASILIA = timezone(timedelta(hours=-3))
+# Abrir uma planilha usa dezenas de MB e o servidor gratuito tem 512: uma por vez.
+_reading = threading.Lock()
+
+
+@dataclass(frozen=True, slots=True)
+class UploadedFile:
+    name: str
+    content: bytes
+
+
+class PortfolioImportService:
+    def __init__(
+        self,
+        portfolios: PortfolioRepository,
+        assets: AssetsRepository,
+        service: PortfolioService,
+        today: date | None = None,
+    ):
+        self._portfolios = portfolios
+        self._assets = assets
+        self._service = service
+        self._today = today or datetime.now(_BRASILIA).date()
+
+    def preview(
+        self, portfolio_id: str, files: list[UploadedFile], resolutions: list[out.ResolutionIn]
+    ) -> out.ImportPreviewOut:
+        """Tell what the files would add, writing nothing."""
+        self._service.require_real(portfolio_id)
+        reports, statements = self._read(files)
+        plan = self._plan(portfolio_id, statements, self._service.chosen_assets(resolutions))
+        symbols = {
+            row["id"]: row["symbol"] for row in self._assets.find_by_ids(set(plan.assets.values()))
+        }
+        return out.ImportPreviewOut(
+            files=reports,
+            new=len(plan.new),
+            existing=plan.existing,
+            unrecognized=len(plan.pending),
+            lines=[
+                out.ImportLineOut(
+                    trade_date=t.trade_date,
+                    kind=t.kind,
+                    symbol=symbols[t.asset_id],
+                    quantity=t.quantity,
+                    price=t.price,
+                    amount=t.amount,
+                )
+                for t in sorted(plan.new, key=lambda t: t.trade_date, reverse=True)
+            ],
+            unrecognized_symbols=unrecognized_rows(plan.unknown),
+        )
+
+    def run(
+        self, portfolio_id: str, files: list[UploadedFile], resolutions: list[out.ResolutionIn]
+    ) -> out.ImportResultOut:
+        """Write what the preview showed. One refused file refuses the whole import.
+
+        Raises:
+            PortfolioError: When some file cannot be used.
+        """
+        self._service.require_real(portfolio_id)
+        reports, statements = self._read(files)
+        refused = next((report.error for report in reports if report.error), None)
+        if refused:
+            raise PortfolioError(refused)
+        chosen = self._service.chosen_assets(resolutions)
+        plan = self._plan(portfolio_id, statements, chosen)
+        rejected = sum(len(report.rejected) for report in reports)
+        saved = {"batch_id": None, "imported": 0}
+        if not plan.is_empty:
+            saved = self._portfolios.save_import(portfolio_id, plan, rejected)
+        # A resposta vale também para o que ficou esperando de importações anteriores.
+        self._portfolios.resolve_symbols(portfolio_id, chosen)
+        return out.ImportResultOut(
+            batch_id=saved["batch_id"],
+            imported=max(saved["imported"] - len(plan.pending), 0),
+            existing=plan.existing,
+            unrecognized=len(plan.pending),
+            rejected=rejected,
+        )
+
+    def _plan(
+        self, portfolio_id: str, statements: list[Statement], chosen: dict[str, int]
+    ) -> ImportPlan:
+        symbols = {t.source_symbol for s in statements for t in s.transactions}
+        symbols |= {symbol for s in statements for symbol in s.holdings}
+        symbols |= {RENAMED[symbol] for symbol in symbols if symbol in RENAMED}
+        registry = self._assets.find_by_symbols(Market.B3, symbols)
+        return plan_import(
+            statements,
+            self._portfolios.transactions(portfolio_id),
+            {row["symbol"]: row["id"] for row in registry},
+            chosen,
+        )
+
+    def _read(self, files: list[UploadedFile]) -> tuple[list[out.ImportFileOut], list[Statement]]:
+        reports, statements = [], []
+        for file in files:
+            try:
+                with _reading:
+                    statement = read_statement(file.name, file.content, self._today)
+            except StatementError as error:
+                reports.append(out.ImportFileOut(file_name=file.name, error=str(error)))
+                continue
+            statements.append(statement)
+            reports.append(
+                out.ImportFileOut(
+                    file_name=file.name,
+                    report_type=statement.report,
+                    ignored=statement.ignored,
+                    rejected=[
+                        out.ImportRowErrorOut(row=r.row, reason=r.reason)
+                        for r in statement.rejected
+                    ],
+                )
+            )
+        return reports, statements

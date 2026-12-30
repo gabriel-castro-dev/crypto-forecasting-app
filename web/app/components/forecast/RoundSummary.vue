@@ -14,23 +14,20 @@ const parts = computed(() => splitReading(props.round?.narrative))
 <template>
   <div>
     <p
-      v-reveal="{ y: 18 }"
       class="eyebrow text-[var(--cf-electric)]"
     >
-      RESUMO DA RODADA
+      Resumo da rodada
     </p>
 
     <template v-if="props.round && parts">
       <h2
         v-if="parts.headline"
-        v-reveal="{ delay: 90, y: 28 }"
-        class="cf-display mt-5 uppercase"
+        class="cf-display mt-5"
       >
         {{ parts.headline }}
       </h2>
       <p
         v-if="parts.body"
-        v-reveal="{ delay: 170, y: 22 }"
         class="cf-body mt-7"
       >
         {{ parts.body }}
@@ -39,13 +36,11 @@ const parts = computed(() => splitReading(props.round?.narrative))
 
     <template v-else>
       <h2
-        v-reveal="{ delay: 90, y: 28 }"
         class="cf-h2 mt-5"
       >
         O modelo ainda não publicou previsões para este ativo.
       </h2>
       <p
-        v-reveal="{ delay: 170, y: 22 }"
         class="cf-body mt-6"
       >
         A primeira rodada publica os horizontes diário, semanal, mensal e anual dos

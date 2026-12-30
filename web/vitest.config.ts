@@ -20,6 +20,7 @@ export default defineConfig({
           name: 'nuxt',
           include: ['test/nuxt/**/*.test.ts'],
           environment: 'nuxt',
+          hookTimeout: 60_000, // o app inteiro sobe antes de cada arquivo
         },
       }),
     ],

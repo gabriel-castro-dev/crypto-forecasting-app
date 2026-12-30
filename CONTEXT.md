@@ -41,6 +41,10 @@ Termos da virada de 2026-12-28 (ADR-0005). Os termos acima descrevem o pipeline 
 | **Carteira real** | Posições que a pessoa de fato tem, vindas de arquivo, chave ou cadastro manual. | "wallet" |
 | **Carteira simulada** | Posições fictícias. Nunca se soma à real e sempre leva o selo "Simulado". | "demo", "paper" |
 | **Posição** | Quantidade de um ativo em uma carteira, com preço médio. | "saldo" (reservado a dinheiro) |
+| **Lançamento** | Registro que muda uma carteira: compra, venda, posição informada, ajuste, evento da empresa ou provento recebido. Vem de arquivo, da pessoa ou de uma ordem. | "transação" na tela, "movimento" |
+| **Posição informada** | "Hoje tenho X deste ativo", sem a história. Substitui o que os lançamentos anteriores somavam. | "saldo inicial" |
+| **Diferença** | Quantidade calculada pelo app que não bate com a informada pela B3. É mostrada, nunca corrigida sozinha. | "erro" |
+| **Impressão digital** | Resumo do conteúdo de uma linha do arquivo, com a contagem de linhas iguais. Evita importar a mesma linha duas vezes. | "hash" na tela |
 | **Provento** | Dividendo, JCP, rendimento de FII ou outra distribuição. **Anunciado** até ser **pago**. | "dividendo" como termo geral |
 | **Data-com** | Último dia em que ter o ativo dá direito ao provento. | "data de corte" |
 | **Faixa provável** | Intervalo onde o preço deve ficar no horizonte, com 80% de chance segundo o modelo. | "alvo", "preço-alvo" |
@@ -50,6 +54,9 @@ Termos da virada de 2026-12-28 (ADR-0005). Os termos acima descrevem o pipeline 
 | **Placar** | Comparação pública entre previsões passadas e o que aconteceu. | "acurácia" sem contexto |
 | **Ordem** | Intenção de comprar ou vender, confirmada pela pessoa. Pode ser simulada, preparada ou real. | "trade", "operação" |
 | **Ordem preparada** | Ordem montada no app e executada pela pessoa na corretora. | "ordem enviada" |
+| **Execução** | Momento em que a ordem vira lançamento. Na simulada, a primeira sessão que **abre depois** da confirmação. | "liquidação" |
+| **Preço de referência** | Último preço conhecido quando a pessoa confirmou. Serve para estimar o total, nunca para executar. | "preço da ordem" |
+| **Saldo livre** | Dinheiro fictício que ainda pode ser usado: já desconta as compras que aguardam. | "saldo" sem qualificar |
 | **Executor** | Quem cumpre a ordem: simulador, a própria pessoa, a corretora de cripto ou o conector local. | "broker" |
 | **Conector local** | Programa que roda no computador da pessoa e liga o MetaTrader 5 dela ao app. | "robô", "bot" |
 | **Mudança** | Aviso sobre regra ou imposto que afeta investimentos, com fonte oficial e aprovado por uma pessoa. | "notícia" |

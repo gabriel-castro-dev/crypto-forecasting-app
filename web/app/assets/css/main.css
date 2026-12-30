@@ -1,12 +1,11 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+@import "./tokens.css";
+@import "./legacy.css";
 
-/* ===========================================================================
-   CRYPTO FORECASTING — Design v3 "Observatório Vivo"
-   Fonte normativa: docs/design/Design.md. Dark-only, sem toggle de tema.
-   =========================================================================== */
+/* Investclaro v4. Regras de uso: docs/design/Design.md. Valores: tokens.css. */
 
-/* --- Tipografia: Geist / Geist Mono, self-host WOFF2 variável (Design.md §3.1) --- */
+/* Geist, hospedada no projeto */
 @font-face {
   font-family: 'Geist';
   font-style: normal;
@@ -25,519 +24,207 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-@font-face {
-  font-family: 'Geist Mono';
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('~/assets/fonts/geist-mono-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: 'Geist Mono';
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('~/assets/fonts/geist-mono-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
 @theme static {
   --font-sans: 'Geist', system-ui, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, Consolas, monospace;
 
-  /* Azul elétrico #3E86F7 — ação, foco, navegação ativa e link (Design.md §4.2). */
-  --color-electric-50: #eef5ff;
-  --color-electric-100: #d9e8fe;
-  --color-electric-200: #bcd7fd;
-  --color-electric-300: #8ebdfb;
-  --color-electric-400: #64a3f9;
-  --color-electric-500: #3e86f7;
-  --color-electric-600: #2668e0;
-  --color-electric-700: #1f53b8;
-  --color-electric-800: #1f4694;
-  --color-electric-900: #1e3c77;
-  --color-electric-950: #172a52;
+  /* O Nuxt UI exige uma paleta para a cor primária; quem manda é --ui-primary, abaixo. */
+  --color-petrol-50: #eef5f7;
+  --color-petrol-100: #d6e6ea;
+  --color-petrol-200: #aeccd5;
+  --color-petrol-300: #7cabb9;
+  --color-petrol-400: #4a8598;
+  --color-petrol-500: #0f3d4c;
+  --color-petrol-600: #0d3643;
+  --color-petrol-700: #0b2e39;
+  --color-petrol-800: #09262f;
+  --color-petrol-900: #071e25;
+  --color-petrol-950: #05161c;
+
+  /* Menu só com ícones abaixo de 1100 px (Design.md, seção 5). */
+  --breakpoint-wide: 68.75rem;
+
+  --radius-option: var(--ic-r-s);
+  --radius-control: var(--ic-r-m);
+  --radius-panel: var(--ic-r-l);
 }
 
+/* Cores do design como classes: bg-surface, text-rise, border-strong… */
+@theme inline {
+  --color-nav: var(--ic-bg-nav);
+  --color-surface: var(--ic-surface);
+  --color-surface-2: var(--ic-surface-2);
+  --color-line: var(--ic-border);
+  --color-strong: var(--ic-border-strong);
+  --color-selected: var(--ic-selected);
+  --color-link: var(--ic-link);
+  --color-primary-hover: var(--ic-primary-hover);
+  --color-notice: var(--ic-notice-bg);
+  --color-notice-line: var(--ic-notice-border);
+  --color-notice-text: var(--ic-notice-text);
+  --color-rise: var(--ic-up);
+  --color-fall: var(--ic-down);
+  --color-fall-soft: var(--ic-down-bg);
+  --color-fall-line: var(--ic-down-border);
+  --color-c1: var(--ic-c1);
+  --color-c2: var(--ic-c2);
+  --color-c3: var(--ic-c3);
+  --color-c4: var(--ic-c4);
+  --color-brand: var(--ic-petrol);
+  --color-brand-amber: var(--ic-amber);
+  --color-brand-paper: var(--ic-paper);
+}
+
+/* Nuxt UI lê os tokens. Fora de @layer para valer nos dois temas. */
 :root {
-  /* --- Fundos e texto (Design.md §4.1) --- */
-  --cf-bg-0: #050811;
-  --cf-bg-1: #081426;
-  --cf-bg-2: #0a1721;
-  --cf-surface: rgba(11, 20, 34, 0.78);
-  --cf-surface-solid: #0b1422;
+  --ui-radius: 0.41667rem; /* rounded-md = 10 px */
 
-  --cf-text-hi: #f3f7fc;
-  --cf-text: #dce5f1;
-  --cf-text-muted: #9eacc0;
-  --cf-text-dim: #66788f;
+  --ui-primary: var(--ic-primary);
+  --ui-error: var(--ic-down);
+  --ui-success: var(--ic-text);
+  --ui-info: var(--ic-link);
+  --ui-warning: var(--ic-notice-text);
 
-  --cf-hairline: rgba(216, 231, 245, 0.12);
-  --cf-hairline-soft: rgba(216, 231, 245, 0.07);
+  --ui-bg: var(--ic-bg);
+  --ui-bg-muted: var(--ic-surface-2);
+  --ui-bg-elevated: var(--ic-surface-2);
+  --ui-bg-accented: var(--ic-border-strong);
+  --ui-bg-inverted: var(--ic-text);
+  --ui-border: var(--ic-border);
+  --ui-border-muted: var(--ic-border);
+  --ui-border-accented: var(--ic-border-strong);
+  --ui-border-inverted: var(--ic-text);
+  --ui-text: var(--ic-text);
+  --ui-text-highlighted: var(--ic-text);
+  --ui-text-toned: var(--ic-text-2);
+  --ui-text-muted: var(--ic-text-2);
+  --ui-text-dimmed: var(--ic-text-3);
+  --ui-text-inverted: var(--ic-on-primary);
 
-  /* --- Acentos semânticos (Design.md §4.2) --- */
-  --cf-electric: #3e86f7;
-  --cf-cyan: #5fc4ff;
-  --cf-ice: #dbe7f5;
-  --cf-down: #e5484d;
-  --cf-best: #62f6a2; /* EXCLUSIVO do melhor cenário no Monte Carlo */
-  --cf-warn: #d6b25e;
-
-  /* Derivados de uso (nunca novas cores: só alfa dos tokens acima). */
-  --cf-up: var(--cf-ice); /* alta comum = gelo; verde não é a cor global de alta */
-  --cf-flat: var(--cf-text-dim);
-  --cf-electric-soft: rgba(62, 134, 247, 0.14);
-  --cf-cyan-soft: rgba(95, 196, 255, 0.12);
-  --cf-warn-soft: rgba(214, 178, 94, 0.12);
-  --cf-down-soft: rgba(229, 72, 77, 0.12);
-  --cf-row-wash: linear-gradient(90deg, rgba(62, 134, 247, 0.10), rgba(62, 134, 247, 0.02) 72%, transparent);
-
-  /* --- Shell (Design.md §5) --- */
-  --cf-header-h: 60px;
-  --cf-tabbar-h: calc(58px + env(safe-area-inset-bottom));
-  --cf-shell-max: 1680px;
-
-  /* --- Movimento (Design.md §7.1) --- */
-  --cf-ease-section: cubic-bezier(0.32, 0.72, 0, 1);
-  --cf-ease-micro: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --cf-dur-section: 800ms;
-  --cf-dur-micro: 220ms;
-
-  /* --- Mapeamento Nuxt UI (semânticos) --- */
-  --ui-radius: 0.5rem; /* 8px em controles; 12px em popover/modal via slots */
-  --ui-header-height: var(--cf-header-h);
-
-  --ui-bg: var(--cf-bg-0);
-  --ui-bg-muted: #071120;
-  --ui-bg-elevated: var(--cf-surface-solid);
-  --ui-bg-accented: #12203a;
-  --ui-border: var(--cf-hairline);
-  --ui-border-muted: var(--cf-hairline-soft);
-  --ui-border-accented: rgba(216, 231, 245, 0.26);
-  --ui-text-highlighted: var(--cf-text-hi);
-  --ui-text: var(--cf-text);
-  --ui-text-muted: var(--cf-text-muted);
-  --ui-text-dimmed: var(--cf-text-dim);
-  --ui-text-inverted: #04070f; /* sobre o botão elétrico — contraste 7.4:1 */
-  --ui-primary: var(--cf-electric);
-}
-
-@media (min-width: 768px) {
-  :root {
-    --cf-header-h: 72px;
-  }
+  --ic-veil: rgb(6 20 26 / 0.5); /* atrás de folha e janela */
+  --ic-mobile-bar: 57px;
+  --ic-tab-bar: calc(65px + env(safe-area-inset-bottom));
 }
 
 @layer base {
   html {
-    font-size: 16px;
-    line-height: 1.5;
-    scroll-behavior: smooth;
-    /* A barra inferior do mobile não pode cobrir o alvo de foco (Design.md §6.2). */
-    scroll-padding-bottom: calc(var(--cf-tabbar-h) + 16px);
-    scroll-padding-top: calc(var(--cf-header-h) + 16px);
-  }
-
-  /*
-   * Profundidade mineral: nunca preto sólido contínuo (Design.md §4.3).
-   * Pintado no body E no #__nuxt (o Nuxt UI aplica `isolation: isolate` no root).
-   */
-  body,
-  #__nuxt {
-    background-color: var(--cf-bg-0);
-    background-image:
-      radial-gradient(1100px 650px at 62% 12%, rgba(30, 76, 112, 0.18), transparent 66%),
-      linear-gradient(145deg, #050811 0%, #081426 55%, #0a1721 100%);
-    background-repeat: no-repeat;
-    background-attachment: fixed;
-  }
-
-  #__nuxt {
-    min-height: 100dvh;
+    background: var(--ic-bg);
+    /* As barras fixas do celular não podem cobrir o foco. */
+    scroll-padding: calc(var(--ic-mobile-bar) + 16px) 0 calc(var(--ic-tab-bar) + 16px);
   }
 
   body {
-    @apply text-default antialiased;
-
     font-family: var(--font-sans);
-    /* Nenhum overflow horizontal inesperado nas larguras alvo. */
-    overflow-x: clip;
-  }
-
-  /*
-   * Microgrão fixo 2,5 % — quebra a chapa digital sem prejudicar texto ou canvas.
-   * Overlay fixo + pointer-events:none: composto na GPU, sem repaint ao rolar.
-   */
-  body::after {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    pointer-events: none;
-    opacity: 0.025;
-    mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
-    background-size: 180px 180px;
+    font-variant-numeric: lining-nums;
+    color: var(--ic-text);
+    background: var(--ic-bg);
+    -webkit-font-smoothing: antialiased;
   }
 
   h1, h2, h3 {
+    font-weight: 600;
+    letter-spacing: -0.015em;
     text-wrap: balance;
-  }
-
-  p {
-    text-wrap: pretty;
-  }
-
-  /* Anel de foco único em toda a UI (Design.md §16.2). */
-  :focus-visible {
-    outline: 2px solid var(--cf-electric);
-    outline-offset: 2px;
-  }
-
-  ::selection {
-    background-color: rgba(62, 134, 247, 0.35);
-    color: var(--cf-text-hi);
-  }
-
-  input,
-  textarea {
-    caret-color: var(--cf-electric);
   }
 
   a {
     text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
   }
 
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(216, 231, 245, 0.18) transparent;
+  button:not(:disabled) {
+    cursor: pointer;
   }
 
-  /* Compressão tátil dos botões (Design.md §7.1). */
-  button:not(:disabled):active,
-  [role='button']:not([aria-disabled='true']):active {
-    transform: scale(0.98);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
-
-    *, *::before, *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
-
-    button:not(:disabled):active,
-    [role='button']:not([aria-disabled='true']):active {
-      transform: none;
-    }
+  ::selection {
+    background: var(--ic-selected);
+    color: var(--ic-text);
   }
 }
 
-/* ===========================================================================
-   Shell e seções abertas
-   =========================================================================== */
-
-@utility cf-gutter {
-  /* Margem: 16–20px mobile · 24–32px tablet · 40–56px desktop (Design.md §5). */
-  padding-inline: 16px;
-
-  @media (min-width: 640px) {
-    padding-inline: 24px;
-  }
-
-  @media (min-width: 768px) {
-    padding-inline: 32px;
-  }
-
-  @media (min-width: 1024px) {
-    padding-inline: 40px;
-  }
-
-  @media (min-width: 1440px) {
-    padding-inline: 56px;
-  }
-}
-
-@utility cf-shell {
-  width: 100%;
-  max-width: var(--cf-shell-max);
-  margin-inline: auto;
-}
-
-@utility cf-section {
-  /* Espaço vertical entre seções: 72–96px mobile · 120–176px desktop. */
-  padding-block: 72px;
-
-  @media (min-width: 768px) {
-    padding-block: 104px;
-  }
-
-  @media (min-width: 1280px) {
-    padding-block: 136px;
-  }
-}
-
-@utility cf-section-tight {
-  padding-block: 56px;
-
-  @media (min-width: 768px) {
-    padding-block: 80px;
-  }
-}
-
-@utility cf-stage {
-  /* Seção narrativa de abertura: nunca 100vh fixo. */
-  min-height: calc(100dvh - var(--cf-header-h));
-}
-
-/* ===========================================================================
-   Tipografia (Design.md §3.2)
-   =========================================================================== */
-
-@utility cf-display {
-  /*
-   * 44px no mobile → ~65px em 1440 → 72px em telas largas (Design.md §3.2:
-   * 64–80 desktop, 44–56 mobile). A escala é contida de propósito: junto com
-   * `max-width: 24ch` ela mantém o display editorial em no máximo 3 linhas
-   * para manchetes de até ~60 caracteres — o tamanho real das leituras do dia.
-   */
-  font-size: clamp(2.75rem, 4.5vw, 4.5rem);
-  line-height: 0.98;
-  font-weight: 560;
-  letter-spacing: -0.035em;
-  color: var(--cf-text-hi);
-  text-wrap: balance;
-  max-width: 24ch;
-}
-
-@utility cf-h1 {
-  font-size: clamp(1.875rem, 3.2vw, 2.75rem); /* 30 → 44px */
-  line-height: 1.05;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  color: var(--cf-text-hi);
-  text-wrap: balance;
-}
-
-@utility cf-h2 {
-  font-size: clamp(1.375rem, 2.2vw, 2rem); /* 22 → 32px */
-  line-height: 1.12;
-  font-weight: 580;
-  letter-spacing: -0.02em;
-  color: var(--cf-text-hi);
-  text-wrap: balance;
-}
-
-@utility cf-h3 {
-  font-size: 1.0625rem; /* 17px */
-  line-height: 1.3;
-  font-weight: 600;
-  color: var(--cf-text-hi);
-}
-
-@utility cf-body {
-  font-size: 1rem;
-  line-height: 1.55;
-  color: var(--cf-text-muted);
-  max-width: 62ch;
-
-  @media (min-width: 1280px) {
-    font-size: 1.0625rem;
-  }
-}
-
-@utility cf-ui {
-  font-size: 0.875rem; /* 14px */
-  line-height: 1.45;
-  font-weight: 450;
-}
-
-@utility eyebrow {
-  font-size: 0.6875rem; /* 11px */
-  line-height: 1.2;
-  font-weight: 550;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-
-  @media (min-width: 1024px) {
-    font-size: 0.75rem;
-  }
-}
-
-@utility num {
-  /* Todo número: Geist Mono + tabular (Design.md §3.1). */
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: 'zero' 1;
-}
-
-/* ===========================================================================
-   Superfícies funcionais — só input, popover, menu, modal, drawer,
-   mensagem de estado e dock (Design.md §5.1). Conteúdo de página fica aberto.
-   =========================================================================== */
-
-@utility cf-surface {
-  background: var(--cf-surface);
-  border: 1px solid var(--cf-hairline);
-  border-radius: 12px;
-  backdrop-filter: blur(14px);
-
-  @supports not (backdrop-filter: blur(1px)) {
-    background: var(--cf-surface-solid);
-  }
-
-  @media (prefers-reduced-transparency: reduce) {
-    background: var(--cf-surface-solid);
-    backdrop-filter: none;
-  }
-}
-
-@utility cf-hairline-t {
-  border-top: 1px solid var(--cf-hairline);
-}
-
-@utility cf-hairline-b {
-  border-bottom: 1px solid var(--cf-hairline);
-}
-
-@utility cf-rule {
-  /* Divisor de linha de tabela/lista. */
-  border-bottom: 1px solid var(--cf-hairline-soft);
-}
-
-/* ===========================================================================
-   Movimento (Design.md §7)
-   =========================================================================== */
-
-/*
- * Entrada de seção. CSS puro, fora de `@layer`, e o estado revelado é um seletor
- * composto: `.cf-reveal.cf-reveal-in` (0,2,0) sempre vence `.cf-reveal` (0,1,0),
- * qualquer que seja a ordem em que o Tailwind emita as regras. As classes são
- * aplicadas pela diretiva `v-reveal` — nunca escritas no template.
- */
-.cf-reveal {
-  opacity: 0;
-  transform: translateY(var(--cf-reveal-y, 28px));
-  will-change: opacity, transform;
-}
-
-.cf-reveal.cf-reveal-in {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity var(--cf-dur-section) var(--cf-ease-section) var(--cf-reveal-delay, 0ms),
-    transform var(--cf-dur-section) var(--cf-ease-section) var(--cf-reveal-delay, 0ms);
-  will-change: auto;
-}
-
-/* Sublinhado da navegação: cresce por scaleX a partir da origem correta. */
-@utility cf-navlink {
-  position: relative;
-  transition: color var(--cf-dur-micro) var(--cf-ease-micro);
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    bottom: -1px;
-    height: 1.5px;
-    background: var(--cf-electric);
-    transform: scaleX(0);
-    transform-origin: left center;
-    transition: transform var(--cf-dur-micro) var(--cf-ease-micro);
-  }
-
-  &[aria-current='page']::after,
-  &:hover::after {
-    transform: scaleX(1);
-  }
-
-  &[aria-current='page']::after {
-    transform-origin: left center;
-  }
-}
-
-/* ===========================================================================
-   Cor semântica de dado (Design.md §4.2 / §14)
-   =========================================================================== */
-
-@utility text-hi {
-  color: var(--cf-text-hi);
-}
-
-@utility text-up {
-  color: var(--cf-up);
-}
-
-@utility text-down {
-  color: var(--cf-down);
-}
-
-@utility text-flat {
-  color: var(--cf-flat);
-}
-
-@utility text-ai {
-  color: var(--cf-cyan);
-}
-
-@utility text-warn {
-  color: var(--cf-warn);
-}
-
-@utility text-best {
-  color: var(--cf-best);
-}
-
-@utility bg-warn-soft {
-  background-color: var(--cf-warn-soft);
-}
-
-@utility bg-down-soft {
-  background-color: var(--cf-down-soft);
-}
-
-@utility bg-electric-soft {
-  background-color: var(--cf-electric-soft);
-}
-
-@utility cf-row-hover {
-  /* Wash horizontal discreto na linha ativa/hover (Design.md §11.2). */
-  background-image: var(--cf-row-wash);
-}
-
-/* ===========================================================================
-   Transição de rota (Design.md §7.1): ~240 ms de opacity/translate.
-   Nunca animar width, height, top ou left.
-   =========================================================================== */
-
-.cf-page-enter-active,
-.cf-page-leave-active {
-  transition:
-    opacity 240ms var(--cf-ease-micro),
-    transform 240ms var(--cf-ease-micro);
-}
-
-.cf-page-enter-from {
-  opacity: 0;
-  transform: translateY(8px);
-}
-
-.cf-page-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
+/* Anel de foco único. Fora de @layer para vencer o do Nuxt UI. */
+:focus-visible:not([tabindex='-1']) {
+  outline: 2px solid var(--ic-focus);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cf-page-enter-from,
-  .cf-page-leave-to {
-    transform: none;
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
+}
+
+/* Tipografia (Design.md, seção 4) */
+@utility ic-h1 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 600;
+
+  @media (min-width: 768px) {
+    font-size: 1.75rem;
+  }
+}
+
+@utility ic-h2 {
+  font-size: 1.25rem;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+/* Valor principal da tela: 44/48, celular 36/40 */
+@utility ic-value {
+  font-size: 2.25rem;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+
+  @media (min-width: 768px) {
+    font-size: 2.75rem;
+  }
+}
+
+@utility ic-meta {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--ic-text-3);
+}
+
+/* Número em coluna de tabela ou lista */
+@utility num {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@utility ic-panel {
+  background: var(--ic-surface);
+  border: 1px solid var(--ic-border);
+  border-radius: var(--ic-r-l);
+}
+
+@utility ic-link {
+  color: var(--ic-link);
+  text-decoration-line: underline;
+}
+
+/* Erro de campo: ícone (Lucide triangle-alert) + frase */
+@utility ic-field-error {
+  display: flex;
+  gap: 6px;
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+}
+
+/* Só o que flutua: menu, dica, folha */
+@utility ic-float {
+  background: var(--ic-surface);
+  border-radius: var(--ic-r-l);
+  box-shadow: var(--ic-shadow);
 }

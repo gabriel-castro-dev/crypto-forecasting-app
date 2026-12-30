@@ -1,7 +1,8 @@
 """Source-independent market-data records exchanged between providers and jobs."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal
 from enum import StrEnum
 
 
@@ -21,6 +22,17 @@ class AssetClass(StrEnum):
 class Benchmark(StrEnum):
     CDI = "CDI"
     IBOV = "IBOV"
+
+
+class EventType(StrEnum):
+    """Kind of cash payout. ``UNSPECIFIED``: the source does not tell (CVM notices)."""
+
+    DIVIDEND = "dividend"
+    JCP = "jcp"
+    INCOME = "income"
+    AMORTIZATION = "amortization"
+    CAPITAL_RETURN = "capital_return"
+    UNSPECIFIED = "unspecified"
 
 
 class VolatilityLevel(StrEnum):
@@ -57,8 +69,75 @@ class DailyBar:
 
 
 @dataclass(frozen=True, slots=True)
+class Split:
+    """Each unit became ``ratio`` units: 2 in a 1-to-2 split, 0.1 in a 10-to-1 reverse split.
+
+    Free shares also come as a split. ``ex_date`` is the first session in the new scale.
+    """
+
+    ex_date: date
+    ratio: Decimal
+
+
+@dataclass(frozen=True, slots=True)
 class BenchmarkPoint:
     """CDI: percent per day. IBOV: closing points."""
 
     date: date
     value: float
+
+
+@dataclass(frozen=True, slots=True)
+class CorporateEvent:
+    """One cash payout per share or quota, in BRL.
+
+    Attributes:
+        record_date: Data-com, the last day that gives right to the payout.
+        ex_date: First session without that right (``None`` until computed).
+        payment_date: ``None`` while the company has not set it.
+        approved_on: Day of the corporate act; FII notices do not carry it.
+        source_ref: Notice it came from. An amendment replaces everything that
+            came from the notice it amends.
+    """
+
+    event_type: EventType
+    amount: Decimal
+    record_date: date
+    payment_date: date | None
+    source: str
+    isin: str | None = None
+    symbol: str | None = None
+    approved_on: date | None = None
+    source_ref: str | None = None
+    ex_date: date | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Notice:
+    """An announcement in its current version, with every payout it declares."""
+
+    ref: str
+    events: tuple[CorporateEvent, ...]
+
+
+@dataclass(slots=True)
+class NoticeBatch:
+    """Notices read from one source.
+
+    Attributes:
+        withdrawn: Notices cancelled or replaced by another one.
+        failed: Notices that could not be read; the next run tries them again.
+    """
+
+    notices: list[Notice] = field(default_factory=list)
+    withdrawn: set[str] = field(default_factory=set)
+    failed: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class AssetProfile:
+    """Registry data of an asset; ``None`` is what the source does not inform."""
+
+    isin: str | None = None
+    sector: str | None = None
+    cnpj: str | None = None

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Gráfico de candles (Lightweight Charts v5) — só cliente.
+ * Gráfico de velas (Lightweight Charts v5) — só cliente.
  * Pane 0: candles + volume (escala própria) + overlays (SMA/EMA/BB). Pane RSI e pane MACD opcionais.
  * Linha de corte + área reservada à previsão à direita (ux-spec §4.2). Legenda HTML sobreposta.
  */
@@ -24,7 +24,8 @@ import {
 } from 'lightweight-charts'
 import type { FeatureKey, FeatureRow, Kline, Timeframe } from '~/types/api'
 import type { IndicatorPrefs } from '~/composables/useIndicatorPrefs'
-import { CANDLE_COLORS, INDICATOR_BY_KEY, INDICATOR_DEFS, MACD_SIGNAL_COLOR, SCENARIO_COLORS, TIMEFRAME_META, type LineStyleName } from '~/utils/constants'
+import { INDICATOR_BY_KEY, INDICATOR_DEFS, TIMEFRAME_META, type LineStyleName } from '~/utils/constants'
+import { advancedPalette, chartColorVar } from '~/utils/chart-colors'
 import { featureToHistogram, featureToLine, featuresToBand, klinesToCandles, klinesToVolume, lastValue, valueAt, warmupInfo, type ScenarioSet } from '~/utils/chart-mapping'
 import { BollingerBandPrimitive } from '~/utils/bollinger-band'
 import { EM_DASH, formatNumber, formatPrice, formatUtcShort, priceDecimals } from '~/utils/format'
@@ -65,14 +66,9 @@ const lastCandle = computed(() => candles.value.at(-1) ?? null)
 const lastTime = computed(() => lastCandle.value?.time ?? null)
 const precision = computed(() => priceDecimals(lastCandle.value?.close ?? 1))
 
-const palette = CANDLE_COLORS
-
-/** Lê tokens CSS do tema atual (layout do gráfico segue o chrome). */
-function cssVar(name: string, fallback: string): string {
-  if (!container.value) return fallback
-  const v = getComputedStyle(container.value).getPropertyValue(name).trim()
-  return v || fallback
-}
+/** Tema atual; a troca reaplica as cores sem recriar o gráfico. */
+const colors = useChartColors()
+const palette = computed(() => advancedPalette(colors.value))
 
 function lineStyleOf(name: LineStyleName): LineStyle {
   if (name === 'dashed') return LineStyle.Dashed
@@ -104,19 +100,19 @@ function chartOptions() {
     autoSize: true,
     layout: {
       background: { type: ColorType.Solid, color: 'transparent' },
-      textColor: cssVar('--cf-text-dim', '#66788f'),
-      fontFamily: '"Geist Mono", ui-monospace, Consolas, monospace',
-      fontSize: 11,
-      panes: { separatorColor: cssVar('--cf-hairline', 'rgba(216,231,245,.12)'), separatorHoverColor: 'rgba(62,134,247,.15)', enableResize: true },
+      textColor: colors.value.axis,
+      fontFamily: 'Geist, system-ui, sans-serif',
+      fontSize: 12,
+      panes: { separatorColor: colors.value.border, separatorHoverColor: colors.value.band, enableResize: true },
     },
     grid: {
       vertLines: { visible: false },
-      horzLines: { color: cssVar('--cf-hairline-soft', 'rgba(216,231,245,.07)') },
+      horzLines: { color: colors.value.grid },
     },
     crosshair: {
       mode: CrosshairMode.Normal,
-      vertLine: { color: cssVar('--cf-text-dim', '#66788f'), style: LineStyle.Dashed, width: 1 as const, labelBackgroundColor: cssVar('--cf-surface-solid', '#0b1422') },
-      horzLine: { color: cssVar('--cf-text-dim', '#66788f'), style: LineStyle.Dashed, width: 1 as const, labelBackgroundColor: cssVar('--cf-surface-solid', '#0b1422') },
+      vertLine: { color: colors.value.axis, style: LineStyle.Dashed, width: 1 as const, labelBackgroundColor: colors.value.axis },
+      horzLine: { color: colors.value.axis, style: LineStyle.Dashed, width: 1 as const, labelBackgroundColor: colors.value.axis },
     },
     rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.22 } },
     timeScale: {
@@ -161,7 +157,7 @@ function clearSeries() {
 
 function buildSeries() {
   if (!chart) return
-  const p = palette
+  const p = palette.value.candle
   const prefs = props.prefs
 
   candleSeries = chart.addSeries(CandlestickSeries, {
@@ -194,7 +190,7 @@ function buildSeries() {
     for (const field of def.fields) {
       const isMiddle = field === 'bb_middle'
       const s = chart.addSeries(LineSeries, {
-        color: def.color,
+        color: colors.value[def.color],
         lineWidth: def.lineWidth as LineWidth,
         lineStyle: isMiddle ? LineStyle.Dashed : lineStyleOf(def.lineStyle),
         priceLineVisible: false,
@@ -207,7 +203,7 @@ function buildSeries() {
     }
     // Banda de 5 % entre superior e inferior (Design.md §14.1).
     if (def.key === 'bb' && candleSeries) {
-      bollingerBand = new BollingerBandPrimitive()
+      bollingerBand = new BollingerBandPrimitive(palette.value.bollingerFill)
       candleSeries.attachPrimitive(bollingerBand)
       bollingerBand.setData(featuresToBand(props.features))
     }
@@ -218,8 +214,8 @@ function buildSeries() {
     const def = INDICATOR_BY_KEY.rsi
     rsiBand = chart.addSeries(BaselineSeries, {
       baseValue: { type: 'price', price: 30 },
-      topFillColor1: 'rgba(62,134,247,.06)',
-      topFillColor2: 'rgba(62,134,247,.06)',
+      topFillColor1: palette.value.rsiBand,
+      topFillColor2: palette.value.rsiBand,
       topLineColor: 'transparent',
       bottomFillColor1: 'transparent',
       bottomFillColor2: 'transparent',
@@ -231,7 +227,7 @@ function buildSeries() {
     }, paneIndex)
     rsiBand.setData(candles.value.map(c => ({ time: c.time, value: 70 })))
     rsiSeries = chart.addSeries(LineSeries, {
-      color: def.color,
+      color: colors.value[def.color],
       lineWidth: 1,
       priceLineVisible: false,
       lastValueVisible: false,
@@ -240,7 +236,7 @@ function buildSeries() {
       autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
     }, paneIndex)
     rsiSeries.setData(featureToLine(props.features, 'rsi_14'))
-    const border = cssVar('--cf-hairline', 'rgba(216,231,245,.12)')
+    const border = colors.value.border
     for (const price of [30, 70]) {
       rsiSeries.createPriceLine({ price, color: border, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: '' })
     }
@@ -257,9 +253,9 @@ function buildSeries() {
       priceFormat: macdFormat,
     }, paneIndex)
     macdHist.setData(featureToHistogram(props.features, 'macd_histogram', { positive: p.upHist, negative: p.downHist }))
-    macdLine = chart.addSeries(LineSeries, { color: def.color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: macdFormat }, paneIndex)
+    macdLine = chart.addSeries(LineSeries, { color: colors.value[def.color], lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: macdFormat }, paneIndex)
     macdLine.setData(featureToLine(props.features, 'macd'))
-    macdSignal = chart.addSeries(LineSeries, { color: MACD_SIGNAL_COLOR, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: macdFormat }, paneIndex)
+    macdSignal = chart.addSeries(LineSeries, { color: palette.value.macdSignal, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: macdFormat }, paneIndex)
     macdSignal.setData(featureToLine(props.features, 'macd_signal'))
     paneIndex++
   }
@@ -277,9 +273,9 @@ const hasScenarios = computed(() =>
 function buildScenarioSeries() {
   if (!chart || !hasScenarios.value || !props.scenarios) return
   const defs = [
-    { data: props.scenarios.best, color: SCENARIO_COLORS.best, title: 'melhor' },
-    { data: props.scenarios.expected, color: SCENARIO_COLORS.expected, title: 'esperada' },
-    { data: props.scenarios.worst, color: SCENARIO_COLORS.worst, title: 'pior' },
+    { data: props.scenarios.best, color: palette.value.scenario.best, title: 'melhor' },
+    { data: props.scenarios.expected, color: palette.value.scenario.expected, title: 'esperada' },
+    { data: props.scenarios.worst, color: palette.value.scenario.worst, title: 'pior' },
   ]
   for (const def of defs) {
     if (!def.data.length) continue
@@ -387,7 +383,7 @@ function refreshLegend(time: UTCTimestamp | null) {
     const field = def.fields[0]
     if (!field) continue
     const v = t === null ? lastValue(props.features, field) : (time === null ? lastValue(props.features, field) : valueAt(props.features, field, t))
-    const row: LegendRow = { key: def.key, label: def.label, color: def.color, style: def.lineStyle, value: v === null ? EM_DASH : formatNumber(v, precision.value) }
+    const row: LegendRow = { key: def.key, label: def.label, color: chartColorVar(def.color), style: def.lineStyle, value: v === null ? EM_DASH : formatNumber(v, precision.value) }
     if (v === null) row.note = warmupNote(field, def.window)
     rows.push(row)
   }
@@ -468,7 +464,7 @@ watch(() => [props.symbol, props.tf, props.klines, props.features], () => {
   scheduleMeasure()
 }, { deep: false })
 
-watch(() => [props.prefs, props.hollowUp, props.showScenarios, props.scenarios], () => {
+watch(() => [props.prefs, props.hollowUp, props.showScenarios, props.scenarios, colors.value], () => {
   rebuild()
   refreshLegend(null)
   scheduleMeasure()
@@ -479,8 +475,8 @@ const ariaLabel = computed(() => {
   const first = candles.value[0]
   const last = lastCandle.value
   const enabled = INDICATOR_DEFS.filter(d => props.prefs[d.key] && d.key !== 'volume').map(d => d.label).join(', ')
-  if (!n || !first || !last) return `Gráfico de candles ${props.symbol} ${props.tf}, sem dados`
-  return `Gráfico de candles ${props.symbol} ${props.tf}, ${n} velas, de ${formatUtcShort(first.time * 1000, { withTime: false })} a ${formatUtcShort(last.time * 1000, { withTime: false, withYear: true })} UTC${enabled ? `, com ${enabled}` : ''}. Dados até ${formatUtcShort(last.time * 1000)} UTC.`
+  if (!n || !first || !last) return `Gráfico de velas ${props.symbol} ${props.tf}, sem dados`
+  return `Gráfico de velas ${props.symbol} ${props.tf}, ${n} velas, de ${formatUtcShort(first.time * 1000, { withTime: false })} a ${formatUtcShort(last.time * 1000, { withTime: false, withYear: true })} UTC${enabled ? `, com ${enabled}` : ''}. Dados até ${formatUtcShort(last.time * 1000)} UTC.`
 })
 
 const tfLabel = computed(() => TIMEFRAME_META[props.tf].label)
@@ -550,16 +546,16 @@ defineExpose({
     >
       <div
         class="absolute inset-y-0 left-0 border-l border-dashed"
-        style="border-color: rgba(95,196,255,.7)"
+        style="border-color: var(--ic-text-3)"
       />
       <div
         class="absolute inset-y-0 right-0 left-0 opacity-60"
-        style="background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(95, 196, 255, 0.1) 6px 7px)"
+        style="background: repeating-linear-gradient(135deg, transparent 0 6px, var(--ic-grid) 6px 7px)"
       />
       <span
-        class="eyebrow absolute top-2 left-2 whitespace-nowrap text-[10px] text-ai"
+        class="eyebrow absolute top-2 left-2 whitespace-nowrap text-xs text-dimmed"
         style="text-shadow: 0 0 6px var(--cf-bg-0)"
-      >ÚLTIMO DADO OBSERVADO</span>
+      >Último dado</span>
     </div>
 
     <!-- Legenda pane 0 -->
@@ -627,11 +623,11 @@ defineExpose({
         <span class="text-muted">MACD 12·26·9</span>
         <span
           class="ml-1.5"
-          :style="{ color: INDICATOR_BY_KEY.macd.color }"
+          :style="{ color: chartColorVar(INDICATOR_BY_KEY.macd.color) }"
         >{{ macdValues.macd }}</span>
         <span
           class="ml-1.5"
-          :style="{ color: MACD_SIGNAL_COLOR }"
+          :style="{ color: chartColorVar('c2') }"
         >{{ macdValues.signal }}</span>
         <span class="ml-1.5 text-muted">{{ macdValues.hist }}</span>
       </div>

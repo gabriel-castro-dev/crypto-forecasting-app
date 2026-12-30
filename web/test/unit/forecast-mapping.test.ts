@@ -146,8 +146,8 @@ describe('buildNarrative', () => {
   it('primeira frase curta vira manchete e cita contagem e médias reais', () => {
     const text = buildNarrative(16, '2026-08-24T14:33:58Z', 0.42, -1.3, false)
     expect(text.startsWith('16 ativos projetados de 1 a 7 dias.')).toBe(true)
-    expect(text).toContain('+0,4 %')
-    expect(text).toContain('−1,3 %')
+    expect(text).toContain('+0,4%')
+    expect(text).toContain('−1,3%')
   })
 
   it('sem médias explica a ausência em vez de inventar', () => {

@@ -1,10 +1,11 @@
 /**
  * Normalização dos erros da API FastAPI num único tipo.
  * Formatos reais (server/app/controllers): 401 `{detail: string}` + WWW-Authenticate;
- * 422 `{detail: ValidationError[]}`; 5xx texto puro (sem handler); rede → sem status.
+ * 422 `{detail: ValidationError[]}`; 503 `{detail: string}` quando uma parte ainda não existe;
+ * outros 5xx são texto puro (sem handler); rede → sem status.
  */
 
-export type ApiErrorKind = 'unauthorized' | 'validation' | 'server' | 'network' | 'client'
+export type ApiErrorKind = 'unauthorized' | 'validation' | 'server' | 'unavailable' | 'network' | 'client'
 
 export class ApiError extends Error {
   readonly kind: ApiErrorKind
@@ -41,20 +42,23 @@ function readDetail(body: unknown): string | ValidationItem[] | undefined {
 export function normalizeApiError(status: number, body: unknown, request?: string): ApiError {
   const detail = readDetail(body)
   if (status === 401) {
-    return new ApiError('unauthorized', 'Sessão expirada. Entre de novo para continuar.', { status, details: detail, request })
+    return new ApiError('unauthorized', 'Sua sessão terminou. Entre de novo para voltar aonde estava.', { status, details: detail, request })
   }
   if (status === 422) {
     return new ApiError('validation', 'Parâmetros inválidos na requisição.', { status, details: Array.isArray(detail) ? detail : undefined, request })
   }
+  if (status === 503 && typeof detail === 'string') {
+    return new ApiError('unavailable', detail, { status, request })
+  }
   if (status >= 500) {
-    return new ApiError('server', 'A API não respondeu. Tente de novo em alguns segundos.', { status, request })
+    return new ApiError('server', 'O servidor não respondeu. Tente de novo em alguns segundos.', { status, request })
   }
   const message = typeof detail === 'string' ? detail : 'A requisição falhou.'
   return new ApiError('client', message, { status, details: detail, request })
 }
 
 export function networkError(request?: string, cause?: unknown): ApiError {
-  const err = new ApiError('network', 'Sem conexão com a API. Verifique sua rede e tente novamente.', { status: null, request })
+  const err = new ApiError('network', 'Não conseguimos falar com o servidor. Confira sua internet e tente de novo.', { status: null, request })
   if (cause !== undefined) (err as { cause?: unknown }).cause = cause
   return err
 }
@@ -81,6 +85,6 @@ export function describeError(error: unknown): string | undefined {
 }
 
 /** Mensagem amigável (do ApiError) ou fallback. */
-export function messageOf(error: unknown, fallback = 'A API não respondeu. Tente de novo em alguns segundos.'): string {
+export function messageOf(error: unknown, fallback = 'O servidor não respondeu. Tente de novo em alguns segundos.'): string {
   return unwrapApiError(error)?.message ?? fallback
 }
