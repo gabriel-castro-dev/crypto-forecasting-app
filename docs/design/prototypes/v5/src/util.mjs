@@ -13,7 +13,7 @@ export const mil = (n, d = 1) => f(n / 1000, d)
 export const cls = (n) => (n > 0 ? 'up' : n < 0 ? 'down' : '')
 export const marca = (arq) => fs.readFileSync(new URL('../../../brand/' + arq, import.meta.url), 'utf8').replace(/<\?xml.*?\?>/, '')
 export const pagina = ({ dir, titulo, corpo, tema = 'claro', classe = '' }) => `<!doctype html>
-<html lang="pt-BR" data-tema="${tema}">
+<html lang="pt-BR" data-tema="${tema}"${tema === 'escuro' ? ' data-theme="dark"' : ''}>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${titulo} · Investclaro (direção ${dir.toUpperCase()}, dados de exemplo)</title>
 <link rel="stylesheet" href="${dir}.css"></head>
 <body class="${classe}">

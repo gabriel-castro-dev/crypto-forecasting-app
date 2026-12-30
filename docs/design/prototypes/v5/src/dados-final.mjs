@@ -13,13 +13,14 @@ function montar({ itens, meses, faixas, ...resto }) {
     return { id, nome: nomes[id], itens: l, aplicado: soma(l, 'aplicado'), valor, res: soma(l, 'res'), peso: (valor / total) * 100 }
   }).filter((c) => c.itens.length).sort((a, b) => b.valor - a.valor)
   const cheios = meses.filter(Boolean), t = (k) => c2(cheios.reduce((s, m) => s + m[k], 0))
+  let posto = c2(aplicado - t(0))
   const inicio = c2(total - t(0) - t(1))
   let v = inicio
-  const ms = meses.map((m, i) => { if (!m) return { mes: NM[i] }; v = c2(v + m[0] + m[1]); return { mes: NM[i], colocou: m[0], rendeu: c2(m[1] + m[2]), valor: v } })
+  const ms = meses.map((m, i) => { if (!m) return { mes: NM[i] }; v = c2(v + m[0] + m[1]); posto = c2(posto + m[0]); return { mes: NM[i], posto, colocou: m[0], rendeu: c2(m[1] + m[2]), valor: v } })
   const fora = soma(itens.filter((i) => i.classe === 'fundos'), 'valor'), coberto = c2(total - fora)
   return { ...resto, itens, total, aplicado, res, hoje, hojePct: (hoje / (total - hoje)) * 100, classes, meses: ms,
     ano: { inicio, colocou: t(0), rendeu: c2(t(1) + t(2)), proventos: t(2) }, coberto: Math.round((coberto / total) * 100),
-    faixas: faixas.map(([rotulo, ate, a, b]) => ({ rotulo, ate, cai: a, sobe: b })) }
+    faixas: faixas.map(([rotulo, ate, a, m, b]) => ({ rotulo, ate, cai: a, meio: m, sobe: b })) }
 }
 
 const aberto = { coluna: 'Hoje', frase: 'hoje', mexeu: 'O que mexeu no valor hoje', nota: 'Em reais, até 14:05. Renda fixa e fundos entram quando o valor de hoje sair.', preco: 'Bolsa às 14:05, com cerca de 15 min de atraso. Renda fixa e fundos: valores de 28 e 29/12.', precoCurto: 'Bolsa às 14:05, atraso de 15 min. Resto: 28 e 29/12.' }
@@ -29,7 +30,7 @@ const lci = { cod: 'LCI', classe: 'rf', emissor: 'Banco Litoral' }
 const base = {
   itens: grandes,
   meses: [[2000, 1042, 104], [1500, -318, 101], [1500, 1135, 187], [0, 677, 101], [3000, 1504, 142], [1500, -862, 101], [1500, 1718, 101], [0, -246, 214], [2500, 1141, 101], [1500, 1686, 101], [1500, -394, 118], [1500, 1587, 163]],
-  faixas: [['1 mês', '01/02', -2160, 2910], ['3 meses', '05/04', -3880, 6040]],
+  faixas: [['1 mês', '01/02', -2160, 590, 2910], ['3 meses', '05/04', -3880, 1720, 6040]],
   cdi: 11048,
   porque: 'ITUB4 puxou para cima; PETR4 e WEGE3 seguraram.', porqueCurto: 'ITUB4 puxou para cima.',
   agora: [
@@ -41,14 +42,18 @@ const base = {
     { classe: 'fiis', cod: 'KNCR11', novo: true, data: 'ontem', titulo: 'KNCR11 anunciou rendimento', texto: 'Você deve receber R$ 63,00 em 14/01.' },
     { classe: 'acoes', cod: 'PETR4', data: 'ontem', titulo: 'Petrobras publicou um fato relevante', texto: 'Ela é 5,4% da sua carteira. Veja o documento na página de PETR4.' },
     { classe: 'fiis', dia: '1º', mes: 'jan', data: '28/12', titulo: 'Regra de imposto muda em 01/01', texto: 'Pode afetar KNCR11 e HGLG11, que somam 13,6% da carteira.' },
-    { classe: 'acoes', cod: 'ITUB4', data: '28/12', titulo: 'ITUB4 anunciou juros sobre capital', texto: 'Você deve receber R$ 29,29 em 29/01, já sem o imposto.' },
+  ],
+  jornais: [
+    { classe: 'acoes', cod: 'PETR4', data: 'ontem', titulo: 'Petróleo cai com previsão de oferta maior em 2027', jornal: 'Diário do Mercado' },
+    { classe: 'acoes', cod: 'WEGE3', data: '28/12', titulo: 'WEG amplia fábrica de motores em Santa Catarina', jornal: 'Gazeta Industrial' },
   ],
   novos: 4,
   cair: [['14', 'jan', 'fiis', 'KNCR11', 'rendimento', 'R$ 63,00'], ['15', 'jan', 'fiis', 'HGLG11', 'rendimento', 'R$ 38,50'], ['22', 'jan', 'rf', 'LCI Banco Litoral', 'vencimento, estimado', 'R$ 8.690'], ['29', 'jan', 'acoes', 'ITUB4', 'juros, sem o imposto', 'R$ 29,29']],
   detalhe: lci,
 }
-export const grande = montar({ ...base, ...aberto })
-export const grandeFechado = montar({ ...base, ...fechado })
+// O site público mostra o fechamento anterior; o preço do dia, com atraso, só existe rodando no próprio computador.
+export const grande = montar({ ...base, ...fechado })
+export const grandeNoDia = montar({ ...base, ...aberto })
 
 export const pequena = montar({
   ...fechado,
@@ -65,7 +70,7 @@ export const pequena = montar({
   ],
   meses: [null, null, [700, 2, 0], [0, 5, 0], [0, 6, 0], [500, 8, 0], [0, 11, 0], [3900, 24, 0], [0, 41, 0], [1200, 38, 0], [4400, -22, 0], [2263.2, 221.34, 0]],
   comecou: 'Sua carteira começou em março.',
-  faixas: [['1 mês', '01/02', -118, 262], ['3 meses', '05/04', -196, 571]],
+  faixas: [['1 mês', '01/02', -118, 72, 262], ['3 meses', '05/04', -196, 188, 571]],
   cdi: 351,
   porque: 'Só o BOVA11 tem preço de bolsa.', porqueCurto: 'Veio do BOVA11.',
   agora: [

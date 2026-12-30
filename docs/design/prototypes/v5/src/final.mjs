@@ -1,5 +1,5 @@
 // Visual final da v5: a base é a direção C; a lista vem da B; o sino, "O que mexeu", "Vai cair na conta" e a conta do ano vêm da A.
-import { grande, grandeFechado, pequena } from './dados-final.mjs'
+import { grande, pequena } from './dados-final.mjs'
 import { ic, rs, rsS, num, nS, pct, pS, mil, cls, marca, pagina } from './util.mjs'
 
 const nb = (t) => t.replace(/R\$ /g, 'R$\u00a0')
@@ -9,7 +9,7 @@ const trilho = (at) => `<aside class="tr"><div class="logo">${marca('simbolo-mon
 const barra = (at) => `<nav class="bx">${[nav[0], nav[1], nav[2], nav[3], ['user', 'Perfil']].map(([i, t, h], k) => `<a href="${h ? h + '-celular.html' : '#'}"${k === at ? ' class="on" aria-current="page"' : ''}>${ic(i, 24, k === at ? 'fill' : 'bold')}${t}</a>`).join('')}</nav>`
 const topo = (d, btn = '', sino) => `<header class="topo"><button class="cart">Longo prazo ${ic('caret-down', 18, 'bold')}</button>${btn}<button class="rd" aria-label="Buscar">${ic('magnifying-glass', 22, 'bold')}</button><a class="rd${sino ? ' ab' : ''}" href="${sino ? 'inicio' : 'inicio-sino'}.html" aria-label="Avisos, ${d.novos} novos">${ic('bell', 22, sino ? 'fill' : 'bold')}<b>${d.novos}</b></a></header>`
 const valor = (d, frase, curto) => `<div class="val"><h1>${rs(d.total)}</h1><button aria-label="Ocultar valores">${ic('eye', 22, 'bold')}</button></div><p class="fr">${frase}</p><p class="q">${curto ? d.precoCurto : d.preco}</p>`
-const frHoje = (d, curto) => `<b class="${cls(d.hoje)}">${rsS(d.hoje)} ${d.frase}</b>${curto ? `. ${d.porqueCurto}` : ` (${pS(d.hojePct, 2)}). ${d.porque}`}`
+const frHoje = (d, curto) => `<b class="${cls(d.hoje)}">${rsS(d.hoje)} ${d.frase}</b>${curto ? (d.frase === 'hoje' ? `. ${d.porqueCurto}` : ` (${pS(d.hojePct, 2)}).`) : ` (${pS(d.hojePct, 2)}). ${d.porque}`}`
 
 const agora = (d, n = 9) => `<section class="ag"><h2>Para ver agora</h2><ul class="av">${d.agora.slice(0, n).map((a, i) => `<li>${bloco(a)}<div><h3>${a.titulo}</h3><p>${nb(a.texto)}</p>${a.acao ? `<div class="ac"><button class="bt${i ? ' s' : ''}">${a.acao}</button>${a.acao2 ? `<button class="bt s">${a.acao2}</button>` : ''}</div>` : ''}</div></li>`).join('')}</ul></section>`
 
@@ -19,10 +19,35 @@ const barras = (d, n, H, nota = true) => {
   return `<section class="rd-m"><h2>Quanto rendeu em cada mês</h2><div class="mes"><div class="bars" style="height:${H}px"><i class="zero" style="top:${z}px"></i>${vazios ? `<em style="left:4px;width:${Math.max(vazios * g, 17)}%;bottom:${H - z + 10}px">${d.comecou}</em>` : ''}${l.map((m, i) => { if (m.valor === undefined) return ''; const p = m.rendeu >= 0, h = Math.max(Math.abs(m.rendeu) * k, 3); return `<b class="${p ? 'p' : 'n'}" style="left:calc(${i * g}% + 3px);width:calc(${g}% - 6px);height:${h}px;top:${p ? z - h : z + 2}px"></b><span style="left:${i * g}%;width:${g}%;top:${p ? z - h - 21 : z + h + 4}px">${nS(m.rendeu, 0)}</span>` }).join('')}</div>
   <div class="ln" style="grid-template-columns:repeat(${n},1fr)">${l.map((m, i) => `<span class="${i === n - 1 ? 'hj' : m.valor === undefined ? 'vz' : ''}"><b>${m.mes}</b>${m.valor === undefined ? '&nbsp;' : mil(m.valor)}</span>`).join('')}</div></div>${nota ? '<p class="ob">Com os proventos recebidos. Embaixo de cada mês, o valor da carteira em mil reais. Dezembro vai até hoje.</p>' : ''}</section>` }
 
-const futuro = (d, H) => {
-  const mx = Math.max(...d.faixas.map((f) => f.sobe)), mn = Math.min(...d.faixas.map((f) => f.cai)), q = (H - 4) / (mx - mn), z = mx * q, m = (v) => Math.abs(v) >= 1000 ? `${mil(v)} mil` : `R$\u00a0${num(Math.abs(v), 0)}`
-  const cx = (x, i) => { const s = x.sobe * q, c = -x.cai * q; return `<div class="cx c${i}"><b class="s" style="top:${z - s}px;height:${s - 1}px"${s < 34 ? ' data-f' : ''}><span>+${m(x.sobe)}</span></b><b class="q" style="top:${z + 2}px;height:${Math.max(c, 30)}px"><span>−${m(x.cai)}</span></b></div>` }
-  return `<section class="fu"><h2>Para onde pode ir</h2><div class="fut" style="height:${H + 6}px"><i class="zero" style="top:${z}px"></i><em style="top:${z - 11}px">hoje</em>${d.faixas.map(cx).join('')}</div><div class="fl"><span class="c0"><b>em 1 mês</b>até ${d.faixas[0].ate}</span><span class="c1"><b>em 3 meses</b>até ${d.faixas[1].ate}</span></div><p class="ob">Em 8 de cada 10 vezes, a variação fica dentro dos blocos. Vale para ${d.coberto}% da carteira: fundos não têm projeção. Não é promessa e não conta depósitos novos.</p></section>` }
+const milR = (v) => Math.abs(v) >= 20000 ? `${rs(v / 1000, 1)} mil` : rs(v, 0)
+/** Passado e faixa provável na mesma linha do tempo. O que não tem projeção entra parado no valor de hoje. */
+const futuro = (d, { W, H, n, cel } = {}) => {
+  const past = d.meses.filter((m) => m.valor !== undefined).slice(-n), f = d.faixas, h = past.length - 1, L = cel ? 42 : 62, R = cel ? 8 : f.length ? 150 : 24, B = 26
+  const vs = [...past.flatMap((m) => [m.valor, m.posto]), ...f.flatMap((x) => [d.total + x.cai, d.total + x.sobe])], a = Math.min(...vs), b = Math.max(...vs), g0 = (b - a) / 3
+  const p10 = 10 ** Math.floor(Math.log10(g0)), pas = [1, 2, 5, 10].map((k) => k * p10).find((k) => k >= g0 * 0.8), y0v = Math.max(0, Math.floor(a / pas) * pas), y1v = b + (b - a) * 0.06
+  const cols = h + (f.length ? 3 : 0) + 0.5, col = (W - L - R - 14) / cols, x = (i) => L + 14 + i * col, y = (v) => 14 + (H - B - 24) * (1 - (v - y0v) / (y1v - y0v)), x0 = x(h), yh = y(d.total)
+  const ln = (k) => past.map((m, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(m[k]).toFixed(1)}`).join('')
+  const gr = []; for (let v = y0v; v <= y1v; v += pas) gr.push(v)
+  const pt = (k) => [y(d.total + f[0][k]), y(d.total + f[1][k])]
+  const curva = (k) => { const [p, q] = pt(k), i = (q - p) / 2; return `C${x0 + col * 0.35},${yh + (p - yh) * 0.6} ${x(h + 1) - col * 0.35},${p - i * 0.35} ${x(h + 1)},${p}S${x(h + 3) - col * 0.8},${q - i * 0.7} ${x(h + 3)},${q}` }
+  const volta = (k) => { const [p, q] = pt(k), i = (q - p) / 2; return `L${x(h + 3)},${q}C${x(h + 3) - col * 0.8},${q - i * 0.7} ${x(h + 1) + col * 0.35},${p + i * 0.35} ${x(h + 1)},${p}S${x0 + col * 0.35},${yh + (p - yh) * 0.6} ${x0},${yh}` }
+  let ys = f.length ? [y(d.total + f[1].sobe), y(d.total + f[1].meio), y(d.total + f[1].cai)] : []
+  if (ys.length) { ys[1] = Math.max(ys[1], 60); ys[0] = Math.max(16, Math.min(ys[0], ys[1] - 44)); ys[2] = Math.max(ys[2], ys[1] + 44); const ex = ys[2] + 16 - H; if (ex > 0) ys = ys.map((v) => v - ex) }
+  const c = (k) => (d.faixas[1][k] / d.total) * 100, passo = cel && past.length > 5 ? 2 : 1
+  const id = `luz${W}${n}`
+  const svg = `<svg class="hz" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${f.length ? `Valor da carteira de ${past[0].mes} até hoje, ${rs(d.total, 0)}, e faixa provável em 3 meses: de ${rs(d.total + f[1].cai, 0)} a ${rs(d.total + f[1].sobe, 0)}` : `Valor da carteira de ${past[0].mes} até hoje, ${rs(d.total, 0)}`}">
+  <defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" style="stop-color:var(--ic-range-from)"/><stop offset="1" style="stop-color:var(--ic-range-to)"/></linearGradient></defs>
+  ${gr.map((v) => `<line class="g" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 10}" y="${y(v) + 5}" text-anchor="end">${v ? `${num(v / 1000, 0)}${cel ? '' : ' mil'}` : '0'}</text>`).join('')}
+  <path class="ar" d="${ln('valor')}${[...past].reverse().map((m, i) => `L${x(h - i).toFixed(1)},${y(m.posto).toFixed(1)}`).join('')}Z"/><path class="l2" d="${ln('posto')}"/>
+  ${f.length ? `<path fill="url(#${id})" d="M${x0},${yh}${curva('sobe')}${volta('cai')}Z"/><path class="bo" d="M${x0},${yh}${curva('sobe')}"/><path class="bo" d="M${x0},${yh}${curva('cai')}"/><path class="me" d="M${x0},${yh}${curva('meio')}"/>` : ''}
+  <path class="l1" d="${ln('valor')}"/><line class="lh" x1="${x0}" x2="${x0}" y1="6" y2="${H - B}"/>
+  ${past.slice(0, -1).map((m, i) => `<circle class="pt" cx="${x(i)}" cy="${y(m.valor)}" r="4"/>`).join('')}<circle class="ha" cx="${x0}" cy="${yh}" r="${cel ? 16 : 20}"/><circle class="so" cx="${x0}" cy="${yh}" r="${cel ? 9 : 11}"/>
+  ${past.map((m, i) => (i % passo === h % passo ? `<text class="ax${i === h ? ' hj' : ''}" x="${x(i)}" y="${H - 6}" text-anchor="middle">${i === h ? 'hoje' : m.mes}</text>` : '')).join('')}${f.length ? `${cel ? '' : `<text class="ax" x="${x(h + 1)}" y="${H - 6}" text-anchor="middle">${f[0].ate}</text>`}<text class="ax" x="${x(h + 3) - (cel ? 8 : 0)}" y="${H - 6}" text-anchor="middle">${f[1].ate}</text>` : ''}
+  ${f.length && !cel ? [['Se subir', 'sobe'], ['No meio', 'meio'], ['Se cair', 'cai']].map(([t, k], i) => `<text class="fl" x="${x(h + 3) + 16}" y="${ys[i] - 3}">${t}, ${pS(c(k))}</text><text class="fx" x="${x(h + 3) + 16}" y="${ys[i] + 16}">${milR(d.total + d.faixas[1][k])}</text>`).join('') : ''}</svg>`
+  const tres = f.length && cel ? `<dl class="tres">${[['Se cair', 'cai'], ['No meio', 'meio'], ['Se subir', 'sobe']].map(([t, k]) => `<div><dt>${t}</dt><dd>${milR(d.total + d.faixas[1][k])}<small>${pS(c(k))}</small></dd></div>`).join('')}</dl>` : ''
+  const fundos = d.itens.some((i) => i.classe === 'fundos')
+  const tx = f.length ? `A área amarela é uma estimativa, não promessa: em 8 de cada 10 vezes, o valor fica dentro dela. Em 1 mês, até ${f[0].ate}, de ${milR(d.total + f[0].cai)} a ${milR(d.total + f[0].sobe)}. Cobre ${d.coberto}% da carteira${fundos ? '; os fundos não têm projeção e entram com o valor de hoje' : ''}. Não conta depósitos novos.` : 'Ainda não dá para estimar os próximos meses: nenhum papel da carteira tem histórico suficiente. A faixa aparece aqui quando tiver.'
+  return `<section class="fu"><h2>${f.length ? 'Para onde pode ir em 3 meses' : 'Como sua carteira chegou até aqui'}</h2><p class="lg"><span><i class="k1"></i>O que você tem</span><span><i class="k2"></i>O que você colocou</span>${f.length ? '<span><i class="k3"></i>Faixa provável</span>' : ''}</p>${svg}${tres}<p class="ob">${tx}</p></section>` }
 
 const mexeu = (d, n = 8) => { const l = d.itens.filter((i) => i.varDia); if (l.length < 2) return ''
   const s = [...l].sort((a, b) => Math.abs(b.varDia) - Math.abs(a.varDia)).slice(0, n).sort((a, b) => b.varDia - a.varDia), m = Math.max(...s.map((i) => Math.abs(i.varDia)))
@@ -39,11 +64,12 @@ const conta = (d) => { const a = d.ano, t = [], p = (op, v, tx, k = '') => t.pus
 
 const painel = (d) => `<div class="pop" role="dialog" aria-label="Avisos"><header><h2>Avisos</h2><button>Marcar todos como lidos</button></header>
 <h4>Para ver agora</h4><ul class="cu">${d.agora.map((a) => `<li class="nv">${bloco(a)}<h3>${a.titulo}</h3>${ic('caret-right', 18, 'bold')}</li>`).join('')}</ul>
-<h4>Novidades da sua carteira</h4><ul>${d.avisos.map((a) => `<li${a.novo ? ' class="nv"' : ''}>${bloco(a)}<div><h3>${a.titulo}</h3><p>${nb(a.texto)}</p></div><time>${a.data}</time></li>`).join('')}</ul></div>`
+<h4>Novidades da sua carteira</h4><ul>${d.avisos.map((a) => `<li${a.novo ? ' class="nv"' : ''}>${bloco(a)}<div><h3>${a.titulo}</h3><p>${nb(a.texto)}</p></div><time>${a.data}</time></li>`).join('')}</ul>${d.jornais?.length ? `<h4>Nos jornais</h4><ul>${d.jornais.map((a) => `<li>${bloco(a)}<div><h3>${a.titulo}</h3><p>${a.jornal}</p></div><time>${a.data}</time></li>`).join('')}</ul>` : ''}</div>`
 
-const inicio = (d, { tema = 'claro', sino, classe = '' } = {}) => pagina({ dir: 'final', titulo: 'Início', tema, classe, corpo: `<div class="app">${trilho(0)}<main>${topo(d, '', sino)}
-<div class="g1"><div>${valor(d, frHoje(d))}${barras(d, 12, mexeu(d) ? 196 : 290)}</div>${mexeu(d) ? agora(d) : `<div>${agora(d)}${cair(d)}</div>`}</div>
-${mexeu(d) ? `<div class="g2">${futuro(d, 176)}${mexeu(d)}${cair(d)}</div>${conta(d)}` : `<div class="g2 dois">${futuro(d, 176)}${conta(d)}</div>`}</main></div>${sino ? painel(d) : ''}` })
+const inicio = (d, { tema = 'claro', sino, classe = '' } = {}) => { const mx = mexeu(d, 6)
+  return pagina({ dir: 'final', titulo: 'Início', tema, classe, corpo: `<div class="app">${trilho(0)}<main>${topo(d, '', sino)}
+<div class="g1"><div>${valor(d, frHoje(d))}${barras(d, 12, mx ? 196 : 290)}</div><div>${agora(d)}${mx ? '' : cair(d)}</div></div>
+${conta(d)}<div class="g3${mx ? '' : ' so1'}">${futuro(d, mx ? { W: 830, H: 380, n: 12 } : { W: 1256, H: 320, n: 12 })}${mx ? `<div>${cair(d)}${mx}</div>` : ''}</div></main></div>${sino ? painel(d) : ''}` }) }
 
 const abas = `<nav class="abas"><a class="on" aria-current="page">O que tenho</a><a>Desempenho</a><a>Proventos</a><a>Risco</a><a>Vendas e imposto</a></nav>`
 const sub = (i) => i.classe === 'rf' ? `${i.nome}, vence ${i.vence}` : i.classe === 'fundos' ? `${num(i.cotas, 3)} cotas × ${num(i.cota, 4)} em ${i.dataCota}` : `${i.nome}, ${i.qtd} × ${num(i.preco)}`
@@ -63,13 +89,13 @@ ${valor(d, `<b class="${cls(d.res)}">${rsS(d.res)}</b> desde que você comprou (
 ${d.classes.map((c) => `<section class="gr" id="${c.id}">${bl(c)}<ul>${c.itens.map((i) => linha(i, det && i.cod === d.detalhe.cod, det)).join('')}</ul></section>`).join('')}
 <div class="tt"><span></span><div><span>Total</span><span>${num(d.aplicado)}</span><span>${num(d.total)}</span><span class="${cls(d.res)}">${nS(d.res)}</span><span class="${cls(d.hoje)}">${pS(d.hojePct, 2)}</span><span>100%</span></div></div><p class="ob">${notaT(d)}</p></div>${det ? ficha(d) : ''}</div></main></div>${filtro}` })
 
-const inicioCel = (d) => pagina({ dir: 'final', titulo: 'Início no celular', classe: 'cel', corpo: `<main>${topo(d)}${valor(d, frHoje(d, true), true)}${agora(d, 2)}${barras(d, 6, 176)}${futuro(d, 160)}${mexeu(d, 5)}${cair(d)}${conta(d)}</main>${barra(0)}` })
+const inicioCel = (d) => pagina({ dir: 'final', titulo: 'Início no celular', classe: 'cel', corpo: `<main>${topo(d)}${valor(d, frHoje(d, true), true)}${agora(d, 2)}${barras(d, 6, 176)}${conta(d)}${futuro(d, { W: 358, H: 220, n: 6, cel: true })}${cair(d)}${mexeu(d, 5)}</main>${barra(0)}` })
 const carteiraCel = (d) => pagina({ dir: 'final', titulo: 'Carteira no celular', classe: 'cel', corpo: `<main>${topo(d, `<button class="rd ad" aria-label="Adicionar">${ic('plus', 22, 'bold')}</button>`)}${valor(d, `<b class="${cls(d.res)}">${rsS(d.res)}</b> desde que você comprou.`, true)}${abas}
 ${d.classes.map((c) => `<section class="gr" id="${c.id}">${bl(c, 'header')}<ul>${c.itens.map((i) => `<li><a href="#"><span class="n"><b>${i.cod}</b><small>${sub(i)}</small></span><span><b>${num(i.valor)}</b>${i.res === null ? '<small class="tx">Informar taxa</small>' : `<small class="${cls(i.res)}">${nS(i.res)}</small>`}</span></a></li>`).join('')}</ul></section>`).join('')}<p class="ob">Embaixo de cada valor, o resultado em reais desde a compra, sem contar proventos nem imposto.</p></main>${barra(1)}` })
 
 export default {
-  'inicio': inicio(grande), 'inicio-sino': inicio(grande, { sino: true }), 'inicio-escuro': inicio(grandeFechado, { tema: 'escuro' }),
-  'inicio-pequena': inicio(pequena), 'inicio-lateral-petroleo': inicio(grande, { classe: 'lat-p' }), 'inicio-celular': inicioCel(grande),
-  'carteira': carteira(grande), 'carteira-detalhe': carteira(grande, { det: true }), 'carteira-escuro': carteira(grandeFechado, { tema: 'escuro' }),
+  'inicio': inicio(grande), 'inicio-sino': inicio(grande, { sino: true }), 'inicio-escuro': inicio(grande, { tema: 'escuro' }),
+  'inicio-pequena': inicio(pequena), 'inicio-sem-projecao': inicio({ ...pequena, faixas: [] }), 'inicio-celular': inicioCel(grande),
+  'carteira': carteira(grande), 'carteira-detalhe': carteira(grande, { det: true }), 'carteira-escuro': carteira(grande, { tema: 'escuro' }),
   'carteira-pequena': carteira(pequena), 'carteira-celular': carteiraCel(grande),
 }
