@@ -130,7 +130,7 @@ def test_wealth_and_bell_from_stored_data(database, person):
     requests.clear()
     response = client.get(f"{base}/{portfolio}/wealth")
     assert response.status_code == 200, response.text
-    assert len(requests) == 8, requests
+    assert len(requests) == 13, requests  # 5 da renda fixa e dos fundos
     wealth = response.json()
     assert wealth["name"] == "Longo prazo"
     assert wealth["months"][-1]["value"] == wealth["total"] > 0
@@ -144,7 +144,7 @@ def test_wealth_and_bell_from_stored_data(database, person):
 
     requests.clear()
     bell = client.get("/api/v1/notifications").json()
-    assert len(requests) == 10, requests
+    assert len(requests) == 13, requests  # 3 da renda fixa
     assert {item["kind"] for item in bell["items"]} == {"out_of_range", "risk_change"}
     assert bell["unread_count"] == 2
     keys = [item["key"] for item in bell["items"]]

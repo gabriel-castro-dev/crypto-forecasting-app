@@ -11,6 +11,7 @@ from supabase import Client, ClientOptions, create_client
 from app.auth.verifier import TokenError, UserClaims, get_verifier
 from app.market_data.http import build_http_client
 from app.market_data.providers.yahoo import YahooLiveQuotes
+from app.portfolio.off_exchange import OffExchangeClass
 from app.repositories.asset_forecasts_repository import AssetForecastsRepository
 from app.repositories.asset_summaries_repository import AssetSummariesRepository
 from app.repositories.assets_repository import AssetsRepository
@@ -292,14 +293,18 @@ def get_funds_service(
 FundsServiceDep = Annotated[FundsService, Depends(get_funds_service)]
 
 
-def get_off_exchange_books(supabase: SupabaseDep) -> OffExchangeBooks:
+def get_off_exchange_books(
+    fixed_income: FixedIncomeServiceDep, funds: FundsServiceDep
+) -> OffExchangeBooks:
     """Readers of fixed income and funds, by class. The only place that connects them.
 
-    Each one receives the portfolio id and returns its ``OffExchangeBook``, for example
-    ``{OffExchangeClass.FUND: FundsService(FundsRepository(supabase=supabase)).book}``.
-    A class without a reader is told as unavailable.
+    Each one receives the portfolio id and returns its ``OffExchangeBook``. A class whose
+    tables do not exist yet is told as unavailable by whoever reads it.
     """
-    return {}
+    return {
+        OffExchangeClass.FIXED_INCOME: fixed_income.book,
+        OffExchangeClass.FUND: funds.book,
+    }
 
 
 OffExchangeBooksDep = Annotated[OffExchangeBooks, Depends(get_off_exchange_books)]
