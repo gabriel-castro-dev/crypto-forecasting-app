@@ -15,9 +15,14 @@ from app.market_data.calendar import closed_sessions
 from app.market_data.models import Benchmark, Market
 from app.portfolio import risk
 from app.portfolio.b3_format import RENAMED
-from app.portfolio.importing import Difference, describe_unknown, find_differences
+from app.portfolio.importing import (
+    Difference,
+    describe_unknown,
+    find_differences,
+    find_imported,
+)
 from app.portfolio.income import Income, build_income
-from app.portfolio.ledger import Position, QuantityTimeline, positions_at
+from app.portfolio.ledger import Position, QuantityTimeline, positions_at, walk
 from app.portfolio.models import Transaction, TransactionKind, TransactionSource
 from app.portfolio.performance import (
     PortfolioHistory,
@@ -175,7 +180,9 @@ class PortfolioService:
         invested = float(sum(p.cost for p in complete.values()))
         market_value = sum(_value(p, prices[i]) for i, p in complete.items())
         realized = float(sum(p.realized for p in positions.values()))
-        received = float(sum(i.known_amount for i in income if i.status == "paid"))
+        # Amortização já baixou o custo: como provento, entraria duas vezes no resultado.
+        returned = sum(step.cost_returned for step in walk(book.transactions))
+        received = float(sum(i.known_amount for i in income if i.status == "paid") - returned)
         moves = [t for t in book.transactions if t.asset_id and not t.kind.is_cash]
         first_day = history.first_day
         return out.PerformanceOut(
@@ -388,13 +395,20 @@ class PortfolioService:
 
     # Lançamentos
 
-    def check_entry(self, portfolio_id: str, entry: Transaction, asset: dict) -> None:
+    def check_entry(self, portfolio_id: str, entry: Transaction, asset: dict) -> str | None:
         """Refuse a purchase or sale that the history of the portfolio contradicts.
+
+        Returns:
+            Id of the imported row that already describes this trade, which the entry must
+            replace.
 
         Raises:
             PortfolioError: With the reason, written for the person.
         """
-        self._check(entry, self._portfolios.transactions(portfolio_id), asset)
+        transactions = self._portfolios.transactions(portfolio_id)
+        imported = find_imported(entry, transactions)
+        self._check(entry, [t for t in transactions if t is not imported], asset)
+        return imported and imported.id
 
     def transactions(self, portfolio_id: str, symbol: str | None) -> list[out.TransactionOut]:
         book = self._open(portfolio_id)
@@ -442,6 +456,9 @@ class PortfolioService:
     def _entry(
         self, payload: out.TransactionIn, default_day: date | None = None
     ) -> tuple[Transaction, dict]:
+        if payload.market is not Market.B3:
+            # O total soma em reais, e o custo de cripto é em dólar.
+            raise PortfolioError("Por enquanto, a carteira reúne só investimentos da B3.")
         asset = self._assets.find(payload.market, payload.symbol)
         if asset is None:
             raise NotFoundError(f"Não encontramos o código {payload.symbol}.")

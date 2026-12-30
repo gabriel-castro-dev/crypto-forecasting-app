@@ -475,3 +475,47 @@ def test_sales_of_an_empty_portfolio():
     assert result.first_transaction_date is None
     with pytest.raises(NotFoundError):
         service(FakePortfolios()).sales_tax("outra")
+
+
+def test_amortization_is_not_counted_twice_in_the_total():
+    """Receber R$ 500 de volta e ver a cota cair o mesmo tanto não é lucro."""
+    book = FakePortfolios(
+        buy(1, 22, "100", "49"),
+        buy(1, 28, "100", None, kind="amortization", amount=D("500")),
+        buy(1, 28, "100", None, kind="dividend", amount=D("12.50")),
+    )
+    result = service(book).performance("p", "all")
+    assert (result.invested, result.market_value) == (4400, 4400)
+    assert (result.income_received, result.total_result) == (12.5, 12.5)
+
+
+def test_real_portfolio_refuses_crypto():
+    """O ativo de cripto existe no cadastro desde a primeira ordem simulada de alguém, e o
+    custo em dólar entraria na soma em reais."""
+    book = FakePortfolios()
+    entry = TransactionIn(market="crypto", symbol="WEGE3", kind="buy", quantity=1, price=10)
+    with pytest.raises(PortfolioError, match="B3"):
+        service(book).add("p", entry)
+    assert book.rows == []
+
+
+def test_execution_already_imported_is_recognized():
+    """Importou primeiro e respondeu "já executei" depois: é o mesmo negócio."""
+    imported = buy(1, 28, "50", "41", kind="sell", source=TransactionSource.MOVEMENTS)
+    book = FakePortfolios(buy(1, 22, "50", "40"), imported)
+    executed = buy(1, 28, "50", "41", kind="sell", source=TransactionSource.ORDER)
+    # Sem reconhecer, a venda seria recusada: "Você tem 0 WEGE3".
+    assert service(book).check_entry("p", executed, REGISTRY[0]) == "t1"
+
+    another = replace(executed, quantity=D(20))
+    with pytest.raises(PortfolioError, match="não tinha"):
+        service(book).check_entry("p", another, REGISTRY[0])
+
+
+def test_two_executions_that_b3_summed_in_one_row():
+    book = FakePortfolios(
+        buy(1, 28, "150", "41", source=TransactionSource.MOVEMENTS),
+        buy(1, 28, "100", "41", source=TransactionSource.ORDER),
+    )
+    executed = buy(1, 28, "50", "41", source=TransactionSource.ORDER)
+    assert service(book).check_entry("p", executed, REGISTRY[0]) == "t0"

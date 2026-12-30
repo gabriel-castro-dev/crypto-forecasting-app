@@ -192,7 +192,12 @@ class PortfolioRepository(BaseRepository):
                 (self._PORTFOLIOS, "*", "id"),
                 (self._TRANSACTIONS, "portfolio_id," + _TRANSACTION_COLUMNS, "id"),
                 (self._BATCHES, "*", "id"),
-                (self._SNAPSHOTS, "import_batch_id," + _SNAPSHOT_COLUMNS, "import_batch_id"),
+                # As duas colunas da chave: empate entre páginas repetiria e perderia linhas.
+                (
+                    self._SNAPSHOTS,
+                    "import_batch_id," + _SNAPSHOT_COLUMNS,
+                    "import_batch_id,source_symbol",
+                ),
             )
         }
 

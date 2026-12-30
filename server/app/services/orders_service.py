@@ -172,6 +172,7 @@ class OrdersService:
             cost_pct = DEFAULTS[Market.B3].cost_pct
             costs = trade_costs(payload.quantity, payload.price, cost_pct)
         day = payload.date or self._now.astimezone(_BRASILIA).date()
+        imported_id = None
         if row["state"] in _AWAITING_ANSWER:  # senão é repetição, e o banco responde
             entry = Transaction(
                 asset_id=row["asset_id"],
@@ -183,9 +184,9 @@ class OrdersService:
                 source=TransactionSource.ORDER,
             )
             asset = self._assets_of([row])[row["asset_id"]]
-            self._portfolio_service.check_entry(portfolio_id, entry, asset)
+            imported_id = self._portfolio_service.check_entry(portfolio_id, entry, asset)
         self._orders.mark_executed(
-            order_id, portfolio_id, payload.quantity, payload.price, costs, day
+            order_id, portfolio_id, payload.quantity, payload.price, costs, day, imported_id
         )
         return self.get(order_id)
 

@@ -31,10 +31,12 @@ create table public.orders (
     side                text not null check (side in ('buy', 'sell')),
     order_type          text not null check (order_type in ('market', 'limit')),
     quantity            numeric(20, 8) not null check (quantity > 0 and quantity <= 1000000000),
-    limit_price         numeric(20, 8) check (limit_price > 0),
+    -- "NaN" é maior que qualquer número: sem a segunda parte, passaria.
+    limit_price         numeric(20, 8) check (limit_price > 0 and limit_price < 'NaN'),
     valid_until         date not null,
     -- O que a tela mostrou na confirmação. Referência, nunca preço de execução.
-    reference_price     numeric(20, 8) not null check (reference_price > 0),
+    reference_price     numeric(20, 8) not null
+        check (reference_price > 0 and reference_price < 'NaN'),
     estimated_costs     numeric(16, 2) not null check (estimated_costs >= 0),
     state               text not null default 'confirmed' check (state in (
         'draft', 'confirmed', 'pending', 'filled', 'partially_filled', 'handed_off',
@@ -362,15 +364,18 @@ $$;
 
 -- 14. "Já executei": a ordem e o lançamento na carteira real mudam juntos.
 --     p_portfolio_id só vale para ordem criada antes de a pessoa ter carteira.
+--     p_imported_id: a linha importada da B3 que já descreve este negócio. O lançamento da
+--     ordem fica no lugar dela, com a impressão digital, para o arquivo não a trazer de volta.
 create function public.mark_order_executed(
     p_order_id uuid, p_quantity numeric, p_price numeric, p_costs numeric, p_date date,
-    p_portfolio_id uuid default null
+    p_portfolio_id uuid default null, p_imported_id uuid default null
 ) returns public.orders
 language plpgsql security definer set search_path = '' as $$
 declare
-    me     uuid := auth.uid();
-    target public.orders;
-    entry  uuid;
+    me       uuid := auth.uid();
+    target   public.orders;
+    entry    uuid;
+    imported text;
 begin
     select * into target from public.orders
     where id = p_order_id and user_id = me and executor = 'prepared' for update;
@@ -397,10 +402,15 @@ begin
     if not found then
         raise sqlstate 'PT404' using message = 'portfolio_not_found';
     end if;
+    delete from public.portfolio_transactions
+    where id = p_imported_id and user_id = me and portfolio_id = target.portfolio_id
+      and asset_id = target.asset_id and kind = target.side and source = 'b3_movements'
+    returning fingerprint into imported;
     insert into public.portfolio_transactions
-        (user_id, portfolio_id, asset_id, kind, trade_date, quantity, price, costs, source)
+        (user_id, portfolio_id, asset_id, kind, trade_date, quantity, price, costs, source,
+         matched_fingerprint)
     values (me, target.portfolio_id, target.asset_id, target.side, p_date, p_quantity, p_price,
-            p_costs, 'order')
+            p_costs, 'order', imported)
     returning id into entry;
     update public.orders
     set state = case when p_quantity < quantity then 'partially_filled' else 'filled' end,
@@ -536,18 +546,31 @@ begin
 end $$;
 
 -- 19. Ativo com ordem aberta também passa a receber preço, senão ela nunca executaria.
+--     No máximo 400 além do universo com previsão, os de mais pessoas primeiro: cada ativo
+--     novo grava dez anos de barras, e uma conta sozinha poderia encher o banco e estourar
+--     o tempo do job.
 create or replace function public.activate_held_assets() returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
     activated integer;
 begin
     update public.assets set is_active = true
-    where not is_active and market = 'b3'
-      and id in (
-          select asset_id from public.portfolio_transactions where asset_id is not null
-          union
-          select asset_id from public.orders where state in ('pending', 'handed_off')
-      );
+    where id in (
+        select a.id
+        from public.assets a
+        join (
+            select asset_id, user_id from public.portfolio_transactions
+            union
+            select asset_id, user_id from public.orders where state in ('pending', 'handed_off')
+        ) as wanted on wanted.asset_id = a.id
+        where a.market = 'b3' and not a.is_active
+        group by a.id
+        order by count(*) desc, a.id
+        limit greatest(0, 400 - (
+            select count(*) from public.assets
+            where market = 'b3' and is_active and not forecast_enabled
+        ))
+    );
     get diagnostics activated = row_count;
     return activated;
 end $$;
@@ -557,7 +580,7 @@ revoke all on function public.check_order_transition(), public.log_order_event()
     public.configure_simulation(text, numeric, numeric),
     public.place_order(uuid, text, text, text, text, text, numeric, numeric, date, numeric, numeric, uuid),
     public.cancel_order(uuid), public.expire_prepared_orders(),
-    public.mark_order_executed(uuid, numeric, numeric, numeric, date, uuid),
+    public.mark_order_executed(uuid, numeric, numeric, numeric, date, uuid, uuid),
     public.mark_order_not_executed(uuid), public.simulated_books(text, uuid, integer),
     public.settle_simulated_order(uuid, text, text, timestamptz, date, numeric, numeric),
     public.record_simulated_event(uuid, integer, text, date, numeric, numeric, numeric, text)
@@ -565,7 +588,7 @@ revoke all on function public.check_order_transition(), public.log_order_event()
 grant execute on function public.configure_simulation(text, numeric, numeric),
     public.place_order(uuid, text, text, text, text, text, numeric, numeric, date, numeric, numeric, uuid),
     public.cancel_order(uuid), public.expire_prepared_orders(),
-    public.mark_order_executed(uuid, numeric, numeric, numeric, date, uuid),
+    public.mark_order_executed(uuid, numeric, numeric, numeric, date, uuid, uuid),
     public.mark_order_not_executed(uuid) to authenticated;
 grant execute on function public.simulated_books(text, uuid, integer),
     public.settle_simulated_order(uuid, text, text, timestamptz, date, numeric, numeric),

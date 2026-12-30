@@ -63,6 +63,7 @@ class Step:
             adjustment, sale of units without history).
         realized: Result of this sale, fees discounted; ``None`` when any unit sold has no
             known cost, and in anything that is not a sale.
+        cost_returned: Part of the cost that an amortization gave back.
     """
 
     transaction: Transaction
@@ -72,6 +73,7 @@ class Step:
     sold: Decimal = _ZERO
     units_in_kind: Decimal = _ZERO
     realized: Decimal | None = None
+    cost_returned: Decimal = _ZERO
 
 
 def walk(transactions: Iterable[Transaction]) -> Iterator[Step]:
@@ -160,8 +162,9 @@ def _apply(held: Position, transaction: Transaction) -> Step | None:
         case TransactionKind.REVERSE_SPLIT:
             return _multiply(held, transaction, units, new_cost=_ZERO)
         case TransactionKind.AMORTIZATION if held.quantity and held.cost is not None:
-            cost = max(held.cost - transaction.amount, _ZERO)
-            return Step(transaction, replace(held, cost=cost))
+            returned = min(held.cost, transaction.amount)
+            position = replace(held, cost=held.cost - returned)
+            return Step(transaction, position, cost_returned=returned)
     return None
 
 

@@ -529,3 +529,85 @@ def test_portfolio_with_orders_stays_and_the_account_takes_everything(database, 
 def test_known_date_is_the_one_of_the_market(database):
     assert database.sql("select market_today('b3')") == str(datetime.now(BRASILIA).date())
     assert date.fromisoformat(database.sql("select market_today('crypto')"))
+
+
+def test_execution_replaces_the_row_that_the_import_had_brought(ana, bruno, assets):
+    """Importou o arquivo e só depois disse "já executei": um negócio, um lançamento."""
+    fingerprint = "a" * 64
+    for person in (ana, bruno):
+        person.client.table("portfolio_transactions").insert(
+            {
+                "portfolio_id": person.real,
+                "asset_id": assets["ABEV3"],
+                "source_symbol": "ABEV3",
+                "kind": "buy",
+                "trade_date": TODAY.isoformat(),
+                "quantity": 100,
+                "price": 10,
+                "source": "b3_movements",
+                "fingerprint": fingerprint,
+            }
+        ).execute()
+    (imported,) = ana.portfolios.transactions(ana.real)
+    (of_bruno,) = bruno.portfolios.transactions(bruno.real)
+    order, other = ana.prepare(), ana.prepare()
+    ana.orders.mark_executed(
+        order, ana.real, D(100), D("9.90"), D("0.30"), TODAY, imported_id=imported.id
+    )
+    (entry,) = ana.portfolios.transactions(ana.real)
+    assert (entry.source, entry.quantity, entry.price) == ("order", 100, D("9.90"))
+    assert entry.matched_fingerprint == fingerprint  # o mesmo arquivo não o traz de volta
+
+    # O lançamento de outra pessoa não sai.
+    ana.orders.mark_executed(
+        other, ana.real, D(100), D("9.90"), D("0.30"), TODAY, imported_id=of_bruno.id
+    )
+    assert bruno.portfolios.transactions(bruno.real) == [of_bruno]
+
+
+@pytest.mark.parametrize("field", ["p_limit_price", "p_reference_price"])
+def test_order_refuses_a_price_that_is_not_a_number(ana, field):
+    """O PostgREST é público, e "NaN" passa por "> 0": faria o job da B3 falhar todo dia."""
+    arguments = {
+        "p_idempotency_key": str(uuid.uuid4()),
+        "p_executor": "simulated",
+        "p_market": "b3",
+        "p_symbol": "ABEV3",
+        "p_side": "buy",
+        "p_order_type": "limit",
+        "p_quantity": "1",
+        "p_limit_price": "10",
+        "p_valid_until": TODAY.isoformat(),
+        "p_reference_price": "10",
+        "p_estimated_costs": "0",
+    }
+    send = ana.client.rpc("place_order", arguments | {field: "NaN"})
+    refused(lambda: send.execute(), "23514")
+
+
+def test_one_person_cannot_make_the_job_follow_every_listed_asset(database, ana, bruno, assets):
+    database.sql(
+        "insert into assets (market, symbol, name, asset_class, is_active) "
+        "select 'b3', 'Z' || n, 'Teste', 'stock', false from generate_series(1, 450) n;"
+        "insert into portfolio_transactions "
+        "(user_id, portfolio_id, asset_id, kind, trade_date, quantity, price) "
+        f"select '{ana.sub}', '{ana.real}', id, 'buy', '2026-01-05', 1, 1 "
+        "from assets where name = 'Teste';"
+        "insert into portfolio_transactions "
+        "(user_id, portfolio_id, asset_id, kind, trade_date, quantity, price) "
+        f"select '{bruno.sub}', '{bruno.real}', id, 'buy', '2026-01-05', 1, 1 "
+        "from assets where symbol = 'Z450';"
+    )
+    job = AssetsRepository(database.client("service_role"))
+    try:
+        for _ in range(2):  # a rodada seguinte não continua de onde a outra parou
+            job.activate_held()
+        followed = "select count(*) from assets where market = 'b3' and is_active"
+        assert database.sql(f"{followed} and not forecast_enabled") == "400"
+        assert database.sql(f"{followed} and symbol = 'Z450'") == "1"  # o de mais pessoas
+    finally:
+        database.sql(
+            "delete from portfolio_transactions where asset_id in "
+            "(select id from assets where name = 'Teste');"
+            "delete from assets where name = 'Teste'"
+        )
