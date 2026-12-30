@@ -21,6 +21,8 @@ const settled = async (page: Page) => {
 }
 
 test.beforeEach(async ({ page, api }) => {
+  // A largura do desenho.
+  if (process.env.E2E_SHOTS && isMobile(page)) await page.setViewportSize({ width: 390, height: 844 })
   await page.clock.setFixedTime(NOW)
   await signedIn(page)
   withMarketNews(api)
