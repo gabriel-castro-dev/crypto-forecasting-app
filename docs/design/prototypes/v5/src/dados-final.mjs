@@ -7,7 +7,7 @@ const NM = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out'
 /** meses: [colocou, resultado sem proventos, proventos] ou null antes de a carteira existir. */
 function montar({ itens, meses, faixas, ...resto }) {
   const total = soma(itens, 'valor'), aplicado = soma(itens, 'aplicado'), res = soma(itens, 'res'), hoje = soma(itens, 'varDia')
-  for (const i of itens) { i.peso = (i.valor / total) * 100; i.resPct = i.res === null ? null : (i.res / i.aplicado) * 100 }
+  for (const i of itens) { i.peso = (i.valor / total) * 100; i.resPct = i.res === null || !i.aplicado ? null : (i.res / i.aplicado) * 100 }
   const classes = Object.keys(nomes).map((id) => {
     const l = itens.filter((i) => i.classe === id), valor = soma(l, 'valor')
     return { id, nome: nomes[id], itens: l, aplicado: soma(l, 'aplicado'), valor, res: soma(l, 'res'), peso: (valor / total) * 100 }
@@ -80,3 +80,17 @@ export const pequena = montar({
   avisos: [], novos: 1,
   cair: [['25', 'jan', 'rf', 'LCI Banco Litoral', 'vencimento, estimado', 'R$ 1.889'], ['18', 'ago', 'rf', 'CDB Banco Serrano', 'vencimento, estimado', 'R$ 1.690'], ['14', 'set', 'rf', 'LCA Banco Litoral', 'vencimento, estimado', 'R$ 1.120']],
 })
+
+/** BOVA11 acabou de entrar e ainda não tem fechamento: fica fora do total e do aplicado. */
+const novo = { classe: 'etfs', cod: 'BOVA11', nome: 'Ibovespa', qtd: 22, preco: null, aplicado: 2635.6, valor: null, res: null, varDia: null }
+export const semPreco = (() => {
+  const d = montar({ ...base, ...fechado, itens: grandes.filter((i) => i.cod !== 'BOVA11').map((i) => ({ ...i })) })
+  d.itens.push(novo); d.classes.find((c) => c.id === 'etfs').itens.push(novo)
+  return { ...d, faixaAviso: 'BOVA11 ainda não tem preço. Os R$ 2.635,60 que você aplicou estão fora do total. O preço chega na manhã depois do próximo pregão.' }
+})()
+/** A parte de fundos não respondeu: o resto da tela continua. */
+export const parcial = (() => {
+  const d = montar({ ...base, ...fechado, itens: grandes.filter((i) => i.classe !== 'fundos').map((i) => ({ ...i })) })
+  d.classes.push({ id: 'fundos', nome: 'Fundos', falhou: true, itens: [] })
+  return { ...d, faixaAviso: 'O total não conta com os seus fundos, que não carregaram agora.' }
+})()

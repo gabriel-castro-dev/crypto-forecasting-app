@@ -8,7 +8,7 @@ export const rs = (n, d = 2) => (n < 0 ? '−' : '') + 'R$' + NB + f(n, d)
 export const rsS = (n, d = 2) => (n < 0 ? '−' : '+') + 'R$' + NB + f(n, d)
 export const nS = (n, d = 2) => (Math.abs(n) < 0.5 / 10 ** d ? '' : n < 0 ? '−' : '+') + f(n, d)
 export const pct = (n, d = 1) => (n < 0 ? '−' : '') + f(n, d) + '%'
-export const pS = (n, d = 1) => (n < 0 ? '−' : '+') + f(n, d) + '%'
+export const pS = (n, d = 1) => (Math.abs(n) < 0.5 / 10 ** d ? '' : n < 0 ? '−' : '+') + f(n, d) + '%'
 export const mil = (n, d = 1) => f(n / 1000, d)
 export const cls = (n) => (n > 0 ? 'up' : n < 0 ? 'down' : '')
 export const marca = (arq) => fs.readFileSync(new URL('../../../brand/' + arq, import.meta.url), 'utf8').replace(/<\?xml.*?\?>/, '')
