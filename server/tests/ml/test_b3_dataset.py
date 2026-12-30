@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 
-from app.ml.b3.dataset import FEATURES, build_dataset
+from app.ml.b3.dataset import FEATURES, build_dataset, quantile_columns
 from app.ml.b3.exclusions import without_unreliable
 from app.ml.b3.history import History
 from tests.ml.b3_synthetic import synthetic_history
@@ -79,3 +79,19 @@ def test_known_errors_and_days_without_trades_are_dropped():
         "XPML11 2026-01-19",
         "PETR4 2021-12-30",
     ]
+
+
+def test_a_past_rise_is_not_promised_again():
+    """Um ativo que subiu sem parar tem a faixa em volta do preço de hoje, com a mesma largura."""
+    history = synthetic_history()
+    rose = history.bars["symbol"] == "AAA00"
+    trend = np.exp(0.002 * history.bars.groupby("symbol").cumcount())
+    prices = ["open", "high", "low", "close", "adj_close"]
+    risen = history.bars.copy()
+    risen.loc[rose, prices] = risen.loc[rose, prices].mul(trend[rose], axis=0)
+    last = history.ibov.index[-1]
+    columns = quantile_columns(63)
+    before = _row(build_dataset(history), "AAA00", last)[columns].astype(float)
+    after = _row(build_dataset(History(risen, history.ibov)), "AAA00", last)[columns].astype(float)
+    np.testing.assert_allclose(after, before, atol=1e-5)
+    assert after.iloc[0] < 0 == after.iloc[1] < after.iloc[2]

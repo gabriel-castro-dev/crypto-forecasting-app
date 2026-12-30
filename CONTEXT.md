@@ -52,7 +52,7 @@ Termos da virada de 2026-12-28 (ADR-0005). Os termos acima descrevem o pipeline 
 | **Provento** | Dividendo, JCP, rendimento de FII ou outra distribuição. **Anunciado** até ser **pago**. | "dividendo" como termo geral |
 | **Data-com** | Último dia em que ter o ativo dá direito ao provento. | "data de corte" |
 | **Faixa provável** | Intervalo onde o preço deve ficar no horizonte, com 80% de chance segundo o modelo. | "alvo", "preço-alvo" |
-| **Faixa histórica** | Intervalo calculado da oscilação passada, exibido quando nenhum modelo passou no gate. | "previsão" |
+| **Faixa histórica** | Intervalo em volta do preço de hoje, com a largura da oscilação passada, exibido quando nenhum modelo passou no gate. | "previsão" |
 | **Força relativa** | Retorno do ativo comparado ao Ibovespa, ou ao Bitcoin em cripto. | "recomendação" |
 | **Sinal** | Fato observável sobre um ativo, com motivo, data e horizonte. Nunca manda comprar ou vender. | "recomendação", "oportunidade" |
 | **Placar** | Comparação pública entre previsões passadas e o que aconteceu. | "acurácia" sem contexto |

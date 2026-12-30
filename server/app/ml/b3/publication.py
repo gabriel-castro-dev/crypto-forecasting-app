@@ -12,7 +12,10 @@ from app.ml.b3.history import History
 from app.ml.b3.models import CANDIDATES
 from app.ml.b3.protocol import HORIZONS
 from app.ml.b3.targets import Target, baseline
-from app.repositories.asset_forecasts_repository import OUTSIDE_UNIVERSE
+from app.repositories.asset_forecasts_repository import (
+    CENTERED,
+    CENTERED_OUTSIDE_UNIVERSE,
+)
 
 _SESSIONS_PER_YEAR = 252
 # Abaixo disso, a coleta do dia ainda não terminou.
@@ -81,7 +84,7 @@ def forecast_rows(
                 "return_q10": quantiles[:, 0],
                 "return_q50": quantiles[:, 1],
                 "return_q90": quantiles[:, 2],
-                "range_model": range_model or "historical",
+                "range_model": range_model or CENTERED,
                 "range_is_fallback": range_model is None,
                 "volatility": np.sqrt(variance * _SESSIONS_PER_YEAR),
                 "usual_volatility": np.sqrt(np.exp(today["var_252"]) * _SESSIONS_PER_YEAR),
@@ -105,7 +108,7 @@ def historical_rows(history: History) -> list[dict]:
     if history.bars.empty:
         return []
     rows = forecast_rows(history, approved={}, min_share=0)
-    return [row | {"range_model": OUTSIDE_UNIVERSE} for row in rows]
+    return [row | {"range_model": CENTERED_OUTSIDE_UNIVERSE} for row in rows]
 
 
 def outcome_rows(history: History, due: list[dict]) -> list[dict]:
