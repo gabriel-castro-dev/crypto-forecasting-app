@@ -80,6 +80,17 @@ Foram duas rodadas. Na primeira, a correlação medida ficou dentro da margem em
 
 **Limites.** Em crise a faixa falha mais: metade das vezes no pior caso testado. Não houve teste com preços reais, porque o repositório não os tem. O placar público mede os ativos, não a carteira. FII pouco negociado mostra correlação diária menor que a verdadeira. Renda fixa entra sem oscilação, pela taxa ou pelo último CDI: um título público vendido antes do vencimento pode valer menos. Tudo antes do imposto. As faixas contam os proventos do período. Com menos de 60 pregões em comum, dois ativos contam como se andassem juntos.
 
+**Meio da faixa (30/12/2026).** A faixa histórica de cada ativo fica em volta do preço de hoje e não repete a alta passada; medição em [B3-2](../ml/experiments.md). O meio da carteira é só o rendimento da renda fixa. Casos inventados com preços públicos, em 3 meses, limite de baixo / meio / limite de cima:
+
+| Carteira | Antes | Depois |
+|---|---|---|
+| 35% WRLD11, 43% renda fixa a 11% ao ano, 22% fundo parado | +0,3 / +3,0 / +5,6% | −1,5 / +1,1 / +3,6% |
+| 8 ações em partes iguais | −10,3 / +1,4 / +16,9% | −11,6 / 0,0 / +15,5% |
+| 5 FIIs em partes iguais | −4,3 / +1,4 / +7,4% | −5,6 / 0,0 / +5,9% |
+| 10% WRLD11, 90% renda fixa | +2,1 / +2,9 / +3,7% | +1,6 / +2,4 / +3,1% |
+
+O limite de baixo de um ativo nunca é positivo; o da carteira só é quando a renda fixa rende mais do que o resto pode cair (com WRLD11, cerca de três quartos em renda fixa). A tela sabe pelo sinal de `whole.lower_pct`: se for zero ou mais em algum prazo, não escrever "Se cair".
+
 ### Avisos
 
 | Fonte | Achado | Decisão |
@@ -100,7 +111,7 @@ O contrato ganhou dois campos **opcionais** em `OffExchangePosition`, porque sem
 
 `b3-forecast` publicava só o universo de previsão, então um ativo da carteira fora dele tinha preço e nenhuma faixa. Agora, depois do universo, o job publica a **faixa histórica** dos outros ativos com preço diário e 252 pregões de história.
 
-- Marcados com `range_model = historical-outside-universe`. Não treinam nem comparam modelos.
+- Marcados com `range_model` terminado em `outside-universe`. Não treinam nem comparam modelos.
 - **Não entram no placar:** `b3-evaluate` não os compara. Por isso também não geram aviso de preço fora da faixa; o de risco, sim.
 - Não se sabe de quem é o ativo: basta estar ativo.
 

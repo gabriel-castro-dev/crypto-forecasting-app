@@ -8,8 +8,13 @@ from datetime import date
 from app.market_data.models import Market
 from app.repositories.base import BaseRepository
 
-# Faixa histórica de ativo fora do universo: serve à carteira de quem o tem, e não ao placar.
-OUTSIDE_UNIVERSE = "historical-outside-universe"
+# Método da faixa histórica, em ``range_model``. As publicadas como "historical", até 30/12/2026,
+# eram centradas na alta ou na queda passada do ativo.
+CENTERED = "historical-centered"
+# Final do nome na faixa de ativo fora do universo, em todos os métodos: ela serve à carteira de
+# quem o tem, e não ao placar.
+OUTSIDE_UNIVERSE = "outside-universe"
+CENTERED_OUTSIDE_UNIVERSE = f"{CENTERED}-{OUTSIDE_UNIVERSE}"
 
 
 class AssetForecastsRepository(BaseRepository):
@@ -36,7 +41,7 @@ class AssetForecastsRepository(BaseRepository):
                     f"{self._OUTCOMES}(forecast_id)"
                 )
                 .is_(self._OUTCOMES, "null")
-                .neq("range_model", OUTSIDE_UNIVERSE)
+                .not_.like("range_model", f"%{OUTSIDE_UNIVERSE}")
                 .gte("target_date", since.isoformat())
                 .lte("target_date", until.isoformat())
                 .order("id")

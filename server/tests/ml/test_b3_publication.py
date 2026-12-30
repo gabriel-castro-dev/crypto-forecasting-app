@@ -19,7 +19,10 @@ from app.ml.b3.publication import (
     outcome_rows,
 )
 from app.ml.b3.targets import Target
-from app.repositories.asset_forecasts_repository import OUTSIDE_UNIVERSE
+from app.repositories.asset_forecasts_repository import (
+    CENTERED,
+    CENTERED_OUTSIDE_UNIVERSE,
+)
 from tests.ml.b3_synthetic import synthetic_history
 
 
@@ -41,7 +44,8 @@ def test_without_approved_models_everything_is_marked_as_fallback(history):
     for row in rows:
         assert row["range_is_fallback"] and row["volatility_is_fallback"]
         assert row["relative_percentile"] is None and row["relative_model"] is None
-        assert row["return_q10"] <= row["return_q50"] <= row["return_q90"]
+        assert row["range_model"] == CENTERED
+        assert row["return_q10"] < 0 == row["return_q50"] < row["return_q90"]
         assert row["target_date"] > row["origin_date"]
 
 
@@ -71,7 +75,7 @@ def test_an_asset_outside_the_universe_gets_only_the_historical_range(history):
         ("AAA03", 21),
         ("AAA03", 63),
     ]
-    assert {row["range_model"] for row in rows} == {OUTSIDE_UNIVERSE}
+    assert {row["range_model"] for row in rows} == {CENTERED_OUTSIDE_UNIVERSE}
     assert all(row["range_is_fallback"] for row in rows)
     # A mesma faixa que o ativo teria dentro do universo.
     (inside,) = [
@@ -171,5 +175,5 @@ def test_forecast_job_writes_the_rows_of_the_last_session(monkeypatch, history):
     # Os de fora do universo vão depois, na mesma rodada, sem entrar no primeiro grupo.
     assert same_version == version
     assert {row["asset_id"] for row in others} == {20, 21, 22, 23}
-    assert {row["range_model"] for row in others} == {OUTSIDE_UNIVERSE}
-    assert OUTSIDE_UNIVERSE not in {row["range_model"] for row in rows}
+    assert {row["range_model"] for row in others} == {CENTERED_OUTSIDE_UNIVERSE}
+    assert {row["range_model"] for row in rows} == {CENTERED}
