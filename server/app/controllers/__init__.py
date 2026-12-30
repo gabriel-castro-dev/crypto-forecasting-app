@@ -8,6 +8,7 @@ from app.controllers import (
     freshness,
     insights,
     klines,
+    news,
     portfolios,
     preferences,
     symbols,
@@ -17,6 +18,7 @@ from app.controllers import (
 routers = [
     assets.router,
     benchmarks.router,
+    news.router,
     symbols.router,
     klines.router,
     features.router,
