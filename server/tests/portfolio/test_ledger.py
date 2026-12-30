@@ -6,7 +6,7 @@ from decimal import Decimal as D
 import pytest
 
 from app.market_data.calendar import settlement_date, trade_date_of
-from app.portfolio.ledger import positions_at
+from app.portfolio.ledger import positions_at, walk
 from app.portfolio.models import Transaction, TransactionKind, TransactionSource
 
 
@@ -112,3 +112,26 @@ def test_settlement(traded, settled):
 def test_trade_date_undoes_settlement():
     assert trade_date_of(date(2024, 1, 2)) == date(2023, 12, 27)
     assert trade_date_of(date(2019, 5, 7)) == date(2019, 5, 2)
+
+
+def sale_results(*entries):
+    return [s.realized for s in walk(entries) if s.transaction.kind is TransactionKind.SELL]
+
+
+def test_each_sale_has_its_own_result():
+    assert sale_results(
+        entry("buy", 5, "100", "10"),
+        entry("sell", 6, "50", "12", costs=D("3")),  # 50 × 2 − 3
+        entry("split", 7, "50"),  # 50 viram 100, a 5 cada
+        entry("sell", 8, "100", "4"),  # 100 × (4 − 5)
+    ) == [D("97"), D("-100")]
+
+
+def test_sale_without_a_known_cost_has_no_result_instead_of_zero():
+    without_price = entry("initial_position", 5, "100", None)
+    assert sale_results(without_price, entry("sell", 6, "50", "12")) == [None]
+    assert sale_results(entry("sell", 6, "50", "12")) == [None]
+    # Só 10 das 50 têm custo: o resultado da venda inteira não é conhecido.
+    partial = [entry("buy", 5, "10", "10"), entry("sell", 6, "50", "12")]
+    assert sale_results(*partial) == [None]
+    assert position(*partial).realized == 20
