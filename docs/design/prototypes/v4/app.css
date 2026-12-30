@@ -107,6 +107,9 @@ input.inp::placeholder{color:var(--ic-text-3);opacity:1}
 .list .ic{width:36px;height:36px;border-radius:10px;background:var(--ic-surface-2);display:grid;place-items:center;color:var(--ic-text-2)}
 .list .b{font-weight:550}.list p,.list .d{font-size:.875rem;color:var(--ic-text-2)}
 .list .r{text-align:right}
+.doc{color:var(--ic-text);font-weight:550;white-space:nowrap}.doc .i{display:inline-block;vertical-align:-3px;margin-right:4px}
+/* futuro: tom das notícias. Sem verde e vermelho */
+.list>.tom{display:block}.tom .conta{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0;font-size:.9375rem}.tom .conta li{display:flex;align-items:center;gap:6px}
 table{border-collapse:collapse;width:100%;font-size:.9375rem}
 th{font-weight:500;color:var(--ic-text-2);font-size:.8125rem;text-align:right;padding:10px 12px;background:var(--ic-surface-2);white-space:nowrap}
 td{text-align:right;padding:12px;border-top:1px solid var(--ic-border);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
