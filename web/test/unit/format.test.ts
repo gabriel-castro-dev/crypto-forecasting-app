@@ -64,10 +64,10 @@ describe('numbers pt-BR', () => {
     expect(formatChange(-26.9, 4312)).toBe('−26,9')
     expect(formatChange(null, 1)).toBe('—')
   })
-  it('percent with explicit sign and space before %', () => {
-    expect(formatPercent(1.84)).toBe('+1,84 %')
-    expect(formatPercent(-0.62)).toBe('−0,62 %')
-    expect(formatPercent(0)).toBe('+0,00 %')
+  it('percent with explicit sign, none when unchanged', () => {
+    expect(formatPercent(1.84)).toBe('+1,84%')
+    expect(formatPercent(-0.62)).toBe('−0,62%')
+    expect(formatPercent(0)).toBe('0,00%')
     expect(formatPercent(undefined)).toBe('—')
   })
   it('compact volumes', () => {
