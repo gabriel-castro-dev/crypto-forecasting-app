@@ -1,0 +1,25 @@
+{
+  "approved": false,
+  "review_note": "A lista completa de exclusões e descontos é longa. Reler o art. 16-A antes de publicar; é o aviso com mais risco de simplificar demais.",
+  "id": "2026-01-imposto-minimo",
+  "title": "Renda acima de R$ 600 mil no ano passa a ter imposto mínimo",
+  "topic": "imposto",
+  "effective_date": "2026-01-01",
+  "published_on": "2026-12-31",
+  "checked_on": "2026-12-30",
+  "what_changes": "A declaração passa a calcular um imposto mínimo. Ele sobe aos poucos, de zero até 10%, entre R$ 600 mil e R$ 1,2 milhão de renda no ano. Acima disso, é de 10%. O imposto já pago é descontado na conta, conforme a lei.",
+  "who": "Quem somou mais de R$ 600 mil de renda no ano. Dividendos e ganhos em bolsa entram na soma. Poupança, LCI, LCA, CRI, CRA e os FII que cumprem as condições da lei não entram na base do cálculo.",
+  "when": "Na declaração de 2027, sobre o que foi recebido em 2026.",
+  "what_to_do": "Se você está perto desse valor, reúna os informes de 2026, inclusive de rendimentos isentos, e faça a conta no programa oficial da Receita quando ele sair.",
+  "affects": {
+    "asset_classes": [],
+    "crypto_mode": false,
+    "note": "O app não sabe a sua renda."
+  },
+  "sources": [
+    {
+      "label": "Lei 15.270/2025, art. 16-A incluído na Lei 9.250/1995",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm"
+    }
+  ]
+}

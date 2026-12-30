@@ -8,9 +8,11 @@ const props = withDefaults(defineProps<{
   /** O título existe para leitor de tela, mas a tela abre com a resposta (Início). */
   hideTitle?: boolean
   back?: { label: string, to: string }
+  /** Nome curto na barra do celular. O título inteiro fica embaixo dela, em toda largura. */
+  barTitle?: string
   /** Busca no topo do desktop. No celular o ícone está sempre lá. */
   search?: boolean
-}>(), { hideTitle: false, back: undefined, search: false })
+}>(), { hideTitle: false, back: undefined, barTitle: undefined, search: false })
 </script>
 
 <template>
@@ -25,7 +27,7 @@ const props = withDefaults(defineProps<{
           class="-ml-3"
           :aria-label="`Voltar para ${props.back.label}`"
         />
-        <span class="mr-auto truncate text-[1.0625rem] font-semibold">{{ props.title }}</span>
+        <span class="mr-auto truncate text-[1.0625rem] font-semibold">{{ props.barTitle ?? props.title }}</span>
       </template>
       <NuxtLink
         v-else
@@ -40,7 +42,7 @@ const props = withDefaults(defineProps<{
 
     <div
       class="mb-5 flex-wrap items-center gap-4 md:mb-7 md:flex"
-      :class="props.back || props.hideTitle ? 'max-md:sr-only' : 'flex'"
+      :class="(props.back && !props.barTitle) || props.hideTitle ? 'max-md:sr-only' : 'flex'"
     >
       <NuxtLink
         v-if="props.back"
@@ -57,7 +59,7 @@ const props = withDefaults(defineProps<{
       <h1
         tabindex="-1"
         class="mr-auto outline-none"
-        :class="props.hideTitle ? 'sr-only' : props.back ? 'text-[1.375rem] leading-tight' : 'ic-h1'"
+        :class="props.hideTitle ? 'sr-only' : props.barTitle ? 'ic-h1 w-full text-balance' : props.back ? 'text-[1.375rem] leading-tight' : 'ic-h1'"
       >
         {{ props.title }}
       </h1>

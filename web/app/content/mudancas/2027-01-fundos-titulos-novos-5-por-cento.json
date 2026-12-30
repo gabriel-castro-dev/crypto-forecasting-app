@@ -1,0 +1,31 @@
+{
+  "approved": false,
+  "review_note": "A frase \"aos poucos\" é uma conclusão nossa, não está na lei.",
+  "id": "2027-01-fundos-titulos-novos-5-por-cento",
+  "title": "Fundos imobiliários e Fiagros pagarão 5% sobre títulos novos",
+  "topic": "bolsa",
+  "effective_date": "2027-01-01",
+  "published_on": "2026-12-31",
+  "checked_on": "2026-12-30",
+  "what_changes": "O **fundo** passa a pagar 5% sobre o que recebe de LCI, LCA, CRI, CRA e LIG. O rendimento que o fundo distribui a você continua isento, nas condições que já existiam.",
+  "who": "Quem tem cotas de FII ou Fiagro que investe nesses títulos, como os chamados “fundos de papel”. Títulos emitidos e integralizados até 31/12/2026 seguem a regra antiga.",
+  "when": "1º de janeiro de 2027.",
+  "what_to_do": "Nada a pagar nem a declarar por causa disso. O relatório mensal do fundo mostra quanto ele tem nesses títulos. O efeito tende a aparecer aos poucos, conforme o fundo troca títulos antigos por novos.",
+  "affects": {
+    "asset_classes": [
+      "fii"
+    ],
+    "crypto_mode": false,
+    "note": "Não sabemos quais fundos têm esses títulos."
+  },
+  "sources": [
+    {
+      "label": "Lei 15.588/2026, art. 36, parágrafo único, e art. 38",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/L15588.htm"
+    },
+    {
+      "label": "Lei 11.033/2004, art. 3º, III (isenção do cotista)",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l11033.htm"
+    }
+  ]
+}

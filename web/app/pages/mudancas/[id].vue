@@ -1,0 +1,95 @@
+<script setup lang="ts">
+import { ruleChanges } from '#build/mudancas'
+import { boldParts, fullDate, ruleChangeSections } from '~/utils/rule-changes'
+
+/** Um aviso: isso me afeta? O que faço? */
+const route = useRoute('mudancas-id')
+const change = ruleChanges.find(item => item.id === route.params.id)
+const title = change?.title ?? 'Não encontramos este aviso'
+const sections = change ? ruleChangeSections(change) : []
+
+useHead({ title })
+</script>
+
+<template>
+  <div class="max-w-[680px]">
+    <ScreenHeader
+      :title="title"
+      bar-title="Mudança"
+      :back="{ label: 'Mudanças', to: '/mudancas' }"
+    />
+
+    <article
+      v-if="change"
+      class="grid gap-[26px]"
+    >
+      <div class="-mt-2 md:-mt-4">
+        <ChangesEffectiveBadge :change="change" />
+        <p
+          v-if="change.correction"
+          class="mt-3 max-w-[62ch] text-toned"
+        >
+          Corrigido em {{ fullDate(change.correction.date) }}: {{ change.correction.text }}
+        </p>
+      </div>
+
+      <section
+        v-for="section in sections"
+        :key="section.title"
+      >
+        <h2 class="mb-1.5 text-[1.0625rem]">
+          {{ section.title }}
+        </h2>
+        <p class="max-w-[62ch]">
+          <component
+            :is="part.bold ? 'strong' : 'span'"
+            v-for="(part, i) in boldParts(section.text)"
+            :key="i"
+          >
+            {{ part.text }}
+          </component>
+        </p>
+      </section>
+
+      <section>
+        <h2 class="mb-1.5 text-[1.0625rem]">
+          Fonte oficial
+        </h2>
+        <ul class="grid justify-items-start">
+          <li
+            v-for="source in change.sources"
+            :key="source.url"
+          >
+            <a
+              :href="source.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="ic-link inline-flex min-h-11 items-center gap-1.5 md:min-h-8"
+            >
+              {{ source.label }}
+              <UIcon
+                name="i-lucide-external-link"
+                class="size-4 shrink-0"
+                aria-hidden="true"
+              />
+              <span class="sr-only">abre em outra aba</span>
+            </a>
+          </li>
+        </ul>
+        <p class="ic-meta mt-2">
+          Conferido em {{ fullDate(change.checked_on) }}.
+        </p>
+      </section>
+    </article>
+
+    <template v-else>
+      <p class="mb-5 max-w-[60ch] text-toned">
+        O endereço pode estar incompleto. Veja a lista ou confira o link que você recebeu.
+      </p>
+      <UButton
+        to="/mudancas"
+        label="Ver as mudanças"
+      />
+    </template>
+  </div>
+</template>

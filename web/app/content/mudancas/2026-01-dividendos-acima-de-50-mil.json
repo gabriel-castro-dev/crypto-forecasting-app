@@ -1,0 +1,26 @@
+{
+  "approved": false,
+  "id": "2026-01-dividendos-acima-de-50-mil",
+  "title": "Dividendos acima de R$ 50 mil no mês têm desconto de 10%",
+  "topic": "bolsa",
+  "effective_date": "2026-01-01",
+  "published_on": "2026-12-31",
+  "checked_on": "2026-12-30",
+  "what_changes": "Quando uma mesma empresa paga mais de R$ 50 mil em dividendos a uma mesma pessoa em um mês, há retenção de 10% sobre o **total** pago, não só sobre o excedente.",
+  "who": "Quem passa desse valor, somando todos os pagamentos da mesma empresa no mês. Até R$ 50 mil, não há retenção.",
+  "when": "1º de janeiro de 2026. Lucros apurados até 2025, com distribuição aprovada até 31/12/2025, ficam fora se forem pagos como previsto na aprovação.",
+  "what_to_do": "Nada no dia do pagamento, porque o desconto é na fonte. Guarde o informe da empresa: o valor retido entra na conta do imposto mínimo anual.",
+  "affects": {
+    "asset_classes": [
+      "stock"
+    ],
+    "crypto_mode": false,
+    "note": "Não sabemos se você passa desse valor."
+  },
+  "sources": [
+    {
+      "label": "Lei 15.270/2025, art. 6º-A incluído na Lei 9.250/1995",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm"
+    }
+  ]
+}

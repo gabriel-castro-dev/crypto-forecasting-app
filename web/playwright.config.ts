@@ -1,11 +1,31 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const PORT = 4173
-const serve = `sirv .output/public --single --quiet --port ${PORT}`
+/** E2E_PORT evita testar, por engano, o site de outra cópia do repositório aberta na mesma porta. */
+const PORT = Number(process.env.E2E_PORT ?? 4173)
+/** Mesmo site, montado com os avisos fictícios de `test/e2e/mudancas`. */
+export const NOTICES_PORT = PORT + 1
+
+const env = {
+  NUXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
+  NUXT_PUBLIC_SUPABASE_KEY: 'sb_publishable_ci_placeholder',
+  NUXT_PUBLIC_API_BASE: 'http://localhost:8000',
+}
+
+/** Um depois do outro: o Playwright só sobe o segundo quando o primeiro responde. */
+function site(port: number, dir: string, build: string) {
+  const serve = `sirv ${dir} --single --quiet --port ${port}`
+  return {
+    command: process.env.E2E_SKIP_BUILD ? serve : `${build} && ${serve}`,
+    url: `http://localhost:${port}`,
+    timeout: 300_000,
+    reuseExistingServer: !process.env.CI,
+    env,
+  }
+}
 
 /**
  * Ponta a ponta sobre o site estático, com Supabase e API simulados no navegador
- * (test/e2e/fixtures.ts). E2E_SKIP_BUILD usa o `.output/public` que já existe.
+ * (test/e2e/fixtures.ts). E2E_SKIP_BUILD usa os sites já gerados.
  */
 export default defineConfig({
   testDir: './test/e2e',
@@ -24,15 +44,8 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     { name: 'celular', use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 }, hasTouch: true } },
   ],
-  webServer: {
-    command: process.env.E2E_SKIP_BUILD ? serve : `nuxt generate && ${serve}`,
-    url: `http://localhost:${PORT}`,
-    timeout: 300_000,
-    reuseExistingServer: !process.env.CI,
-    env: {
-      NUXT_PUBLIC_SUPABASE_URL: 'https://example.supabase.co',
-      NUXT_PUBLIC_SUPABASE_KEY: 'sb_publishable_ci_placeholder',
-      NUXT_PUBLIC_API_BASE: 'http://localhost:8000',
-    },
-  },
+  webServer: [
+    site(PORT, '.output/public', 'nuxt generate'),
+    site(NOTICES_PORT, '.cache/avisos-ficticios/public', 'nuxt generate --envName avisos-ficticios'),
+  ],
 })

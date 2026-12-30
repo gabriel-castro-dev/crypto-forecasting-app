@@ -1,0 +1,32 @@
+{
+  "approved": false,
+  "review_note": "O voto diz que o BC publicaria uma lista das empresas em transição. Não a localizamos: achar o link antes de publicar. \"Podem deixar de funcionar\" é conclusão nossa.",
+  "id": "2026-11-empresas-cripto-sem-autorizacao",
+  "title": "Bancos e corretoras não podem operar com empresa de cripto sem autorização",
+  "topic": "cripto",
+  "effective_date": "2026-11-06",
+  "published_on": "2026-12-31",
+  "checked_on": "2026-12-30",
+  "what_changes": "Instituições autorizadas pelo Banco Central ficam proibidas de fazer ou viabilizar operações de cripto com empresas que não têm autorização, salvo exceções da norma.",
+  "who": "Quem usa empresa de cripto que não tem autorização do Banco Central nem está nas exceções. Depósitos e saques por banco brasileiro podem deixar de funcionar.",
+  "when": "6 de novembro de 2026.",
+  "what_to_do": "Pergunte à sua corretora de cripto qual é a situação dela no Banco Central e confira a resposta no site do BC. Ter pedido autorização não é o mesmo que já estar autorizada.",
+  "affects": {
+    "asset_classes": [],
+    "crypto_mode": true
+  },
+  "sources": [
+    {
+      "label": "Resolução BCB 520/2025, art. 91",
+      "url": "https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20BCB&numero=520"
+    },
+    {
+      "label": "Resolução BCB 589/2026 (redação atual do art. 91)",
+      "url": "https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20BCB&numero=589"
+    },
+    {
+      "label": "Voto 108/2026 do Banco Central",
+      "url": "https://normativos.bcb.gov.br/Votos/BCB/2026108/Voto_do_BC_108_2026.pdf"
+    }
+  ]
+}

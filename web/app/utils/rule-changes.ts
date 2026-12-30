@@ -1,0 +1,91 @@
+/**
+ * Avisos de mudança de regra (Design.md, seção 8). Os textos vêm de `content/mudancas`, um arquivo
+ * por aviso, e só os aprovados entram no site: ver `config/rule-changes.ts`.
+ */
+import type { AssetClass } from '../types/api'
+import { dayOf } from './br-format'
+
+export interface RuleChange {
+  id: string
+  title: string
+  topic: 'bolsa' | 'renda_fixa' | 'cripto' | 'imposto'
+  /** Datas no formato `2027-01-01`. */
+  effective_date: string
+  published_on: string
+  checked_on: string
+  what_changes: string
+  who: string
+  when: string
+  what_to_do: string
+  affects: {
+    asset_classes: AssetClass[]
+    crypto_mode: boolean
+    /** O que o app não sabe sobre a pessoa, como "Não sabemos quais fundos têm esses títulos." */
+    note?: string
+  }
+  sources: { label: string, url: string }[]
+  correction?: { date: string, text: string }
+}
+
+/** `01/01/2027`, sempre com o ano: o aviso continua no ar em outros anos. */
+export function fullDate(day: string): string {
+  return day.split('-').reverse().join('/')
+}
+
+export function isInEffect(change: RuleChange, now = new Date()): boolean {
+  return change.effective_date <= dayOf(now)
+}
+
+export function effectiveLabel(change: RuleChange, now = new Date()): string {
+  return `${isInEffect(change, now) ? 'Vale desde' : 'Vai valer em'} ${fullDate(change.effective_date)}`
+}
+
+/** Primeiro as que vão valer, da mais próxima; depois as que já valem, da mais recente. */
+export function sortRuleChanges(changes: readonly RuleChange[], now = new Date()): RuleChange[] {
+  const byDate = (a: RuleChange, b: RuleChange) => a.effective_date.localeCompare(b.effective_date)
+  return [
+    ...changes.filter(change => !isInEffect(change, now)).sort(byDate),
+    ...changes.filter(change => isInEffect(change, now)).sort(byDate).reverse(),
+  ]
+}
+
+/** Partes do detalhe, na ordem da tela. A nota fecha "Para quem" quando não há bloco da carteira. */
+export function ruleChangeSections(change: RuleChange, opts: { withNote?: boolean } = {}): { title: string, text: string }[] {
+  const note = opts.withNote === false ? undefined : change.affects.note
+  return [
+    { title: 'O que muda', text: change.what_changes },
+    { title: 'Para quem', text: note ? `${change.who} ${note}` : change.who },
+    { title: 'A partir de quando', text: change.when },
+    { title: 'O que fazer', text: change.what_to_do },
+  ]
+}
+
+/** `**negrito**` é a única marcação aceita nos textos. */
+export function boldParts(text: string): { text: string, bold: boolean }[] {
+  return text.split(/\*\*(.+?)\*\*/).map((part, i) => ({ text: part, bold: i % 2 === 1 })).filter(part => part.text)
+}
+
+export interface Holdings {
+  positions: readonly { symbol: string, asset_class?: AssetClass | null }[]
+  usesCrypto?: boolean
+}
+
+/**
+ * O aviso pode afetar esta pessoa? `symbols` são os ativos dela de um tipo listado no aviso, na
+ * ordem recebida; em aviso de cripto pode vir vazio, porque a carteira ainda é só da B3.
+ */
+export function ruleChangeImpact(change: RuleChange, holdings: Holdings): { mayAffect: boolean, symbols: string[] } {
+  const { asset_classes, crypto_mode } = change.affects
+  const symbols = holdings.positions
+    .filter(position => position.asset_class && asset_classes.includes(position.asset_class))
+    .map(position => position.symbol)
+  return { mayAffect: symbols.length > 0 || (crypto_mode && !!holdings.usesCrypto), symbols }
+}
+
+/** Pode afetar KNCR11 e HGLG11 · com mais de 3: Pode afetar KNCR11, HGLG11 e mais 2. */
+export function mayAffectLabel(symbols: readonly string[]): string {
+  if (!symbols.length) return ''
+  const names = symbols.length > 3 ? [...symbols.slice(0, 2), `mais ${symbols.length - 2}`] : [...symbols]
+  const last = names.pop()
+  return `Pode afetar ${names.length ? `${names.join(', ')} e ${last}` : last}`
+}
