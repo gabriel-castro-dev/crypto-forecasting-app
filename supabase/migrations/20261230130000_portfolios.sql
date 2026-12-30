@@ -59,8 +59,11 @@ create table public.portfolio_transactions (
     -- Linha do arquivo que descreve o mesmo negócio lançado à mão ou por uma ordem.
     matched_fingerprint text check (matched_fingerprint ~ '^[0-9a-f]{64}$'),
     import_batch_id     uuid,
+    -- Enviada pelo site com cada lançamento novo: repetir o envio não grava duas vezes.
+    idempotency_key     uuid,
     created_at          timestamptz not null default now(),
     unique (portfolio_id, fingerprint),
+    unique (portfolio_id, idempotency_key),
     foreign key (portfolio_id, user_id)
         references public.portfolios (id, user_id) on delete cascade,
     foreign key (import_batch_id, portfolio_id, user_id)
@@ -115,7 +118,7 @@ grant select, delete,
     on public.import_batches to authenticated;
 grant select, delete,
     insert (portfolio_id, asset_id, source_symbol, kind, trade_date, quantity, price, costs,
-            amount, source, fingerprint, matched_fingerprint, import_batch_id),
+            amount, source, fingerprint, matched_fingerprint, import_batch_id, idempotency_key),
     update (asset_id, kind, trade_date, quantity, price, costs, matched_fingerprint)
     on public.portfolio_transactions to authenticated;
 grant select, insert (import_batch_id, portfolio_id, source_symbol, asset_id, quantity),

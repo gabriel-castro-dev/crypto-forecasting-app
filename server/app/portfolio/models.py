@@ -55,6 +55,8 @@ class Transaction:
         price: Per unit; ``None`` when unknown.
         costs: Fees, always a cost for the person.
         amount: Net money received, for cash kinds.
+        idempotency_key: Sent with an entry typed by the person, so that sending it again
+            does not store it twice.
     """
 
     asset_id: int | None
@@ -68,5 +70,6 @@ class Transaction:
     source_symbol: str | None = None
     fingerprint: str | None = None
     matched_fingerprint: str | None = None
+    idempotency_key: str | None = None
     id: str | None = None
     created_at: str = ""

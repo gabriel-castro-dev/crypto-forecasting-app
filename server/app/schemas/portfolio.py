@@ -3,6 +3,7 @@
 import datetime as dt
 from decimal import Decimal
 from typing import Annotated, Literal, Optional
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
@@ -69,6 +70,16 @@ class TransactionIn(BaseModel):
         if self.kind in ("buy", "sell") and self.price is None:
             raise ValueError("price is required to buy or sell")
         return self
+
+
+class NewTransactionIn(TransactionIn):
+    """Sending the same ``idempotency_key`` again gives back the entry already stored.
+
+    With other data it is refused with 409: a corrected entry needs a new key. The key is
+    unique in the portfolio.
+    """
+
+    idempotency_key: Optional[UUID] = None
 
 
 class TransactionOut(BaseModel):

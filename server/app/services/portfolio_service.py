@@ -41,7 +41,7 @@ from app.portfolio.sales_tax import (
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
-from app.repositories.errors import is_missing_table
+from app.repositories.errors import UNIQUE_VIOLATION, is_missing_table
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.schemas import portfolio as out
 from app.services.asset_forecasts import AssetForecasts
@@ -415,12 +415,31 @@ class PortfolioService:
         rows = [_transaction_row(t, book.assets) for t in reversed(book.transactions)]
         return [row for row in rows if symbol in (None, row.symbol, row.source_symbol)]
 
-    def add(self, portfolio_id: str, payload: out.TransactionIn) -> out.TransactionOut:
+    def add(self, portfolio_id: str, payload: out.NewTransactionIn) -> out.TransactionOut:
+        """Store an entry. Repeating the key gives back the same one.
+
+        Raises:
+            PortfolioError: When the entry contradicts the history, or the key was used in
+                another entry.
+        """
         self.require_real(portfolio_id)
-        book = self._open(portfolio_id)
         entry, asset = self._entry(payload)
-        self._check(entry, book.transactions, asset)
-        stored = self._portfolios.add_transaction(portfolio_id, entry)
+        if payload.idempotency_key:
+            entry = replace(entry, idempotency_key=str(payload.idempotency_key))
+        has_day = payload.trade_date is not None
+        transactions = self._portfolios.transactions(portfolio_id)
+        stored = _same_entry(entry, transactions, has_day)
+        if stored is None:
+            try:
+                self._check(entry, transactions, asset)
+                stored = self._portfolios.add_transaction(portfolio_id, entry)
+            except (PortfolioError, APIError) as error:
+                if isinstance(error, APIError) and error.code != UNIQUE_VIOLATION:
+                    raise
+                # O primeiro envio de um toque duplo pode ter acabado de gravar.
+                stored = _same_entry(entry, self._portfolios.transactions(portfolio_id), has_day)
+                if stored is None:
+                    raise
         return _transaction_row(stored, {asset["id"]: asset})
 
     def update(
@@ -651,6 +670,27 @@ class PortfolioService:
         targets = {RENAMED[t.source_symbol] for t in pending if t.source_symbol in RENAMED}
         rows = self._assets.find_by_symbols(Market.B3, targets)
         return unrecognized_rows(describe_unknown(pending, {r["symbol"]: r["id"] for r in rows}))
+
+
+def _same_entry(
+    entry: Transaction, transactions: list[Transaction], has_day: bool
+) -> Transaction | None:
+    """The entry already stored with this key, if the request is really the same.
+
+    ``has_day``: the person chose the date. Without it the day is the one of the sending,
+    which may be another when the same entry is sent again.
+    """
+    if entry.idempotency_key is None:
+        return None
+    stored = next((t for t in transactions if t.idempotency_key == entry.idempotency_key), None)
+    if stored is None:
+        return None
+    names = ["asset_id", "kind", "quantity", "price", "costs", *["trade_date"] * has_day]
+    if any(getattr(stored, name) != getattr(entry, name) for name in names):
+        raise PortfolioError(
+            "Esta confirmação já foi usada em outro lançamento. Revise e envie de novo."
+        )
+    return stored
 
 
 def unrecognized_rows(unknown: list) -> list[out.UnrecognizedOut]:

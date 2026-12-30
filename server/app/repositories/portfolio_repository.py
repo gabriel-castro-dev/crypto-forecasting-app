@@ -11,7 +11,8 @@ from app.repositories.base import BaseRepository
 # Como texto, o numeric chega sem passar por ponto flutuante.
 _TRANSACTION_COLUMNS = (
     "id,asset_id,source_symbol,kind,trade_date,quantity::text,price::text,costs::text,"
-    "amount::text,source,fingerprint,matched_fingerprint,import_batch_id,created_at"
+    "amount::text,source,fingerprint,matched_fingerprint,import_batch_id,idempotency_key,"
+    "created_at"
 )
 _SNAPSHOT_COLUMNS = "source_symbol,asset_id,quantity::text"
 
@@ -59,10 +60,15 @@ class PortfolioRepository(BaseRepository):
         return [to_transaction(row) for row in rows]
 
     def add_transaction(self, portfolio_id: str, transaction: Transaction) -> Transaction:
-        """Store one entry typed by the person or made by an order."""
+        """Store one entry typed by the person.
+
+        Raises:
+            APIError: With ``UNIQUE_VIOLATION`` when its key was already used in the portfolio.
+        """
         row = {
             "portfolio_id": portfolio_id,
             "source": transaction.source,
+            "idempotency_key": transaction.idempotency_key,
             **_editable_values(transaction),
         }
         stored = self.supabase.table(self._TRANSACTIONS).insert(row).execute().data[0]
@@ -246,6 +252,8 @@ def to_transaction(row: dict) -> Transaction:
         source=TransactionSource(row["source"]),
         fingerprint=row["fingerprint"],
         matched_fingerprint=row["matched_fingerprint"],
+        # O job da simulação lê os lançamentos sem ela.
+        idempotency_key=row.get("idempotency_key"),
         created_at=row["created_at"],
     )
 
