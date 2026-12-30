@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { ASSET_CLASS_LABEL, type PickedAsset } from '~/utils/assets'
 
-/** Campo "Escolher ativo", por nome ou código. Só B3: a Carteira ainda não reúne cripto. */
-const props = withDefaults(defineProps<{ placeholder?: string, disabled?: boolean, label?: string }>(), {
+/** Campo "Escolher ativo", por nome ou código. Só B3, porque a Carteira ainda não reúne cripto; `any-market` inclui cripto. */
+const props = withDefaults(defineProps<{ placeholder?: string, disabled?: boolean, label?: string, anyMarket?: boolean }>(), {
   placeholder: 'Nome ou código, como PETR4',
   disabled: false,
   label: undefined,
+  anyMarket: false,
 })
 const model = defineModel<PickedAsset | null>({ required: true })
 
 const term = ref('')
-const { results, status, query } = useAssetSearch(term, 8, 'b3')
+const { results, status, query } = useAssetSearch(term, 8, props.anyMarket ? undefined : 'b3')
 
 const toItem = (asset: PickedAsset) => ({
   label: `${asset.symbol} · ${asset.name}`,

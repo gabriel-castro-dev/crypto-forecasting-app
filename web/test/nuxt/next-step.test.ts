@@ -9,7 +9,7 @@ describe('próximo passo de ordem', () => {
   it('ordem preparada: "Já executei" abre a execução', async () => {
     const step = await mountSuspended(PortfolioNextStep, { props: { step: { kind: 'order', order } } })
     expect(step.text().replaceAll('\u00a0', ' ')).toContain('Compra de 50 WEGE3 por até R$ 46,50, preparada em 28/06.')
-    expect(step.findAll('a').map(link => [link.text(), link.attributes('href')])).toEqual([['Já executei', '/ordens/abc?executei=1'], ['Ver ordem', '/ordens/abc']])
+    expect(step.findAll('a').map(link => [link.text(), link.attributes('href')])).toEqual([['Já executei', '/ordens/abc/executada'], ['Ver ordem', '/ordens/abc']])
   })
   it('ordem vencida pergunta e aceita "Não executei"', async () => {
     const step = await mountSuspended(PortfolioNextStep, { props: { step: { kind: 'expired-order', order } } })

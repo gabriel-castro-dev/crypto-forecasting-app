@@ -200,6 +200,12 @@
   border-radius: var(--ic-r-l);
 }
 
+/* Tudo que é dinheiro fictício fica dentro desta borda, com <SimulatedTag>. Nunca no real. */
+@utility ic-sim {
+  border: 2px dashed var(--ic-border-strong);
+  border-radius: var(--ic-r-l);
+}
+
 @utility ic-link {
   color: var(--ic-link);
   text-decoration-line: underline;

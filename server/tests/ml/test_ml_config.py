@@ -14,7 +14,6 @@ def _valid_raw() -> dict:
         "dataset": {
             "timeframe": "1d",
             "horizons": [1, 2, 3, 4, 5, 6, 7],
-            "lookback_window": 60,
             "min_history_days": 120,
             "max_null_fraction": 0.3,
         },
@@ -63,16 +62,10 @@ class MLConfigTests(unittest.TestCase):
             with self.assertRaises(ValidationError, msg=f"horizons={bad}"):
                 MLConfig.model_validate(raw)
 
-    def test_min_history_must_exceed_lookback(self):
-        raw = _valid_raw()
-        raw["dataset"]["min_history_days"] = 60  # == lookback_window
-        with self.assertRaises(ValidationError):
-            MLConfig.model_validate(raw)
-
     def test_unknown_keys_are_rejected(self):
         # extra="forbid": typo em ml.yml deve falhar alto, não ser ignorado.
         raw = _valid_raw()
-        raw["dataset"]["lockback_window"] = 60
+        raw["dataset"]["min_histroy_days"] = 60
         with self.assertRaises(ValidationError):
             MLConfig.model_validate(raw)
 

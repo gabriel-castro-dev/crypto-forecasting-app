@@ -16,6 +16,7 @@ export const MAIN_NAV: readonly NavItem[] = [
   { label: 'Início', to: '/', icon: 'i-lucide-house' },
   { label: 'Carteira', to: '/carteira', icon: 'i-lucide-wallet' },
   { label: 'Descobrir', to: '/descobrir', icon: 'i-lucide-compass', also: ['/ativo', '/placar'] },
+  { label: 'Ordens', to: '/ordens', icon: 'i-lucide-receipt-text' },
 ]
 
 /** Fica no rodapé da barra lateral, com o nome da pessoa, e no fim da barra inferior. */
@@ -36,8 +37,8 @@ export function backTarget(previous: string | null | undefined, fallback: string
   return { label: MAIN_NAV.find(item => item.to === fallback)?.label ?? 'Voltar', to: fallback }
 }
 
-/** O Placar é aberto pela página de um ativo, então "Voltar" leva a ela. */
-export function assetBackTarget(previous: string | null | undefined): { label: string, to: string } {
+/** Placar e Nova ordem são abertos pela página de um ativo, então "Voltar" leva a ela. */
+export function assetBackTarget(previous: string | null | undefined, fallback = '/descobrir'): { label: string, to: string } {
   const code = previous?.match(/^\/ativo\/(?:b3|crypto)\/([A-Za-z0-9]+)/)?.[1]
-  return code && previous ? { label: code.toUpperCase(), to: previous } : backTarget(previous, '/descobrir')
+  return code && previous ? { label: code.toUpperCase(), to: previous } : backTarget(previous, fallback)
 }

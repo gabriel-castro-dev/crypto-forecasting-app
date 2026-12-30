@@ -10,7 +10,6 @@ def dataset_config(**overrides) -> DatasetConfig:
     base = {
         "timeframe": "1d",
         "horizons": [1, 2],
-        "lookback_window": 5,
         "min_history_days": 10,
         "max_null_fraction": 0.3,
     }

@@ -94,6 +94,8 @@ Os modelos em si já são de biblioteca: Ridge do scikit-learn, LightGBM e PyTor
 
 **Proposta, em PR separado:** remover GRU e PyTorch, depois trocar `splits.py`, `scaling.py`, MAE/RMSE e o laço do Ridge, conferindo que as métricas de uma mesma rodada não mudam. Nada disso foi alterado aqui, porque o pipeline está em produção.
 
+**Feito em 2026-12-30**, com a medição em [CR-1](experiments.md). Duas linhas da tabela mudaram com dados novos: desde setembro o `ridge` também supera o naive, então o ensemble volta a ser formado e foi mantido.
+
 ### No código novo (`app/ml/b3/`)
 
 | Necessidade | Biblioteca |

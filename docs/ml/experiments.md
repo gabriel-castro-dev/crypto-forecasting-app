@@ -150,6 +150,57 @@ relatórios `BT-*` do comando `backtest`)_
 - Estratégia long/flat: ROI -8.32% · Sharpe -0.77 · max drawdown -16.84% · 10 trades
 - Buy-and-hold: ROI -3.08% · Sharpe 0.10 · max drawdown -27.77%
 
+## CR-1 — GRU fora e bibliotecas no lugar de código próprio (2026-12-30)
+
+Só cripto. Alvo, gate, tabelas e API não mudaram.
+
+**Dados:** velas diárias públicas de `data-api.binance.vision` dos 20 ativos de `symbols.yml`, 1.825 dias, com as features do próprio repositório. `bid_ask_spread` e `order_imbalance` não existem aí; em produção elas já são descartadas por falta de dados. Configuração de `ml.yml`: 4 folds de 45 dias, embargo de 7.
+
+### A GRU ajuda?
+
+Skill em h=1 contra o naive. As três datas têm janelas de validação que não se sobrepõem.
+
+| Rodada | Semente | GRU por fold | GRU | Campeão com GRU | Campeão sem GRU |
+|---|---|---|---|---|---|
+| 2026-12-30 | 42 (produção) | −0,0074 · +0,0019 · +0,0171 · +0,0144 | +0,0072 | `ridge+gru` +0,0102 | `ridge` +0,0097 |
+| 2026-12-30 | 1 | +0,0010 · +0,0050 · +0,0084 · +0,0206 | +0,0092 | `ridge+gru` +0,0111 | `ridge` +0,0097 |
+| 2026-12-30 | 2 | +0,0055 · +0,0084 · −0,0106 · −0,0013 | +0,0008 | `ridge` +0,0097 | `ridge` +0,0097 |
+| 2026-07-03 | 42 | −0,0127 · +0,0068 · −0,0116 · −0,0105 | −0,0075 | `drift` +0,0014 | `drift` +0,0014 |
+| 2026-01-04 | 42 | +0,0066 · +0,0002 · −0,0051 · −0,0151 | −0,0029 | `drift` −0,0009 | `drift` −0,0009 |
+
+**Ela já foi publicada.** Os logs do Actions mostram `ensemble:gru+drift` em 28/12/2026 (skill +0,0059). Em 29 e 30/12 o campeão foi o `ridge`, e de 02 a 08/10 foi o `drift`. Logs anteriores a outubro já expiraram.
+
+**Decisão: remover.** A GRU não ajuda de forma consistente:
+
+- Com a semente de produção, foi positiva em 6 de 12 folds e perdeu do naive em dois dos três semestres.
+- Trocar só a semente leva o skill de +0,0092 a +0,0008 e inverte o sinal de folds.
+- No melhor caso, o ensemble com ela ganha 0,0014 sobre o `ridge` sozinho, diferença menor que a variação entre sementes.
+
+**O que muda:** em rodadas como a de 28/12 o campeão passa a ser `ridge`, `drift` ou a média dos dois. Custo: numa semente entre três ela foi positiva nos quatro folds, então pode haver algum sinal recente que deixamos de usar.
+
+### O que foi trocado
+
+| Antes | Agora |
+|---|---|
+| `splits.py` | `TimeSeriesSplit` sobre o calendário |
+| `FeatureScaler`, chamado à mão em cada fold e na inferência | `Pipeline` com `StandardScaler` e `FunctionTransformer(np.clip)` |
+| MAE e RMSE próprios | `sklearn.metrics` |
+| um Ridge por horizonte | um `Ridge` com todos os alvos |
+| `fit(frame, features, alvos)` | `fit(X, y)`, para caber no `Pipeline` |
+
+O Ridge único é possível porque `finalize_training_frame` já descarta linhas com qualquer horizonte sem alvo.
+
+**Mantidos:** acerto de direção, skill, laço do walk-forward, gate e seleção, pelos motivos do [parecer](2026-12-30-pesquisa-previsao-b3.md). O ensemble também fica: `ridge` e `drift` superam o naive juntos desde setembro.
+
+### Conferência
+
+- `tests/ml/test_characterization.py` compara métricas, campeão e previsões com números gravados pelo código antigo. Tolerância relativa de 1e-9, conferida no Windows e na imagem Linux.
+- Nos dados reais, código antigo sem GRU contra o novo, em 2026-12-30 (campeão `ridge`) e 2026-10-24 (campeão `ridge+drift`): mesma escolha e maior diferença relativa de 2,3e-11.
+- **Trajetória `base` do Monte Carlo:** pode apontar para outra trajetória (5 de 18 ativos em 2026-12-30, com 50 trajetórias). Com número par de trajetórias, duas ficam à mesma distância da mediana, e o arredondamento desempata. As trajetórias são as mesmas.
+- **Coluna constante a menos de arredondamento:** o scaler antigo ampliava esse ruído até desvio 1; o `StandardScaler` a zera. Só apareceu em dado sintético.
+
+**Imagem `crypto-ml`:** de 581 MB para 344 MB comprimida (−41%) e de 2,65 GB para 1,5 GB em disco.
+
 ## B3-1 — ciclo de pesquisa da fase 4 (2026-12-30)
 
 Protocolo, candidatos e margens fixados antes em [2026-12-30-pesquisa-previsao-b3.md](2026-12-30-pesquisa-previsao-b3.md). Dados: Yahoo, 150 ativos do `b3_universe` (95 ações, 30 FIIs, 18 BDRs, 7 ETFs), 04/01/2016 a 28/12/2026. Semente 42, 4 threads.
