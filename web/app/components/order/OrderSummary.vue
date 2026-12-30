@@ -153,7 +153,7 @@ const show = computed(() => props.preview !== null && !props.error)
         v-if="simulated && props.preview.weight_before_pct != null && props.preview.weight_after_pct != null"
         class="ic-meta mt-3"
       >
-        Se fosse de verdade, <span translate="no">{{ code }}</span> iria de {{ formatShare(props.preview.weight_before_pct) }} para {{ formatShare(props.preview.weight_after_pct) }} da sua carteira.
+        Se fosse de verdade, <span translate="no">{{ code }}</span> iria de {{ formatShare(props.preview.weight_before_pct) }} para {{ formatShare(props.preview.weight_after_pct) }} da sua parte na bolsa.
       </p>
       <p
         v-if="!simulated && props.preview.lot_kind === 'mixed'"
