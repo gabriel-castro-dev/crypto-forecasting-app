@@ -38,3 +38,15 @@ class IngestionRunsRepository(BaseRepository):
             .execute()
         ).data
         return datetime.fromisoformat(rows[0]["started_at"]) if rows else None
+
+    def splits_since(self, start: datetime) -> list[dict]:
+        """Splits found by the ``b3-daily`` runs since ``start``."""
+        rows = (
+            self.supabase.table("ingestion_runs")
+            .select("splits:details->splits")
+            .eq("job", "b3-daily")
+            .gte("started_at", start.isoformat())
+            .order("started_at")
+            .execute()
+        ).data
+        return [split for row in rows for split in row["splits"] or []]

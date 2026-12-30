@@ -12,7 +12,6 @@ from app.repositories.assets_repository import AssetsRepository
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.schemas import portfolio as out
 from app.services.portfolio_service import (
-    NotFoundError,
     PortfolioError,
     PortfolioService,
     unrecognized_rows,
@@ -46,6 +45,7 @@ class PortfolioImportService:
         self, portfolio_id: str, files: list[UploadedFile], resolutions: list[out.ResolutionIn]
     ) -> out.ImportPreviewOut:
         """Tell what the files would add, writing nothing."""
+        self._service.require_real(portfolio_id)
         reports, statements = self._read(files)
         plan = self._plan(portfolio_id, statements, self._service.chosen_assets(resolutions))
         symbols = {
@@ -78,6 +78,7 @@ class PortfolioImportService:
         Raises:
             PortfolioError: When some file cannot be used.
         """
+        self._service.require_real(portfolio_id)
         reports, statements = self._read(files)
         refused = next((report.error for report in reports if report.error), None)
         if refused:
@@ -101,8 +102,6 @@ class PortfolioImportService:
     def _plan(
         self, portfolio_id: str, statements: list[Statement], chosen: dict[str, int]
     ) -> ImportPlan:
-        if self._portfolios.find(portfolio_id) is None:
-            raise NotFoundError("Carteira não encontrada.")
         symbols = {t.source_symbol for s in statements for t in s.transactions}
         symbols |= {symbol for s in statements for symbol in s.holdings}
         symbols |= {RENAMED[symbol] for symbol in symbols if symbol in RENAMED}

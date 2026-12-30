@@ -78,6 +78,13 @@ class DailyBarsRepository(BaseRepository):
             )
         )
 
+    def session_bars(self, asset_id: int, start: date) -> list[dict]:
+        """Same as ``history``, with ``trade_date`` as a date."""
+        return [
+            {**row, "trade_date": date.fromisoformat(row["trade_date"])}
+            for row in self.history(asset_id, start)
+        ]
+
     def query(self, asset_id: int, limit: int, start: date | None, end: date | None) -> list[dict]:
         """Bars of one asset, newest first."""
         query = (
