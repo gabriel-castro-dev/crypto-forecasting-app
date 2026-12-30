@@ -93,6 +93,7 @@ A conferir com o arquivo real: nomes das colunas e das abas; JCP líquido; `Grup
 
 ### Limites conhecidos
 
+- **Lançamento sem repetição.** `POST /transactions` aceita `idempotency_key` (UUID, opcional, única por carteira). Repetir com os mesmos dados devolve o lançamento já gravado; com outros, 409. Corrigir e enviar de novo pede uma chave nova.
 - Desdobramento, grupamento e bonificação vêm do arquivo ou do lançamento manual. `corporate_events` não os guarda: quem só lança à mão precisa informar o evento.
 - Bonificação entra com custo zero quando o arquivo não informa o valor; dá para editar.
 - Ativo novo na base fica sem preço até o `b3-daily` da manhã seguinte.

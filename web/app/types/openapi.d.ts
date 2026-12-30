@@ -960,6 +960,8 @@ export interface paths {
         /**
          * Create Transaction
          * @description Lança compra, venda, posição que a pessoa já tem ou evento da empresa.
+         *
+         *     Repetir o envio com a mesma `idempotency_key` devolve o lançamento já gravado.
          */
         post: operations["create_transaction_api_v1_portfolios__portfolio_id__transactions_post"];
         delete?: never;
@@ -2139,6 +2141,40 @@ export interface components {
             sources: string[];
             /** Updated At */
             updated_at?: string | null;
+        };
+        /**
+         * NewTransactionIn
+         * @description Sending the same ``idempotency_key`` again gives back the entry already stored.
+         *
+         *     With other data it is refused with 409: a corrected entry needs a new key. The key is
+         *     unique in the portfolio.
+         */
+        NewTransactionIn: {
+            /**
+             * Costs
+             * @default 0
+             */
+            costs: number | string;
+            /** Idempotency Key */
+            idempotency_key?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "buy" | "sell" | "initial_position" | "adjustment" | "split" | "reverse_split" | "bonus";
+            /** @default b3 */
+            market: components["schemas"]["Market"];
+            /** Price */
+            price?: number | string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Trade Date
+             * @description hoje, quando omitida
+             */
+            trade_date?: string | null;
         };
         /**
          * NotificationSettings
@@ -5436,7 +5472,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TransactionIn"];
+                "application/json": components["schemas"]["NewTransactionIn"];
             };
         };
         responses: {
