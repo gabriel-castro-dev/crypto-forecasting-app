@@ -1,0 +1,29 @@
+{
+  "approved": false,
+  "review_note": "A lei só diz que o imposto é definitivo no caso dos fundos. Para a pessoa física, não diz como o valor entra na declaração, e o texto não afirma nada sobre isso. Procurar regulamentação da Receita antes de publicar.",
+  "id": "2027-01-titulos-isentos-5-por-cento",
+  "title": "LCI, LCA, CRI, CRA e LIG novos passam a pagar 5% de imposto",
+  "topic": "renda_fixa",
+  "effective_date": "2027-01-01",
+  "published_on": "2026-12-31",
+  "checked_on": "2026-12-30",
+  "what_changes": "O rendimento desses títulos, hoje isento para pessoa física, passa a ter 5% de imposto de renda, retido na fonte.",
+  "who": "Pessoas físicas com títulos emitidos **ou** integralizados (pagos ao emissor) a partir de 2027. O que foi emitido **e** integralizado até 31/12/2026 segue a regra antiga, mesmo se for negociado depois.",
+  "when": "1º de janeiro de 2027.",
+  "what_to_do": "Confira a data de emissão do título, e não só a do seu investimento. Ao comparar com um CDB, use o valor depois do imposto.",
+  "affects": {
+    "asset_classes": [],
+    "crypto_mode": false,
+    "note": "O app ainda não acompanha renda fixa."
+  },
+  "sources": [
+    {
+      "label": "Lei 15.588/2026, arts. 36, 38 e 40, IV",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/L15588.htm"
+    },
+    {
+      "label": "Lei 15.588/2026, cópia no Senado",
+      "url": "https://legis.senado.leg.br/norma/44661902/publicacao/44668630"
+    }
+  ]
+}

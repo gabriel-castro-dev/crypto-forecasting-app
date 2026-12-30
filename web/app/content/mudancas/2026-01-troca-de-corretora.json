@@ -1,0 +1,32 @@
+{
+  "approved": false,
+  "id": "2026-01-troca-de-corretora",
+  "title": "Trocar de corretora sem resgatar ficou mais simples",
+  "topic": "bolsa",
+  "effective_date": "2026-01-02",
+  "published_on": "2026-12-31",
+  "checked_on": "2026-12-30",
+  "what_changes": "O pedido para levar investimentos a outra corretora (portabilidade) pode ser feito na corretora de origem, na de destino ou na depositária. Ações, FII, ETF e BDR guardados na B3 têm prazo máximo de 2 dias úteis; cotas de outros fundos, 9.",
+  "who": "Quem quer mudar de corretora ou juntar investimentos em um só lugar. Corretoras com menos de 200 clientes pessoa física podem não oferecer o pedido digital.",
+  "when": "2 de janeiro de 2026.",
+  "what_to_do": "Antes de pedir, veja se há operação ainda não liquidada, ativo dado em garantia ou emprestado: isso pode travar a transferência. A corretora de origem deve informar também o histórico, com preço de compra. Confira se ele chegou certo.",
+  "affects": {
+    "asset_classes": [
+      "stock",
+      "etf",
+      "fii",
+      "bdr"
+    ],
+    "crypto_mode": false
+  },
+  "sources": [
+    {
+      "label": "Resolução CVM 210, arts. 6º-A, 8º, 9º, 16, 17 e 19",
+      "url": "https://conteudo.cvm.gov.br/legislacao/resolucoes/resol210.html"
+    },
+    {
+      "label": "Notícia da CVM sobre a data de início",
+      "url": "https://www.gov.br/cvm/pt-br/assuntos/noticias/2025/cvm-altera-pontualmente-regras-de-portabilidade-e-prorroga-data-de-entrada-em-vigor-para-2026"
+    }
+  ]
+}
