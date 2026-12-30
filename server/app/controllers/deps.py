@@ -10,16 +10,19 @@ from supabase import Client, ClientOptions, create_client
 from app.auth.verifier import TokenError, UserClaims, get_verifier
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
+from app.repositories.corporate_events_repository import CorporateEventsRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
 from app.repositories.features_repository import FeaturesRepository
 from app.repositories.forecast_repository import ForecastRepository
 from app.repositories.freshness_repository import FreshnessRepository
 from app.repositories.klines_repository import KlinesRepository
+from app.repositories.market_sessions_repository import MarketSessionsRepository
 from app.repositories.preferences_repository import PreferencesRepository
 from app.repositories.symbols_repository import SymbolsRepository
 from app.repositories.tickers_repository import TickersRepository
 from app.services.asset_catalog import AssetCatalog
 from app.services.firebase_identity import FirebaseIdentityService
+from app.services.payouts_service import PayoutsService
 from config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -94,6 +97,10 @@ def get_freshness_repo(supabase: SupabaseDep) -> FreshnessRepository:
     return FreshnessRepository(supabase=supabase)
 
 
+def get_market_sessions_repo(supabase: SupabaseDep) -> MarketSessionsRepository:
+    return MarketSessionsRepository(supabase=supabase)
+
+
 def get_asset_catalog(supabase: SupabaseDep) -> AssetCatalog:
     return AssetCatalog(
         assets=AssetsRepository(supabase=supabase),
@@ -101,6 +108,10 @@ def get_asset_catalog(supabase: SupabaseDep) -> AssetCatalog:
         symbols=SymbolsRepository(supabase=supabase),
         klines=KlinesRepository(supabase=supabase),
     )
+
+
+def get_payouts_service(supabase: SupabaseDep) -> PayoutsService:
+    return PayoutsService(CorporateEventsRepository(supabase=supabase))
 
 
 def get_benchmarks_repo(supabase: SupabaseDep) -> BenchmarksRepository:
@@ -127,7 +138,9 @@ SymbolsRepoDep = Annotated[SymbolsRepository, Depends(get_symbols_repo)]
 TickersRepoDep = Annotated[TickersRepository, Depends(get_tickers_repo)]
 ForecastRepoDep = Annotated[ForecastRepository, Depends(get_forecast_repo)]
 FreshnessRepoDep = Annotated[FreshnessRepository, Depends(get_freshness_repo)]
+MarketSessionsRepoDep = Annotated[MarketSessionsRepository, Depends(get_market_sessions_repo)]
 AssetCatalogDep = Annotated[AssetCatalog, Depends(get_asset_catalog)]
+PayoutsServiceDep = Annotated[PayoutsService, Depends(get_payouts_service)]
 BenchmarksRepoDep = Annotated[BenchmarksRepository, Depends(get_benchmarks_repo)]
 PreferencesRepoDep = Annotated[PreferencesRepository, Depends(get_preferences_repo)]
 FirebaseIdentityDep = Annotated[FirebaseIdentityService, Depends(get_firebase_identity)]

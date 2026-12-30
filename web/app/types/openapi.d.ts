@@ -64,6 +64,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/{market}/{symbol}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Events
+         * @description Proventos anunciados e pagos, da data-com mais recente para a mais antiga.
+         *
+         *     `paid_12m` soma tudo o que foi pago em 12 meses, sem depender de `limit`. Cripto não
+         *     tem proventos: responde a lista vazia.
+         */
+        get: operations["list_events_api_v1_assets__market___symbol__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/firebase-token": {
         parameters: {
             query?: never;
@@ -217,7 +240,8 @@ export interface paths {
          * @description Data do último dado de cada fonte e se ela está atrasada.
          *
          *     `stale` indica coleta parada ou atrasada; os dados antigos continuam
-         *     disponíveis nas demais rotas.
+         *     disponíveis nas demais rotas. Na B3 a idade conta desde o fechamento do primeiro
+         *     pregão que falta, então fim de semana e feriado não contam como atraso.
          */
         get: operations["list_freshness_api_v1_freshness_get"];
         put?: never;
@@ -401,6 +425,51 @@ export interface components {
             symbol: string;
         };
         /**
+         * AssetEventOut
+         * @description One cash payout per share or quota, gross, in BRL.
+         *
+         *     ``record_date`` (data-com) is the last day that gives right to it. ``status`` follows
+         *     the calendar: ``paid`` from the payment date on, and ``announced`` before it or while
+         *     ``payment_date`` is ``null``. ``event_type`` is ``unspecified`` until the source tells
+         *     dividend from JCP.
+         */
+        AssetEventOut: {
+            /** Amount */
+            amount: number;
+            /** Approved On */
+            approved_on?: string | null;
+            event_type: components["schemas"]["EventType"];
+            /** Ex Date */
+            ex_date?: string | null;
+            /** Payment Date */
+            payment_date?: string | null;
+            /**
+             * Record Date
+             * Format: date
+             */
+            record_date: string;
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "announced" | "paid";
+        };
+        /**
+         * AssetEventsOut
+         * @description Payouts of an asset.
+         *
+         *     ``paid_12m`` is the gross amount per share or quota paid in the last twelve months, of
+         *     every type. Amounts from before a split are not adjusted.
+         */
+        AssetEventsOut: {
+            /** Events */
+            events: components["schemas"]["AssetEventOut"][];
+            /** Paid 12M */
+            paid_12m: number;
+        };
+        /**
          * AssetOut
          * @description One asset, identified by market and symbol.
          *
@@ -514,6 +583,12 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * EventType
+         * @description Kind of cash payout. ``UNSPECIFIED``: the source does not tell (CVM notices).
+         * @enum {string}
+         */
+        EventType: "dividend" | "jcp" | "income" | "amortization" | "capital_return" | "unspecified";
         /**
          * FeatureRowOut
          * @description One indicator row from features_{15m,1h,24h}.
@@ -889,13 +964,24 @@ export interface components {
          *
          *     Attributes:
          *         source: Stable identifier of the source.
-         *         last_data_at: Newest record, or ``null`` when there is none yet.
-         *         stale_after_hours: Age from which the source counts as stale.
+         *         last_data_at: Newest record, or ``null`` when there is none yet. For B3, the
+         *             closing time of the newest session stored.
+         *         stale_after_hours: Age from which the source counts as stale. For B3, hours since
+         *             the close of the oldest session still missing.
          *         status: ``empty`` when nothing was ever collected.
+         *         last_session: B3 only. Newest session stored.
+         *         expected_session: B3 only. Newest session that should be stored by now.
+         *         sessions_behind: B3 only. Sessions missing up to ``expected_session``.
          */
         SourceFreshnessOut: {
+            /** Expected Session */
+            expected_session?: string | null;
             /** Last Data At */
             last_data_at?: string | null;
+            /** Last Session */
+            last_session?: string | null;
+            /** Sessions Behind */
+            sessions_behind?: number | null;
             /** Source */
             source: string;
             /** Stale After Hours */
@@ -1112,6 +1198,48 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_events_api_v1_assets__market___symbol__events_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                market: components["schemas"]["Market"];
+                /** @description ex.: PETR4 */
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetEventsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Proventos ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -5,9 +5,10 @@ from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 
-from app.controllers.deps import AssetCatalogDep, get_claims
+from app.controllers.deps import AssetCatalogDep, PayoutsServiceDep, get_claims
 from app.market_data.models import AssetClass, Market
-from app.schemas.assets import AssetDetailOut, AssetOut, DailyBarOut
+from app.schemas.assets import AssetDetailOut, AssetEventsOut, AssetOut, DailyBarOut
+from app.services.payouts_service import paid_last_12_months
 
 router = APIRouter(
     prefix="/api/v1/assets",
@@ -56,6 +57,29 @@ def list_bars(
     """Barras diárias, da mais recente para a mais antiga."""
     asset = _find_or_404(catalog, market, symbol)
     return [DailyBarOut.model_validate(row) for row in catalog.bars(asset, limit, start, end)]
+
+
+@router.get(
+    "/{market}/{symbol}/events",
+    responses={503: {"description": "Proventos ainda não disponíveis."}},
+)
+def list_events(
+    market: Market,
+    symbol: _Symbol,
+    catalog: AssetCatalogDep,
+    payouts: PayoutsServiceDep,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+) -> AssetEventsOut:
+    """Proventos anunciados e pagos, da data-com mais recente para a mais antiga.
+
+    `paid_12m` soma tudo o que foi pago em 12 meses, sem depender de `limit`. Cripto não
+    tem proventos: responde a lista vazia.
+    """
+    asset = _find_or_404(catalog, market, symbol)
+    events = payouts.list_for([asset["id"]])[asset["id"]] if market is Market.B3 else []
+    return AssetEventsOut.model_validate(
+        {"paid_12m": paid_last_12_months(events), "events": events[:limit]}
+    )
 
 
 def _find_or_404(catalog: AssetCatalogDep, market: Market, symbol: str) -> dict:

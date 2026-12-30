@@ -278,6 +278,80 @@
         }
       }
     },
+    "/api/v1/assets/{market}/{symbol}/events": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "List Events",
+        "description": "Proventos anunciados e pagos, da data-com mais recente para a mais antiga.\n\n`paid_12m` soma tudo o que foi pago em 12 meses, sem depender de `limit`. Cripto não\ntem proventos: responde a lista vazia.",
+        "operationId": "list_events_api_v1_assets__market___symbol__events_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Market"
+            }
+          },
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,20}$",
+              "description": "ex.: PETR4",
+              "title": "Symbol"
+            },
+            "description": "ex.: PETR4"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetEventsOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Proventos ainda não disponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/benchmarks/{code}": {
       "get": {
         "tags": [
@@ -905,7 +979,7 @@
           "freshness"
         ],
         "summary": "List Freshness",
-        "description": "Data do último dado de cada fonte e se ela está atrasada.\n\n`stale` indica coleta parada ou atrasada; os dados antigos continuam\ndisponíveis nas demais rotas.",
+        "description": "Data do último dado de cada fonte e se ela está atrasada.\n\n`stale` indica coleta parada ou atrasada; os dados antigos continuam\ndisponíveis nas demais rotas. Na B3 a idade conta desde o fechamento do primeiro\npregão que falta, então fim de semana e feriado não contam como atraso.",
         "operationId": "list_freshness_api_v1_freshness_get",
         "responses": {
           "200": {
@@ -1163,6 +1237,102 @@
         "title": "AssetDetailOut",
         "description": "An asset with its most recent session (``null`` before the first load)."
       },
+      "AssetEventOut": {
+        "properties": {
+          "event_type": {
+            "$ref": "#/components/schemas/EventType"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "announced",
+              "paid"
+            ],
+            "title": "Status"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "record_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Record Date"
+          },
+          "ex_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ex Date"
+          },
+          "payment_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Date"
+          },
+          "approved_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved On"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_type",
+          "status",
+          "amount",
+          "record_date",
+          "source"
+        ],
+        "title": "AssetEventOut",
+        "description": "One cash payout per share or quota, gross, in BRL.\n\n``record_date`` (data-com) is the last day that gives right to it. ``status`` follows\nthe calendar: ``paid`` from the payment date on, and ``announced`` before it or while\n``payment_date`` is ``null``. ``event_type`` is ``unspecified`` until the source tells\ndividend from JCP."
+      },
+      "AssetEventsOut": {
+        "properties": {
+          "paid_12m": {
+            "type": "number",
+            "title": "Paid 12M"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AssetEventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paid_12m",
+          "events"
+        ],
+        "title": "AssetEventsOut",
+        "description": "Payouts of an asset.\n\n``paid_12m`` is the gross amount per share or quota paid in the last twelve months, of\nevery type. Amounts from before a split are not adjusted."
+      },
       "AssetOut": {
         "properties": {
           "market": {
@@ -1391,6 +1561,19 @@
         ],
         "title": "DailyReadingOut",
         "description": "One generated market reading, cached globally per UTC day.\n\nAttributes:\n    date: UTC day the reading refers to (``YYYY-MM-DD``).\n    generated_at: When the text was generated.\n    model: Model slug that actually produced the text (post-fallback).\n    text: The reading itself, in pt-BR, grounded on the day's numbers.\n    disclaimer: Fixed sentence every forecast surface must show."
+      },
+      "EventType": {
+        "type": "string",
+        "enum": [
+          "dividend",
+          "jcp",
+          "income",
+          "amortization",
+          "capital_return",
+          "unspecified"
+        ],
+        "title": "EventType",
+        "description": "Kind of cash payout. ``UNSPECIFIED``: the source does not tell (CVM notices)."
       },
       "FeatureRowOut": {
         "properties": {
@@ -2341,6 +2524,41 @@
               "empty"
             ],
             "title": "Status"
+          },
+          "last_session": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Session"
+          },
+          "expected_session": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Session"
+          },
+          "sessions_behind": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sessions Behind"
           }
         },
         "type": "object",
@@ -2350,7 +2568,7 @@
           "status"
         ],
         "title": "SourceFreshnessOut",
-        "description": "How recent one data source is.\n\nAttributes:\n    source: Stable identifier of the source.\n    last_data_at: Newest record, or ``null`` when there is none yet.\n    stale_after_hours: Age from which the source counts as stale.\n    status: ``empty`` when nothing was ever collected."
+        "description": "How recent one data source is.\n\nAttributes:\n    source: Stable identifier of the source.\n    last_data_at: Newest record, or ``null`` when there is none yet. For B3, the\n        closing time of the newest session stored.\n    stale_after_hours: Age from which the source counts as stale. For B3, hours since\n        the close of the oldest session still missing.\n    status: ``empty`` when nothing was ever collected.\n    last_session: B3 only. Newest session stored.\n    expected_session: B3 only. Newest session that should be stored by now.\n    sessions_behind: B3 only. Sessions missing up to ``expected_session``."
       },
       "SymbolMetricsOut": {
         "properties": {
@@ -2655,7 +2873,7 @@
     },
     {
       "name": "assets",
-      "description": "Ativos da B3 e de cripto no mesmo formato, com barras diárias."
+      "description": "Ativos da B3 e de cripto no mesmo formato, com barras diárias e proventos."
     },
     {
       "name": "benchmarks",

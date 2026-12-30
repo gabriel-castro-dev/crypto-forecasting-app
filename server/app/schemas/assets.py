@@ -1,11 +1,11 @@
 """Response schemas for assets of any market and for benchmarks."""
 
 from datetime import date
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict
 
-from app.market_data.models import AssetClass, Market
+from app.market_data.models import AssetClass, EventType, Market
 
 
 class _Row(BaseModel):
@@ -46,6 +46,36 @@ class AssetDetailOut(AssetOut):
     """An asset with its most recent session (``null`` before the first load)."""
 
     last_bar: Optional[DailyBarOut] = None
+
+
+class AssetEventOut(_Row):
+    """One cash payout per share or quota, gross, in BRL.
+
+    ``record_date`` (data-com) is the last day that gives right to it. ``status`` follows
+    the calendar: ``paid`` from the payment date on, and ``announced`` before it or while
+    ``payment_date`` is ``null``. ``event_type`` is ``unspecified`` until the source tells
+    dividend from JCP.
+    """
+
+    event_type: EventType
+    status: Literal["announced", "paid"]
+    amount: float
+    record_date: date
+    ex_date: Optional[date] = None
+    payment_date: Optional[date] = None
+    approved_on: Optional[date] = None
+    source: str
+
+
+class AssetEventsOut(BaseModel):
+    """Payouts of an asset.
+
+    ``paid_12m`` is the gross amount per share or quota paid in the last twelve months, of
+    every type. Amounts from before a split are not adjusted.
+    """
+
+    paid_12m: float
+    events: list[AssetEventOut]
 
 
 class BenchmarkValueOut(_Row):
