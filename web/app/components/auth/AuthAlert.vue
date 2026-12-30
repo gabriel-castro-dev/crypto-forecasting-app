@@ -1,43 +1,29 @@
 <script setup lang="ts">
-/** Erro/aviso acima dos campos: role=alert e foco ao aparecer (ux-spec §3). */
+/** Falha do envio, acima dos campos. Recebe o foco para ser lida na hora. */
 const props = withDefaults(defineProps<{
-  message: string | null | undefined
+  message: string | null
   hint?: string | null
-  tone?: 'error' | 'status'
-}>(), { hint: null, tone: 'error' })
+}>(), { hint: null })
 
-const el = ref<HTMLElement | null>(null)
-watch(() => props.message, async (m) => {
-  if (m && props.tone === 'error') {
-    await nextTick()
-    el.value?.focus()
-  }
+const box = useTemplateRef('box')
+watch(() => props.message, async (message) => {
+  if (!message) return
+  await nextTick()
+  box.value?.focus()
 })
 </script>
 
 <template>
   <div
     v-if="props.message"
-    ref="el"
+    ref="box"
     tabindex="-1"
-    :role="props.tone === 'error' ? 'alert' : 'status'"
-    class="cf-surface px-3.5 py-3 text-[14px] outline-none"
-    :class="props.tone === 'error' ? 'border-[var(--cf-down)]/40 bg-down-soft text-down' : 'border-default text-default'"
+    class="outline-none"
   >
-    <div class="flex items-start gap-2">
-      <UIcon
-        :name="props.tone === 'error' ? 'i-lucide-circle-alert' : 'i-lucide-check-circle-2'"
-        class="mt-0.5 size-4 shrink-0"
-      />
-      <div>
-        <p>{{ props.message }}</p>
-        <p
-          v-if="props.hint"
-          class="mt-1 text-[12px] opacity-80"
-        >
-          {{ props.hint }}
-        </p>
-      </div>
-    </div>
+    <AppNotice
+      kind="error"
+      :title="props.message"
+      :description="props.hint ?? undefined"
+    />
   </div>
 </template>

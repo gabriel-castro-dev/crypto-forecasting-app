@@ -3,91 +3,78 @@ import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 
 definePageMeta({ layout: 'auth', middleware: 'guest' })
-useHead({ title: 'Esqueci a senha · CRYPTO FORECASTING' })
+useHead({ title: 'Esqueci a senha' })
 
 const { forgotPassword } = useAuthActions()
 
 const schema = z.object({ email: z.email('Informe um e-mail válido.') })
 type Schema = z.output<typeof schema>
-const state = reactive<Partial<Schema>>({ email: '' })
+const state = reactive<Schema>({ email: '' })
 
+const form = useTemplateRef('form')
 const submitting = ref(false)
 const sent = ref(false)
 const error = ref<string | null>(null)
-const COOLDOWN = 60
-const cooldown = ref(0)
-let timer: ReturnType<typeof setInterval> | undefined
-
-function startCooldown() {
-  cooldown.value = COOLDOWN
-  clearInterval(timer)
-  timer = setInterval(() => {
-    cooldown.value -= 1
-    if (cooldown.value <= 0) clearInterval(timer)
-  }, 1000)
-}
-onBeforeUnmount(() => clearInterval(timer))
+const { remaining, start } = useCooldown()
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   error.value = null
   submitting.value = true
   try {
-    const r = await forgotPassword(event.data.email)
-    if (!r.ok) {
-      error.value = r.message ?? AUTH_COPY.forgotNetwork
-      return
-    }
-    sent.value = true
-    startCooldown()
+    const result = await forgotPassword(event.data.email)
+    sent.value = result.ok
+    if (result.ok) start()
+    else error.value = result.message ?? AUTH_COPY.forgotNetwork
   } finally {
     submitting.value = false
   }
 }
+
+const buttonLabel = computed(() => {
+  if (submitting.value) return 'Enviando…'
+  if (remaining.value > 0) return `Enviar de novo em ${remaining.value} s`
+  return sent.value ? 'Enviar de novo' : 'Enviar link'
+})
 </script>
 
 <template>
   <div>
-    <NuxtLink
-      to="/login"
-      class="inline-flex items-center gap-1 text-[12px] text-muted hover:text-default"
-    >
-      <UIcon
-        name="i-lucide-arrow-left"
-        class="size-3.5"
-      /> Voltar
-    </NuxtLink>
-    <h1 class="cf-h1 mt-4">
-      Esqueci a senha
+    <h1 class="ic-h1">
+      Criar uma senha nova
     </h1>
-    <p class="mt-2 text-[15px] text-muted">
-      Informe o e-mail da conta. Enviaremos um link para criar uma nova senha.
+    <p class="mt-[18px] text-toned">
+      Informe seu e-mail e enviaremos um link.
     </p>
 
     <UForm
+      ref="form"
       :schema="schema"
       :state="state"
-      class="mt-7 space-y-5"
+      class="mt-[18px] grid gap-[18px]"
+      novalidate
+      :validate-on="[]"
+      @input="clearFieldError(form, $event)"
       @submit="onSubmit"
+      @error="focusFirstError"
     >
       <AuthAlert :message="error" />
-      <AuthAlert
+      <AppNotice
         v-if="sent"
-        tone="status"
-        :message="AUTH_COPY.forgotSent"
+        kind="done"
+        :title="AUTH_COPY.forgotSent"
       />
 
       <UFormField
         name="email"
         label="E-mail"
-        size="lg"
       >
         <UInput
           v-model="state.email"
           type="email"
           autocomplete="email"
-          icon="i-lucide-mail"
+          spellcheck="false"
+          autocapitalize="none"
           placeholder="voce@exemplo.com"
-          size="lg"
           class="w-full"
         />
       </UFormField>
@@ -95,11 +82,16 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       <UButton
         type="submit"
         block
-        size="lg"
         :loading="submitting"
-        :disabled="cooldown > 0"
-        :label="sent ? (cooldown > 0 ? `Enviar de novo (${cooldown}s)` : 'Enviar de novo') : 'Enviar link'"
+        :aria-busy="submitting"
+        :disabled="remaining > 0"
+        :label="buttonLabel"
       />
     </UForm>
+
+    <NuxtLink
+      to="/login"
+      class="ic-link mt-3 inline-flex min-h-11 items-center"
+    >Voltar para entrar</NuxtLink>
   </div>
 </template>

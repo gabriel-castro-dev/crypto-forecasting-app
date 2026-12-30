@@ -3,7 +3,7 @@ import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 
 definePageMeta({ layout: 'auth', middleware: 'guest' })
-useHead({ title: 'Entrar · CRYPTO FORECASTING' })
+useHead({ title: 'Entrar' })
 
 const route = useRoute()
 const { signIn } = useAuthActions()
@@ -15,13 +15,17 @@ const schema = z.object({
 })
 type Schema = z.output<typeof schema>
 
-const state = reactive<Partial<Schema>>({ email: '', password: '' })
+const state = reactive<Schema>({ email: '', password: '' })
+const form = useTemplateRef('form')
 const submitting = ref(false)
 const error = ref<string | null>(null)
 const hint = ref<string | null>(null)
 
-const expired = computed(() => route.query.reason === 'expired')
-const confirmFailed = computed(() => route.query.reason === 'confirm-failed')
+const notice = computed(() => {
+  if (route.query.reason === 'expired') return AUTH_COPY.sessionExpired
+  if (route.query.reason === 'confirm-failed') return AUTH_COPY.linkExpired
+  return null
+})
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   error.value = null
@@ -34,9 +38,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       hint.value = result.hint ?? null
       return
     }
-    // Sessão expirada preserva a rota: volta para onde o usuário estava.
+    // Volta para onde a pessoa estava. Só caminho deste site: `//outro.com` também começa com "/".
     const target = redirect.pluck()
-    await navigateTo(target && target.startsWith('/') && !target.startsWith('/login') ? target : '/')
+    await navigateTo(target && /^\/(?![/\\])/.test(target) && !target.startsWith('/login') ? target : '/')
   } finally {
     submitting.value = false
   }
@@ -45,37 +49,28 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
 <template>
   <div>
-    <UAlert
-      v-if="expired"
-      class="mb-6"
-      color="neutral"
-      variant="subtle"
-      icon="i-lucide-clock"
-      role="status"
-      :description="AUTH_COPY.sessionExpired"
-    />
-    <UAlert
-      v-else-if="confirmFailed"
-      class="mb-6"
-      color="neutral"
-      variant="subtle"
-      icon="i-lucide-mail-warning"
-      role="status"
-      :description="AUTH_COPY.confirmFailed"
-    />
-
-    <h1 class="cf-h1 uppercase tracking-[-0.01em]">
+    <h1 class="ic-h1">
       Entrar
     </h1>
-    <p class="mt-2 text-[15px] text-muted">
-      Use o e-mail e a senha da sua conta.
-    </p>
+
+    <AppNotice
+      v-if="notice && !error"
+      class="mt-4"
+      kind="next"
+      icon="i-lucide-clock"
+      :title="notice"
+    />
 
     <UForm
+      ref="form"
       :schema="schema"
       :state="state"
-      class="mt-7 space-y-5"
+      class="mt-[18px] grid gap-[18px]"
+      novalidate
+      :validate-on="[]"
+      @input="clearFieldError(form, $event)"
       @submit="onSubmit"
+      @error="focusFirstError"
     >
       <AuthAlert
         :message="error"
@@ -85,7 +80,6 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       <UFormField
         name="email"
         label="E-mail"
-        size="lg"
       >
         <UInput
           v-model="state.email"
@@ -93,9 +87,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
           autocomplete="email"
           spellcheck="false"
           autocapitalize="none"
-          icon="i-lucide-mail"
           placeholder="voce@exemplo.com"
-          size="lg"
           class="w-full"
         />
       </UFormField>
@@ -103,39 +95,31 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       <UFormField
         name="password"
         label="Senha"
-        size="lg"
       >
-        <template #hint>
-          <NuxtLink
-            to="/forgot-password"
-            class="text-[13px] text-primary"
-          >
-            Esqueci a senha
-          </NuxtLink>
-        </template>
-        <AuthPasswordField
-          v-model="state.password"
-          autocomplete="current-password"
-        />
+        <AuthPasswordField v-model="state.password" />
       </UFormField>
 
       <UButton
         type="submit"
         block
-        size="lg"
         :loading="submitting"
+        :aria-busy="submitting"
         :label="submitting ? 'Entrando…' : 'Entrar'"
       />
     </UForm>
 
-    <p class="mt-6 text-center text-[14px] text-muted lg:text-start">
+    <p class="mt-3">
+      <NuxtLink
+        to="/forgot-password"
+        class="ic-link inline-flex min-h-11 items-center"
+      >Esqueci a senha</NuxtLink>
+    </p>
+    <p class="text-toned">
       Não tem conta?
       <NuxtLink
         to="/signup"
-        class="text-primary"
-      >
-        Criar conta
-      </NuxtLink>
+        class="ic-link inline-flex min-h-11 items-center"
+      >Criar conta</NuxtLink>
     </p>
   </div>
 </template>
