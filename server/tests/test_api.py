@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pandas as pd
 from fastapi.testclient import TestClient
+from postgrest.exceptions import APIError
 
 from app.auth.verifier import UserClaims
 from config import get_settings
@@ -456,10 +457,12 @@ class MonteCarloEndpointTests(ApiTestBase):
 class FreshnessEndpointTests(ApiTestBase):
     _NOW = datetime(2026, 12, 28, 15, 0, tzinfo=timezone.utc)
 
-    def _get(self, values):
+    def _get(self, values, now=None):
         client, supabase, builder = self._authed_client([])
-        builder.execute.side_effect = [MagicMock(data=rows) for rows in values]
-        with patch("app.controllers.freshness._now", return_value=self._NOW):
+        builder.execute.side_effect = [
+            rows if isinstance(rows, Exception) else MagicMock(data=rows) for rows in values
+        ]
+        with patch("app.controllers.freshness._now", return_value=now or self._NOW):
             response = client.get("/api/v1/freshness")
         self.assertEqual(response.status_code, 200)
         return {row["source"]: row for row in response.json()}, supabase
@@ -474,6 +477,7 @@ class FreshnessEndpointTests(ApiTestBase):
                 [{"timestamp": "2026-10-27T00:00:00+00:00"}],  # coleta parada
                 [{"close_time": "2026-12-28T14:30:00"}],  # sem fuso: é UTC
                 [],
+                [],
             ]
         )
         self.assertEqual(
@@ -483,14 +487,42 @@ class FreshnessEndpointTests(ApiTestBase):
                 "features_1d": "stale",
                 "tickers_24h": "fresh",
                 "forecasts": "empty",
+                "b3_daily_bars": "empty",
             },
         )
         self.assertEqual(body["tickers_24h"]["last_data_at"], "2026-12-28T14:30:00Z")
         self.assertIsNone(body["forecasts"]["last_data_at"])
         self.assertEqual(
             [call.args[0] for call in supabase.table.call_args_list],
-            ["klines_1d", "features_24h", "ticker_24hr_history", "predictions"],
+            ["klines_1d", "features_24h", "ticker_24hr_history", "predictions", "daily_bars"],
         )
+
+    def _b3(self, last_bar, closes, now):
+        bars = [{"trade_date": last_bar}]
+        sessions = [{"session_date": close[:10], "closes_at": close} for close in closes]
+        return self._get([[], [], [], [], bars, sessions], now)[0].get("b3_daily_bars")
+
+    def test_b3_counts_sessions_not_days(self):
+        # Sexta 18/12; na segunda ao meio-dia nenhum outro pregão fechou.
+        friday, monday = "2026-12-18T21:00:00+00:00", "2026-12-21T21:00:00+00:00"
+        row = self._b3("2026-12-18", [friday], datetime(2026, 12, 21, 15, tzinfo=timezone.utc))
+        self.assertEqual((row["status"], row["last_data_at"]), ("fresh", "2026-12-18T21:00:00Z"))
+        self.assertEqual((row["expected_session"], row["sessions_behind"]), ("2026-12-18", 0))
+        # O pregão de segunda só é esperado na terça à tarde.
+        expected = {12: ("fresh", "2026-12-18", 0), 18: ("stale", "2026-12-21", 1)}
+        for hour, answer in expected.items():
+            now = datetime(2026, 12, 22, hour, tzinfo=timezone.utc)
+            row = self._b3("2026-12-18", [friday, monday], now)
+            self.assertEqual(
+                (row["status"], row["expected_session"], row["sessions_behind"]), answer
+            )
+            self.assertEqual(row["last_session"], "2026-12-18")
+
+    def test_other_sources_answer_without_the_session_calendar(self):
+        missing = APIError({"code": "PGRST205", "message": "Could not find the table"})
+        body, _ = self._get([[], [], [], [], [{"trade_date": "2026-12-18"}], missing])
+        self.assertEqual(len(body), 4)
+        self.assertIsNone(self._b3("2026-12-18", [], self._NOW))
 
 
 if __name__ == "__main__":
