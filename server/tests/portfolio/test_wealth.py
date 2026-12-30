@@ -428,6 +428,9 @@ def test_what_was_sold_or_bought_on_the_day_counts_only_what_it_made():
     moves = [BUY, move(1, tuesday, "100", "43.5", kind="sell"), move(2, tuesday, "10", "98")]
     day = wealth(*moves, **series).day
     assert {i.symbol: i.change for i in day.items} == {"WEGE3": 50, "KNCR11": 10}
+    trade = [move(3, tuesday, "10", "50"), move(3, tuesday, "10", "52", kind="sell")]
+    traded = wealth(BUY, *trade, **series, AXIA3=[(monday, 50.0), (tuesday, 51.0)]).day
+    assert {i.symbol: i.change for i in traded.items} == {"WEGE3": 100, "AXIA3": 20}
     # Comprado depois do pregão: ainda não mexeu em nada.
     later = wealth(BUY, move(2, date(2026, 12, 30), "10", "98"), **series).day
     assert [i.symbol for i in later.items] == ["WEGE3"]
