@@ -22,7 +22,7 @@ const view = (data: PortfolioIncome) => {
   const year = incomeYear(data.received_by_month, new Date().getFullYear())
   return { soon, later, year, yearNote: taxNote(data.received.filter(row => row.payment_date?.startsWith(String(year.year)))) }
 }
-const recordText = (row: Income) => (row.record_date ? ` Ter até ${formatDay(row.record_date)}` : '')
+const recordText = (row: Income) => (row.record_date ? `. Ter até ${formatDay(row.record_date)}` : '')
 /** Até 30 dias à frente, o ano só atrapalha. */
 const dayMonth = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`
 const HELP = {
@@ -74,7 +74,7 @@ const HELP = {
                   :date="row.payment_date"
                   :to="assetPath('b3', row.symbol)"
                 >
-                  {{ INCOME_LABEL[row.kind] }}. Anunciado.{{ recordText(row) }}
+                  {{ INCOME_LABEL[row.kind] }}{{ recordText(row) }}
                   <template #value>
                     <MoneyValue
                       :value="incomeAmounts(row).main"
@@ -122,7 +122,7 @@ const HELP = {
                 code="Sem data"
                 :to="assetPath('b3', row.symbol)"
               >
-                {{ INCOME_LABEL[row.kind] }}. Anunciado.{{ recordText(row) }}
+                {{ INCOME_LABEL[row.kind] }}{{ recordText(row) }}
                 <template #value>
                   <MoneyValue
                     :value="incomeAmounts(row).main"

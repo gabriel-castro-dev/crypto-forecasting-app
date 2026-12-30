@@ -8,8 +8,8 @@ const lastImport = useLastImport()
 const { undo, undoing, undone, problem } = useUndoImport()
 
 const text = computed(() => (lastImport.value?.imported
-  ? `${countOf(lastImport.value.imported, 'lançamento importado', 'lançamentos importados')}.`
-  : 'Guardamos os valores e os vencimentos.'))
+  ? `${countOf(lastImport.value.imported, 'lançamento importado', 'lançamentos importados')}`
+  : 'Valores e vencimentos guardados'))
 </script>
 
 <template>
@@ -36,8 +36,8 @@ const text = computed(() => (lastImport.value?.imported
       />
       <AppNotice
         kind="done"
-        title="Carteira atualizada"
-        :description="text"
+        :title="text"
+        :description="props.papers.length ? 'Confira as taxas abaixo. Dá para fazer isso depois, na ficha de cada papel.' : undefined"
       >
         <template #actions>
           <UButton

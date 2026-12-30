@@ -51,7 +51,7 @@ const isAction = computed(() => props.button || !!props.to)
       </span>
       <span
         v-if="$slots.value"
-        class="max-w-[46vw] text-right text-[1.0625rem] font-semibold"
+        class="text-right max-md:max-w-[36vw] text-[1.0625rem] font-semibold"
       ><slot name="value" /></span>
     </component>
   </li>

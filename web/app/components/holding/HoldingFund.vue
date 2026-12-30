@@ -122,7 +122,7 @@ async function remove(id: string): Promise<string | null> {
           <span
             v-if="props.fund.net != null"
             class="block text-sm font-normal text-toned"
-          >resgatando hoje, <MoneyValue
+          >resgatando hoje, sobram <MoneyValue
             :value="props.fund.net"
             :decimals="2"
             personal

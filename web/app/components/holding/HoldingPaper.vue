@@ -153,7 +153,7 @@ async function remove(id: string): Promise<string | null> {
               :decimals="2"
               personal
             />
-            <span class="block text-sm font-normal text-toned">resgatando hoje, <MoneyValue
+            <span class="block text-sm font-normal text-toned">resgatando hoje, sobram <MoneyValue
               :value="tax.net"
               :decimals="2"
               personal
