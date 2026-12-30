@@ -257,6 +257,10 @@ Páginas: `/mudancas`, `/mudancas/{id}` e a visão de vendas em `/carteira/impos
 - `/mudancas` entra na navegação como já previsto na seção 3 do `Design.md`. No Início, um aviso novo entra em "O que mudou"; definir a prioridade entre os três itens.
 - Ajuda (`?`) para prejuízo a compensar, day trade e DARF.
 
+## Design
+
+Entregue em 30/12/2026, no [Design.md](../design/Design.md): navegação e aviso no Início (seções 2 e 3), telas e estados (seções 8 e 9), textos (10) e campos que faltam (seção 13, Fase 6). Vendas e imposto ficou como página própria, em `/carteira/imposto`, e não como aba.
+
 ## Entregas
 
 Cada linha é um PR, depois do design aprovado.
