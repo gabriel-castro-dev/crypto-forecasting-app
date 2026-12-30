@@ -1767,6 +1767,78 @@
         }
       }
     },
+    "/api/v1/portfolios/{portfolio_id}/wealth": {
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Get Wealth",
+        "description": "Tudo o que a pessoa tem: total por classe, evolução mês a mês e faixa provável.\n\nA projeção é uma faixa, nunca promessa, e diz quanto da carteira ela cobre.",
+        "operationId": "get_wealth_api_v1_portfolios__portfolio_id__wealth_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "months",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 60,
+              "minimum": 1,
+              "description": "inclui o mês atual",
+              "default": 12,
+              "title": "Months"
+            },
+            "description": "inclui o mês atual"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WealthOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "409": {
+            "description": "Carteira simulada: não é patrimônio."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/portfolios/{portfolio_id}/performance": {
       "get": {
         "tags": [
@@ -3442,6 +3514,79 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "List Notifications",
+        "description": "O que importa agora nas carteiras reais, por importância e data.\n\nAviso que não pede resposta tem limite por dia. Mudança de regra não vem aqui: os textos\naprovados estão no site, e a API só guarda quais já foram lidos.",
+        "operationId": "list_notifications_api_v1_notifications_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Avisos ainda não disponíveis."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/read": {
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Mark Notifications Read",
+        "description": "Marca como lidos. Repetir não muda nada.",
+        "operationId": "mark_notifications_read_api_v1_notifications_read_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadNoticesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Avisos ainda não disponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/account": {
@@ -5750,6 +5895,58 @@
         "title": "IncomeTotalOut",
         "description": "``amount`` is after tax, except for payouts of unknown tax, which enter in full."
       },
+      "IncompleteItemOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "asset_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetClass"
+              },
+              {
+                "$ref": "#/components/schemas/OffExchangeClass"
+              }
+            ],
+            "title": "Asset Class"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no_price",
+              "no_cost",
+              "no_rate"
+            ],
+            "title": "Reason"
+          },
+          "invested": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invested"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "asset_class",
+          "reason"
+        ],
+        "title": "IncompleteItemOut",
+        "description": "An item that does not enter some number, and why.\n\n``no_price``: held, but outside every amount; ``invested`` tells how much was paid.\n``no_cost``: in ``total``, outside ``invested`` and ``result``.\n``no_rate``: counted by the amount invested, because its rate is unknown."
+      },
       "IndicatorPointOut": {
         "properties": {
           "trade_date": {
@@ -6007,6 +6204,19 @@
         ],
         "title": "MissingSplitOut",
         "description": "The asset had a split, reverse split or bonus that is not in the portfolio.\n\n``ex_date`` is the first session with the new quantity. ``ratio`` is what each unit\nbecame: 2, or 0.1. To enter it, send a transaction with this ``kind``, ``ex_date`` as\n``trade_date`` and ``entry_quantity`` as ``quantity``. When ``entry_quantity`` is zero,\na reverse split left no whole unit: the entry is an ``adjustment`` that zeroes the asset."
+      },
+      "MoneyPart": {
+        "properties": {
+          "money": {
+            "type": "number",
+            "title": "Money"
+          }
+        },
+        "type": "object",
+        "required": [
+          "money"
+        ],
+        "title": "MoneyPart"
       },
       "MonteCarloSeriesOut": {
         "properties": {
@@ -6386,6 +6596,176 @@
         "title": "NewsPageOut",
         "description": "Newest first.\n\n``updated_at`` is the last time any of the ``sources`` answered (``null`` before the\nfirst collection). ``next_before`` goes back in ``before`` as it came, and is ``null`` at\nthe end."
       },
+      "NotProjectedOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "asset_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetClass"
+              },
+              {
+                "$ref": "#/components/schemas/OffExchangeClass"
+              }
+            ],
+            "title": "Asset Class"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no_forecast",
+              "no_rate"
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "asset_class",
+          "value",
+          "reason"
+        ],
+        "title": "NotProjectedOut",
+        "description": "``no_forecast``: no range for this item. ``no_rate``: fixed income of unknown rate."
+      },
+      "NoticeKind": {
+        "type": "string",
+        "enum": [
+          "order_answer",
+          "quantity_difference",
+          "maturity",
+          "payout_paid",
+          "payout_announced",
+          "material_fact",
+          "out_of_range",
+          "risk_change"
+        ],
+        "title": "NoticeKind"
+      },
+      "NoticeOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NoticeKind"
+          },
+          "importance": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Importance"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detail": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/components/schemas/MoneyPart"
+                },
+                {
+                  "$ref": "#/components/schemas/UnitsPart"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Detail"
+          },
+          "target": {
+            "$ref": "#/components/schemas/NoticeTargetOut"
+          },
+          "is_read": {
+            "type": "boolean",
+            "title": "Is Read"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "importance",
+          "date",
+          "title",
+          "detail",
+          "target",
+          "is_read"
+        ],
+        "title": "NoticeOut",
+        "description": "One notice. ``detail`` is a sentence in pieces: amounts and units of the person come\napart from the text, so that the screen can hide them. ``importance``: ``high`` asks\nsomething of the person, ``medium`` is about money or an official document, ``low`` is\ngood to know."
+      },
+      "NoticeTargetOut": {
+        "properties": {
+          "screen": {
+            "type": "string",
+            "enum": [
+              "asset",
+              "asset_news",
+              "order",
+              "orders",
+              "payouts",
+              "differences",
+              "fixed_income"
+            ],
+            "title": "Screen"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "screen"
+        ],
+        "title": "NoticeTargetOut",
+        "description": "Where the touch goes. ``symbol`` in ``asset`` and ``asset_news``; ``order_id`` in\n``order``; ``orders``, ``payouts``, ``differences`` and ``fixed_income`` are lists."
+      },
       "NotificationSettings": {
         "properties": {
           "enabled": {
@@ -6440,6 +6820,41 @@
         "title": "NotificationTopics",
         "description": "Which daily digest topics the user opted into."
       },
+      "NotificationsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "unread_count": {
+            "type": "integer",
+            "title": "Unread Count"
+          },
+          "omitted_count": {
+            "type": "integer",
+            "title": "Omitted Count"
+          },
+          "read_rule_changes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Read Rule Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "unread_count",
+          "omitted_count",
+          "read_rule_changes"
+        ],
+        "title": "NotificationsOut",
+        "description": "``items`` by importance and then by date. ``unread_count`` counts only them.\n\n``omitted_count``: less important ones left out by the limit of each day.\n``read_rule_changes``: keys of the rule changes already read, ``rule_change:<id>@<date>``.\nThe approved texts live in the site, which adds them to this list."
+      },
       "ObservedPointOut": {
         "properties": {
           "time": {
@@ -6457,6 +6872,14 @@
           "value"
         ],
         "title": "ObservedPointOut"
+      },
+      "OffExchangeClass": {
+        "type": "string",
+        "enum": [
+          "fixed_income",
+          "fund"
+        ],
+        "title": "OffExchangeClass"
       },
       "OpenIssuesOut": {
         "properties": {
@@ -8004,6 +8427,128 @@
         "type": "object",
         "title": "PreferencesOut",
         "description": "Preferences returned to the client.\n\n``extra=\"ignore\"`` (not ``forbid``): documents written by an older\nschema version must never break a read."
+      },
+      "ProjectionOut": {
+        "properties": {
+          "horizon_months": {
+            "type": "integer",
+            "enum": [
+              1,
+              3
+            ],
+            "title": "Horizon Months"
+          },
+          "horizon_sessions": {
+            "type": "integer",
+            "title": "Horizon Sessions"
+          },
+          "target_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Target Date"
+          },
+          "confidence_pct": {
+            "type": "integer",
+            "title": "Confidence Pct"
+          },
+          "covered_value": {
+            "type": "number",
+            "title": "Covered Value"
+          },
+          "covered_pct": {
+            "type": "number",
+            "title": "Covered Pct"
+          },
+          "represents_portfolio": {
+            "type": "boolean",
+            "title": "Represents Portfolio"
+          },
+          "lower": {
+            "type": "number",
+            "title": "Lower"
+          },
+          "middle": {
+            "type": "number",
+            "title": "Middle"
+          },
+          "upper": {
+            "type": "number",
+            "title": "Upper"
+          },
+          "lower_change": {
+            "type": "number",
+            "title": "Lower Change"
+          },
+          "middle_change": {
+            "type": "number",
+            "title": "Middle Change"
+          },
+          "upper_change": {
+            "type": "number",
+            "title": "Upper Change"
+          },
+          "lower_change_pct": {
+            "type": "number",
+            "title": "Lower Change Pct"
+          },
+          "upper_change_pct": {
+            "type": "number",
+            "title": "Upper Change Pct"
+          },
+          "uses_historical_ranges": {
+            "type": "boolean",
+            "title": "Uses Historical Ranges"
+          },
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/NotProjectedOut"
+            },
+            "type": "array",
+            "title": "Left Out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "horizon_months",
+          "horizon_sessions",
+          "target_date",
+          "confidence_pct",
+          "covered_value",
+          "covered_pct",
+          "represents_portfolio",
+          "lower",
+          "middle",
+          "upper",
+          "lower_change",
+          "middle_change",
+          "upper_change",
+          "lower_change_pct",
+          "upper_change_pct",
+          "uses_historical_ranges",
+          "left_out"
+        ],
+        "title": "ProjectionOut",
+        "description": "Probable range of what is held now, without new deposits. Never a promise.\n\n``lower`` to ``upper`` should hold the result about ``confidence_pct`` times out of 100.\nThey, ``middle`` and ``covered_value`` are only about the part that has a forecast:\ncompare them with ``covered_value``, never with ``total``. The changes are from it.\nAmounts have three significant digits. ``represents_portfolio`` is ``false`` when less\nthan half of the total is covered: do not show it as the range of the portfolio.\n``uses_historical_ranges``: some range is the past swing of the asset, not a model."
+      },
+      "ReadNoticesIn": {
+        "properties": {
+          "keys": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z_]{1,40}:[a-z0-9@-]{1,120}$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Keys"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "keys"
+        ],
+        "title": "ReadNoticesIn"
       },
       "RealizedHorizonOut": {
         "properties": {
@@ -9560,6 +10105,19 @@
         "title": "TransactionOut",
         "description": "``symbol`` is ``null`` while the code from the file is not recognized."
       },
+      "UnitsPart": {
+        "properties": {
+          "units": {
+            "type": "number",
+            "title": "Units"
+          }
+        },
+        "type": "object",
+        "required": [
+          "units"
+        ],
+        "title": "UnitsPart"
+      },
       "UnrecognizedOut": {
         "properties": {
           "source_symbol": {
@@ -9644,6 +10202,274 @@
           "very_high"
         ],
         "title": "VolatilityLevel"
+      },
+      "WealthClassOut": {
+        "properties": {
+          "asset_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetClass"
+              },
+              {
+                "$ref": "#/components/schemas/OffExchangeClass"
+              }
+            ],
+            "title": "Asset Class"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "weight_pct": {
+            "type": "number",
+            "title": "Weight Pct"
+          },
+          "invested": {
+            "type": "number",
+            "title": "Invested"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "result_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Pct"
+          },
+          "items_count": {
+            "type": "integer",
+            "title": "Items Count"
+          },
+          "value_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Value Date"
+          },
+          "oldest_value_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Oldest Value Date"
+          },
+          "is_estimated": {
+            "type": "boolean",
+            "title": "Is Estimated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_class",
+          "value",
+          "weight_pct",
+          "invested",
+          "items_count",
+          "value_date",
+          "oldest_value_date",
+          "is_estimated"
+        ],
+        "title": "WealthClassOut",
+        "description": "One class with something in it.\n\n``value`` and ``items_count`` leave out what has no price. ``result`` compares only the\nitems whose cost is known, and is ``null`` when none is. ``is_estimated``: some value\nwas calculated from the rate, or is still the amount invested."
+      },
+      "WealthMonthOut": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "title": "Month",
+            "examples": [
+              "2026-03"
+            ]
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          },
+          "is_partial": {
+            "type": "boolean",
+            "title": "Is Partial"
+          },
+          "previous_value": {
+            "type": "number",
+            "title": "Previous Value"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "contributions": {
+            "type": "number",
+            "title": "Contributions"
+          },
+          "result": {
+            "type": "number",
+            "title": "Result"
+          },
+          "income": {
+            "type": "number",
+            "title": "Income"
+          },
+          "has_informed_positions": {
+            "type": "boolean",
+            "title": "Has Informed Positions"
+          },
+          "is_estimated": {
+            "type": "boolean",
+            "title": "Is Estimated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "until",
+          "is_partial",
+          "previous_value",
+          "value",
+          "contributions",
+          "result",
+          "income",
+          "has_informed_positions",
+          "is_estimated"
+        ],
+        "title": "WealthMonthOut",
+        "description": "``previous_value + contributions + result = value``, to the cent.\n\n``contributions`` is what was put in minus what was taken out. Positions informed without\na purchase (``has_informed_positions``) enter it by the price of that day. ``income`` is\nthe payouts received in the month: they went to the bank account, so they are outside\nthe equation. ``is_partial``: the current month, up to ``until``."
+      },
+      "WealthOut": {
+        "properties": {
+          "portfolio_id": {
+            "type": "string",
+            "title": "Portfolio Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "invested": {
+            "type": "number",
+            "title": "Invested"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "result_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Pct"
+          },
+          "value_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Date",
+            "description": "a mais recente"
+          },
+          "oldest_value_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Value Date"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/WealthClassOut"
+            },
+            "type": "array",
+            "title": "Classes"
+          },
+          "unavailable_classes": {
+            "items": {
+              "$ref": "#/components/schemas/OffExchangeClass"
+            },
+            "type": "array",
+            "title": "Unavailable Classes"
+          },
+          "incomplete": {
+            "items": {
+              "$ref": "#/components/schemas/IncompleteItemOut"
+            },
+            "type": "array",
+            "title": "Incomplete"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/WealthMonthOut"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "history_left_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "History Left Out"
+          },
+          "projections": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectionOut"
+            },
+            "type": "array",
+            "title": "Projections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "portfolio_id",
+          "name",
+          "total",
+          "invested",
+          "classes",
+          "unavailable_classes",
+          "incomplete",
+          "months",
+          "history_left_out",
+          "projections"
+        ],
+        "title": "WealthOut",
+        "description": "Everything in one real portfolio.\n\n``unavailable_classes`` could not be read now, so they are in no amount: say so next to\n``total``. ``result`` compares only items with a known cost. ``months`` is oldest first.\n``history_left_out`` lists assets held in these months that have no price at all.\n``projections`` is empty when nothing held can be projected."
       },
       "WeightOut": {
         "properties": {
@@ -9768,6 +10594,10 @@
     {
       "name": "orders",
       "description": "Ordens simuladas, com dinheiro fictício, e preparadas, que a pessoa executa na corretora. Nenhuma ordem é enviada a uma corretora."
+    },
+    {
+      "name": "notifications",
+      "description": "Avisos do sino, calculados na hora. Só o que foi lido é gravado."
     },
     {
       "name": "account",

@@ -526,6 +526,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Notifications
+         * @description O que importa agora nas carteiras reais, por importância e data.
+         *
+         *     Aviso que não pede resposta tem limite por dia. Mudança de regra não vem aqui: os textos
+         *     aprovados estão no site, e a API só guarda quais já foram lidos.
+         */
+        get: operations["list_notifications_api_v1_notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Notifications Read
+         * @description Marca como lidos. Repetir não muda nada.
+         */
+        post: operations["mark_notifications_read_api_v1_notifications_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders": {
         parameters: {
             query?: never;
@@ -991,6 +1034,28 @@ export interface paths {
          * @description Exclui um lançamento. Se veio de arquivo, importar de novo o traz de volta.
          */
         delete: operations["delete_transaction_api_v1_portfolios__portfolio_id__transactions__transaction_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/wealth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Wealth
+         * @description Tudo o que a pessoa tem: total por classe, evolução mês a mês e faixa provável.
+         *
+         *     A projeção é uma faixa, nunca promessa, e diz quanto da carteira ela cobre.
+         */
+        get: operations["get_wealth_api_v1_portfolios__portfolio_id__wealth_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1968,6 +2033,29 @@ export interface components {
             has_unknown_tax: boolean;
         };
         /**
+         * IncompleteItemOut
+         * @description An item that does not enter some number, and why.
+         *
+         *     ``no_price``: held, but outside every amount; ``invested`` tells how much was paid.
+         *     ``no_cost``: in ``total``, outside ``invested`` and ``result``.
+         *     ``no_rate``: counted by the amount invested, because its rate is unknown.
+         */
+        IncompleteItemOut: {
+            /** Asset Class */
+            asset_class: components["schemas"]["AssetClass"] | components["schemas"]["OffExchangeClass"];
+            /** Invested */
+            invested?: number | null;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "no_price" | "no_cost" | "no_rate";
+        };
+        /**
          * IndicatorPointOut
          * @description Chart lines of one session; ``null`` during warm-up.
          */
@@ -2072,6 +2160,11 @@ export interface components {
             ratio: number;
             /** Symbol */
             symbol: string;
+        };
+        /** MoneyPart */
+        MoneyPart: {
+            /** Money */
+            money: number;
         };
         /**
          * MonteCarloSeriesOut
@@ -2230,6 +2323,56 @@ export interface components {
             trade_date?: string | null;
         };
         /**
+         * NoticeKind
+         * @enum {string}
+         */
+        NoticeKind: "order_answer" | "quantity_difference" | "maturity" | "payout_paid" | "payout_announced" | "material_fact" | "out_of_range" | "risk_change";
+        /**
+         * NoticeOut
+         * @description One notice. ``detail`` is a sentence in pieces: amounts and units of the person come
+         *     apart from the text, so that the screen can hide them. ``importance``: ``high`` asks
+         *     something of the person, ``medium`` is about money or an official document, ``low`` is
+         *     good to know.
+         */
+        NoticeOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Detail */
+            detail: (string | components["schemas"]["MoneyPart"] | components["schemas"]["UnitsPart"])[];
+            /**
+             * Importance
+             * @enum {string}
+             */
+            importance: "high" | "medium" | "low";
+            /** Is Read */
+            is_read: boolean;
+            /** Key */
+            key: string;
+            kind: components["schemas"]["NoticeKind"];
+            target: components["schemas"]["NoticeTargetOut"];
+            /** Title */
+            title: string;
+        };
+        /**
+         * NoticeTargetOut
+         * @description Where the touch goes. ``symbol`` in ``asset`` and ``asset_news``; ``order_id`` in
+         *     ``order``; ``orders``, ``payouts``, ``differences`` and ``fixed_income`` are lists.
+         */
+        NoticeTargetOut: {
+            /** Order Id */
+            order_id?: string | null;
+            /**
+             * Screen
+             * @enum {string}
+             */
+            screen: "asset" | "asset_news" | "order" | "orders" | "payouts" | "differences" | "fixed_income";
+            /** Symbol */
+            symbol?: string | null;
+        };
+        /**
          * NotificationSettings
          * @description Digest switch, delivery channel and selected topics.
          */
@@ -2246,6 +2389,24 @@ export interface components {
              */
             enabled: boolean;
             topics?: components["schemas"]["NotificationTopics"];
+        };
+        /**
+         * NotificationsOut
+         * @description ``items`` by importance and then by date. ``unread_count`` counts only them.
+         *
+         *     ``omitted_count``: less important ones left out by the limit of each day.
+         *     ``read_rule_changes``: keys of the rule changes already read, ``rule_change:<id>@<date>``.
+         *     The approved texts live in the site, which adds them to this list.
+         */
+        NotificationsOut: {
+            /** Items */
+            items: components["schemas"]["NoticeOut"][];
+            /** Omitted Count */
+            omitted_count: number;
+            /** Read Rule Changes */
+            read_rule_changes: string[];
+            /** Unread Count */
+            unread_count: number;
         };
         /**
          * NotificationTopics
@@ -2273,6 +2434,25 @@ export interface components {
              */
             volume_movers: boolean;
         };
+        /**
+         * NotProjectedOut
+         * @description ``no_forecast``: no range for this item. ``no_rate``: fixed income of unknown rate.
+         */
+        NotProjectedOut: {
+            /** Asset Class */
+            asset_class: components["schemas"]["AssetClass"] | components["schemas"]["OffExchangeClass"];
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "no_forecast" | "no_rate";
+            /** Value */
+            value: number;
+        };
         /** ObservedPointOut */
         ObservedPointOut: {
             /** Time */
@@ -2280,6 +2460,11 @@ export interface components {
             /** Value */
             value: number;
         };
+        /**
+         * OffExchangeClass
+         * @enum {string}
+         */
+        OffExchangeClass: "fixed_income" | "fund";
         /**
          * OpenIssuesOut
          * @description ``missing_splits`` has at most one per asset, the oldest: the next depends on it.
@@ -2839,6 +3024,64 @@ export interface components {
              * @enum {string}
              */
             theme: "system" | "light" | "dark";
+        };
+        /**
+         * ProjectionOut
+         * @description Probable range of what is held now, without new deposits. Never a promise.
+         *
+         *     ``lower`` to ``upper`` should hold the result about ``confidence_pct`` times out of 100.
+         *     They, ``middle`` and ``covered_value`` are only about the part that has a forecast:
+         *     compare them with ``covered_value``, never with ``total``. The changes are from it.
+         *     Amounts have three significant digits. ``represents_portfolio`` is ``false`` when less
+         *     than half of the total is covered: do not show it as the range of the portfolio.
+         *     ``uses_historical_ranges``: some range is the past swing of the asset, not a model.
+         */
+        ProjectionOut: {
+            /** Confidence Pct */
+            confidence_pct: number;
+            /** Covered Pct */
+            covered_pct: number;
+            /** Covered Value */
+            covered_value: number;
+            /**
+             * Horizon Months
+             * @enum {integer}
+             */
+            horizon_months: 1 | 3;
+            /** Horizon Sessions */
+            horizon_sessions: number;
+            /** Left Out */
+            left_out: components["schemas"]["NotProjectedOut"][];
+            /** Lower */
+            lower: number;
+            /** Lower Change */
+            lower_change: number;
+            /** Lower Change Pct */
+            lower_change_pct: number;
+            /** Middle */
+            middle: number;
+            /** Middle Change */
+            middle_change: number;
+            /** Represents Portfolio */
+            represents_portfolio: boolean;
+            /**
+             * Target Date
+             * Format: date
+             */
+            target_date: string;
+            /** Upper */
+            upper: number;
+            /** Upper Change */
+            upper_change: number;
+            /** Upper Change Pct */
+            upper_change_pct: number;
+            /** Uses Historical Ranges */
+            uses_historical_ranges: boolean;
+        };
+        /** ReadNoticesIn */
+        ReadNoticesIn: {
+            /** Keys */
+            keys: string[];
         };
         /** RealizedHorizonOut */
         RealizedHorizonOut: {
@@ -3439,6 +3682,11 @@ export interface components {
              */
             trade_date: string;
         };
+        /** UnitsPart */
+        UnitsPart: {
+            /** Units */
+            units: number;
+        };
         /** UnrecognizedOut */
         UnrecognizedOut: {
             /**
@@ -3471,6 +3719,121 @@ export interface components {
          * @enum {string}
          */
         VolatilityLevel: "low" | "medium" | "high" | "very_high";
+        /**
+         * WealthClassOut
+         * @description One class with something in it.
+         *
+         *     ``value`` and ``items_count`` leave out what has no price. ``result`` compares only the
+         *     items whose cost is known, and is ``null`` when none is. ``is_estimated``: some value
+         *     was calculated from the rate, or is still the amount invested.
+         */
+        WealthClassOut: {
+            /** Asset Class */
+            asset_class: components["schemas"]["AssetClass"] | components["schemas"]["OffExchangeClass"];
+            /** Invested */
+            invested: number;
+            /** Is Estimated */
+            is_estimated: boolean;
+            /** Items Count */
+            items_count: number;
+            /**
+             * Oldest Value Date
+             * Format: date
+             */
+            oldest_value_date: string;
+            /** Result */
+            result?: number | null;
+            /** Result Pct */
+            result_pct?: number | null;
+            /** Value */
+            value: number;
+            /**
+             * Value Date
+             * Format: date
+             */
+            value_date: string;
+            /** Weight Pct */
+            weight_pct: number;
+        };
+        /**
+         * WealthMonthOut
+         * @description ``previous_value + contributions + result = value``, to the cent.
+         *
+         *     ``contributions`` is what was put in minus what was taken out. Positions informed without
+         *     a purchase (``has_informed_positions``) enter it by the price of that day. ``income`` is
+         *     the payouts received in the month: they went to the bank account, so they are outside
+         *     the equation. ``is_partial``: the current month, up to ``until``.
+         */
+        WealthMonthOut: {
+            /** Contributions */
+            contributions: number;
+            /** Has Informed Positions */
+            has_informed_positions: boolean;
+            /** Income */
+            income: number;
+            /** Is Estimated */
+            is_estimated: boolean;
+            /** Is Partial */
+            is_partial: boolean;
+            /**
+             * Month
+             * @example 2026-03
+             */
+            month: string;
+            /** Previous Value */
+            previous_value: number;
+            /** Result */
+            result: number;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+            /** Value */
+            value: number;
+        };
+        /**
+         * WealthOut
+         * @description Everything in one real portfolio.
+         *
+         *     ``unavailable_classes`` could not be read now, so they are in no amount: say so next to
+         *     ``total``. ``result`` compares only items with a known cost. ``months`` is oldest first.
+         *     ``history_left_out`` lists assets held in these months that have no price at all.
+         *     ``projections`` is empty when nothing held can be projected.
+         */
+        WealthOut: {
+            /** Classes */
+            classes: components["schemas"]["WealthClassOut"][];
+            /** History Left Out */
+            history_left_out: string[];
+            /** Incomplete */
+            incomplete: components["schemas"]["IncompleteItemOut"][];
+            /** Invested */
+            invested: number;
+            /** Months */
+            months: components["schemas"]["WealthMonthOut"][];
+            /** Name */
+            name: string;
+            /** Oldest Value Date */
+            oldest_value_date?: string | null;
+            /** Portfolio Id */
+            portfolio_id: string;
+            /** Projections */
+            projections: components["schemas"]["ProjectionOut"][];
+            /** Result */
+            result?: number | null;
+            /** Result Pct */
+            result_pct?: number | null;
+            /** Total */
+            total: number;
+            /** Unavailable Classes */
+            unavailable_classes: components["schemas"]["OffExchangeClass"][];
+            /**
+             * Value Date
+             * @description a mais recente
+             */
+            value_date?: string | null;
+        };
         /**
          * WeightOut
          * @description ``sector`` is ``null`` for assets without one: group them by ``asset_class``.
@@ -4330,6 +4693,71 @@ export interface operations {
                 };
             };
             /** @description Notícias ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_notifications_api_v1_notifications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationsOut"];
+                };
+            };
+            /** @description Avisos ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mark_notifications_read_api_v1_notifications_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadNoticesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Avisos ainda não disponíveis. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -5668,6 +6096,61 @@ export interface operations {
             };
             /** @description Carteira, ativo ou lançamento não encontrado. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_wealth_api_v1_portfolios__portfolio_id__wealth_get: {
+        parameters: {
+            query?: {
+                /** @description inclui o mês atual */
+                months?: number;
+            };
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WealthOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carteira simulada: não é patrimônio. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
