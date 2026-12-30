@@ -39,7 +39,7 @@ const buttonLabel = computed(() => {
 
 <template>
   <div>
-    <h1 class="ic-h1">
+    <h1 class="text-[1.875rem] leading-[1.2] font-extrabold md:text-4xl">
       Criar uma senha nova
     </h1>
     <p class="mt-[18px] text-toned">
@@ -82,6 +82,7 @@ const buttonLabel = computed(() => {
       <UButton
         type="submit"
         block
+        size="xl"
         :loading="submitting"
         :aria-busy="submitting"
         :disabled="remaining > 0"
