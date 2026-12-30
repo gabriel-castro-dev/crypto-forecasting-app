@@ -137,5 +137,6 @@ export function withHome(api: FakeApi, answer: unknown = wealth, notifications: 
     [`GET ${PORTFOLIO}/summary`]: { ...summary, session_date: '2026-12-29', last_transaction_date: '2026-12-10' },
     'GET /notifications': notifications,
     'GET /freshness': [],
+    'GET /market/indexes': { session_date: '2026-12-29', ibovespa: { change_pct: 0.21 }, dollar: { change_pct: -0.35 } },
   })
 }

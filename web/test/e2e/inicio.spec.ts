@@ -65,7 +65,7 @@ test('abre com poucas chamadas, cada rota uma vez', async ({ page, api }) => {
   await expect(page.getByText('R$ 86.370,14', { exact: true })).toBeVisible()
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
   await expect.poll(() => calls).toContain('/quotes')
-  expect(calls.filter(path => !['/preferences', '/health'].includes(path)).sort()).toEqual(['/notifications', '/portfolios', '/quotes', '/summary', '/wealth'])
+  expect(calls.filter(path => !['/preferences', '/health'].includes(path)).sort()).toEqual(['/market/indexes', '/notifications', '/portfolios', '/quotes', '/summary', '/wealth'])
 })
 
 test('gráfico pelo teclado, com balão, leitor de tela e tabela', async ({ page, api }) => {

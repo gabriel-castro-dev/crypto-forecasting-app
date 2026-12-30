@@ -41,17 +41,14 @@ for (const site of SITES) {
   })
 }
 
-test('site publicado: a entrada em Mudanças só existe com aviso aprovado', async ({ page }) => {
+test('site publicado: só as mudanças aprovadas aparecem em Regras e impostos', async ({ page }) => {
   const published = readRuleChanges(root('app/content/mudancas')).filter(notice => notice.approved)
   await signedIn(page)
-  await page.goto('/perfil')
-  await expect(page.getByRole('heading', { name: 'Perfil', level: 1 })).toBeVisible()
-  // No celular, a entrada fica em Notícias, não no Perfil.
-  await expect(page.locator('a[href="/mudancas"]').filter({ visible: true })).toHaveCount(published.length && !isMobile(page) ? 1 : 0)
-
   await page.goto('/mudancas')
-  await expect(page.getByRole('heading', { name: 'Mudanças nas regras', level: 1 })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Nenhuma mudança publicada' })).toHaveCount(published.length ? 0 : 1)
+  await expect(page).toHaveURL(/\/noticias\?assunto=regras$/)
+  await expect(page.getByRole('heading', { name: 'Regras e impostos' })).toBeVisible()
+  await expect(page.locator('main a[href^="/mudancas/"]')).toHaveCount(published.length)
+  await expect(page.getByText('Nenhuma mudança publicada.')).toHaveCount(published.length ? 0 : 1)
 })
 
 test.describe('com avisos fictícios', () => {
@@ -60,9 +57,9 @@ test.describe('com avisos fictícios', () => {
   test('achar um aviso, ler e voltar, com a API fora do ar', async ({ page }) => {
     await page.route('http://localhost:8000/**', route => route.abort())
     await signedIn(page)
-    await page.goto(isMobile(page) ? '/mudancas' : '/perfil')
-    if (!isMobile(page)) await page.getByRole('link', { name: /^Mudanças/ }).filter({ visible: true }).click()
-    await expect(page.getByRole('heading', { name: 'Mudanças nas regras' })).toBeVisible()
+    await page.goto('/ordens')
+    await page.getByRole('link', { name: 'Notícias' }).filter({ visible: true }).click()
+    await page.getByRole('link', { name: 'Regras e impostos' }).click()
 
     const rows = page.locator('main a[href^="/mudancas/"]')
     await expect(rows).toHaveText([/títulos imaginários\s*Vai valer em 01\/01\/2099/, /ainda mais distante\s*Vai valer em 01\/06\/2099/, /1% para 2%\s*Vale desde 02\/01\/2020/])
@@ -78,8 +75,8 @@ test.describe('com avisos fictícios', () => {
     await expect(source).toHaveAttribute('target', '_blank')
     await expect(source).toHaveAttribute('rel', /noopener/)
 
-    await page.getByRole('link', { name: isMobile(page) ? 'Voltar para Mudanças' : 'Mudanças' }).last().click()
-    await expect(page).toHaveURL(/\/mudancas$/)
+    await page.getByRole('link', { name: 'Voltar para Regras e impostos' }).click()
+    await expect(page).toHaveURL(/\/noticias\?assunto=regras$/)
   })
 
   test('do Início ao aviso que pode afetar a carteira; aberto, ele sai do Início', async ({ page, api }) => {
@@ -118,7 +115,7 @@ test.describe('com avisos fictícios', () => {
       await expect(page.getByRole('heading', { name: 'Não encontramos este aviso' })).toBeVisible()
     }
     await page.getByRole('link', { name: 'Ver as mudanças' }).click()
-    await expect(page).toHaveURL(/\/mudancas$/)
+    await expect(page).toHaveURL(/\/noticias\?assunto=regras$/)
   })
 
   test('claro e escuro, sem falha de acesso nem rolagem lateral', async ({ page, api }) => {
@@ -126,7 +123,7 @@ test.describe('com avisos fictícios', () => {
     for (const theme of ['light', 'dark']) {
       api.preferences.theme = theme
       await page.emulateMedia({ colorScheme: theme as 'light' | 'dark' })
-      for (const path of ['/mudancas', '/mudancas/regra-futura', '/mudancas/regra-vigente', '/mudancas/nao-existe', '/perfil']) {
+      for (const path of ['/noticias?assunto=regras', '/mudancas/regra-futura', '/mudancas/regra-vigente', '/mudancas/nao-existe', '/perfil']) {
         await page.goto(path)
         await expect(page.locator('html')).toHaveClass(new RegExp(theme))
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -136,7 +133,7 @@ test.describe('com avisos fictícios', () => {
     }
     if (!isMobile(page)) return
     await page.setViewportSize({ width: 320, height: 640 })
-    for (const path of ['/mudancas', '/mudancas/regra-futura']) {
+    for (const path of ['/noticias?assunto=regras', '/mudancas/regra-futura']) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)

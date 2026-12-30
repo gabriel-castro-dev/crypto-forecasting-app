@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { PROFILE_NAV } from '~/utils/nav'
+
 /**
  * Topo de toda tela com menu: título à esquerda; ações da tela, busca e avisos à direita.
  * Botões da tela vão em `actions`. O slot padrão é para controle largo (escolha de mercado): no
@@ -12,6 +14,8 @@ const props = withDefaults(defineProps<{
   back?: { label: string, to: string }
   /** Nome curto do topo. O título inteiro fica embaixo. */
   barTitle?: string
+  /** Início: no celular o Perfil não está na barra de baixo, e a entrada é um botão aqui. */
+  profile?: boolean
   /** Sem carteira ou com a tela em erro não há aviso para mostrar. */
   bell?: boolean
   /**
@@ -19,7 +23,7 @@ const props = withDefaults(defineProps<{
    * `false` em tela que já tem o próprio campo.
    */
   search?: boolean
-}>(), { bell: true, search: undefined, portfolio: false, back: undefined, barTitle: undefined })
+}>(), { bell: true, search: undefined, profile: false, portfolio: false, back: undefined, barTitle: undefined })
 </script>
 
 <template>
@@ -63,6 +67,16 @@ const props = withDefaults(defineProps<{
         :class="props.back && !props.search ? 'max-md:hidden' : ''"
       />
       <NotificationsBell v-if="props.bell" />
+      <UButton
+        v-if="props.profile"
+        class="md:hidden"
+        :to="PROFILE_NAV.to"
+        color="neutral"
+        variant="outline"
+        size="xl"
+        :icon="PROFILE_NAV.icon"
+        :aria-label="PROFILE_NAV.label"
+      />
     </div>
     <h1
       v-if="props.barTitle"

@@ -5,7 +5,7 @@ import { assetLabel } from './asset-label'
  * Menu do app: esta é a única lista. A barra lateral e a barra inferior leem daqui.
  *
  * Tela nova entra aqui no mesmo PR que cria a rota, nesta ordem (Design.md, seção 3):
- * Início, Carteira, Descobrir, Ordens. Nada de "em breve".
+ * Início, Carteira, Descobrir, Ordens, Notícias. Nada de "em breve".
  */
 export interface NavItem {
   label: string
@@ -22,16 +22,10 @@ export const MAIN_NAV: readonly NavItem[] = [
   { label: 'Carteira', to: '/carteira', icon: 'i-ph-wallet-bold', activeIcon: 'i-ph-wallet-fill' },
   { label: 'Descobrir', to: '/descobrir', icon: 'i-ph-compass-bold', activeIcon: 'i-ph-compass-fill', also: ['/ativo', '/placar'] },
   { label: 'Ordens', to: '/ordens', icon: 'i-ph-receipt-bold', activeIcon: 'i-ph-receipt-fill' },
+  { label: 'Notícias', to: '/noticias', icon: 'i-ph-newspaper-bold', activeIcon: 'i-ph-newspaper-fill', also: ['/mudancas'] },
 ]
 
-/** Só na barra lateral e só com aviso publicado; no celular, a entrada é uma linha no Perfil. */
-export const CHANGES_NAV: NavItem = { label: 'Mudanças', to: '/mudancas', icon: 'i-ph-scales-bold', activeIcon: 'i-ph-scales-fill' }
-
-export function sidebarNav(publishedChanges: number): readonly NavItem[] {
-  return publishedChanges ? [...MAIN_NAV, CHANGES_NAV] : MAIN_NAV
-}
-
-/** Fica no rodapé da barra lateral, com o nome da pessoa, e no fim da barra inferior. */
+/** Fica no rodapé da barra lateral, com o nome da pessoa; no celular, é um botão no topo do Início. */
 export const PROFILE_NAV: NavItem = { label: 'Perfil', to: '/perfil', icon: 'i-ph-user-bold', activeIcon: 'i-ph-user-fill' }
 
 const isUnder = (path: string, base: string) => path === base || path.startsWith(`${base}/`)

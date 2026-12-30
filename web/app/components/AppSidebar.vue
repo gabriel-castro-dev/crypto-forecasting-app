@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { ruleChanges } from '#build/mudancas'
-import { PROFILE_NAV, isNavActive, sidebarNav } from '~/utils/nav'
+import { MAIN_NAV, PROFILE_NAV, isNavActive } from '~/utils/nav'
 
 /** Barra lateral de 104 px, a partir de 768: amarela no claro, petróleo no escuro. */
 const route = useRoute()
 const { name } = useAccountIdentity()
 
-const items = sidebarNav(ruleChanges.length)
 const firstName = computed(() => name.value.split(/\s+/)[0] ?? name.value)
 </script>
 
@@ -26,7 +24,7 @@ const firstName = computed(() => name.value.split(/\s+/)[0] ?? name.value)
         class="grid gap-1"
       >
         <AppNavLink
-          v-for="item in items"
+          v-for="item in MAIN_NAV"
           :key="item.to"
           :item="item"
           :label="item.label"

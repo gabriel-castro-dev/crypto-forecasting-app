@@ -29,24 +29,32 @@ export function isEmptyWealth(wealth: Wealth): boolean {
 
 // ---------- Último pregão ----------
 
+type DayMove = Pick<WealthDay, 'change'> & { items: readonly Pick<WealthDay['items'][number], 'symbol' | 'change'>[] }
+
 /**
- * Por que o valor mudou, com os até três papéis que mais pesaram:
- * "ITUB4 puxou para cima; PETR4 e WEGE3 seguraram."
+ * Quem puxou e quem segurou o valor no pregão, com os até três papéis que mais pesaram. Quem puxou
+ * aparece sempre, mesmo que os maiores movimentos sejam do lado contrário.
  */
+export function dayPull(day: DayMove): { pulled: string, held: string } {
+  const rises = day.change > 0
+  const heaviest = day.items.filter(item => item.change).sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
+  const leader = heaviest.find(item => (item.change > 0) === rises)
+  if (!day.change || !leader) return { pulled: '', held: '' }
+  const shown = [leader, ...heaviest.filter(item => item !== leader).slice(0, 2)]
+  const side = (same: boolean) => heaviest.filter(item => shown.includes(item) && ((item.change > 0) === rises) === same).map(item => item.symbol)
+  const [pulled, held] = [side(true), side(false)]
+  return {
+    pulled: `${joinNames(pulled)} ${pulled.length > 1 ? 'puxaram' : 'puxou'} para ${rises ? 'cima' : 'baixo'}`,
+    held: held.length ? `${joinNames(held)} ${held.length > 1 ? 'seguraram' : 'segurou'}` : '',
+  }
+}
+
+/** Por que o valor mudou: "ITUB4 puxou para cima; PETR4 e WEGE3 seguraram." */
 export function dayReason(day: Pick<WealthDay, 'change' | 'items' | 'without_close'>): string {
   const [only, another] = day.items
   if (only && !another && !day.without_close.length) return `Só ${only.symbol} tem preço de bolsa.`
-  if (!day.change) return ''
-  const rises = day.change > 0
-  const heaviest = day.items.filter(item => item.change).sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
-  // Quem puxou aparece sempre, mesmo que os maiores movimentos sejam do lado contrário.
-  const leader = heaviest.find(item => (item.change > 0) === rises)
-  if (!leader) return ''
-  const shown = heaviest.filter(item => item !== leader).slice(0, 2).concat(leader)
-  const side = (same: boolean) => heaviest.filter(item => shown.includes(item) && ((item.change > 0) === rises) === same).map(item => item.symbol)
-  const [pulled, held] = [side(true), side(false)]
-  const first = `${joinNames(pulled)} ${pulled.length > 1 ? 'puxaram' : 'puxou'} para ${rises ? 'cima' : 'baixo'}`
-  return held.length ? `${first}; ${joinNames(held)} ${held.length > 1 ? 'seguraram' : 'segurou'}.` : `${first}.`
+  const { pulled, held } = dayPull(day)
+  return pulled && `${pulled}${held && `; ${held}`}.`
 }
 
 /** Fechamento que faltou no pregão: o papel não entrou na conta da variação. */
@@ -106,17 +114,21 @@ export function daysText(days: readonly string[], now = new Date()): string {
 
 const isOffExchange = (assetClass: string) => assetClass === 'fixed_income' || assetClass === 'fund'
 
+/** Último fechamento entre os papéis de bolsa. */
+export function exchangeDate(classes: Wealth['classes']): string | null {
+  return classes.filter(row => !isOffExchange(row.asset_class)).map(row => row.value_date).sort().at(-1) ?? null
+}
+
 /** De quando é cada parte do total. `short` é a versão do celular. */
 export function valueDates(wealth: Pick<Wealth, 'classes' | 'incomplete'>, opts: { short?: boolean, exchange?: string | null, now?: Date } = {}): string {
   const { short = false, now = new Date() } = opts
-  const closes = wealth.classes.filter(row => !isOffExchange(row.asset_class)).map(row => row.value_date).sort()
   const off = wealth.classes.filter(row => isOffExchange(row.asset_class))
   // Papel que vale pelo aplicado tem a data da aplicação: ele não diz de quando são os outros.
   const byCost = new Set(wealth.incomplete.filter(item => item.reason !== 'no_price').map(item => item.asset_class))
   const offDays = daysText(off.flatMap(row => (byCost.has(row.asset_class) ? [row.value_date] : [row.oldest_value_date, row.value_date])), now)
 
   const parts: string[] = []
-  const close = closes.at(-1)
+  const close = exchangeDate(wealth.classes)
   if (opts.exchange) parts.push(opts.exchange)
   else if (close) {
     const relative = short ? '' : relativeDay(close, now)

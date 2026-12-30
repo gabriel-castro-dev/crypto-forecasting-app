@@ -7,7 +7,7 @@ import type { ThemePreference } from '~/composables/useTheme'
 /** Perfil: o nome salva ao sair do campo; tema, mercado e modo avançado, na hora. */
 useHead({ title: 'Perfil' })
 
-// No celular, o Perfil não está na barra de baixo: abre por um botão no topo de qualquer tela.
+// No celular, o Perfil não está na barra de baixo: abre por um botão no topo do Início.
 const back = backTarget(window.history.state?.back, '/')
 
 const { preferences, status, refresh, update, saving, saveFailed } = usePreferences()

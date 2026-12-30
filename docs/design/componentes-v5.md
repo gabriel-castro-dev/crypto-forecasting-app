@@ -15,7 +15,7 @@ O que existe em `web/app` e como usar. Regras visuais: [Design.md](Design.md). T
 
 | Componente | Propriedades | Slots e eventos |
 |---|---|---|
-| `ScreenHeader` | `title`, `portfolio` (mostra o nome da carteira), `back`, `barTitle`, `search` e `bell` (`false` esconde; o Início esconde o sino sem carteira e em erro da tela) | `actions` (botões), padrão (controle largo, desce no celular) |
+| `ScreenHeader` | `title`, `portfolio` (mostra o nome da carteira), `profile` (botão do Perfil no celular, só no Início), `back`, `barTitle`, `search` e `bell` (`false` esconde; o Início esconde o sino sem carteira e em erro da tela) | `actions` (botões), padrão (controle largo, desce no celular) |
 | `PortfolioSwitcher` | nenhuma; já vem em `ScreenHeader portfolio` | |
 | `NotificationsBell` | nenhuma; já vem em `ScreenHeader` | |
 | `NoticeItem` | `notice`, `look`: `now` (Início), `short` e `full` (sino) | `actions`; `open` |

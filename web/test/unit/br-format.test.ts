@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { closedOn, closingLabel, copyLabel, dayOf, formatDay, formatMoney, formatShare, hiddenMoney, relativeDay, spokenChange, staleLabel, updatedLabel } from '../../app/utils/br-format'
+import { closedOn, closingLabel, copyLabel, dayOf, formatDay, formatMoney, formatNearDay, formatShare, hiddenMoney, relativeDay, spokenChange, staleLabel, updatedLabel } from '../../app/utils/br-format'
 
 // 30/12/2026, 09:30 em Brasília
 const now = new Date('2026-12-30T12:30:00Z')
 const plain = (text: string) => text.replaceAll('\u00a0', ' ')
+
+it('perto da virada, dia e mês bastam', () => {
+  const now = new Date('2026-12-30T12:00:00Z')
+  expect(formatNearDay('2027-01-04', now)).toBe('04/01')
+  expect(formatNearDay('2027-12-29', now)).toBe('29/12/2027')
+})
 
 describe('dinheiro e porcentagem', () => {
   it('reais e dólares, com sinal de menos verdadeiro', () => {

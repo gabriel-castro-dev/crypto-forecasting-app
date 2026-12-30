@@ -41,6 +41,7 @@ const hasSide = computed(() => !seeNow.ready.value || seeNowItems.value.length >
     <ScreenHeader
       title="Início"
       portfolio
+      profile
       :bell="!invited && source.phase.value !== 'error'"
       class="mb-2! md:mb-0!"
     />

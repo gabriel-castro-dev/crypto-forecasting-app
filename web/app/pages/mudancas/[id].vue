@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ruleChanges } from '#build/mudancas'
+import { newsTopicRoute } from '~/utils/news-topics'
 import { boldParts, CHANGES_OPENED_KEY, fullDate, noticeVersion, ruleChangeImpact, ruleChangeSections } from '~/utils/rule-changes'
 
 /** Um aviso: isso me afeta? O que faço? */
@@ -25,7 +26,7 @@ useHead({ title })
     <ScreenHeader
       :title="title"
       bar-title="Mudança"
-      :back="{ label: 'Mudanças', to: '/mudancas' }"
+      :back="{ label: 'Regras e impostos', to: '/noticias?assunto=regras' }"
     />
 
     <article
@@ -102,7 +103,7 @@ useHead({ title })
         O endereço pode estar incompleto. Veja a lista ou confira o link que você recebeu.
       </p>
       <UButton
-        to="/mudancas"
+        :to="newsTopicRoute('regras')"
         label="Ver as mudanças"
       />
     </template>

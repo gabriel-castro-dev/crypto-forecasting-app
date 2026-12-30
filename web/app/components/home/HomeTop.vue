@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ApiData } from '~/composables/useApiData'
 import type { Wealth } from '~/types/portfolio'
-import { dayReason, mayBeLate, noPriceNotice, unavailableNotice, valueDates, withoutCloseText } from '~/utils/home'
+import { dayReason, exchangeDate, mayBeLate, noPriceNotice, unavailableNotice, valueDates, withoutCloseText } from '~/utils/home'
 import { formatPercent, toneOf } from '~/utils/format'
 import { sessionPhrase } from '~/utils/portfolio'
 
@@ -76,8 +76,7 @@ const unavailable = computed(() => unavailableNotice(props.wealth.unavailable_cl
       :text="dates"
       :source="props.source"
     />
-    <!-- Linha do mercado (Ibovespa e dólar), logo abaixo da data dos valores. -->
-    <slot />
+    <HomeMarketLine :session-date="day?.session_date ?? exchangeDate(props.wealth.classes)" />
     <p
       v-if="missing"
       class="ic-meta"

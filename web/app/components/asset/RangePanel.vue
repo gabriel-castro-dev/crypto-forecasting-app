@@ -2,7 +2,7 @@
 import type { ApiData } from '~/composables/useApiData'
 import type { Market } from '~/types/api'
 import { formatDay, type Currency } from '~/utils/br-format'
-import { hitRateText, pickRange, rangeNote, rangeSentence, rangeTitle, termLabel, type PriceRange } from '~/utils/price-range'
+import { hitChance, hitRateText, pickRange, rangeHelp, rangeNote, rangeSentence, rangeTitle, termLabel, type PriceRange } from '~/utils/price-range'
 
 /** Faixa provável: frase, dez casos e o acerto daquele prazo (Design.md, seção 7). */
 const props = defineProps<{
@@ -28,12 +28,7 @@ const choice = computed({
   },
 })
 
-const help = computed(() => {
-  const meaning = range.value?.isHistorical
-    ? 'Onde o preço terminou, em 8 de cada 10 casos, em prazos iguais no passado.'
-    : 'Onde o preço deve estar no fim do prazo, em 8 de cada 10 casos, segundo nosso modelo.'
-  return props.market === 'b3' ? `${meaning} Conta também os proventos do período.` : meaning
-})
+const help = computed(() => (range.value ? rangeHelp(range.value, props.market) : ''))
 
 const scorecard = props.market === 'b3' ? useScorecard() : null
 const hitRate = computed(() => (scorecard && range.value ? hitRateText(scorecard.data.value, range.value.sessions) : null))
@@ -81,7 +76,7 @@ const hitRate = computed(() => (scorecard && range.value ? hitRateText(scorecard
           >
             {{ rangeSentence(range, props.market, props.currency) }}
           </p>
-          <AssetRangeDots />
+          <AssetRangeDots v-bind="hitChance(range.sessions, props.market)" />
           <div class="ic-meta grid gap-2">
             <p>
               {{ rangeNote(range, props.market) }}

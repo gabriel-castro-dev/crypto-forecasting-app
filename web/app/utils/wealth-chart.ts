@@ -241,7 +241,7 @@ function stillText(leftOut: Projection['left_out'], wealth: Pick<Wealth, 'classe
 
 /**
  * O acerto medido em 3 meses, papel por papel, e não os 80% que o modelo busca: 75% de 2019 a 2025 e
- * 73% no último ano (docs/ml/experiments.md, B3-2). Ao medir de novo, mude aqui.
+ * 73% no último ano (docs/ml/experiments.md, B3-2). Ao medir de novo, mude aqui e em `hitChance`.
  */
 const MEASURED = 'nos testes com o passado, os preços ficaram dentro da faixa em cerca de 3 de cada 4 vezes'
 

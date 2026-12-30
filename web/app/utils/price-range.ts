@@ -109,3 +109,24 @@ export function hitRateText(scorecard: Scorecard | null, sessions: number): { te
   }
   return { text: `Nesse prazo, acertamos ${Math.round((row.hits / row.total) * 100)} de 100 vezes`, conclusive: true }
 }
+
+/**
+ * Em quantas vezes o preço termina na faixa. O alvo é 8 de cada 10, e em ações a medida em prazo curto
+ * confirma (79% em 1 semana, 78% em 1 mês). Em 3 meses foi menos: 75% de 2019 a 2025, 73% no último
+ * ano (docs/ml/experiments.md, B3-2). Ao medir de novo, mude aqui e em `wealth-chart.ts`.
+ */
+export function hitChance(sessions: number, market: Market): { inside: number, total: number, isMeasured: boolean } {
+  const isLong = market === 'b3' && sessions >= 63
+  return isLong ? { inside: 3, total: 4, isMeasured: true } : { inside: 8, total: 10, isMeasured: false }
+}
+
+/** A ajuda ao lado de "Faixa provável". */
+export function rangeHelp(range: Pick<PriceRange, 'sessions' | 'isHistorical'>, market: Market): string {
+  const { inside, total, isMeasured } = hitChance(range.sessions, market)
+  const meaning = isMeasured
+    ? `Onde o preço deve estar no fim do prazo. Nos testes com o passado, terminou dentro dela em cerca de ${inside} de cada ${total} vezes.`
+    : range.isHistorical
+      ? `Onde o preço terminou, em ${inside} de cada ${total} casos, em prazos iguais no passado.`
+      : `Onde o preço deve estar no fim do prazo, em ${inside} de cada ${total} casos, segundo nosso modelo.`
+  return market === 'b3' ? `${meaning} Conta também os proventos do período.` : meaning
+}
