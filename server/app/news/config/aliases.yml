@@ -1,0 +1,210 @@
+# Como cada empresa aparece nas manchetes. Lista conferida à mão.
+#
+# Maiúsculas contam, e a expressão mais longa vence: "CSN Mineração" não vira "CSN".
+#   names:   basta aparecer.
+#   careful: palavra comum, ou banco que também é citado como autor de análise. Só vale
+#            ao lado de uma palavra de `before` ou `after`: "ações da Vale", "Vale sobe".
+# Na dúvida, use `careful`: perder uma notícia é melhor que ligar à empresa errada.
+# B3: as quatro letras do código, que valem para todas as ações da empresa.
+
+before:
+  - ação da
+  - ação do
+  - ações da
+  - ações do
+  - ações de
+  - papéis da
+  - papéis do
+  - lucro da
+  - lucro do
+  - prejuízo da
+  - prejuízo do
+  - balanço da
+  - balanço do
+  - resultado da
+  - resultado do
+  - resultados da
+  - resultados do
+  - dividendos da
+  - dividendos do
+  - dívida da
+  - dívida do
+  - CEO da
+  - CEO do
+  - presidente da
+  - presidente do
+  - acionistas da
+  - acionistas do
+  - mineradora
+  - operadora
+  - companhia aérea
+  - banco
+after:
+  - sobe
+  - cai
+  - salta
+  - dispara
+  - despenca
+  - tomba
+  - avança
+  - recua
+  - lucra
+  - lucrou
+  - tem lucro
+  - tem prejuízo
+  - anuncia
+  - conclui
+  - vende
+  - aprova
+  - paga dividendos
+  - pagará
+  - distribui
+  - emite
+  - capta
+  - pede recuperação
+
+# Contêm o nome de uma empresa, mas não falam dela. São apagadas antes da busca.
+ignore:
+  - Itaú BBA
+  - Itaú Asset
+  - Itaú Cultural
+  - Bradesco BBI
+  - Bradesco Asset
+  - Santander Asset
+  - Vale do
+
+b3:
+  ALOS: {names: [Allos]}
+  AMER: {careful: [Americanas]}
+  ASAI: {names: [Assaí]}
+  AURE: {names: [Auren]}
+  AXIA: {names: [Axia Energia, Eletrobras]}
+  AZUL: {careful: [Azul]}
+  AZZA: {names: [Azzas 2154, Azzas]}
+  B3SA: {careful: [B3]}
+  BBAS: {names: [Banco do Brasil, Ações do BB, ações do BB, lucro do BB, presidência do BB, presidente do BB, comando do BB]}
+  BBDC: {careful: [Bradesco]}
+  BBSE: {names: [BB Seguridade]}
+  BEEF: {names: [Minerva Foods], careful: [Minerva]}
+  BHIA: {names: [Casas Bahia]}
+  BPAC: {careful: [BTG Pactual, BTG]}
+  BRAP: {names: [Bradespar]}
+  BRAV: {names: [Brava Energia]}
+  BRKM: {names: [Braskem]}
+  BRSR: {names: [Banrisul]}
+  CBAV: {names: [Companhia Brasileira de Alumínio]}
+  CEAB: {names: ["C&A"]}
+  CMIG: {names: [Cemig]}
+  CMIN: {names: [CSN Mineração]}
+  COGN: {names: [Cogna]}
+  CPFE: {names: [CPFL]}
+  CPLE: {names: [Copel]}
+  CSAN: {names: [Cosan]}
+  CSMG: {names: [Copasa]}
+  CSNA: {careful: [CSN]}
+  CURY: {careful: [Cury]}
+  CVCB: {names: [CVC Corp], careful: [CVC]}
+  CXSE: {names: [Caixa Seguridade]}
+  CYRE: {names: [Cyrela]}
+  DIRR: {careful: [Direcional]}
+  DXCO: {names: [Dexco]}
+  ECOR: {names: [EcoRodovias, Ecorodovias]}
+  EGIE: {names: [Engie Brasil], careful: [Engie]}
+  EMBJ: {names: [Embraer]}
+  ENEV: {names: [Eneva]}
+  ENGI: {names: [Energisa]}
+  EQTL: {names: [Equatorial Energia], careful: [Equatorial]}
+  EZTC: {names: [EZTec]}
+  FLRY: {careful: [Fleury]}
+  GGBR: {names: [Gerdau]}
+  GMAT: {names: [Grupo Mateus]}
+  GOAU: {names: [Metalúrgica Gerdau]}
+  HAPV: {names: [Hapvida]}
+  HYPE: {names: [Hypera]}
+  IGTI: {names: [Iguatemi]}
+  INTB: {names: [Intelbras]}
+  IRBR: {names: ["IRB(Re)", IRB Brasil, IRB Re]}
+  ISAE: {names: [ISA Energia]}
+  ITSA: {names: [Itaúsa]}
+  ITUB: {names: [Itaú Unibanco], careful: [Itaú]}
+  KLBN: {names: [Klabin]}
+  LIGT: {careful: [Light]}
+  LREN: {names: [Lojas Renner, Renner]}
+  MBRF: {names: [MBRF, Marfrig, BRF]}
+  MGLU: {names: [Magazine Luiza, Magalu]}
+  MOTV: {careful: [Motiva]}
+  MOVI: {careful: [Movida]}
+  MRVE: {names: [MRV]}
+  MULT: {names: [Multiplan]}
+  NATU: {names: [Natura]}
+  ONCO: {names: [Oncoclínicas]}
+  OIBR: {careful: [Oi]}
+  PCAR: {names: [GPA], careful: [Pão de Açúcar]}
+  PETR: {names: [Petrobras]}
+  PGMN: {names: [Pague Menos]}
+  POMO: {names: [Marcopolo]}
+  PRIO: {names: [Prio, PRIO]}
+  PSSA: {names: [Porto Seguro S.A.]}
+  RADL: {names: [RD Saúde, Raia Drogasil, RaiaDrogasil]}
+  RAIL: {careful: [Rumo]}
+  RAIZ: {names: [Raízen]}
+  RDOR: {names: ["Rede D'Or", Rede D’Or]}
+  RECV: {names: [PetroReconcavo, PetroRecôncavo]}
+  RENT: {names: [Localiza&Co], careful: [Localiza]}
+  RIAA: {names: [Riachuelo]}
+  SANB: {names: [Santander Brasil]}
+  SAPR: {names: [Sanepar]}
+  SBSP: {names: [Sabesp]}
+  SIMH: {names: [Simpar]}
+  SLCE: {names: [SLC Agrícola]}
+  SMFT: {names: [Smart Fit]}
+  SMTO: {careful: [São Martinho]}
+  SUZB: {careful: [Suzano]}
+  TAEE: {names: [Taesa]}
+  TEND: {names: [Construtora Tenda], careful: [Tenda]}
+  TIMS: {names: [TIM Brasil], careful: [TIM]}
+  TOTS: {names: [Totvs]}
+  UGPA: {names: [Ultrapar]}
+  USIM: {names: [Usiminas]}
+  VALE: {careful: [Vale]}
+  VAMO: {careful: [Vamos]}
+  VBBR: {names: [Vibra Energia], careful: [Vibra]}
+  VIVA: {names: [Vivara]}
+  VIVT: {names: [Telefônica Brasil], careful: [Vivo]}
+  WEGE: {names: [WEG, Weg]}
+  YDUQ: {names: [Yduqs]}
+  ROXO: {names: [Nubank]}
+
+crypto:
+  BTCUSDT: {names: [Bitcoin, bitcoin, BTC]}
+  ETHUSDT: {names: [Ethereum, ethereum, ETH]}
+  SOLUSDT: {names: [Solana]}
+  XRPUSDT: {names: [XRP]}
+  DOGEUSDT: {names: [Dogecoin, dogecoin]}
+
+# Notícia sem ativo só é guardada se falar do mercado. Aqui, maiúsculas não contam.
+market_terms:
+  b3:
+    - Ibovespa
+    - bolsa brasileira
+    - dólar
+    - Selic
+    - Copom
+    - juros
+    - inflação
+    - IPCA
+    - IGP-M
+    - PIB
+    - Banco Central
+    - Tesouro Direto
+    - fundos imobiliários
+    - CVM
+  crypto:
+    - bitcoin
+    - ethereum
+    - criptomoeda
+    - criptomoedas
+    - cripto
+    - criptoativos
+    - stablecoin
+    - stablecoins
