@@ -29,7 +29,7 @@ const parts = computed(() => new Intl.ListFormat('pt-BR').formatToParts(props.sy
             :to="assetPath('b3', part.value)"
             class="ic-link"
             translate="no"
-          >{{ part.value }}</NuxtLink><template v-else>{{ part.value }}</template>
+          >{{ part.value }}</NuxtLink><span v-else>{{ part.value }}</span>
         </template>.{{ props.note ? ` ${props.note}` : '' }}
       </p>
     </div>
