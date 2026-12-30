@@ -15,6 +15,7 @@ export default defineNuxtConfig({
     'avisos-ficticios': {
       buildDir: '.nuxt/avisos-ficticios',
       mudancas: { dir: 'test/e2e/mudancas' },
+      amostra: { always: true },
       nitro: { output: { dir: '.cache/avisos-ficticios' } },
     },
   },
