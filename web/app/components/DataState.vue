@@ -22,6 +22,8 @@ defineSlots<{
   skeleton?: () => unknown
   /** 404 ou resposta vazia por não existir. */
   missing?: () => unknown
+  /** 503: no lugar do aviso padrão, quando a tela tem algo útil a oferecer. */
+  unavailable?: () => unknown
 }>()
 
 const { data, phase, dimmed, updating, error } = props.source
@@ -69,12 +71,16 @@ watch(phase, (now, _before, onCleanup) => {
       <slot :data="data as T" />
     </div>
 
-    <EmptyState
+    <slot
       v-else-if="phase === 'unavailable'"
-      icon="i-lucide-hourglass"
-      :title="props.unavailableTitle"
-      description="Estamos preparando esta parte. O resto do app funciona normalmente."
-    />
+      name="unavailable"
+    >
+      <EmptyState
+        icon="i-lucide-hourglass"
+        :title="props.unavailableTitle"
+        description="Estamos preparando esta parte. O resto do app funciona normalmente."
+      />
+    </slot>
 
     <slot
       v-else-if="phase === 'missing'"
