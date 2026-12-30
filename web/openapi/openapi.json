@@ -842,7 +842,7 @@
           "quotes"
         ],
         "summary": "List Quotes",
-        "description": "Preço atual de um ou mais ativos da B3, com o atraso da fonte.\n\nVolte a perguntar só depois de `refresh_in_seconds`. Se a fonte não responder, vem o último\nfechamento, com `kind=close`. Preço de cripto não passa por aqui: o site lê da Binance.",
+        "description": "Preço de um ou mais ativos da B3: o último fechamento de um dia anterior (`kind=close`)\nou, se o servidor estiver configurado para isso, o do dia, com o atraso da fonte.\n\nVolte a perguntar só depois de `refresh_in_seconds`. Preço de cripto não passa por aqui: o site lê da Binance.",
         "operationId": "list_quotes_api_v1_quotes_get",
         "security": [
           {
@@ -10775,7 +10775,7 @@
           "quantity"
         ],
         "title": "PositionOut",
-        "description": "One asset held.\n\n``price`` is the last stored close. An asset that has none yet, usually until the morning\nafter it enters the portfolio, gets the delayed price of the moment, with its time in\n``price_at``; ``price`` is ``null`` only when that is not available either. ``average_price`` and ``result_pct``\nare ``null`` when part of the units came without a price. ``has_missing_history`` tells\nthat some sale was larger than the purchases known."
+        "description": "One asset held.\n\n``price`` is the close of ``price_date``, read from the source when the asset is not in\nthe database yet, usually until the morning after it enters the portfolio; it is ``null``\nonly when the source fails too. ``price_at`` has the time of a price of the day, and only\nexists while the server is configured to show those. ``average_price`` and ``result_pct``\nare ``null`` when part of the units came without a price. ``has_missing_history`` tells\nthat some sale was larger than the purchases known."
       },
       "PreferencesIn": {
         "properties": {
@@ -11074,7 +11074,7 @@
           "source"
         ],
         "title": "QuoteOut",
-        "description": "Current price of one B3 asset, in BRL.\n\n``kind``: ``delayed`` is the last trade the source knows of, at ``traded_at``; ``close``\nis the last stored close, used when the source did not answer, and has no time.\n``change_pct`` is in points, against ``previous_close``. Both are ``null`` until the asset\ntrades today, and in a ``close``."
+        "description": "Current price of one B3 asset, in BRL.\n\n``kind``: ``delayed`` is the last trade the source knows of, at ``traded_at``; ``close``\nis the close of ``trade_date`` and has no time. While the prices of the day are turned off\nin the server, every quote is the ``close`` of an earlier day. ``source`` is ``stored``\nwhen the close came from the database.\n``change_pct`` is in points, against ``previous_close``. Both are ``null`` until the asset\ntrades today, and in a ``close``."
       },
       "QuotesOut": {
         "properties": {
@@ -11083,7 +11083,14 @@
             "title": "Market Open"
           },
           "delay_minutes": {
-            "type": "integer",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Delay Minutes"
           },
           "refresh_in_seconds": {
@@ -11101,12 +11108,11 @@
         "type": "object",
         "required": [
           "market_open",
-          "delay_minutes",
           "refresh_in_seconds",
           "quotes"
         ],
         "title": "QuotesOut",
-        "description": "``delay_minutes`` is how late the source publishes a trade.\n\n``refresh_in_seconds`` is how long until a new price may exist: asking before that gives\nthe same answer. It is a wait, not an instant, because device clocks may be wrong.\nAssets that do not exist or never had a price are left out of ``quotes``."
+        "description": "``delay_minutes`` is how late the source publishes a trade; ``null`` while the prices of\nthe day are turned off, and then ``refresh_in_seconds`` waits for the next morning.\n\n``refresh_in_seconds`` is how long until a new price may exist: asking before that gives\nthe same answer. It is a wait, not an instant, because device clocks may be wrong.\nAssets that do not exist or never had a price are left out of ``quotes``."
       },
       "ReadNoticesIn": {
         "properties": {

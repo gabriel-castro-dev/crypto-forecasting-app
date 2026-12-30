@@ -45,6 +45,18 @@ class LiveQuotesProvider(Protocol):
         ...
 
 
+class PastClosesProvider(Protocol):
+    source: str
+
+    def fetch_past_closes(self, symbols: Collection[str]) -> dict[str, list[tuple[date, float]]]:
+        """Closes of about two years by symbol, oldest first, on the scale of today's units.
+
+        The last one may be a price of the session in progress: whoever calls decides about
+        it. One attempt, as in ``LiveQuotesProvider``; what is unknown is left out.
+        """
+        ...
+
+
 class BenchmarkProvider(Protocol):
     source: str
 

@@ -210,7 +210,7 @@ class FakeLive:
         return {s: LiveQuote(D("52"), self.at, D("50")) for s in symbols if s == "AXIA3"}
 
 
-def service(portfolios, payouts=None, splits=None, live=None, **closes):
+def service(portfolios, payouts=None, splits=None, live=None, previous=None, **closes):
     closes = closes or {"WEGE3": [40, 41, 42, 41, 44], "KNCR11": [100, 100, 101, 102, 101]}
     return PortfolioService(
         portfolios,
@@ -221,6 +221,7 @@ def service(portfolios, payouts=None, splits=None, live=None, **closes):
         payouts and FakePayouts(payouts),
         splits or FakeSplits(),
         live=live,
+        previous=previous,
         now=NOW,
     )
 
@@ -318,6 +319,42 @@ def test_asset_without_a_close_is_worth_its_price_of_the_moment():
     assert (axia.value, axia.result, axia.day_change_pct) == (520, 20, None)
     # A variação é do pregão de 29/12, sobre o que tinha preço nele: 44/41.
     assert (summary.session_date, summary.day_change_pct) == (date(2026, 12, 29), 7.32)
+
+
+class FakePrevious:
+    """AXIA3 fechou a 49, 50 e 51 nos três últimos pregões."""
+
+    source = "yahoo"
+
+    def get(self, symbols):
+        rows = list(zip(SESSIONS[2:], (49.0, 50.0, 51.0)))
+        return {"AXIA3": rows} if "AXIA3" in symbols else {}
+
+
+def test_asset_that_just_arrived_gets_the_closes_of_earlier_days():
+    book = FakePortfolios(buy(1, 22, "100", "40"), buy(3, 23, "100", "48"))
+    summary = service(book, previous=FakePrevious()).summary("p")
+    axia = next(p for p in summary.positions if p.symbol == "AXIA3")
+    assert (axia.price, axia.price_date, axia.price_at) == (51, date(2026, 12, 29), None)
+    assert (axia.day_change_pct, axia.result) == (2, 300)
+    assert (summary.unpriced_count, summary.awaiting_prices) == (0, [])
+    reading = service(book, previous=FakePrevious()).reading("p", date(2026, 11, 30))
+    assert reading.bars[3][-1] == (date(2026, 12, 29), 51, 51)
+    # Com o preço do dia ligado, é ele que vale para quem não está no banco.
+    live = service(book, live=FakeLive(), previous=FakePrevious()).summary("p")
+    axia = next(p for p in live.positions if p.symbol == "AXIA3")
+    assert (axia.price, axia.price_at) == (52, FakeLive.at)
+    assert live.day_change_pct == summary.day_change_pct
+
+
+def test_the_price_of_the_day_never_appears_while_it_is_turned_off(monkeypatch):
+    # A coleta rodada à mão à noite pode gravar o fechamento de hoje.
+    monkeypatch.setattr(f"{__name__}.SESSIONS", [*SESSIONS[1:], date(2026, 12, 30)])
+    book = FakePortfolios(buy(1, 22, "100", "40"))
+    assert service(book).summary("p").positions[0].price_date == date(2026, 12, 29)
+    assert service(book).reading("p", date(2026, 11, 30)).bars[1][-1][0] == date(2026, 12, 29)
+    turned_on = service(book, live=FakeLive()).reading("p", date(2026, 11, 30))
+    assert turned_on.bars[1][-1][0] == date(2026, 12, 30)
 
 
 def test_return_is_hidden_while_the_main_asset_has_no_closes():

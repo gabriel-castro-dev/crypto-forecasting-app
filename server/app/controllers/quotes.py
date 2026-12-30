@@ -25,9 +25,9 @@ _Symbols = Annotated[
 
 @router.get("")
 def list_quotes(quotes: CurrentQuotesDep, symbols: _Symbols) -> QuotesOut:
-    """Preço atual de um ou mais ativos da B3, com o atraso da fonte.
+    """Preço de um ou mais ativos da B3: o último fechamento de um dia anterior (`kind=close`)
+    ou, se o servidor estiver configurado para isso, o do dia, com o atraso da fonte.
 
-    Volte a perguntar só depois de `refresh_in_seconds`. Se a fonte não responder, vem o último
-    fechamento, com `kind=close`. Preço de cripto não passa por aqui: o site lê da Binance.
+    Volte a perguntar só depois de `refresh_in_seconds`. Preço de cripto não passa por aqui: o site lê da Binance.
     """
     return quotes.get(symbols.upper().split(","))

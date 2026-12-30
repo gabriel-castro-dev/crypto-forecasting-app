@@ -1,6 +1,6 @@
 """Yahoo Finance: daily bars for B3 assets and the Ibovespa, and delayed quotes."""
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from itertools import batched
@@ -75,8 +75,8 @@ class YahooIbovespa:
         ]
 
 
-class YahooLiveQuotes:
-    """Last trade of B3 assets, up to 20 per call.
+class YahooQuotes:
+    """Last trade and past closes of B3 assets, up to 20 per call.
 
     Yahoo gets B3 prices 15 minutes late: https://help.yahoo.com/kb/SLN2310.html
     """
@@ -88,21 +88,41 @@ class YahooLiveQuotes:
         self._client = client
 
     def fetch_quotes(self, symbols: Collection[str]) -> dict[str, LiveQuote]:
-        quotes = {}
+        return self._fetch(symbols, "1d", _read_quote)
+
+    def fetch_past_closes(self, symbols: Collection[str]) -> dict[str, list[tuple[date, float]]]:
+        return self._fetch(symbols, "2y", _read_closes)
+
+    def _fetch[T](
+        self, symbols: Collection[str], period: str, read: Callable[[object], T | None]
+    ) -> dict[str, T]:
+        found = {}
         for batch in batched(symbols, _SPARK_LIMIT):
             params = {
                 "symbols": ",".join(f"{symbol}.SA" for symbol in batch),
-                "range": "1d",
+                "range": period,
                 "interval": "1d",
             }
             payload = get_json(self._client, _SPARK_URL, params, attempts=1)
             if not isinstance(payload, dict):
                 raise MarketDataError("Formato inesperado das cotações do Yahoo")
             for symbol in batch:
-                quote = _read_quote(payload.get(f"{symbol}.SA"))
-                if quote:
-                    quotes[symbol] = quote
-        return quotes
+                answer = read(payload.get(f"{symbol}.SA"))
+                if answer:
+                    found[symbol] = answer
+        return found
+
+
+def _read_closes(row: object) -> list[tuple[date, float]] | None:
+    try:
+        closes = {
+            datetime.fromtimestamp(at, _SAO_PAULO).date(): float(close)
+            for at, close in zip(row["timestamp"], row["close"], strict=True)
+            if close and close > 0
+        }
+    except (LookupError, OSError, TypeError, ValueError):
+        return None
+    return sorted(closes.items())
 
 
 def _read_quote(row: object) -> LiveQuote | None:

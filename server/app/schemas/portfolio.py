@@ -158,9 +158,10 @@ class OpenIssuesOut(BaseModel):
 class PositionOut(BaseModel):
     """One asset held.
 
-    ``price`` is the last stored close. An asset that has none yet, usually until the morning
-    after it enters the portfolio, gets the delayed price of the moment, with its time in
-    ``price_at``; ``price`` is ``null`` only when that is not available either. ``average_price`` and ``result_pct``
+    ``price`` is the close of ``price_date``, read from the source when the asset is not in
+    the database yet, usually until the morning after it enters the portfolio; it is ``null``
+    only when the source fails too. ``price_at`` has the time of a price of the day, and only
+    exists while the server is configured to show those. ``average_price`` and ``result_pct``
     are ``null`` when part of the units came without a price. ``has_missing_history`` tells
     that some sale was larger than the purchases known.
     """

@@ -49,6 +49,7 @@ from app.schemas import portfolio as out
 from app.services.asset_forecasts import AssetForecasts
 from app.services.current_quotes import trade_day
 from app.services.live_quotes import LiveQuotes
+from app.services.previous_closes import PreviousCloses
 
 _BRASILIA = timezone(timedelta(hours=-3))
 # Folga para achar o último fechamento antes do começo, mesmo com feriados seguidos.
@@ -57,6 +58,9 @@ _UPCOMING = timedelta(days=30)
 # Até esta parte do custo pode faltar no rendimento sem mudar a conclusão da pessoa.
 _MAX_LEFT_OUT = Decimal("0.05")
 _TRADES = {TransactionKind.BUY, TransactionKind.SELL}
+
+# (data, fechamento, fechamento ajustado) em ordem crescente, por ativo.
+Bars = dict[int, list[tuple[date, float, float]]]
 
 
 class PortfolioError(Exception):
@@ -114,7 +118,7 @@ class PortfolioReading:
     transactions: list[Transaction]
     assets: dict[int, dict]
     held: dict[int, Position]
-    bars: dict[int, list[tuple[date, float, float]]]
+    bars: Bars
     income: list[Income]
     history: PortfolioHistory
 
@@ -141,6 +145,13 @@ class _Curve:
 
 
 class PortfolioService:
+    """
+    Args:
+        live: Prices of the day; ``None`` when they are turned off, and then only closes of
+            earlier days are used.
+        previous: Closes for assets that the database does not have yet.
+    """
+
     def __init__(
         self,
         portfolios: PortfolioRepository,
@@ -151,6 +162,7 @@ class PortfolioService:
         payouts: PayoutSource | None = None,
         splits: SplitSource | None = None,
         live: LiveQuotes | None = None,
+        previous: PreviousCloses | None = None,
         now: datetime | None = None,
     ):
         self._portfolios = portfolios
@@ -161,6 +173,7 @@ class PortfolioService:
         self._payouts = payouts
         self._splits = splits
         self._live = live
+        self._previous = previous
         self._now = now or datetime.now(timezone.utc)
         self._today = self._now.astimezone(_BRASILIA).date()
 
@@ -169,7 +182,7 @@ class PortfolioService:
     def summary(self, portfolio_id: str) -> out.SummaryOut:
         book = self._open(portfolio_id)
         year_start = self._today.replace(month=1, day=1)
-        prices = self._closes(book, year_start)
+        prices, unstored = self._closes(book, year_start)
         income, _ = self._income(book)
         history = _history(book, prices, income)
         sessions = self._sessions(prices)
@@ -180,11 +193,11 @@ class PortfolioService:
         if len(sessions) > 1:
             previous = sessions[-2]
             contributions = history.day_contributions(previous, sessions[-1])
-        quotes = self._live_quotes(book, [i for i in held if not prices.get(i)])
+        quotes = self._live_quotes(book, [i for i in held if i in unstored])
         current = prices | {i: [(trade_day(q), float(q.price))] for i, q in quotes.items()}
         values = {i: _value(p, current[i]) for i, p in held.items() if current.get(i)}
         total = sum(values.values())
-        closed_total = sum(value for i, value in values.items() if i not in quotes)
+        closed_total = sum(_value(p, prices[i]) for i, p in held.items() if prices.get(i))
         day_change = sum(contributions.values()) if contributions else None
         awaiting = self._awaiting_prices(book, prices)
         curve = None if awaiting else self._curve(book, history, sessions, year_start)
@@ -232,7 +245,7 @@ class PortfolioService:
     def performance(self, portfolio_id: str, period: out.Period) -> out.PerformanceOut:
         book = self._open(portfolio_id)
         start = self._period_start(period)
-        prices = self._closes(book, start)
+        prices, _ = self._closes(book, start)
         income, _ = self._income(book)
         history = _history(book, prices, income)
         awaiting = self._awaiting_prices(book, prices)
@@ -315,8 +328,8 @@ class PortfolioService:
     def risk(self, portfolio_id: str) -> out.RiskOut:
         book = self._open(portfolio_id)
         year_ago = self._period_start("12m")
-        bars = self._bars.closes_by_asset(book.assets.keys(), year_ago - _PRICE_LOOKBACK)
-        prices = {i: [(day, close) for day, close, _ in rows] for i, rows in bars.items()}
+        bars, _ = self._read_bars(book, year_ago - _PRICE_LOOKBACK)
+        prices = _only_closes(bars)
         values = {
             asset_id: _value(position, prices[asset_id])
             for asset_id, position in positions_at(book.transactions).items()
@@ -422,9 +435,7 @@ class PortfolioService:
     def reading(self, portfolio_id: str, start: date) -> PortfolioReading:
         """Prices since a little before ``start`` and everything built from them."""
         book = self._open(portfolio_id)
-        bars = self._bars.closes_by_asset(book.assets.keys(), start - _PRICE_LOOKBACK)
-        bars = {asset_id: rows for asset_id, rows in bars.items() if rows}
-        prices = {i: [(day, close) for day, close, _ in rows] for i, rows in bars.items()}
+        bars, _ = self._read_bars(book, start - _PRICE_LOOKBACK)
         income, _ = self._income(book)
         return PortfolioReading(
             name=book.name,
@@ -434,7 +445,7 @@ class PortfolioService:
             held=_held(book),
             bars=bars,
             income=income,
-            history=_history(book, prices, income),
+            history=_history(book, _only_closes(bars), income),
         )
 
     def review_real(self) -> dict[str, PortfolioReview]:
@@ -676,21 +687,39 @@ class PortfolioService:
         name = portfolio.get("name", "")
         return _Book(portfolio_id, name, is_simulated, transactions, assets, imports)
 
-    def _closes(self, book: _Book, start: date | None) -> dict[int, Prices]:
-        """Closes from a little before ``start``, or before the first transaction."""
+    def _closes(self, book: _Book, start: date | None) -> tuple[dict[int, Prices], set[int]]:
+        """Closes from a little before ``start``, or before the first transaction, and the
+        assets that the database does not have yet."""
         days = [t.trade_date for t in book.transactions if t.asset_id]
         if not days:
-            return {}
+            return {}, set()
         first = min(days) if start is None else max(min(days), start)
         # Compra de hoje ainda precisa do último fechamento.
         first = min(first, self._today)
-        bars = self._bars.closes_by_asset(book.assets.keys(), first - _PRICE_LOOKBACK)
-        return {
-            asset_id: [(day, close) for day, close, _ in rows] for asset_id, rows in bars.items()
-        }
+        bars, unstored = self._read_bars(book, first - _PRICE_LOOKBACK)
+        return _only_closes(bars), unstored
+
+    def _read_bars(self, book: _Book, start: date) -> tuple[Bars, set[int]]:
+        """Bars since ``start`` and the assets without any in the database, whose closes come
+        from the source when it has them. Assets without prices are absent."""
+        stored = self._bars.closes_by_asset(book.assets.keys(), start)
+        if self._live is None:
+            # O preço do dia não aparece nem quando a coleta já o gravou (ADR-0015).
+            stored = {
+                i: [bar for bar in rows if bar[0] < self._today] for i, rows in stored.items()
+            }
+        bars = {asset_id: rows for asset_id, rows in stored.items() if rows}
+        unstored = book.assets.keys() - bars.keys()
+        if unstored and self._previous:
+            symbols = {book.assets[i]["symbol"]: i for i in unstored}
+            for symbol, closes in self._previous.get(symbols).items():
+                # Sem o ajuste por proventos: a coleta de amanhã o traz.
+                if rows := [(day, close, close) for day, close in closes if day >= start]:
+                    bars[symbols[symbol]] = rows
+        return bars, unstored
 
     def _live_quotes(self, book: _Book, asset_ids: list[int]) -> dict[int, LiveQuote]:
-        """Delayed price of the assets without any close; empty when there is no source."""
+        """Delayed price of the assets without a stored close; empty when it is turned off."""
         if self._live is None or not asset_ids:
             return {}
         symbols = {i: book.assets[i]["symbol"] for i in asset_ids}
@@ -885,6 +914,10 @@ def _history(book: _Book, prices: dict[int, Prices], income: list[Income]) -> Po
     return PortfolioHistory(
         book.transactions, prices, [(i.accrual_date, float(i.known_amount)) for i in income]
     )
+
+
+def _only_closes(bars: Bars) -> dict[int, Prices]:
+    return {i: [(day, close) for day, close, _ in rows] for i, rows in bars.items()}
 
 
 def _held(book: _Book) -> dict[int, Position]:

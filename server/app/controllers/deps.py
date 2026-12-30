@@ -10,7 +10,7 @@ from supabase import Client, ClientOptions, create_client
 
 from app.auth.verifier import TokenError, UserClaims, get_verifier
 from app.market_data.http import build_http_client
-from app.market_data.providers.yahoo import YahooLiveQuotes
+from app.market_data.providers.yahoo import YahooQuotes
 from app.portfolio.off_exchange import OffExchangeClass
 from app.repositories.asset_forecasts_repository import AssetForecastsRepository
 from app.repositories.asset_summaries_repository import AssetSummariesRepository
@@ -49,6 +49,7 @@ from app.services.orders_service import OrdersService
 from app.services.payouts_service import PayoutsService
 from app.services.portfolio_import_service import PortfolioImportService
 from app.services.portfolio_service import PortfolioService
+from app.services.previous_closes import PreviousCloses
 from app.services.quotes import Quotes
 from app.services.simulated_accounts import SimulatedAccounts
 from app.services.wealth_service import OffExchangeBooks, WealthService
@@ -207,24 +208,36 @@ PreferencesRepoDep = Annotated[PreferencesRepository, Depends(get_preferences_re
 FirebaseIdentityDep = Annotated[FirebaseIdentityService, Depends(get_firebase_identity)]
 
 
+# Uma cópia em memória por processo: os preços são os mesmos para todos.
 @lru_cache(maxsize=1)
-def get_live_quotes() -> LiveQuotes:
-    """One cache for the whole process: quotes are the same for everyone."""
-    return LiveQuotes(YahooLiveQuotes(build_http_client(timeout=4)))
+def get_live_quotes() -> LiveQuotes | None:
+    """Prices of the day, only when the server is configured to show them (ADR-0015)."""
+    if not get_settings().B3_PRICES_OF_THE_DAY:
+        return None
+    return LiveQuotes(YahooQuotes(build_http_client(timeout=4)))
 
 
-LiveQuotesDep = Annotated[LiveQuotes, Depends(get_live_quotes)]
+@lru_cache(maxsize=1)
+def get_previous_closes() -> PreviousCloses:
+    return PreviousCloses(YahooQuotes(build_http_client(timeout=4)))
+
+
+LiveQuotesDep = Annotated[LiveQuotes | None, Depends(get_live_quotes)]
+PreviousClosesDep = Annotated[PreviousCloses, Depends(get_previous_closes)]
 
 
 def get_current_quotes(
-    credentials: _BearerDep, claims: CurrentClaimsDep, live: LiveQuotesDep
+    credentials: _BearerDep,
+    claims: CurrentClaimsDep,
+    live: LiveQuotesDep,
+    previous: PreviousClosesDep,
 ) -> CurrentQuotes:
     def open_database() -> tuple[AssetsRepository, Quotes]:
         # Criar o client custa mais que toda a resposta em memória: só quando faz falta.
         supabase = get_rls_supabase(credentials, claims)
         return AssetsRepository(supabase=supabase), get_quotes(supabase, get_tickers_repo(supabase))
 
-    return CurrentQuotes(live, open_database)
+    return CurrentQuotes(live, previous, open_database)
 
 
 CurrentQuotesDep = Annotated[CurrentQuotes, Depends(get_current_quotes)]
@@ -245,6 +258,7 @@ def get_portfolio_service(
     payouts: PayoutsServiceDep,
     splits: SplitsRepoDep,
     live: LiveQuotesDep,
+    previous: PreviousClosesDep,
 ) -> PortfolioService:
     return PortfolioService(
         portfolios=portfolios,
@@ -255,6 +269,7 @@ def get_portfolio_service(
         payouts=payouts,
         splits=splits,
         live=live,
+        previous=previous,
     )
 
 

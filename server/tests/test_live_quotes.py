@@ -1,18 +1,21 @@
 """Offline tests of the current price: source, shared cache, endpoint and calendar."""
 
+import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal as D
+from unittest.mock import patch
 
 import httpx
 import pytest
 from test_api import ApiTestBase
 
 from app.market_data.models import LiveQuote, MarketDataError
-from app.market_data.providers.yahoo import YahooLiveQuotes
+from app.market_data.providers.yahoo import YahooQuotes
 from app.services.current_quotes import CurrentQuotes
 from app.services.live_quotes import LiveQuotes
+from app.services.previous_closes import PreviousCloses
 from app.services.quotes import Quote
 
 
@@ -35,6 +38,13 @@ class FakeSource:
             raise self.error
         return {s: self.prices[s] for s in symbols if s in self.prices}
 
+    def fetch_past_closes(self, symbols):
+        self.calls.append(list(symbols))
+        if self.error:
+            raise self.error
+        days = [(date(2026, 12, 28), 41.0), (date(2026, 12, 29), 41.5), (date(2026, 12, 30), 42.0)]
+        return {s: days for s in symbols if s in self.prices}
+
 
 class Clock:
     def __init__(self, now=None):
@@ -48,7 +58,7 @@ class Clock:
 
 
 def yahoo(handler):
-    return YahooLiveQuotes(httpx.Client(transport=httpx.MockTransport(handler)))
+    return YahooQuotes(httpx.Client(transport=httpx.MockTransport(handler)))
 
 
 # Fonte
@@ -188,14 +198,21 @@ class FakeAssets:
 
 
 class FakeCloses:
-    def last(self, _market, assets):
-        return {a["symbol"]: Quote(D("41.63"), date(2026, 12, 29)) for a in assets}
+    """PETR4 está no banco; BOVA11 ainda não."""
+
+    before = None
+
+    def last(self, _market, assets, before=None):
+        self.before = before
+        close = Quote(D("41.63"), date(2026, 12, 29))
+        return {a["symbol"]: close for a in assets if a["symbol"] == "PETR4"}
 
 
-def current(source, clock=None, assets=None):
+def current(source, clock=None, assets=None, closes=None, is_on=True):
     clock = clock or Clock()
-    database = (assets or FakeAssets(), FakeCloses())
-    return CurrentQuotes(LiveQuotes(source, clock), lambda: database, now=clock.now)
+    database = (assets or FakeAssets(), closes or FakeCloses())
+    live = LiveQuotes(source, clock) if is_on else None
+    return CurrentQuotes(live, PreviousCloses(source, clock), lambda: database, now=clock.now)
 
 
 def test_delayed_price_with_the_change_of_the_day():
@@ -235,11 +252,74 @@ def test_the_database_is_not_opened_for_what_is_in_memory():
     assert assets.asked == [["PETR4"]]
 
 
+def test_turned_off_only_closes_of_earlier_days_are_told():
+    source, closes = FakeSource(PETR4="42", BOVA11="166", XXXX99="1"), FakeCloses()
+    quotes = current(source, closes=closes, is_on=False)
+    answer = quotes.get(["BOVA11", "PETR4", "XXXX99"])
+    assert [(q.symbol, q.kind, q.price, q.trade_date, q.source) for q in answer.quotes] == [
+        ("BOVA11", "close", 41.5, date(2026, 12, 29), "yahoo"),
+        ("PETR4", "close", 41.63, date(2026, 12, 29), "stored"),
+    ]
+    assert {q.traded_at for q in answer.quotes} == {None}
+    assert closes.before == date(2026, 12, 30)
+    # Só o que falta no banco e está cadastrado chega à fonte, uma vez.
+    quotes.get(["BOVA11", "PETR4"])
+    assert source.calls == [["BOVA11"]]
+    # Do meio-dia até as 8h do dia seguinte: o site não pergunta de minuto em minuto.
+    assert (answer.delay_minutes, answer.refresh_in_seconds) == (None, 20 * 3600)
+
+
+def test_the_partial_price_of_a_day_never_becomes_the_close_of_yesterday():
+    clock = Clock(brasilia(23, 30))
+    previous = PreviousCloses(FakeSource(PETR4="42"), clock)
+    assert previous.get(["PETR4"])["PETR4"][-1][0] == date(2026, 12, 29)
+    clock.advance(minutes=45)  # já é 31/12, com a leitura de ontem na memória
+    assert previous.get(["PETR4"])["PETR4"][-1][0] == date(2026, 12, 29)
+
+
+def test_without_the_source_an_asset_that_is_not_stored_is_left_out():
+    source = FakeSource(BOVA11="166")
+    source.error = MarketDataError("HTTP 429")
+    assert current(source, is_on=False).get(["BOVA11"]).quotes == []
+
+
+def test_yahoo_past_closes():
+    def handler(request):
+        assert request.url.params["range"] == "2y"
+        # 28 e 29/12/2026, às 10h; e uma barra sem fechamento.
+        days = [1798462800, 1798549200, 1798635600]
+        return httpx.Response(
+            200,
+            json={
+                "PETR4.SA": {"timestamp": days, "close": [41.63, 42.11, None]},
+                "BOVA11.SA": {"timestamp": days, "close": [1]},
+            },
+        )
+
+    assert yahoo(handler).fetch_past_closes(["PETR4", "BOVA11", "XXXX99"]) == {
+        "PETR4": [(date(2026, 12, 28), 41.63), (date(2026, 12, 29), 42.11)]
+    }
+
+
 class QuotesEndpointTests(ApiTestBase):
     def test_needs_a_session(self):
         from fastapi.testclient import TestClient
 
         self.assertEqual(TestClient(self.app).get("/api/v1/quotes?symbols=PETR4").status_code, 401)
+
+    def test_the_price_of_the_day_is_off_unless_configured(self):
+        from app.controllers.deps import get_live_quotes
+        from config import get_settings
+
+        for value, is_on in (("", False), ("true", True)):
+            env = {"SUPABASE_URL": "https://x.supabase.co"}
+            env |= {"B3_PRICES_OF_THE_DAY": value} if value else {}
+            with patch.dict(os.environ, env):
+                get_settings.cache_clear()
+                get_live_quotes.cache_clear()
+                self.assertEqual(get_live_quotes() is not None, is_on)
+        get_settings.cache_clear()
+        get_live_quotes.cache_clear()
 
     def test_answer_and_limits(self):
         from app.controllers.deps import get_current_quotes

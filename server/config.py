@@ -51,6 +51,9 @@ class Settings(BaseSettings):
         None  # fallback HS256 legado; prefira signing keys assimetricas
     )
     API_CORS_ORIGINS: str = "http://localhost:3000"  # separado por virgula; default dev Nuxt
+    # Mostra o preço do dia da B3, com 15 minutos de atraso. Desligado: só fechamentos de dias
+    # anteriores. A B3 exige contrato de distribuição para o preço do dia (ADR-0015).
+    B3_PRICES_OF_THE_DAY: bool = False
     API_VERSION: str = "0.1.0"
 
     # --- Firebase / Firestore (preferencias do usuario) ---

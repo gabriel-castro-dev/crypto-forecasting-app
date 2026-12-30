@@ -77,6 +77,11 @@ def session_open_or_next(now: datetime) -> date:
     return closes.index[closes.searchsorted(pd.Timestamp(now), side="right")].date()
 
 
+def is_session_open(now: datetime) -> bool:
+    opens_at, closes_at = session_hours(session_open_or_next(now))
+    return opens_at <= now < closes_at
+
+
 def last_session(market: Market, until: date, opened_by: datetime | None = None) -> date | None:
     """Last session up to ``until`` and, when given, already open at ``opened_by``."""
     if market is Market.CRYPTO:

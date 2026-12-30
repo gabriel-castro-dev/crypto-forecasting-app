@@ -72,6 +72,16 @@ describe('preço da B3', () => {
     wrapper.unmount()
   })
 
+  it('com o preço do dia desligado, pergunta uma vez e fica com o fechamento', async () => {
+    const close = { symbol: 'PETR4', kind: 'close', price: 40, trade_date: '2026-12-29', source: 'stored' }
+    get.mockResolvedValue({ market_open: true, delay_minutes: null, refresh_in_seconds: 72_000, quotes: [close] })
+    const wrapper = await open()
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(3_600_000)
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toBe('sem preço')
+  })
+
   it('com erro mantém o preço e espaça as tentativas; sem a rota, desiste', async () => {
     get.mockResolvedValueOnce(answer(41)).mockRejectedValue(new ApiError('network', 'fora'))
     const wrapper = await open()

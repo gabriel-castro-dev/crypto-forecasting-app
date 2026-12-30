@@ -1323,10 +1323,10 @@ export interface paths {
         };
         /**
          * List Quotes
-         * @description Preço atual de um ou mais ativos da B3, com o atraso da fonte.
+         * @description Preço de um ou mais ativos da B3: o último fechamento de um dia anterior (`kind=close`)
+         *     ou, se o servidor estiver configurado para isso, o do dia, com o atraso da fonte.
          *
-         *     Volte a perguntar só depois de `refresh_in_seconds`. Se a fonte não responder, vem o último
-         *     fechamento, com `kind=close`. Preço de cripto não passa por aqui: o site lê da Binance.
+         *     Volte a perguntar só depois de `refresh_in_seconds`. Preço de cripto não passa por aqui: o site lê da Binance.
          */
         get: operations["list_quotes_api_v1_quotes_get"];
         put?: never;
@@ -3731,9 +3731,10 @@ export interface components {
          * PositionOut
          * @description One asset held.
          *
-         *     ``price`` is the last stored close. An asset that has none yet, usually until the morning
-         *     after it enters the portfolio, gets the delayed price of the moment, with its time in
-         *     ``price_at``; ``price`` is ``null`` only when that is not available either. ``average_price`` and ``result_pct``
+         *     ``price`` is the close of ``price_date``, read from the source when the asset is not in
+         *     the database yet, usually until the morning after it enters the portfolio; it is ``null``
+         *     only when the source fails too. ``price_at`` has the time of a price of the day, and only
+         *     exists while the server is configured to show those. ``average_price`` and ``result_pct``
          *     are ``null`` when part of the units came without a price. ``has_missing_history`` tells
          *     that some sale was larger than the purchases known.
          */
@@ -3891,7 +3892,9 @@ export interface components {
          * @description Current price of one B3 asset, in BRL.
          *
          *     ``kind``: ``delayed`` is the last trade the source knows of, at ``traded_at``; ``close``
-         *     is the last stored close, used when the source did not answer, and has no time.
+         *     is the close of ``trade_date`` and has no time. While the prices of the day are turned off
+         *     in the server, every quote is the ``close`` of an earlier day. ``source`` is ``stored``
+         *     when the close came from the database.
          *     ``change_pct`` is in points, against ``previous_close``. Both are ``null`` until the asset
          *     trades today, and in a ``close``.
          */
@@ -3921,7 +3924,8 @@ export interface components {
         };
         /**
          * QuotesOut
-         * @description ``delay_minutes`` is how late the source publishes a trade.
+         * @description ``delay_minutes`` is how late the source publishes a trade; ``null`` while the prices of
+         *     the day are turned off, and then ``refresh_in_seconds`` waits for the next morning.
          *
          *     ``refresh_in_seconds`` is how long until a new price may exist: asking before that gives
          *     the same answer. It is a wait, not an instant, because device clocks may be wrong.
@@ -3929,7 +3933,7 @@ export interface components {
          */
         QuotesOut: {
             /** Delay Minutes */
-            delay_minutes: number;
+            delay_minutes?: number | null;
             /** Market Open */
             market_open: boolean;
             /** Quotes */

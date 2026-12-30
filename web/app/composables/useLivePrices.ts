@@ -53,7 +53,7 @@ function useB3Prices(symbols: MaybeRefOrGetter<readonly string[]>) {
       // Mudou a lista enquanto a resposta vinha: pergunta de novo, já.
       nextAt = asked === wanted.value ? Date.now() + answer.refresh_in_seconds * 1_000 : 0
       prices.value = fromQuotes(answer)
-      delayMinutes.value = answer.delay_minutes
+      delayMinutes.value = answer.delay_minutes ?? 0
       marketOpen.value = answer.market_open
     } catch (error) {
       // API publicada antes desta rota existir: não há o que tentar de novo.
