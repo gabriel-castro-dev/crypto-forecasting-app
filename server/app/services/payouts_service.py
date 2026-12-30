@@ -71,6 +71,7 @@ def _describe(row: dict, asset_class: str, today: date) -> dict:
         "record_date": date.fromisoformat(row["record_date"]),
         "ex_date": row["ex_date"],
         "payment_date": payment,
+        "approved_on": date.fromisoformat(row["approved_on"]) if row.get("approved_on") else None,
         "source": row["source"],
     }
 
