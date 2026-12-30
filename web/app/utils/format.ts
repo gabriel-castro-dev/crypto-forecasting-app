@@ -31,25 +31,6 @@ export function formatUtc(value: string | number | Date, opts: { withTime?: bool
   return s === EM_DASH ? s : `${s} UTC`
 }
 
-/** `há 12 min` · `há 6 h` · `há 31 h` · `há 3 d` (ux-spec §6). */
-export function formatAgo(value: string | number | Date, now: Date = new Date()): string {
-  const d = toDate(value)
-  if (Number.isNaN(d.getTime())) return EM_DASH
-  const diffMs = Math.max(0, now.getTime() - d.getTime())
-  const minutes = Math.floor(diffMs / 60_000)
-  if (minutes < 1) return 'agora'
-  if (minutes < 60) return `há ${minutes} min`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 48) return `há ${hours} h`
-  return `há ${Math.floor(hours / 24)} d`
-}
-
-export function hoursSince(value: string | number | Date, now: Date = new Date()): number {
-  const d = toDate(value)
-  if (Number.isNaN(d.getTime())) return Number.POSITIVE_INFINITY
-  return (now.getTime() - d.getTime()) / 3_600_000
-}
-
 /** Casas decimais adequadas à magnitude de um preço (113.512,3 · 0,2310 · 0,00001234). */
 export function priceDecimals(value: number): number {
   const abs = Math.abs(value)
@@ -70,18 +51,6 @@ export function formatNumber(value: number | null | undefined, decimals = 2, opt
   if (value < 0) return `−${body}`
   if (opts.sign && value > 0) return `+${body}`
   return body
-}
-
-export function formatPrice(value: number | null | undefined, opts: { sign?: boolean } = {}): string {
-  if (value === null || value === undefined || Number.isNaN(value)) return EM_DASH
-  return formatNumber(value, priceDecimals(value), opts)
-}
-
-/** Variação absoluta com as casas decimais do preço de referência (ex.: `+901,0` para BTC, `0,0000` para DOGE). */
-export function formatChange(change: number | null | undefined, referencePrice: number | null | undefined): string {
-  if (change === null || change === undefined || Number.isNaN(change)) return EM_DASH
-  const ref = referencePrice ?? change
-  return formatNumber(change, priceDecimals(ref === 0 ? 1 : ref), { sign: true })
 }
 
 /** Variação: `+1,84%` · `−0,62%` · `0,00%` (sem sinal quando não mudou). */

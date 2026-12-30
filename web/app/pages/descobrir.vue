@@ -1,14 +1,211 @@
 <script setup lang="ts">
-/** Descobrir provisório: a busca nova e a tabela de cripto da v3 (Design.md, seção 8). */
+import { until } from '@vueuse/core'
+import type { AssetListItem, Market } from '~/types/api'
+import { MARKET_OPTIONS } from '~/utils/assets'
+import { CLASS_OPTIONS, LIST_OPTIONS, PAGE_SIZE, readDiscoverQuery, writeDiscoverQuery, type DiscoverState } from '~/utils/discover'
+
+/** Descobrir: busca e listas do último dia fechado. Mercado, tipo, lista e busca ficam no endereço. */
 useHead({ title: 'Descobrir' })
+
+const route = useRoute()
+const router = useRouter()
+const state = computed(() => readDiscoverQuery(route.query))
+const { market, remember } = useDiscoverMarket(() => state.value.market)
+
+function change(patch: Partial<DiscoverState>) {
+  void router.replace({ path: '/descobrir', query: writeDiscoverQuery({ ...state.value, market: market.value, ...patch }) })
+}
+
+const marketChoice = computed({
+  get: () => market.value ?? 'b3',
+  set: (value: Market) => {
+    remember(value)
+    change({ market: value })
+  },
+})
+const assetClass = computed({ get: () => state.value.assetClass, set: value => change({ assetClass: value }) })
+const list = computed({ get: () => state.value.list, set: value => change({ list: value }) })
+
+const term = ref(state.value.q)
+watch(term, q => change({ q: q.trim() }))
+watch(() => state.value.q, (q) => {
+  if (q !== term.value.trim()) term.value = q
+})
+const search = useTemplateRef('search')
+function clearSearch() {
+  term.value = ''
+  search.value?.inputRef?.focus()
+}
+
+// ---------- Lista ----------
+const MAX_PER_REQUEST = 100
+const filters = computed(() => `${market.value}:${market.value === 'b3' ? assetClass.value : 'todos'}:${list.value}`)
+const shown = ref(PAGE_SIZE)
+watch(filters, () => {
+  shown.value = PAGE_SIZE
+}, { flush: 'sync' })
+
+const api = useApi()
+const assets = useApiData<{ total: number, items: AssetListItem[] }>(
+  () => `asset-list:${filters.value}:${shown.value}`,
+  async () => {
+    if (!market.value) {
+      // Quando o mercado for conhecido, a chave muda e outra leitura começa.
+      await until(market).not.toBeNull()
+      return null
+    }
+    const query = {
+      market: market.value,
+      list: list.value,
+      class: market.value === 'b3' && assetClass.value !== 'todos' ? assetClass.value : undefined,
+    }
+    const offsets = Array.from({ length: Math.ceil(shown.value / MAX_PER_REQUEST) }, (_, i) => i * MAX_PER_REQUEST)
+    const pages = await Promise.all(offsets.map(offset => api.get('/api/v1/assets/lists', {
+      params: { query: { ...query, offset, limit: Math.min(MAX_PER_REQUEST, shown.value - offset) } },
+    })))
+    return { total: pages[0]!.total, items: pages.flatMap(page => page.items) }
+  },
+  { keepPrevious: true },
+)
+const listLabel = computed(() => LIST_OPTIONS.find(option => option.value === list.value)!.label)
+const tradeDate = computed(() => assets.data.value?.items.reduce((latest, item) => (item.trade_date > latest ? item.trade_date : latest), ''))
+const behind = useMarketDelay()
+// Enquanto o mercado troca, a tabela ainda é do anterior.
+const shownMarket = computed(() => assets.data.value?.items[0]?.market ?? marketChoice.value)
+
+const EMPTY_TEXT = {
+  most_traded: 'Nenhum ativo deste tipo foi negociado no último dia fechado.',
+  gainers: 'Nenhum ativo com mais de 1 milhão negociado subiu no último dia fechado.',
+  losers: 'Nenhum ativo com mais de 1 milhão negociado caiu no último dia fechado.',
+}
 </script>
 
 <template>
   <div>
-    <ScreenHeader
-      title="Descobrir"
-      search
-    />
-    <LegacyMarket />
+    <ScreenHeader title="Descobrir">
+      <SegmentedControl
+        v-if="market"
+        v-model="marketChoice"
+        :options="MARKET_OPTIONS"
+        label="Mercado"
+      />
+    </ScreenHeader>
+
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-5">
+      <UInput
+        ref="search"
+        v-model="term"
+        type="search"
+        icon="i-lucide-search"
+        :placeholder="marketChoice === 'b3' ? 'Nome ou código, como ITUB4' : 'Nome ou código, como BTC'"
+        aria-label="Buscar ativo por nome ou código"
+        autocomplete="off"
+        maxlength="40"
+        :ui="{ base: 'min-h-13 text-base [&::-webkit-search-cancel-button]:hidden', trailing: 'pe-1' }"
+      >
+        <template
+          v-if="term"
+          #trailing
+        >
+          <UButton
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-x"
+            aria-label="Limpar busca"
+            @click="clearSearch"
+          />
+        </template>
+      </UInput>
+
+      <DiscoverSearchResults
+        v-if="term.trim()"
+        :term="term"
+        @clear="clearSearch"
+      />
+
+      <template v-else>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <SegmentedControl
+            v-if="marketChoice === 'b3'"
+            v-model="assetClass"
+            :options="CLASS_OPTIONS"
+            label="Tipo de ativo"
+          />
+          <label class="ml-auto flex items-center gap-2 text-[0.9375rem] text-toned max-md:ml-0">
+            Mostrar
+            <USelect
+              v-model="list"
+              :items="LIST_OPTIONS"
+              class="min-w-44"
+              :ui="{ base: 'min-h-11 text-base bg-surface text-default ring-strong' }"
+            />
+          </label>
+        </div>
+
+        <DataState
+          :source="assets"
+          loading-label="Carregando a lista…"
+          error-title="Não conseguimos carregar a lista"
+          unavailable-title="As listas do mercado ainda não estão disponíveis"
+        >
+          <template #skeleton>
+            <div class="ic-panel grid gap-6 p-5">
+              <USkeleton
+                v-for="i in 8"
+                :key="i"
+                class="h-10 w-full"
+              />
+            </div>
+          </template>
+          <template #default="{ data }">
+            <EmptyState
+              v-if="!data.items.length"
+              title="Nada nesta lista"
+              :description="EMPTY_TEXT[list]"
+            />
+            <div
+              v-else
+              class="grid grid-cols-[minmax(0,1fr)] gap-4"
+            >
+              <DiscoverAssetTable
+                :market="shownMarket"
+                :items="data.items"
+                :caption="listLabel"
+              />
+              <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                <DataDate
+                  :trade-date="tradeDate"
+                  :stale="shownMarket === 'b3' && behind > 0"
+                  :sessions-behind="behind"
+                />
+                <p class="ic-meta">
+                  {{ data.items.length }} de {{ data.total }} ativos
+                </p>
+              </div>
+              <p
+                v-if="shownMarket === 'crypto' || list !== 'most_traded'"
+                class="ic-meta -mt-3"
+              >
+                <template v-if="shownMarket === 'crypto'">
+                  Em cripto, o dia fecha às 21h de Brasília.
+                </template>
+                <template v-if="list !== 'most_traded'">
+                  Só entram ativos com mais de {{ shownMarket === 'b3' ? 'R$' : 'US$' }} 1 milhão negociado no dia.
+                </template>
+              </p>
+              <UButton
+                v-if="data.items.length < data.total"
+                class="justify-self-center"
+                color="neutral"
+                variant="outline"
+                label="Mostrar mais"
+                :loading="assets.updating.value"
+                @click="shown += PAGE_SIZE"
+              />
+            </div>
+          </template>
+        </DataState>
+      </template>
+    </div>
   </div>
 </template>
