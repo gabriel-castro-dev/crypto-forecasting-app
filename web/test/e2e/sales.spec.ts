@@ -45,7 +45,7 @@ test('pela Carteira: mês atual, setas pelo teclado, lista de meses e valores oc
   await signedIn(page)
   await page.goto('/carteira')
   await expect(page.getByRole('link', { name: /Vendas e imposto.*4\.210,00/ })).toBeVisible()
-  await page.getByRole('link', { name: /Vendas e imposto/ }).click()
+  await page.getByRole('link', { name: 'Vendas e imposto', exact: true }).click()
 
   await expect(page.getByText(/Você vendeu R\$\s4\.210,00 em ações até agora, em/)).toBeVisible()
   await expect(page.getByText('Dentro do limite', { exact: true })).toBeVisible()

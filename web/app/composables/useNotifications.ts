@@ -1,7 +1,7 @@
 import type { InjectionKey } from 'vue'
 import { ruleChanges } from '#build/mudancas'
 import type { Holdings } from '~/utils/rule-changes'
-import { noticeGroups, withRuleChange, type Notifications } from '~/utils/notifications'
+import { noticeGroups, withRuleChange } from '~/utils/notifications'
 
 /** A API aceita até 50 chaves por vez. */
 const KEYS_PER_CALL = 50
@@ -15,7 +15,7 @@ function createNotifications() {
 
   const source = useApiData('portfolio:notifications', async () => {
     const [bell, positions] = await Promise.all([
-      api.get('/api/v1/notifications') as Promise<Notifications>,
+      api.get('/api/v1/notifications'),
       ruleChanges.length ? positionsOf().catch(() => []) : [],
     ])
     return { bell, positions }
