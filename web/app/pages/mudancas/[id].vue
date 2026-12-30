@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ruleChanges } from '#build/mudancas'
-import { boldParts, fullDate, ruleChangeImpact, ruleChangeSections } from '~/utils/rule-changes'
+import { boldParts, CHANGES_OPENED_KEY, fullDate, noticeVersion, ruleChangeImpact, ruleChangeSections } from '~/utils/rule-changes'
 
 /** Um aviso: isso me afeta? O que faço? */
 const route = useRoute('mudancas-id')
@@ -12,9 +12,9 @@ const portfolio = usePortfolioSummary()
 const symbols = computed(() => (change ? ruleChangeImpact(change, { positions: portfolio.data.value?.summary?.positions ?? [] }).symbols : []))
 const sections = computed(() => (change ? ruleChangeSections(change, { withNote: !symbols.value.length }) : []))
 
-const { markOpened } = useChangesOpened()
+const opened = useDeviceList(CHANGES_OPENED_KEY)
 onMounted(() => {
-  if (change) markOpened(change)
+  if (change) opened.add(noticeVersion(change))
 })
 
 useHead({ title })

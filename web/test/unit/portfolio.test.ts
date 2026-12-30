@@ -5,10 +5,11 @@ import { dropCopies, readCopy, writeCopy } from '../../app/utils/local-copy'
 import { monthName, nextStep, type OrderToAnswer } from '../../app/utils/next-step'
 import { classWeights, incomeAmounts, incomeYear, isEmptyPortfolio, sortPositions, splitUpcoming, taxNote } from '../../app/utils/portfolio'
 import { approximate, drawdownText, riskHeadline, sectorRows, weightText } from '../../app/utils/risk-text'
+import { splitEntry } from '../../app/utils/splits'
 import { whatChanged } from '../../app/utils/what-changed'
 import type { RuleChange } from '../../app/utils/rule-changes'
 import type { NewsHighlights } from '../../app/types/news'
-import type { Income, PortfolioSignal, Position, Risk, Summary } from '../../app/types/portfolio'
+import type { Income, MissingSplit, PortfolioSignal, Position, Risk, Summary } from '../../app/types/portfolio'
 
 const NOW = new Date('2026-12-30T12:00:00Z')
 
@@ -25,6 +26,8 @@ const income = (over: Partial<Income> = {}): Income => ({
 const signal = (over: Partial<PortfolioSignal> = {}): PortfolioSignal => ({
   symbol: 'WEGE3', name: 'WEG', kind: 'risk_up', reason_values: {}, date: '2026-12-29', horizon_sessions: 5, is_fallback: false, is_new: true, ...over,
 })
+
+const split = (over: Partial<MissingSplit>): MissingSplit => ({ symbol: 'MGLU3', name: 'Magazine Luiza', kind: 'split', ex_date: '2026-12-10', ratio: 2, quantity_before: 100, quantity_after: 200, entry_quantity: 100, ...over })
 
 describe('próximo passo', () => {
   const unrecognized = [{ source_symbol: 'ELET3', quantity: 40, first_date: '2021-03-10' }]
@@ -56,6 +59,17 @@ describe('próximo passo', () => {
     expect(nextStep({ summary: due('2026-12-30'), salesResolved: '2026-10', now: NOW })?.kind).toBe('sales')
     expect(nextStep({ summary: due('2026-12-30'), salesResolved: '2026-11', now: NOW })?.kind).toBe('unrecognized')
     expect(nextStep({ summary: due('2026-12-29'), now: NOW })?.kind).toBe('unrecognized')
+  })
+  it('desdobramento não lançado vem antes da quantidade que não bate; "Já está certo" esconde', () => {
+    const missing_splits = [split({})]
+    const at = summary({ open_issues: { unrecognized: [], differences, missing_splits } })
+    expect(nextStep({ summary: at, now: NOW })).toEqual({ kind: 'split', items: missing_splits })
+    expect(nextStep({ summary: at, splitsSettled: ['MGLU3@2026-12-10'], now: NOW })?.kind).toBe('difference')
+    expect(nextStep({ summary: summary({ open_issues: { unrecognized, differences, missing_splits } }), now: NOW })?.kind).toBe('unrecognized')
+  })
+  it('o ajuste segue o que o servidor pediu; sem unidade inteira, zera o ativo', () => {
+    expect(splitEntry(split({}))).toMatchObject({ symbol: 'MGLU3', kind: 'split', quantity: 100, trade_date: '2026-12-10' })
+    expect(splitEntry(split({ kind: 'reverse_split', ratio: 0.1, quantity_before: 5, quantity_after: 0, entry_quantity: 0 }))).toMatchObject({ kind: 'adjustment', quantity: -5 })
   })
   it('carteira criada e vazia ainda é "sem carteira"', () => {
     expect(isEmptyPortfolio(summary({ positions: [], last_transaction_date: null }))).toBe(true)

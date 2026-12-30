@@ -182,6 +182,41 @@ test('próximo passo leva à diferença e "Usar 200" resolve', async ({ page, ap
   expect(adjusted).toBe(1)
 })
 
+test('desdobramento não lançado: o aviso explica, o ajuste entra uma vez só e "Já está certo" esconde', async ({ page, api }) => {
+  withPortfolio(api)
+  const missing = { symbol: 'ITUB4', name: 'Itaú Unibanco', kind: 'split', ex_date: day(-20), ratio: 2, quantity_before: 200, quantity_after: 400, entry_quantity: 200 }
+  api.answers[`GET ${PORTFOLIO}/summary`] = { ...summary, open_issues: { unrecognized: [], differences: [], missing_splits: [missing, { ...missing, symbol: 'WEGE3' }] } }
+  const sent: object[] = []
+  api.answers[`POST ${PORTFOLIO}/transactions`] = async (route: Route) => {
+    sent.push(route.request().postDataJSON())
+    if (sent.length === 1) return route.abort()
+    api.answers[`GET ${PORTFOLIO}/summary`] = { ...summary, open_issues: { unrecognized: [], differences: [], missing_splits: [{ ...missing, symbol: 'WEGE3' }] } }
+    await reply(201, {})(route)
+  }
+  await signedIn(page)
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'O valor de 2 ativos pode estar errado' })).toBeVisible()
+  await expect(page.getByText(/até você importar o arquivo da B3 de novo ou lançar o ajuste/)).toBeVisible()
+  await page.getByRole('link', { name: 'Conferir' }).click()
+  await expect(page.getByRole('heading', { name: /^ITUB4 teve um desdobramento em/ })).toBeVisible()
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+  expect(violations.map(v => v.id)).toEqual([])
+  await page.getByRole('button', { name: 'Lançar o ajuste' }).click()
+  await expect(page.getByRole('alert')).toContainText('Não sabemos se foi salvo')
+  await page.getByRole('button', { name: 'Lançar o ajuste' }).click()
+  await expect(page.getByText('Ajuste de ITUB4 lançado.')).toBeVisible()
+  expect(sent[0]).toMatchObject({ symbol: 'ITUB4', kind: 'split', quantity: 200, trade_date: missing.ex_date })
+  expect(sent[0]).not.toHaveProperty('portfolioId')
+  expect(sent[1]).toEqual(sent[0])
+
+  await expect(page.getByRole('heading', { name: /^WEGE3 teve um desdobramento em/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Já está certo' }).click()
+  await expect(page).toHaveURL(/\/carteira$/)
+  await page.goto('/')
+  await expect(page.getByText('R$ 38.886,90')).toBeVisible()
+  await expect(page.getByRole('heading', { name: /pode estar errado/ })).toHaveCount(0)
+})
+
 test('lançar pelo teclado, com recusa da API, corrigir e excluir', async ({ page, api }) => {
   withPortfolio(api)
   const itub = { market: 'b3', symbol: 'ITUB4', name: 'Itaú Unibanco', asset_class: 'stock', currency: 'BRL', forecast_enabled: true }

@@ -1,7 +1,8 @@
 import type { components } from '~/types/openapi'
-import type { Difference, Summary, Unrecognized } from '~/types/portfolio'
+import type { Difference, MissingSplit, Summary, Unrecognized } from '~/types/portfolio'
 import { dayOf } from './br-format'
 import { isEmptyPortfolio } from './portfolio'
+import { splitId } from './splits'
 
 /**
  * Ordem preparada, como vem de `GET /orders`: `handed_off` ainda vale; `expired` venceu e só é
@@ -16,6 +17,7 @@ export type NextStep
     | { kind: 'expired-order', order: OrderToAnswer }
     | { kind: 'sales', month: string, deadline: string }
     | { kind: 'unrecognized', items: Unrecognized[] }
+    | { kind: 'split', items: MissingSplit[] }
     | { kind: 'difference', items: Difference[] }
     | { kind: 'outdated', since: string }
 
@@ -31,9 +33,11 @@ export function nextStep(input: {
   unchangedUntil?: string | null
   /** Mês de vendas que a pessoa marcou com "Já resolvi". */
   salesResolved?: string | null
+  /** Desdobramentos que a pessoa marcou com "Já está certo". */
+  splitsSettled?: readonly string[]
   now?: Date
 }): NextStep | null {
-  const { summary, orders = [], unchangedUntil = null, salesResolved = null, now = new Date() } = input
+  const { summary, orders = [], unchangedUntil = null, salesResolved = null, splitsSettled = [], now = new Date() } = input
   if (!summary || isEmptyPortfolio(summary)) return { kind: 'start' }
 
   const waiting = orders.find(order => order.state === 'handed_off' && order.needs_answer)
@@ -41,10 +45,13 @@ export function nextStep(input: {
   const expired = orders.find(order => order.state === 'expired' && order.needs_answer)
   if (expired) return { kind: 'expired-order', order: expired }
 
-  const { unrecognized, differences, sales_deadline: due } = summary.open_issues
+  const { unrecognized, differences, missing_splits: missing = [], sales_deadline: due } = summary.open_issues
   // A cópia do aparelho pode ser de antes do prazo.
   if (due && due.month !== salesResolved && due.deadline >= dayOf(now)) return { kind: 'sales', ...due }
   if (unrecognized.length) return { kind: 'unrecognized', items: unrecognized }
+  // Antes da quantidade que não bate: costuma ser a causa dela.
+  const splits = missing.filter(split => !splitsSettled.includes(splitId(split)))
+  if (splits.length) return { kind: 'split', items: splits }
   if (differences.length) return { kind: 'difference', items: differences }
 
   // Ordem executada vira lançamento, então a última data já conta com ela.

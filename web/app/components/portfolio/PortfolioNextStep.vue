@@ -3,6 +3,7 @@ import { formatDay, formatMoney } from '~/utils/br-format'
 import { formatUnits } from '~/utils/br-number'
 import type { NextStep } from '~/utils/next-step'
 import { monthName } from '~/utils/next-step'
+import { SPLIT_NOUN } from '~/utils/splits'
 
 /** A faixa de próximo passo. A regra que escolhe o passo está em `utils/next-step.ts`. */
 const props = withDefaults(defineProps<{
@@ -95,6 +96,27 @@ const orderText = computed(() => {
       <UButton
         to="/carteira/conferir"
         label="Resolver"
+      />
+    </template>
+  </AppNotice>
+
+  <AppNotice
+    v-else-if="props.step.kind === 'split'"
+    kind="next"
+    icon="i-lucide-scale"
+    :title="props.step.items.length === 1 ? `O valor de ${props.step.items[0]!.symbol} pode estar errado` : `O valor de ${props.step.items.length} ativos pode estar errado`"
+  >
+    <b translate="no">{{ props.step.items[0]!.symbol }}</b> teve {{ SPLIT_NOUN[props.step.items[0]!.kind] }} em {{ formatDay(props.step.items[0]!.ex_date) }}
+    que não está na sua carteira. O valor pode estar errado até você importar o arquivo da B3 de novo ou lançar o ajuste.
+    <template #actions>
+      <UButton
+        to="/carteira/conferir"
+        label="Conferir"
+      />
+      <UButton
+        to="/carteira/importar"
+        variant="ghost"
+        label="Importar da B3"
       />
     </template>
   </AppNotice>

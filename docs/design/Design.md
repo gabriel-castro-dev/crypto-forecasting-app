@@ -43,10 +43,11 @@ Mostrar **no máximo um**, o primeiro que for verdade:
 | 3 | Ordem preparada que venceu, perguntada **uma única vez** | Esta ordem venceu. Você chegou a executar? | Já executei · Não executei |
 | 4 | Mês fechado com ganho a apurar e prazo ainda aberto (fase 6) | Suas vendas de novembro tiveram ganho | Ver vendas · Já resolvi |
 | 5 | Ativo não reconhecido deixado para depois | Um ativo precisa de você | Resolver |
-| 6 | Quantidade diferente da informada pela B3 | Uma quantidade não bate | Conferir |
-| 7 | Último lançamento há mais de 45 dias e nenhuma ordem executada depois | Sua carteira mudou desde novembro? | Atualizar carteira · Não mudou |
+| 6 | Desdobramento, grupamento ou bonificação que não está na carteira | O valor de MGLU3 pode estar errado | Conferir · Importar da B3 |
+| 7 | Quantidade diferente da informada pela B3 | Uma quantidade não bate | Conferir |
+| 8 | Último lançamento há mais de 45 dias e nenhuma ordem executada depois | Sua carteira mudou desde novembro? | Atualizar carteira · Não mudou |
 
-"Não mudou" esconde o passo 7 por 45 dias. Dado atrasado **não** é próximo passo, porque a pessoa não pode resolver: aparece na linha de data (seção 9).
+"Não mudou" esconde o passo 8 por 45 dias. Dado atrasado **não** é próximo passo, porque a pessoa não pode resolver: aparece na linha de data (seção 9).
 
 ### O que mudou no seu dinheiro
 
@@ -313,7 +314,7 @@ Arquivos em `mockups/v4/{nome}-{desktop|celular}-{claro|escuro}.png`; protótipo
 | Ativo, modo avançado | `ativo-avancado` | | Acrescenta velas, médias, IFR, indicadores e a previsão em números. A chave vale para todos os ativos e fica nas preferências. Nada do modo simples some |
 | Carteira `/carteira?aba=` | `carteira`, `-desempenho`, `-proventos`, `-raio-x` | O que tenho e como vai? | Valor sempre no topo. Posições ordenadas por valor. "Adicionar" abre duas opções (`carteira-adicionar`): "Lançar compra ou venda" e "Atualizar pelo arquivo da B3". Menu no desktop, folha no celular. No celular, a frase "Resultado desde a compra, sem proventos" fica acima da lista |
 | Importar `/carteira/importar` | `importar`, `importar-conferir`, `carteira-importada` | Como trago minha carteira? | Escolher já envia. Aceita vários arquivos de uma vez, de Movimentação e de Posição; o tipo é detectado e a prévia é uma só. Ativo não reconhecido não impede importar o resto e volta como próximo passo. No celular, "Escolha o arquivo", sem falar em soltar |
-| Diferença `/carteira/conferir` | `importar-diferenca` | Por que não bate? | Título "Conferir carteira": o aviso logo abaixo diz o problema. Aparece quando o arquivo de Posição informa quantidade diferente da calculada. Uma diferença por vez. "Usar 200" cria um lançamento de ajuste pelo preço médio atual, marcado como ajuste |
+| Diferença `/carteira/conferir` | `importar-diferenca` | Por que não bate? | Título "Conferir carteira": o aviso logo abaixo diz o problema. Aparece quando o arquivo de Posição informa quantidade diferente da calculada. Uma diferença por vez. "Usar 200" cria um lançamento de ajuste pelo preço médio atual, marcado como ajuste. Desdobramento não lançado vem antes: mostra quantas unidades a pessoa tinha e quantas terá, com "Lançar o ajuste", "Importar da B3" e "Já está certo", que esconde o aviso só naquele aparelho |
 | Lançar compra ou venda `/carteira/lancar?symbol=` | `cadastro-manual` | | Data começa em hoje. "Já tenho" pede quantidade e preço médio, sem data. A mesma tela edita e exclui lançamento |
 | Ordens `/ordens?tipo=` | `ordens`, `ordens-simuladas` | O que está pendente? | Abas "Para a corretora" e "Simulação". Abre em "Para a corretora" se houver pendência; senão, na última usada |
 | Nova ordem `/ordens/nova?market=&symbol=&side=&modo=simular\|preparar` | `ordem-nova`, `ordem-nova-preparar`, `ordem-nova-cripto` | Quanto custa e o que muda? | Um formulário para os dois modos; trocar o modo mantém os dados. O resumo se atualiza a cada mudança e é a confirmação. Abre com um lote (100 ações, 1 cota ou BDR) ou, na venda, com o que a pessoa tem; com valores ocultos, a posição não é preenchida. Compra em cripto abre em dólar. "Definir um limite" abre com o último preço e validade de 10 dias; se cair em fim de semana, a sexta antes. Na simulação, quem tem carteira vê também "Se fosse de verdade, ITUB4 iria de 19,8% para 27,0% da sua carteira" |
@@ -537,6 +538,7 @@ Português do Brasil, frase curta, "você". Botão começa com verbo e diz o res
 | Provento sem imposto calculado | R$ 18,40 antes do imposto |
 | Diferença com a B3 | ITUB4: calculamos 180, a B3 informa 200. Pode faltar uma compra antiga, uma bonificação ou uma transferência entre corretoras. |
 | Ativo não reconhecido | Não reconhecemos o código ELET3. Se deixar para depois, importamos o resto e perguntamos de novo no Início. |
+| Desdobramento não lançado | MGLU3 teve um desdobramento em 10/12 que não está na sua carteira. O valor pode estar errado até você importar o arquivo da B3 de novo ou lançar o ajuste. |
 | Data atrasada | Preços parados em 23/12, 2 pregões atrás. O valor pode ter mudado. |
 | Cripto | Atualizado hoje, 09:00 |
 | Previsão | É um cenário, não uma promessa. |
