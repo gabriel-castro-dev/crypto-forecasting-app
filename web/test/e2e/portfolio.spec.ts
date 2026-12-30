@@ -102,6 +102,26 @@ test('importar: linha parecida com uma ordem executada aparece logo e diz a data
   expect(violations.map(v => v.id)).toEqual([])
 })
 
+test('importar: a renda fixa aparece na conferência, com o motivo do que ficou de fora', async ({ page, api }) => {
+  withPortfolio(api)
+  const line = { movement_date: '2020-12-01', kind: 'application', code: 'CDB0000TEST', name: 'CDB Banco Fictício', amount: 500 }
+  api.answers[`POST ${PORTFOLIO}/imports/preview`] = {
+    ...preview, new: 0, existing: 9, unrecognized: 0, lines: [], unrecognized_symbols: [],
+    files: [{ file_name: 'movimentacao.xlsx', report_type: 'movements', ignored: 2, left_out: [{ reason: 'Troca de corretora: a quantidade não muda', count: 2, rows: [3, 4] }], rejected: [] }],
+    fixed_income: { new: 1, existing: 0, reported: 0, lines: [line] },
+  }
+  await signedIn(page)
+  await page.goto('/carteira/importar')
+  await pickFiles(page, [xlsx('movimentacao.xlsx')])
+  await expect(page.getByRole('heading', { name: '1 lançamento novo' })).toBeFocused()
+  await expect(page.getByText('Aplicação · CDB Banco Fictício')).toBeVisible()
+  await page.getByText('2 linhas ficaram de fora').click()
+  await expect(page.getByText('2 linhas: Troca de corretora: a quantidade não muda.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Importar 1' })).toBeEnabled()
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+  expect(violations.map(v => v.id)).toEqual([])
+})
+
 test('importação indisponível não culpa o arquivo', async ({ page, api }) => {
   api.answers['GET /portfolios'] = reply(503, { detail: 'Carteira ainda não disponível.' })
   await signedIn(page)
