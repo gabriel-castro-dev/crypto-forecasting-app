@@ -17,6 +17,8 @@ from app.repositories.daily_bars_repository import DailyBarsRepository
 from app.repositories.features_repository import FeaturesRepository
 from app.repositories.forecast_repository import ForecastRepository
 from app.repositories.freshness_repository import FreshnessRepository
+from app.repositories.fund_quotes_repository import FundQuotesRepository
+from app.repositories.funds_repository import FundsRepository
 from app.repositories.klines_repository import KlinesRepository
 from app.repositories.market_sessions_repository import MarketSessionsRepository
 from app.repositories.news_repository import NewsRepository
@@ -31,6 +33,7 @@ from app.services.asset_catalog import AssetCatalog
 from app.services.asset_forecasts import AssetForecasts
 from app.services.asset_indicators import AssetIndicators
 from app.services.firebase_identity import FirebaseIdentityService
+from app.services.funds_service import FundsService
 from app.services.news_service import NewsService
 from app.services.orders_service import OrdersService
 from app.services.payouts_service import PayoutsService
@@ -222,10 +225,31 @@ def get_portfolio_service(
 PortfolioServiceDep = Annotated[PortfolioService, Depends(get_portfolio_service)]
 
 
+def get_funds_repo(supabase: SupabaseDep) -> FundsRepository:
+    return FundsRepository(supabase=supabase)
+
+
+FundsRepoDep = Annotated[FundsRepository, Depends(get_funds_repo)]
+
+
+def get_funds_service(
+    supabase: SupabaseDep, portfolios: PortfolioRepoDep, funds: FundsRepoDep
+) -> FundsService:
+    return FundsService(portfolios, funds, FundQuotesRepository(supabase=supabase))
+
+
+FundsServiceDep = Annotated[FundsService, Depends(get_funds_service)]
+
+
 def get_portfolio_import_service(
-    supabase: SupabaseDep, portfolios: PortfolioRepoDep, service: PortfolioServiceDep
+    supabase: SupabaseDep,
+    portfolios: PortfolioRepoDep,
+    service: PortfolioServiceDep,
+    funds: FundsServiceDep,
 ) -> PortfolioImportService:
-    return PortfolioImportService(portfolios, AssetsRepository(supabase=supabase), service)
+    return PortfolioImportService(
+        portfolios, AssetsRepository(supabase=supabase), service, funds=funds
+    )
 
 
 def get_orders_repo(supabase: SupabaseDep) -> OrdersRepository:
@@ -274,8 +298,9 @@ def get_account_service(
     preferences: PreferencesRepoDep,
     identity: FirebaseIdentityDep,
     orders: OrdersRepoDep,
+    funds: FundsRepoDep,
 ) -> AccountService:
-    return AccountService(portfolios, preferences, identity, orders)
+    return AccountService(portfolios, preferences, identity, orders, funds)
 
 
 PortfolioImportServiceDep = Annotated[PortfolioImportService, Depends(get_portfolio_import_service)]

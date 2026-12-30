@@ -1,16 +1,20 @@
-"""Preview and import of B3 reports. The files exist only in memory, during the request."""
+"""Preview and import of B3 reports and fund statements, kept only in memory."""
 
 import threading
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
 from app.market_data.models import Market
 from app.portfolio.b3_format import RENAMED
-from app.portfolio.b3_statement import Statement, StatementError, read_statement
+from app.portfolio.b3_statement import RejectedRow, Statement, StatementError, read_statement
 from app.portfolio.importing import ImportPlan, plan_import
+from app.portfolio.inter_funds import FundStatement, read_fund_statement
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.schemas import portfolio as out
+from app.schemas.funds import FundChoiceIn
+from app.services.funds_service import FundsService
 from app.services.portfolio_service import (
     PortfolioError,
     PortfolioService,
@@ -35,19 +39,29 @@ class PortfolioImportService:
         assets: AssetsRepository,
         service: PortfolioService,
         today: date | None = None,
+        funds: FundsService | None = None,
     ):
         self._portfolios = portfolios
         self._assets = assets
         self._service = service
+        self._funds = funds
         self._today = today or datetime.now(_BRASILIA).date()
 
     def preview(
-        self, portfolio_id: str, files: list[UploadedFile], resolutions: list[out.ResolutionIn]
+        self,
+        portfolio_id: str,
+        files: list[UploadedFile],
+        resolutions: list[out.ResolutionIn],
+        fund_choices: Sequence[FundChoiceIn] = (),
     ) -> out.ImportPreviewOut:
         """Tell what the files would add, writing nothing."""
         self._service.require_real(portfolio_id)
-        reports, statements = self._read(files)
+        reports, statements, fund_statements = self._read(files)
         plan = self._plan(portfolio_id, statements, self._service.chosen_assets(resolutions))
+        # Sem extrato de fundos, nada consulta as tabelas deles, que podem ainda não existir.
+        funds = fund_statements and self._funds.describe_import(
+            self._funds.plan_import(portfolio_id, fund_statements, fund_choices)
+        )
         symbols = {
             row["id"]: row["symbol"] for row in self._assets.find_by_ids(set(plan.assets.values()))
         }
@@ -69,10 +83,15 @@ class PortfolioImportService:
                 for t in sorted(plan.new, key=lambda t: t.trade_date, reverse=True)
             ],
             unrecognized_symbols=unrecognized_rows(plan.unknown),
+            funds=funds,
         )
 
     def run(
-        self, portfolio_id: str, files: list[UploadedFile], resolutions: list[out.ResolutionIn]
+        self,
+        portfolio_id: str,
+        files: list[UploadedFile],
+        resolutions: list[out.ResolutionIn],
+        fund_choices: Sequence[FundChoiceIn] = (),
     ) -> out.ImportResultOut:
         """Write what the preview showed. One refused file refuses the whole import.
 
@@ -80,16 +99,24 @@ class PortfolioImportService:
             PortfolioError: When some file cannot be used.
         """
         self._service.require_real(portfolio_id)
-        reports, statements = self._read(files)
+        reports, statements, fund_statements = self._read(files)
         refused = next((report.error for report in reports if report.error), None)
         if refused:
             raise PortfolioError(refused)
         chosen = self._service.chosen_assets(resolutions)
         plan = self._plan(portfolio_id, statements, chosen)
+        # Antes de gravar a planilha: se os fundos falharem aqui, nada entra pela metade.
+        funds = fund_statements and self._funds.plan_import(
+            portfolio_id, fund_statements, fund_choices
+        )
         rejected = sum(len(report.rejected) for report in reports)
         saved = {"batch_id": None, "imported": 0}
         if not plan.is_empty:
             saved = self._portfolios.save_import(portfolio_id, plan, rejected)
+        fund_movements = 0
+        if funds:
+            stored = self._funds.save_import(portfolio_id, funds, rejected, saved["batch_id"])
+            saved["batch_id"], fund_movements = stored["batch_id"], stored["imported"]
         # A resposta vale também para o que ficou esperando de importações anteriores.
         self._portfolios.resolve_symbols(portfolio_id, chosen)
         return out.ImportResultOut(
@@ -98,6 +125,7 @@ class PortfolioImportService:
             existing=plan.existing,
             unrecognized=len(plan.pending),
             rejected=rejected,
+            fund_movements=fund_movements,
         )
 
     def _plan(
@@ -114,14 +142,30 @@ class PortfolioImportService:
             chosen,
         )
 
-    def _read(self, files: list[UploadedFile]) -> tuple[list[out.ImportFileOut], list[Statement]]:
-        reports, statements = [], []
+    def _read(
+        self, files: list[UploadedFile]
+    ) -> tuple[list[out.ImportFileOut], list[Statement], list[FundStatement]]:
+        reports, statements, fund_statements = [], [], []
         for file in files:
+            is_pdf = file.name.lower().endswith(".pdf")
             try:
                 with _reading:
-                    statement = read_statement(file.name, file.content, self._today)
+                    if is_pdf:
+                        fund_statement = read_fund_statement(file.name, file.content, self._today)
+                    else:
+                        statement = read_statement(file.name, file.content, self._today)
             except StatementError as error:
                 reports.append(out.ImportFileOut(file_name=file.name, error=str(error)))
+                continue
+            if is_pdf:
+                fund_statements.append(fund_statement)
+                reports.append(
+                    out.ImportFileOut(
+                        file_name=file.name,
+                        report_type="funds",
+                        rejected=_rejected(fund_statement.rejected),
+                    )
+                )
                 continue
             statements.append(statement)
             reports.append(
@@ -129,10 +173,11 @@ class PortfolioImportService:
                     file_name=file.name,
                     report_type=statement.report,
                     ignored=statement.ignored,
-                    rejected=[
-                        out.ImportRowErrorOut(row=r.row, reason=r.reason)
-                        for r in statement.rejected
-                    ],
+                    rejected=_rejected(statement.rejected),
                 )
             )
-        return reports, statements
+        return reports, statements, fund_statements
+
+
+def _rejected(rows: list[RejectedRow]) -> list[out.ImportRowErrorOut]:
+    return [out.ImportRowErrorOut(row=r.row, reason=r.reason) for r in rows]

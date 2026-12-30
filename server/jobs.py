@@ -13,6 +13,7 @@ from app.ingestion.b3_daily import ingest_bars, ingest_benchmark
 from app.ingestion.b3_events import ingest_events
 from app.ingestion.b3_registry import refresh_registry
 from app.ingestion.b3_universe import refresh_universe
+from app.ingestion.funds import ingest_funds
 from app.ingestion.klines import ingest_klines
 from app.ingestion.simulated_orders import BarsReader, settle_simulations
 from app.ingestion.tickers import ingest_orderbook_tickers, ingest_ticker_24hr
@@ -23,6 +24,7 @@ from app.market_data.providers.b3 import B3Registry
 from app.market_data.providers.bcb import BcbCdi
 from app.market_data.providers.brapi import BrapiCatalog
 from app.market_data.providers.cvm import CvmPayoutNotices
+from app.market_data.providers.cvm_funds import CvmFunds
 from app.market_data.providers.fnet import FnetPayoutNotices
 from app.market_data.providers.yahoo import YahooDailyBars, YahooIbovespa
 from app.news.collect import collect_news
@@ -34,6 +36,7 @@ from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.corporate_events_repository import CorporateEventsRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
 from app.repositories.errors import is_missing_table
+from app.repositories.fund_quotes_repository import FundQuotesRepository
 from app.repositories.ingestion_runs_repository import IngestionRunsRepository
 from app.repositories.klines_repository import KlinesRepository
 from app.repositories.market_sessions_repository import MarketSessionsRepository
@@ -282,6 +285,40 @@ def _run_news() -> None:
         raise IncompleteJobError("; ".join(report.problems))
 
 
+def _run_funds() -> None:
+    """Registry of investment funds, then the quotas of the ones people have."""
+    started_at = datetime.now(timezone.utc)
+    runs_repo = IngestionRunsRepository()
+    last_success = runs_repo.last_success("funds")
+    try:
+        with build_http_client() as client:
+            report = ingest_funds(
+                CvmFunds(client),
+                FundQuotesRepository(),
+                started_at.date(),
+                last_success and last_success.date(),
+            )
+    except APIError as error:
+        if not is_missing_table(error):
+            raise
+        logger.warning(
+            "Nenhuma cota de fundo coletada: falta aplicar a migration "
+            "20261230190000_funds.sql (%s).",
+            error.message,
+        )
+        return
+    runs_repo.record(
+        "funds",
+        started_at,
+        datetime.now(timezone.utc),
+        rows_written=report.registry_written + report.quotes_written,
+        details=asdict(report),
+        error="; ".join(report.problems) or None,
+    )
+    if report.problems:
+        raise IncompleteJobError("; ".join(report.problems))
+
+
 _JOBS: dict[str, Callable[[], None]] = {
     "five-minutes": _run_five_minutes,
     "hourly": _run_hourly,
@@ -290,6 +327,7 @@ _JOBS: dict[str, Callable[[], None]] = {
     "b3-daily": _run_b3_daily,
     "b3-events": _run_b3_events,
     "news": _run_news,
+    "funds": _run_funds,
 }
 
 
@@ -307,6 +345,8 @@ def main() -> int:
       Without its tables yet, warns and exits 0.
     - 'news': bring headlines and official documents up to date. Without its tables yet,
       warns and exits 0.
+    - 'funds': bring the fund registry and the quotas of the funds people have up to date.
+      Without its tables yet, warns and exits 0.
 
     Returns:
         Process exit code: 0 on success, 1 on failure, 2 on unknown job.
