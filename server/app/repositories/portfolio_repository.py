@@ -56,7 +56,7 @@ class PortfolioRepository(BaseRepository):
                 .order("id")
             )
         )
-        return [_to_transaction(row) for row in rows]
+        return [to_transaction(row) for row in rows]
 
     def add_transaction(self, portfolio_id: str, transaction: Transaction) -> Transaction:
         """Store one entry typed by the person or made by an order."""
@@ -66,7 +66,7 @@ class PortfolioRepository(BaseRepository):
             **_editable_values(transaction),
         }
         stored = self.supabase.table(self._TRANSACTIONS).insert(row).execute().data[0]
-        return _to_transaction(stored)
+        return to_transaction(stored)
 
     def update_transaction(self, portfolio_id: str, transaction: Transaction) -> None:
         self._transaction(
@@ -226,7 +226,8 @@ def _imported_row(transaction: Transaction) -> dict:
     }
 
 
-def _to_transaction(row: dict) -> Transaction:
+def to_transaction(row: dict) -> Transaction:
+    """Transaction from a row whose numeric columns were read as text."""
     return Transaction(
         id=row["id"],
         asset_id=row["asset_id"],

@@ -69,6 +69,17 @@ class DailyBar:
 
 
 @dataclass(frozen=True, slots=True)
+class Split:
+    """Each unit became ``ratio`` units: 2 in a 1-to-2 split, 0.1 in a 10-to-1 reverse split.
+
+    Free shares also come as a split. ``ex_date`` is the first session in the new scale.
+    """
+
+    ex_date: date
+    ratio: Decimal
+
+
+@dataclass(frozen=True, slots=True)
 class BenchmarkPoint:
     """CDI: percent per day. IBOV: closing points."""
 

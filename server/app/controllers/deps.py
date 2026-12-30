@@ -19,6 +19,7 @@ from app.repositories.forecast_repository import ForecastRepository
 from app.repositories.freshness_repository import FreshnessRepository
 from app.repositories.klines_repository import KlinesRepository
 from app.repositories.market_sessions_repository import MarketSessionsRepository
+from app.repositories.orders_repository import OrdersRepository
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.repositories.preferences_repository import PreferencesRepository
 from app.repositories.symbols_repository import SymbolsRepository
@@ -28,9 +29,12 @@ from app.services.asset_catalog import AssetCatalog
 from app.services.asset_forecasts import AssetForecasts
 from app.services.asset_indicators import AssetIndicators
 from app.services.firebase_identity import FirebaseIdentityService
+from app.services.orders_service import OrdersService
 from app.services.payouts_service import PayoutsService
 from app.services.portfolio_import_service import PortfolioImportService
 from app.services.portfolio_service import PortfolioService
+from app.services.quotes import Quotes
+from app.services.simulated_accounts import SimulatedAccounts
 from config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -204,11 +208,56 @@ def get_portfolio_import_service(
     return PortfolioImportService(portfolios, AssetsRepository(supabase=supabase), service)
 
 
+def get_orders_repo(supabase: SupabaseDep) -> OrdersRepository:
+    return OrdersRepository(supabase=supabase)
+
+
+def get_quotes(supabase: SupabaseDep, tickers: TickersRepoDep) -> Quotes:
+    return Quotes(DailyBarsRepository(supabase=supabase), tickers)
+
+
+OrdersRepoDep = Annotated[OrdersRepository, Depends(get_orders_repo)]
+QuotesDep = Annotated[Quotes, Depends(get_quotes)]
+
+
+def get_simulated_accounts(
+    supabase: SupabaseDep, orders: OrdersRepoDep, portfolios: PortfolioRepoDep, quotes: QuotesDep
+) -> SimulatedAccounts:
+    return SimulatedAccounts(orders, portfolios, AssetsRepository(supabase=supabase), quotes)
+
+
+SimulatedAccountsDep = Annotated[SimulatedAccounts, Depends(get_simulated_accounts)]
+
+
+def get_orders_service(
+    supabase: SupabaseDep,
+    orders: OrdersRepoDep,
+    portfolios: PortfolioRepoDep,
+    catalog: AssetCatalogDep,
+    quotes: QuotesDep,
+    accounts: SimulatedAccountsDep,
+    portfolio_service: PortfolioServiceDep,
+) -> OrdersService:
+    return OrdersService(
+        orders=orders,
+        portfolios=portfolios,
+        assets=AssetsRepository(supabase=supabase),
+        catalog=catalog,
+        quotes=quotes,
+        accounts=accounts,
+        portfolio_service=portfolio_service,
+    )
+
+
 def get_account_service(
-    portfolios: PortfolioRepoDep, preferences: PreferencesRepoDep, identity: FirebaseIdentityDep
+    portfolios: PortfolioRepoDep,
+    preferences: PreferencesRepoDep,
+    identity: FirebaseIdentityDep,
+    orders: OrdersRepoDep,
 ) -> AccountService:
-    return AccountService(portfolios, preferences, identity)
+    return AccountService(portfolios, preferences, identity, orders)
 
 
 PortfolioImportServiceDep = Annotated[PortfolioImportService, Depends(get_portfolio_import_service)]
+OrdersServiceDep = Annotated[OrdersService, Depends(get_orders_service)]
 AccountServiceDep = Annotated[AccountService, Depends(get_account_service)]

@@ -26,7 +26,7 @@ class PortfolioIn(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)] = (
         "Minha carteira"
     )
-    kind: PortfolioKind = "real"
+    kind: Literal["real"] = "real"
 
 
 class PortfolioOut(BaseModel):
@@ -84,7 +84,7 @@ class TransactionOut(BaseModel):
     price: Optional[float] = None
     costs: float
     amount: Optional[float] = None
-    source: Literal["manual", "b3_movements", "b3_position", "order"]
+    source: Literal["manual", "b3_movements", "b3_position", "order", "simulation"]
 
 
 class UnrecognizedOut(BaseModel):

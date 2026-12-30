@@ -1374,7 +1374,7 @@
           "portfolios"
         ],
         "summary": "List Portfolios",
-        "description": "Carteiras da pessoa, da mais antiga para a mais nova. Lista vazia: ainda não tem.",
+        "description": "Carteiras reais, da mais antiga para a mais nova. Lista vazia: ainda não tem.\n\nAs simuladas ficam em `/simulations`, para nunca entrarem na soma do que é real.",
         "operationId": "list_portfolios_api_v1_portfolios_get",
         "responses": {
           "200": {
@@ -2521,6 +2521,536 @@
         }
       }
     },
+    "/api/v1/orders/preview": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Preview Order",
+        "description": "Resumo para a tela de confirmação, sem gravar. `refusal` diz por que não dá para seguir.",
+        "operationId": "preview_order_api_v1_orders_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderPreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPreviewOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ordem ou ativo não encontrado."
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/orders": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Create Order",
+        "description": "Guarda a ordem confirmada. Repetir com a mesma `idempotency_key` devolve a mesma ordem.",
+        "operationId": "create_order_api_v1_orders_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ordem ou ativo não encontrado."
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "List Orders",
+        "description": "Ordens, da mais recente para a mais antiga. `state` pode ser repetido.",
+        "operationId": "list_orders_api_v1_orders_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderState"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "executor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ExecutorName"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Executor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderOut"
+                  },
+                  "title": "Response List Orders Api V1 Orders Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ordem ou ativo não encontrado."
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Get Order",
+        "description": "Uma ordem, com o histórico.",
+        "operationId": "get_order_api_v1_orders__order_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ordem ou ativo não encontrado."
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/cancel": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Cancel Order",
+        "description": "Cancela. Simulada que já passou por uma abertura fica com `cancel_requested`.",
+        "operationId": "cancel_order_api_v1_orders__order_id__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ordem ou ativo não encontrado."
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/executed": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Mark Order Executed",
+        "description": "A pessoa executou na corretora: cria o lançamento na carteira real. Vale para vencida.",
+        "operationId": "mark_order_executed_api_v1_orders__order_id__executed_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderExecutedIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ordem ou ativo não encontrado."
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}/not_executed": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Mark Order Not Executed",
+        "description": "Encerra a pergunta: cancela a ordem pronta ou registra a resposta na vencida.",
+        "operationId": "mark_order_not_executed_api_v1_orders__order_id__not_executed_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ordem ou ativo não encontrado."
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/simulations": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "List Simulations",
+        "description": "Dinheiro fictício em cada mercado. Antes da primeira ordem, mostra os valores padrão.",
+        "operationId": "list_simulations_api_v1_simulations_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SimulationOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Simulations Api V1 Simulations Get"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/simulations/{market}": {
+      "put": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Configure Simulation",
+        "description": "Escolhe o saldo inicial, até a primeira ordem, e o custo das ordens, quando quiser.",
+        "operationId": "configure_simulation_api_v1_simulations__market__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "market",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Market"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ordens ainda não disponíveis."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/account": {
       "get": {
         "tags": [
@@ -3477,6 +4007,24 @@
         "title": "BenchmarkValueOut",
         "description": "CDI in percent per day; IBOV in closing points."
       },
+      "BrokerLotOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "quantity"
+        ],
+        "title": "BrokerLotOut"
+      },
       "ChartSettings": {
         "properties": {
           "hollow_up_candles": {
@@ -3739,6 +4287,15 @@
         ],
         "title": "EndedForecastOut",
         "description": "``final_price`` includes payouts of the period, to compare with the range."
+      },
+      "ExecutorName": {
+        "type": "string",
+        "enum": [
+          "simulated",
+          "prepared"
+        ],
+        "title": "ExecutorName",
+        "description": "Who carries the order out. Real brokers join in phases 7 and 8."
       },
       "FeatureRowOut": {
         "properties": {
@@ -5061,6 +5618,949 @@
         ],
         "title": "OpenIssuesOut"
       },
+      "OrderDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "executor": {
+            "$ref": "#/components/schemas/ExecutorName"
+          },
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "order_type": {
+            "$ref": "#/components/schemas/OrderType"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "limit_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Price"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid Until"
+          },
+          "state": {
+            "$ref": "#/components/schemas/OrderState"
+          },
+          "reject_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RejectReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Confirmed At"
+          },
+          "executes_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executes At"
+          },
+          "reference_price": {
+            "type": "number",
+            "title": "Reference Price"
+          },
+          "estimated_costs": {
+            "type": "number",
+            "title": "Estimated Costs"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "executed_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed Quantity"
+          },
+          "executed_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed Price"
+          },
+          "executed_costs": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed Costs"
+          },
+          "executed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed On"
+          },
+          "broker_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker Symbol"
+          },
+          "lot_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "fractional",
+                  "mixed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Kind"
+          },
+          "broker_lots": {
+            "items": {
+              "$ref": "#/components/schemas/BrokerLotOut"
+            },
+            "type": "array",
+            "title": "Broker Lots"
+          },
+          "needs_answer": {
+            "type": "boolean",
+            "title": "Needs Answer"
+          },
+          "can_cancel": {
+            "type": "boolean",
+            "title": "Can Cancel"
+          },
+          "can_mark_executed": {
+            "type": "boolean",
+            "title": "Can Mark Executed"
+          },
+          "cancel_requested": {
+            "type": "boolean",
+            "title": "Cancel Requested"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/OrderEventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "executor",
+          "market",
+          "symbol",
+          "name",
+          "currency",
+          "side",
+          "order_type",
+          "quantity",
+          "valid_until",
+          "state",
+          "confirmed_at",
+          "reference_price",
+          "estimated_costs",
+          "total",
+          "broker_lots",
+          "needs_answer",
+          "can_cancel",
+          "can_mark_executed",
+          "cancel_requested",
+          "events"
+        ],
+        "title": "OrderDetailOut",
+        "description": "``events`` is the history, oldest first."
+      },
+      "OrderEventOut": {
+        "properties": {
+          "event": {
+            "type": "string",
+            "title": "Event"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event",
+          "at"
+        ],
+        "title": "OrderEventOut",
+        "description": "A state the order reached, or ``cancel_requested`` or ``not_executed``."
+      },
+      "OrderExecutedIn": {
+        "properties": {
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,19}0*$)\\d{0,10}\\.\\d{0,8}0*$)"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,19}0*$)\\d{0,10}\\.\\d{0,8}0*$)"
+              }
+            ],
+            "title": "Price"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date",
+            "description": "hoje, quando omitida"
+          },
+          "costs": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Costs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "quantity",
+          "price"
+        ],
+        "title": "OrderExecutedIn",
+        "description": "What the broker's note says. ``costs`` is estimated when omitted."
+      },
+      "OrderIn": {
+        "properties": {
+          "executor": {
+            "$ref": "#/components/schemas/ExecutorName"
+          },
+          "market": {
+            "$ref": "#/components/schemas/Market",
+            "default": "b3"
+          },
+          "symbol": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{1,20}$",
+            "title": "Symbol"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "order_type": {
+            "$ref": "#/components/schemas/OrderType",
+            "default": "market"
+          },
+          "limit_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,19}0*$)\\d{0,10}\\.\\d{0,8}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Price"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until",
+            "description": "obrigatória na limitada; na outra, o servidor escolhe"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Idempotency Key"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,19}0*$)\\d{0,10}\\.\\d{0,8}0*$)"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "executor",
+          "symbol",
+          "side",
+          "idempotency_key",
+          "quantity"
+        ],
+        "title": "OrderIn",
+        "description": "The order the person confirmed.\n\n``idempotency_key`` is a UUID made when the summary opens. Send the same one when\nrepeating after a failure: it never makes a second order."
+      },
+      "OrderOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "executor": {
+            "$ref": "#/components/schemas/ExecutorName"
+          },
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "order_type": {
+            "$ref": "#/components/schemas/OrderType"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "limit_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Price"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid Until"
+          },
+          "state": {
+            "$ref": "#/components/schemas/OrderState"
+          },
+          "reject_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RejectReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Confirmed At"
+          },
+          "executes_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executes At"
+          },
+          "reference_price": {
+            "type": "number",
+            "title": "Reference Price"
+          },
+          "estimated_costs": {
+            "type": "number",
+            "title": "Estimated Costs"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "executed_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed Quantity"
+          },
+          "executed_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed Price"
+          },
+          "executed_costs": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed Costs"
+          },
+          "executed_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed On"
+          },
+          "broker_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker Symbol"
+          },
+          "lot_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "fractional",
+                  "mixed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Kind"
+          },
+          "broker_lots": {
+            "items": {
+              "$ref": "#/components/schemas/BrokerLotOut"
+            },
+            "type": "array",
+            "title": "Broker Lots"
+          },
+          "needs_answer": {
+            "type": "boolean",
+            "title": "Needs Answer"
+          },
+          "can_cancel": {
+            "type": "boolean",
+            "title": "Can Cancel"
+          },
+          "can_mark_executed": {
+            "type": "boolean",
+            "title": "Can Mark Executed"
+          },
+          "cancel_requested": {
+            "type": "boolean",
+            "title": "Cancel Requested"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "executor",
+          "market",
+          "symbol",
+          "name",
+          "currency",
+          "side",
+          "order_type",
+          "quantity",
+          "valid_until",
+          "state",
+          "confirmed_at",
+          "reference_price",
+          "estimated_costs",
+          "total",
+          "broker_lots",
+          "needs_answer",
+          "can_cancel",
+          "can_mark_executed",
+          "cancel_requested"
+        ],
+        "title": "OrderOut",
+        "description": "One order.\n\n``total`` is what was executed, or the estimate while it was not. ``executes_at`` exists\nwhile a simulated order waits for its first session; a limit order may take longer.\n``needs_answer``: ask whether the person executed it at the broker.\n``cancel_requested``: a session may have used the order already, so the answer comes with\nthe next prices. ``can_mark_executed`` stays true for an expired prepared order."
+      },
+      "OrderPreviewIn": {
+        "properties": {
+          "executor": {
+            "$ref": "#/components/schemas/ExecutorName"
+          },
+          "market": {
+            "$ref": "#/components/schemas/Market",
+            "default": "b3"
+          },
+          "symbol": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{1,20}$",
+            "title": "Symbol"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "order_type": {
+            "$ref": "#/components/schemas/OrderType",
+            "default": "market"
+          },
+          "limit_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,19}0*$)\\d{0,10}\\.\\d{0,8}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Price"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until",
+            "description": "obrigatória na limitada; na outra, o servidor escolhe"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,10}|(?=[\\d.]{1,19}0*$)\\d{0,10}\\.\\d{0,8}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "executor",
+          "symbol",
+          "side"
+        ],
+        "title": "OrderPreviewIn",
+        "description": "Either ``quantity`` or ``amount``, the money to use, costs included."
+      },
+      "OrderPreviewOut": {
+        "properties": {
+          "executor": {
+            "$ref": "#/components/schemas/ExecutorName"
+          },
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "order_type": {
+            "$ref": "#/components/schemas/OrderType"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "limit_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Price"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid Until"
+          },
+          "reference_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Price"
+          },
+          "reference_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Date"
+          },
+          "reference_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference At"
+          },
+          "cost_pct": {
+            "type": "number",
+            "title": "Cost Pct"
+          },
+          "estimated_costs": {
+            "type": "number",
+            "title": "Estimated Costs"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "available_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Quantity"
+          },
+          "executes_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executes At"
+          },
+          "balance_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance After"
+          },
+          "broker_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Broker Symbol"
+          },
+          "lot_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "fractional",
+                  "mixed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lot Kind"
+          },
+          "broker_lots": {
+            "items": {
+              "$ref": "#/components/schemas/BrokerLotOut"
+            },
+            "type": "array",
+            "title": "Broker Lots"
+          },
+          "weight_before_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Before Pct"
+          },
+          "weight_after_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight After Pct"
+          },
+          "refusal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "executor",
+          "market",
+          "symbol",
+          "name",
+          "currency",
+          "side",
+          "order_type",
+          "quantity",
+          "valid_until",
+          "cost_pct",
+          "estimated_costs",
+          "total",
+          "broker_lots"
+        ],
+        "title": "OrderPreviewOut",
+        "description": "The summary to confirm.\n\n``reference_price`` is the last known price, never the one of the execution, and is\n``null`` for an asset without a recent price, which only accepts limit orders.\n``estimated_costs`` and ``total`` use the limit when there is one.\n``refusal`` is ready to show; while it is there, confirming answers 409 with the same text.\n``executes_at`` and ``balance_after`` exist only in simulations. The weights are of the\n**real** portfolio, even in simulations, and are ``null`` without one.\n``broker_lots`` has two items when the quantity needs two orders at the broker, and\n``broker_symbol`` is the first; both are empty in crypto."
+      },
+      "OrderState": {
+        "type": "string",
+        "enum": [
+          "draft",
+          "confirmed",
+          "pending",
+          "filled",
+          "partially_filled",
+          "handed_off",
+          "cancelled",
+          "rejected",
+          "expired",
+          "unknown"
+        ],
+        "title": "OrderState",
+        "description": "The allowed changes between states are in the database (``check_order_transition``)."
+      },
+      "OrderType": {
+        "type": "string",
+        "enum": [
+          "market",
+          "limit"
+        ],
+        "title": "OrderType"
+      },
       "PayoutKind": {
         "type": "string",
         "enum": [
@@ -5197,10 +6697,7 @@
           },
           "kind": {
             "type": "string",
-            "enum": [
-              "real",
-              "simulated"
-            ],
+            "const": "real",
             "title": "Kind",
             "default": "real"
           }
@@ -5675,6 +7172,15 @@
         "title": "RealizedMetricsOut",
         "description": "Realized error filled by the weekly ``ml-evaluate`` job (same log-return units)."
       },
+      "RejectReason": {
+        "type": "string",
+        "enum": [
+          "insufficient_balance",
+          "insufficient_quantity",
+          "split"
+        ],
+        "title": "RejectReason"
+      },
       "ResolutionIn": {
         "properties": {
           "source_symbol": {
@@ -5908,6 +7414,14 @@
         ],
         "title": "ScorecardOut"
       },
+      "Side": {
+        "type": "string",
+        "enum": [
+          "buy",
+          "sell"
+        ],
+        "title": "Side"
+      },
       "SignalKind": {
         "type": "string",
         "enum": [
@@ -5956,6 +7470,196 @@
         ],
         "title": "SignalOut",
         "description": "An observable fact about an asset. It never says what to do.\n\n``reason_values`` brings the numbers that explain it, by ``kind``:\n\n- range: ``lower``, ``upper``, ``reference_price``, ``price``;\n- risk: ``volatility``, ``usual_volatility``, in points per year;\n- strength: ``relative_percentile``."
+      },
+      "SimulatedPositionOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "asset_class": {
+            "$ref": "#/components/schemas/AssetClass"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "average_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Price"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "result_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "asset_class",
+          "quantity",
+          "value"
+        ],
+        "title": "SimulatedPositionOut"
+      },
+      "SimulationIn": {
+        "properties": {
+          "initial_balance": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initial Balance"
+          },
+          "cost_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Pct"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SimulationIn",
+        "description": "What is omitted keeps its value, or gets the default in the first time.\n\n``initial_balance`` cannot change after the first simulated order. ``cost_pct`` is a\npercentage of each trade and applies to the executions from then on."
+      },
+      "SimulationOut": {
+        "properties": {
+          "market": {
+            "$ref": "#/components/schemas/Market"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "BRL",
+              "USDT"
+            ],
+            "title": "Currency"
+          },
+          "portfolio_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portfolio Id"
+          },
+          "initial_balance": {
+            "type": "number",
+            "title": "Initial Balance"
+          },
+          "cost_pct": {
+            "type": "number",
+            "title": "Cost Pct"
+          },
+          "free_balance": {
+            "type": "number",
+            "title": "Free Balance"
+          },
+          "reserved_balance": {
+            "type": "number",
+            "title": "Reserved Balance"
+          },
+          "invested_value": {
+            "type": "number",
+            "title": "Invested Value"
+          },
+          "result_pct": {
+            "type": "number",
+            "title": "Result Pct"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/SimulatedPositionOut"
+            },
+            "type": "array",
+            "title": "Positions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "market",
+          "currency",
+          "initial_balance",
+          "cost_pct",
+          "free_balance",
+          "reserved_balance",
+          "invested_value",
+          "result_pct",
+          "positions"
+        ],
+        "title": "SimulationOut",
+        "description": "Fictitious money in one market. Never add it to the real portfolio.\n\n``portfolio_id`` and ``start_date`` are ``null`` before the first order: the other values\nare the defaults it would start with. ``free_balance`` already discounts\n``reserved_balance``, the purchases waiting for a price. ``invested_value`` is what the\npositions are worth now."
       },
       "SourceFreshnessOut": {
         "properties": {
@@ -6584,7 +8288,8 @@
               "manual",
               "b3_movements",
               "b3_position",
-              "order"
+              "order",
+              "simulation"
             ],
             "title": "Source"
           }
@@ -6801,6 +8506,10 @@
     {
       "name": "portfolios",
       "description": "Carteiras da pessoa: posições, desempenho, proventos, risco, lançamentos e importação dos relatórios da B3. Só a dona vê e altera."
+    },
+    {
+      "name": "orders",
+      "description": "Ordens simuladas, com dinheiro fictício, e preparadas, que a pessoa executa na corretora. Nenhuma ordem é enviada a uma corretora."
     },
     {
       "name": "account",
