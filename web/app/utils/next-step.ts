@@ -1,21 +1,14 @@
+import type { components } from '~/types/openapi'
 import type { Difference, Summary, Unrecognized } from '~/types/portfolio'
 import { dayOf } from './br-format'
 import { isEmptyPortfolio } from './portfolio'
 
 /**
- * Ordem preparada que espera resposta. A fase 5 preenche a partir de `GET /orders`:
- * `handed_off` ainda vale; `expired` venceu e só é perguntada enquanto `needs_answer` for verdade.
+ * Ordem preparada, como vem de `GET /orders`: `handed_off` ainda vale; `expired` venceu e só é
+ * perguntada enquanto `needs_answer` for verdade. A fase 5 liga a leitura no Início.
  */
-export interface OrderToAnswer {
-  id: string
-  state: 'handed_off' | 'expired'
-  needs_answer: boolean
-  side: 'buy' | 'sell'
-  symbol: string
-  quantity: number
-  limit_price: number | null
-  created_at: string
-}
+export type OrderToAnswer = Pick<components['schemas']['OrderOut'],
+  'id' | 'state' | 'needs_answer' | 'side' | 'symbol' | 'quantity' | 'limit_price' | 'confirmed_at'>
 
 export type NextStep
   = | { kind: 'start' }

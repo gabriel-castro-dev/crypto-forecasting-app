@@ -27,7 +27,7 @@ const signal = (over: Partial<PortfolioSignal> = {}): PortfolioSignal => ({
 describe('próximo passo', () => {
   const unrecognized = [{ source_symbol: 'ELET3', quantity: 40, first_date: '2021-03-10' }]
   const differences = [{ symbol: 'ITUB4', name: 'Itaú', computed_quantity: 180, reported_quantity: 200, reported_date: '2026-12-29' }]
-  const order = (over: Partial<OrderToAnswer> = {}): OrderToAnswer => ({ id: '1', state: 'handed_off', needs_answer: true, side: 'buy', symbol: 'WEGE3', quantity: 50, limit_price: 46.5, created_at: '2026-12-28', ...over })
+  const order = (over: Partial<OrderToAnswer> = {}): OrderToAnswer => ({ id: '1', state: 'handed_off', needs_answer: true, side: 'buy', symbol: 'WEGE3', quantity: 50, limit_price: 46.5, confirmed_at: '2026-12-28T12:00:00Z', ...over })
   const all = summary({ open_issues: { unrecognized, differences }, last_transaction_date: '2026-01-10' })
 
   it('segue a ordem do design e mostra um só', () => {
