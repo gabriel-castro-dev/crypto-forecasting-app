@@ -4,6 +4,7 @@
 Positions, performance and the check against B3 are all built from its steps.
 """
 
+from bisect import bisect_right
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from datetime import date
@@ -104,6 +105,22 @@ def positions_at(
         for step in walk(transactions)
         if day is None or step.transaction.trade_date <= day
     }
+
+
+class QuantityTimeline:
+    """How many units of each asset were held at the end of any day."""
+
+    def __init__(self, transactions: Iterable[Transaction]):
+        self._days: dict[int, list[date]] = {}
+        self._quantities: dict[int, list[Decimal]] = {}
+        for step in walk(transactions):
+            asset_id = step.transaction.asset_id
+            self._days.setdefault(asset_id, []).append(step.transaction.trade_date)
+            self._quantities.setdefault(asset_id, []).append(step.position.quantity)
+
+    def on(self, asset_id: int, day: date) -> Decimal:
+        count = bisect_right(self._days.get(asset_id, []), day)
+        return self._quantities[asset_id][count - 1] if count else _ZERO
 
 
 def _sort_key(transaction: Transaction) -> tuple:
