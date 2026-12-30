@@ -150,7 +150,7 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-São três a quatro minutos, sem internet, banco nem `.env`. Só um arquivo: `uv run pytest tests/test_market_api.py`. Para corrigir a formatação: `uv run ruff format .`.
+Levam de um a quatro minutos, sem internet, banco nem `.env`. Só um arquivo: `uv run pytest tests/test_market_api.py`. Para corrigir a formatação: `uv run ruff format .`.
 
 **Com banco local:** estes testes criam um Postgres descartável no [Docker](https://docs.docker.com/get-started/get-docker/), provam as regras de acesso e apagam tudo no fim. Sem a variável, são pulados.
 
