@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import type { WealthYear } from '~/types/portfolio'
-import { cdiSentence, yearDecimals, yearTerms } from '~/utils/home'
+import type { Wealth, WealthYear } from '~/types/portfolio'
+import { cdiSentence, soldSentence, yearDecimals, yearTerms } from '~/utils/home'
 
 /** O ano em uma conta: o que tinha, o que colocou, o que rendeu e o que foi para a conta. */
-const props = defineProps<{ year: WealthYear }>()
+const props = defineProps<{ year: WealthYear, wealth: Wealth }>()
 
 const { hidden } = useHiddenValues()
 const terms = computed(() => yearTerms(props.year))
 const decimals = computed(() => yearDecimals(props.year))
-const comparison = computed(() => (hidden.value ? 'Os valores estão ocultos. Toque no olho, ao lado do total, para mostrar.' : cdiSentence(props.year)))
+const comparison = computed(() => (hidden.value ? 'Os valores estão ocultos. Toque no olho, ao lado do total, para mostrar.' : [soldSentence(props.wealth), cdiSentence(props.year)].filter(Boolean).join(' ')))
 const SPOKEN = { '+': 'mais', '−': 'menos' } as const
 </script>
 

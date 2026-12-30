@@ -27,7 +27,7 @@ const note = computed(() => monthsNote(props.wealth, { hidden: hidden.value, sho
     <MonthBars
       :months="bars"
       :height="props.tall && !props.isMobile ? 290 : 196"
-      :start-note="startNote(props.wealth)"
+      :start-note="props.wealth.months.filter(month => !month.exists).length > 1 ? startNote(props.wealth) : ''"
       :mobile-count="MOBILE_COUNT"
     />
     <p class="ic-meta mt-3.5 text-pretty">

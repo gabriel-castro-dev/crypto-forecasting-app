@@ -7,10 +7,11 @@ import { valueDates } from '~/utils/holdings'
 /** O total de tudo, quanto rendeu desde a compra e de quando são os valores. */
 const props = defineProps<{ holdings: HoldingsView }>()
 
-const { rows, totals, summary, liveNote, source } = props.holdings
+const { rows, totals, summary, liveNote, source, missingFromTotal } = props.holdings
 const behind = useMarketDelay()
 /** Nada tem preço: R$ 0,00 seria mentira. */
 const waitingPrices = computed(() => rows.value.length > 0 && rows.value.every(row => row.value === null))
+const onlyExchange = computed(() => source.phase.value === 'ready' && !missingFromTotal.value && rows.value.length > 0 && rows.value.every(row => row.source.kind === 'exchange'))
 const tone = computed(() => toneOf(totals.value.result))
 
 const dates = computed(() => {
@@ -91,5 +92,6 @@ const dates = computed(() => {
         Atualizando…
       </template>
     </p>
+    <PortfolioOnlyExchange v-if="onlyExchange" />
   </section>
 </template>
