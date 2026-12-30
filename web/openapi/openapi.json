@@ -9974,6 +9974,16 @@
             "type": "string",
             "title": "Name"
           },
+          "asset_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetClass"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "currency": {
             "type": "string",
             "title": "Currency"
@@ -10378,6 +10388,16 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "asset_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetClass"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "currency": {
             "type": "string",

@@ -115,6 +115,32 @@ test('busca pelo teclado abre o ativo', async ({ page }) => {
   await expect(page.getByText('queda de 2,14%')).toBeAttached()
 })
 
+test('endereço errado oferece a busca, e cripto aparece como moeda', async ({ page }) => {
+  await signedIn(page)
+  await page.goto('/nao-existe')
+  await expect(page.getByRole('heading', { name: 'Não encontramos esta página', level: 1 })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Buscar ativo' }).fill('btc')
+  const option = page.getByRole('option', { name: /BTC/ })
+  await expect(option).toContainText('Bitcoin')
+  await expect(option).toContainText('Cripto')
+  await expect(option).not.toContainText('BTCUSDT')
+  await option.click()
+  await expect(page).toHaveURL(/\/ativo\/crypto\/BTCUSDT$/)
+})
+
+test('ícone da aba e prévia do link estão no HTML e os arquivos existem', async ({ request }) => {
+  // Quem mostra a prévia lê só o HTML, sem rodar o site.
+  const html = await (await request.get('/')).text()
+  expect(html).toContain('property="og:title" content="Investclaro"')
+  const image = /property="og:image" content="https:\/\/[^/"]+(\/[^"]+)"/.exec(html)?.[1]
+  const icon = /rel="icon" href="([^"]+)" type="image\/svg/.exec(html)?.[1]
+  expect([image, icon]).toEqual(['/brand/compartilhar.png', '/favicon.svg'])
+  for (const [file, type] of [[image!, 'image/png'], [icon!, 'image/svg+xml']] as const) {
+    const answer = await request.get(file)
+    expect(answer.headers()['content-type']).toContain(type)
+  }
+})
+
 test('API acordando avisa e abre sozinha; 503 fica só no bloco', async ({ page, api }) => {
   let wake = () => {}
   const awake = new Promise<void>((resolve) => {

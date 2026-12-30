@@ -5,10 +5,10 @@ import { formatNumber, priceDecimals } from './format'
 export type Period = '1m' | '6m' | '1a' | '5a'
 
 export const PERIODS: readonly { value: Period, label: string }[] = [
-  { value: '1m', label: '1M' },
-  { value: '6m', label: '6M' },
-  { value: '1a', label: '1A' },
-  { value: '5a', label: '5A' },
+  { value: '1m', label: '1 mês' },
+  { value: '6m', label: '6 meses' },
+  { value: '1a', label: '1 ano' },
+  { value: '5a', label: '5 anos' },
 ]
 
 const MONTHS: Record<Period, number> = { '1m': 1, '6m': 6, '1a': 12, '5a': 60 }

@@ -50,7 +50,7 @@ export default defineAppConfig({
         { color: 'neutral', variant: 'outline', class: 'bg-(--ic-soft) ring-0 text-default hover:bg-surface-2-hover active:bg-surface-2-hover disabled:bg-surface-2' },
         { color: 'primary', variant: 'ghost', class: 'px-2.5 text-default underline underline-offset-3 hover:bg-surface-2 active:bg-surface-2' },
         { color: 'primary', variant: 'link', class: 'text-default hover:text-default underline underline-offset-3' },
-        { color: 'error', variant: 'outline', class: 'bg-(--ic-soft) ring-0 text-fall hover:bg-error-soft active:bg-error-soft' },
+        { color: 'error', variant: 'outline', class: 'bg-(--ic-soft) ring-0 text-fall hover:bg-error-soft active:bg-error-soft disabled:bg-surface-2' },
         { color: 'neutral', variant: 'ghost', class: 'text-toned hover:text-default hover:bg-surface-2 active:bg-surface-2' },
         // enviando: bloqueado, mas com a cara de sempre
         { loading: true, color: 'primary', variant: 'solid', class: 'disabled:bg-primary aria-disabled:bg-primary disabled:text-inverted disabled:ring-0' },

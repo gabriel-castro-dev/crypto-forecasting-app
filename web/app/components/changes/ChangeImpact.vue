@@ -9,17 +9,17 @@ const parts = computed(() => new Intl.ListFormat('pt-BR').formatToParts(props.sy
 </script>
 
 <template>
-  <section class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 rounded-panel border border-line bg-surface-2 p-4">
+  <section class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 ic-block p-4">
     <UIcon
       name="i-ph-wallet-bold"
-      class="mt-0.5 size-5"
+      class="size-[22px]"
       aria-hidden="true"
     />
     <div>
-      <h2 class="text-base font-semibold tracking-normal">
+      <h2 class="ic-h3">
         Pode afetar sua carteira
       </h2>
-      <p class="mt-1 text-[0.9375rem] text-toned">
+      <p class="mt-1 text-toned">
         Você tem <template
           v-for="(part, i) in parts"
           :key="i"

@@ -42,7 +42,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
 <template>
   <div>
-    <h1 class="ic-h1">
+    <h1 class="text-[1.875rem] leading-[1.2] font-extrabold md:text-4xl">
       Criar conta
     </h1>
 
@@ -65,6 +65,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       <UFormField
         name="email"
         label="E-mail"
+        help="Enviamos um link para confirmar."
       >
         <UInput
           v-model="state.email"
@@ -91,13 +92,14 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       <UButton
         type="submit"
         block
+        size="xl"
         :loading="submitting"
         :aria-busy="submitting"
         :label="submitting ? 'Criando conta…' : 'Criar conta'"
       />
     </UForm>
 
-    <p class="mt-3 text-toned">
+    <p class="mt-3">
       Já tem conta?
       <NuxtLink
         to="/login"

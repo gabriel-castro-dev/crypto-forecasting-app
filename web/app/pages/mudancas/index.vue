@@ -14,18 +14,18 @@ const changes = sortRuleChanges(ruleChanges)
 
     <div
       v-if="changes.length"
-      class="grid max-w-[760px] gap-7 md:gap-9"
+      class="grid max-w-[760px] gap-4"
     >
       <p class="max-w-[60ch] text-toned">
         Impostos e regras que mudaram para quem investe, com a fonte oficial de cada uma.
       </p>
-      <div class="ic-panel">
+      <ul>
         <ChangesChangeRow
           v-for="change in changes"
           :key="change.id"
           :change="change"
         />
-      </div>
+      </ul>
     </div>
     <EmptyState
       v-else

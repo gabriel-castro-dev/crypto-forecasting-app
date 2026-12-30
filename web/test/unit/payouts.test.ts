@@ -13,13 +13,14 @@ describe('proventos', () => {
     const jcp = payoutView(event({}), now)
     expect(text(jcp.amount)).toBe('R$ 0,1464')
     expect(text(jcp.beforeTax)).toBe('R$ 0,1775 antes do imposto')
-    expect(jcp).toMatchObject({ kind: 'JCP', status: 'Anunciado', payment: 'Paga em 29/01/2027', entitlement: 'Ter até 30/12' })
+    expect(jcp).toMatchObject({ kind: 'JCP', date: '2027-01-29', text: 'Anunciado. Ter até 30/12' })
   })
 
   it('sem regra de imposto avisa; sem data de pagamento não inventa', () => {
     const other = payoutView(event({ kind: 'other', net_per_unit: null, tax_status: 'unknown', gross_per_unit: 1.1, payment_date: null, record_date: '2026-12-10' }), now)
     expect(text(other.amount)).toBe('R$ 1,10')
-    expect(other).toMatchObject({ beforeTax: 'antes do imposto', paymentDate: 'A definir', payment: 'Pagamento sem data', entitlement: 'Quem tinha até 10/12' })
+    expect(other).toMatchObject({ beforeTax: 'antes do imposto', date: null, text: 'Anunciado. Ainda sem data de pagamento. Quem tinha até 10/12' })
+    expect(payoutView(event({ status: 'paid', record_date: '2025-11-18' }), now).text).toBe('Pago. Quem tinha até 18/11/2025')
     expect(payoutView(event({ kind: 'dividend', net_per_unit: 0.1775 }), now).beforeTax).toBeNull()
   })
 

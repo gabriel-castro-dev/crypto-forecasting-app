@@ -23,7 +23,7 @@ const announcement = computed(() => {
     </p>
     <div
       v-if="results.length"
-      class="ic-panel"
+      class="border-b border-line"
       :class="status === 'pending' ? 'opacity-60' : ''"
     >
       <AssetRow

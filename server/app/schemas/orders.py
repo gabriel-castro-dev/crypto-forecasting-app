@@ -128,6 +128,7 @@ class OrderOut(BaseModel):
     market: Market
     symbol: str
     name: str
+    asset_class: Optional[AssetClass] = None
     currency: str
     side: Side
     order_type: OrderType

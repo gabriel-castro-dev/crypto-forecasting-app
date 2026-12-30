@@ -104,6 +104,8 @@ function confirmShown() {
     <ScreenHeader
       title="Nova ordem"
       :back="back"
+      :search="false"
+      :bell="false"
     />
     <AppNotice
       v-if="unavailable"
@@ -113,7 +115,7 @@ function confirmShown() {
       title="Ordens ainda não estão disponíveis"
       description="Por enquanto, não dá para simular nem preparar. Estamos preparando esta parte."
     />
-    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-9 wide:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] wide:gap-10">
+    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-9 wide:grid-cols-[minmax(0,1fr)_400px] wide:gap-16">
       <OrderFields
         v-model="form"
         :errors="reading.errors"

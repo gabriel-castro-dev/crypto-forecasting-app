@@ -9,27 +9,32 @@ const props = withDefaults(defineProps<{
   title: string
   /** Início e Carteira: mostra o nome da carteira, e o `h1` fica só para leitor de tela. */
   portfolio?: boolean
-  /** O `h1` fica só para leitor de tela, porque a tela já abre com ele escrito. */
-  hideTitle?: boolean
   back?: { label: string, to: string }
   /** Nome curto do topo. O título inteiro fica embaixo. */
   barTitle?: string
-}>(), { portfolio: false, hideTitle: false, back: undefined, barTitle: undefined })
+  /** Sem carteira ou com a tela em erro não há aviso para mostrar. */
+  bell?: boolean
+  /**
+   * Botão de busca. Sem escolha, some em tela interna no celular, onde o título precisa do espaço.
+   * `false` em tela que já tem o próprio campo.
+   */
+  search?: boolean
+}>(), { bell: true, search: undefined, portfolio: false, back: undefined, barTitle: undefined })
 </script>
 
 <template>
-  <div class="mb-6 md:mb-7">
+  <div :class="props.portfolio ? 'mb-6 md:mb-7' : 'mb-3 md:mb-[22px]'">
     <div class="flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-3">
-      <div class="mr-auto flex min-w-0 flex-1 items-center gap-1">
+      <div class="mr-auto flex min-w-0 flex-1 items-center gap-3.5">
         <UButton
           v-if="props.back"
           :to="props.back.to"
           color="neutral"
-          variant="ghost"
+          variant="outline"
+          size="xl"
           icon="i-ph-arrow-left-bold"
-          class="-ml-2.5 text-default"
-          :square="!props.hideTitle"
-          :label="props.hideTitle ? props.back.label : undefined"
+          class="shrink-0"
+          square
           :aria-label="`Voltar para ${props.back.label}`"
         />
         <PortfolioSwitcher v-if="props.portfolio" />
@@ -41,7 +46,7 @@ const props = withDefaults(defineProps<{
           v-else
           tabindex="-1"
           class="outline-none"
-          :class="props.hideTitle || props.portfolio ? 'sr-only' : 'ic-h1'"
+          :class="props.portfolio ? 'sr-only' : 'ic-h1'"
         >
           {{ props.title }}
         </h1>
@@ -53,9 +58,11 @@ const props = withDefaults(defineProps<{
         <slot />
       </div>
       <slot name="actions" />
-      <!-- Em tela interna do celular o título precisa do espaço; a busca está em toda tela do menu. -->
-      <AssetSearchDialog :class="props.back ? 'max-md:hidden' : ''" />
-      <NotificationsBell />
+      <AssetSearchDialog
+        v-if="props.search !== false"
+        :class="props.back && !props.search ? 'max-md:hidden' : ''"
+      />
+      <NotificationsBell v-if="props.bell" />
     </div>
     <h1
       v-if="props.barTitle"
