@@ -147,11 +147,23 @@ class InsightsServiceTests(unittest.TestCase):
         self.assertEqual(
             [(a.provider, a.model) for a in attempts],
             [
-                ("opencode-zen", "deepseek-v4-flash-free"),
-                ("opencode-zen", "nemotron-3-ultra-free"),
+                ("opencode-zen", "deepseek-v4.1-flash-free"),
+                ("opencode-zen", "nemotron-3.5-lightning-free"),
                 ("openrouter", "nvidia/nemotron-3-ultra-550b-a55b:free"),
             ],
         )
+
+    def test_models_can_be_swapped_by_environment_only(self):
+        swapped = {
+            "OPENCODE_ZEN_MODEL": "outro-modelo",
+            "OPENCODE_ZEN_FALLBACK_MODEL": "",  # vazio tira a segunda tentativa
+            "OPENROUTER_MODEL": "vendor/novo:free",
+        }
+        with patch.dict(os.environ, swapped):
+            get_settings.cache_clear()
+            attempts = build_attempts(get_settings())
+        get_settings.cache_clear()
+        self.assertEqual([a.model for a in attempts], ["outro-modelo", "vendor/novo:free"])
 
     def test_build_attempts_skips_gateways_without_a_key(self):
         with patch.dict(os.environ, {"OPENCODE_ZEN_API_KEY": ""}):
