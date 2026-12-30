@@ -1,8 +1,9 @@
 """Wealth and bell with the real database: isolation, limits and number of reads."""
 
 import os
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from unittest.mock import patch
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -127,26 +128,78 @@ def test_wealth_and_bell_from_stored_data(database, person):
         }
         assert client.post(f"{base}/{portfolio}/transactions", json=body).status_code == 201
 
+    paper = {
+        "kind": "cdb",
+        "issuer": "Banco Exemplo",
+        "indexer": "prefixed",
+        "rate": "12",
+        "amount": "1000",
+        "applied_on": str(sessions[-60]),
+        "maturity_date": str(sessions[-1] + timedelta(days=25)),
+        "idempotency_key": str(uuid4()),
+    }
+    added = client.post(f"{base}/{portfolio}/fixed-income", json=paper)
+    assert added.status_code == 201, added.text
+    rates = ",".join(f"('CDI', '{day}', 0.05, 'teste')" for day in sessions[-70:])
+    database.sql(
+        "insert into benchmark_values (code, date, value, source) values "
+        f"{rates} on conflict do nothing"
+    )
+    now = datetime.now(timezone.utc)
+    items = ",".join(
+        f"('{source}', 'news', 'b3', '{title}', 'https://exemplo.test/{source}/{i}', '{now}')"
+        for i, (source, title) in enumerate(
+            [
+                ("infomoney", "Copom mantém Selic em 15%"),
+                ("valor", "Copom decide manter Selic em 15%"),
+                ("infomoney", "Exemplo SA abre fábrica"),
+            ]
+        )
+    )
+    database.sql(
+        f"insert into news_items (source, kind, market, title, url, published_at) values {items};"
+        "insert into news_item_assets select id, 'b3', 'EXEM3', 'name' from news_items "
+        "where title like 'Exemplo SA%'"
+    )
+
     requests.clear()
     response = client.get(f"{base}/{portfolio}/wealth")
     assert response.status_code == 200, response.text
-    assert len(requests) == 13, requests  # 5 da renda fixa e dos fundos
+    assert len(requests) == 15, requests  # 4 da renda fixa e 2 dos fundos
     wealth = response.json()
     assert wealth["name"] == "Longo prazo"
     assert wealth["months"][-1]["value"] == wealth["total"] > 0
-    for month in wealth["months"]:
+    assert len(wealth["months"]) == 12
+    year, day = wealth["year"], wealth["day"]
+    joined = year["start_value"] + year["contributions"] + year["earned"] - year["income"]
+    assert joined == pytest.approx(year["value"], abs=0.001) and year["value"] == wealth["total"]
+    assert year["cdi"]["earned"] > 0
+    assert sum(i["change"] for i in day["items"]) == pytest.approx(day["change"], abs=0.001)
+    assert {i["symbol"] for i in day["items"]} == {"EXEM3", "FORA11"}
+    assert [(u["kind"], u["basis"], u["tax"]) for u in wealth["upcoming"]] == [
+        ("maturity", "estimated", "deducted")
+    ]
+    for month in filter(lambda m: m["exists"], wealth["months"]):
         joined = month["previous_value"] + month["contributions"] + month["result"]
         assert joined == pytest.approx(month["value"], abs=0.001)
     # Também cobre o ativo de fora do universo.
-    (projection,) = wealth["projections"]
+    projection = wealth["projections"][0]
     assert (projection["covered_pct"], projection["target_date"]) == (100, str(target))
     assert projection["lower"] < projection["covered_value"] < projection["upper"]
 
     requests.clear()
     bell = client.get("/api/v1/notifications").json()
-    assert len(requests) == 13, requests  # 3 da renda fixa
-    assert {item["kind"] for item in bell["items"]} == {"out_of_range", "risk_change"}
-    assert bell["unread_count"] == 2
+    assert len(requests) == 15, requests  # 4 da renda fixa
+    assert {item["kind"] for item in bell["items"]} == {
+        "maturity",
+        "news",
+        "out_of_range",
+        "risk_change",
+    }
+    assert {i["label"] for i in bell["items"] if i["kind"] == "news"} == {"EXEM3", "Juros"}
+    kinds = {item["key"]: item["kind"] for item in bell["items"]}
+    assert [kinds[key] for key in bell["see_now"]] == ["maturity", "risk_change"]
+    assert bell["unread_count"] == 5
     keys = [item["key"] for item in bell["items"]]
     assert client.post("/api/v1/notifications/read", json={"keys": keys}).status_code == 204
     assert client.get("/api/v1/notifications").json()["unread_count"] == 0
