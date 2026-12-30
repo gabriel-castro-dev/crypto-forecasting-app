@@ -25,6 +25,7 @@ describe('barras por mês', () => {
 
 it('tabela agrupada: coluna opcional some só na grade estreita', () => {
   expect(columnTemplates([{ key: 'a', label: 'A', widths: [100, 80, 60], optional: true }, { key: 'b', label: 'B', widths: [50, 40, 30] }])).toEqual({
+    '--cols-big': 'minmax(0, 3.4fr) minmax(6.25rem, 1fr) minmax(3.125rem, 0.5fr)',
     '--cols-wide': 'minmax(0, 1fr) 6.25rem 3.125rem',
     '--cols-medium': 'minmax(0, 1fr) 5rem 2.5rem',
     '--cols-small': 'minmax(0, 1fr) 2.5rem',
