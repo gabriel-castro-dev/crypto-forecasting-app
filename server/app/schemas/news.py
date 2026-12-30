@@ -6,10 +6,18 @@ from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict
 
 from app.news.models import FilingType, NewsKind
+from app.news.topics import NewsTopic
 
 
 class _Row(BaseModel):
     model_config = ConfigDict(extra="ignore")
+
+
+class NewsLabelOut(BaseModel):
+    """The word in the colored square. ``id`` never changes; ``name`` is to be shown."""
+
+    id: str
+    name: str
 
 
 class NewsItemOut(_Row):
@@ -17,6 +25,11 @@ class NewsItemOut(_Row):
 
     ``time_known=false``: the source informs only the day (CVM), and ``published_at`` is the
     midnight of that day in Brasília, so the screen shows the date without a time.
+
+    ``topic`` is ``null`` in documents, in crypto and in headlines older than the
+    classification. ``label`` exists only in ``economy``, ``world`` and ``market_close``.
+    ``symbols``: assets the headline names; in the news of one asset or portfolio, only the
+    ones of it. In ``analysts`` the title is somebody's opinion: show the newspaper with it.
     """
 
     id: int
@@ -27,10 +40,34 @@ class NewsItemOut(_Row):
     url: str
     published_at: datetime
     time_known: bool
+    topic: Optional[NewsTopic] = None
+    label: Optional[NewsLabelOut] = None
+    symbols: list[str] = []
+
+
+class LabelEffectOut(BaseModel):
+    """What the person has that usually feels a subject: "Pode mexer com PETR4".
+
+    It comes from a fixed table, never from reading the headline, and does not tell whether
+    it is good or bad. ``papers`` are names of fixed income papers.
+    """
+
+    label: NewsLabelOut
+    symbols: list[str]
+    papers: list[str]
+
+
+class LabelEffectsOut(BaseModel):
+    """Labels without anything of the person are left out. With ``has_fixed_income``
+    ``false``, the papers could not be read. Investment funds are never matched."""
+
+    effects: list[LabelEffectOut]
+    has_fixed_income: bool
 
 
 class NewsPageOut(_Row):
-    """Newest first.
+    """Newest first. A title repeated in the page comes once, so ``items`` may be fewer than
+    asked while there is a next page.
 
     ``updated_at`` is the last time any of the ``sources`` answered (``null`` before the
     first collection). ``next_before`` goes back in ``before`` as it came, and is ``null`` at

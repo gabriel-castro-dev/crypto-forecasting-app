@@ -1,0 +1,238 @@
+# Assunto de cada manchete, pelas palavras do título. Lista conferida à mão; o acerto de cada
+# regra está no plano da fase 9.
+#
+# Maiúsculas e acentos não contam. Vale a palavra inteira; `*` no fim aceita qualquer final.
+# A primeira regra que serve decide, na ordem do arquivo. Título que não serve em nenhuma não é
+# guardado: perder uma notícia é melhor que mostrar o que não interessa a quem investe.
+#
+#   any:      basta uma expressão.
+#   followed: uma do primeiro grupo e, logo depois (no máximo uma palavra no meio), uma do outro.
+#   together: uma de cada grupo, em qualquer ordem.
+
+# O que os jornais de economia publicam e não é sobre dinheiro investido.
+left_out:
+  # loteria e esporte
+  - mega da virada
+  - mega-sena
+  - lotofácil
+  - quina
+  - lotomania
+  - timemania
+  - dia de sorte
+  - loteria*
+  - sorteio
+  - concurso
+  - futebol
+  - copa do mundo
+  - brasileirão
+  - libertadores
+  - campeonato
+  - goleiro
+  - atacante
+  - fórmula 1
+  - olimpíada*
+  - são silvestre
+  - flamengo
+  - palmeiras
+  - corinthians
+  - neymar
+  # coluna assinada, celebridade e curiosidade
+  - opinião -
+  - mansão
+  - ator
+  - atriz
+  - cantor*
+  - famosos
+  - novela
+  - filme*
+  - spotify
+  - horóscopo
+  - vai chover
+  - príncipe
+  # serviço do dia a dia
+  - ipva
+  - iptu
+  - passaporte
+  - multa de trânsito
+  - cnh
+  # operação de um dia, que o app não acompanha
+  - mini-índice
+  - minidólar
+  - mini-dólar
+  - day trade*
+  - swing trade
+
+groups:
+  # Quem só aparece em manchete para dar opinião...
+  houses: [xp, btg, btg pactual, itaú bba, itaú asset, bradesco bbi, jpmorgan, jp morgan, goldman,
+    goldman sachs, morgan stanley, bofa, bank of america, ubs, ubs bb, genial, empiricus, hsbc,
+    barclays, bernstein, jefferies, moody's, moody’s, fitch, bb investimentos, analista, analistas,
+    especialista, especialistas, gestor, gestora, gestores, gestoras, estrategista, estrategistas,
+    economista, economistas, corretoras]
+  # ...e quem também é notícia por si.
+  banks: [citi, safra, santander, itaú, bradesco, bancos, mercado, investidores]
+  sees: [vê, veem, prevê, preveem, projeta, projetam, espera, esperam, estima, estimam, prefere,
+    preferem, recomenda, recomendam, aposta, apostam, acredita, acreditam, avalia, avaliam, cobra, cobram,
+    eleva projeção, reduz projeção, aumenta projeção, eleva expectativa, reduz expectativa,
+    aumenta expectativa, corta projeção]
+  changes_view: [mede, eleva, elevam, corta, cortam, reduz, reduzem, rebaixa, rebaixam, mantém,
+    inicia cobertura, aponta, apontam, diz, dizem, alerta, alertam, troca, muda]
+  according_to: [segundo, diz, dizem, afirma, afirmam, para, vê, veem, prevê, projeta, estima,
+    avalia]
+  bets: [aposta de, apostas de, aposta do, apostas do, aposta da, apostas da]
+  levy: [imposto*, tributa*, tributo*, isenção, isenções, isento*, isenta*, taxação, taxado*,
+    taxada*, taxar, alíquota*, ir]
+  investment: [invest*, renda fixa, lci, lcis, lca, lcas, cdb, cdbs, cri, cris, cra, cras,
+    debênture*, fundos, fii, fiis, etf, etfs, ações, bolsa, dividendo*, jcp, tesouro direto,
+    aplicações, ganho de capital, ganhos de capital, previdência, bdr, bdrs]
+  places: [eua, estados unidos, trump, casa branca, china, chinês, chinesa*, xi, xi-trump, rússia,
+    russo*, russa*, putin, ucrânia, israel, irã, gaza, hamas, hezbollah, houthis, líbano, síria,
+    venezuela, cuba, taiwan, coreia, seul, japão, europa, europeia, ue, zona do euro, alemanha,
+    frança, reino unido, argentina, méxico, índia, austrália, arábia saudita, oriente médio, ásia,
+    otan, onu]
+  moves_prices: [guerra*, ataque*, ataca*, atacou, bombarde*, invasão, invade*, míssil, mísseis,
+    militar*, exército, tropas, navio*, conflito*, tensão, tensões, cessar-fogo, acordo de paz, sanções,
+    embargo, bloqueio, tarifa*, reciprocidade, dumping, exportações, importações, importados,
+    comércio, comercial, superávit, déficit, juros, inflação, pib, recessão, desemprego,
+    auxílio-desemprego, economia, bolsas, conselho de segurança, reunião de emergência,
+    geopolítica*, armas, nuclear*, drone*]
+
+rules:
+  # Opinião primeiro: ela tem grupo próprio e nunca passa por fato.
+  - topic: analysts
+    any: [analistas, preço-alvo, preços-alvo, preço alvo, recomendação para, top pick, top picks,
+      valuation, carteira recomendada, carteiras recomendadas, ações para ter, ações para investir,
+      ações para comprar, ações preferidas, gráficos, ações que, estão baratas, estão caras,
+      ações de dividendos para, boletim focus,
+      relatório focus, focus]
+    followed:
+      - [houses, sees]
+      - [houses, changes_view]
+      - [banks, sees]
+      - [according_to, houses]
+      - [bets, houses]
+      - [bets, banks]
+  - topic: market_close
+    any: [ibovespa, mercados hoje, agenda do dia, agenda da semana, maiores altas, maiores baixas,
+      maiores quedas, destaques desta, destaques do dia, destaques da semana, manhã no mercado,
+      bolsa fecha, bolsa sobe, bolsa cai]
+  - topic: tax
+    any: [come-cotas, imposto de renda, irpf, iof, darf, malha fina, reforma tributária]
+    together:
+      - [levy, investment]
+  - topic: payouts
+    any: [dividendo, dividendos, jcp, juros sobre capital, juros sobre o capital, provento,
+      proventos, data-com, anuncia rendimento, anuncia rendimentos, anunciam rendimentos]
+
+  # Daqui para baixo, só o título que não cita um ativo acompanhado; o que cita é `companies`.
+  # Do Brasil mesmo com outro país no título: "Dólar cai com guerra".
+  - topic: economy
+    any: [calendário econômico, dólar, ptax, dos dis, taxas do tesouro, juros futuros, selic, copom, ipca, ipca-15, igp-m, igp-di,
+      ipc-s, caged, ibge, galípolo, tesouro direto, dívida bruta, setor público, déficit primário,
+      superávit primário, governo central, arcabouço, vagas formais, vagas com carteira, etanol,
+      arrecadação, salário mínimo, pacote fiscal, contas públicas, gasolina,
+      diesel, combustíveis]
+  - topic: world
+    any: [fed, federal reserve, powell, payroll, treasuries, fomc, opep, opep+, petróleo, brent,
+      wti, wall street, nasdaq, s&p 500, dow jones, bolsas da ásia, bolsas da europa,
+      bolsas de nova york, bolsas de ny, ações em ny, ações nos eua, futuros de ny, juros pelo mundo,
+      juros no mundo, minério de ferro, commodities, banco central europeu, bce, tensões geopolíticas]
+    together:
+      - [places, moves_prices]
+  - topic: economy
+    any: [juros, inflação, pib, banco central, bc, desemprego, recessão, tesouro, ajuste fiscal,
+      política fiscal, política monetária, dívida pública, atividade econômica,
+      economia brasileira, balança comercial, produção industrial, vendas no varejo, confiança do consumidor, crédito]
+  - topic: companies
+    any: [opa, ipo, follow-on, agenda de empresas, recuperação judicial, debêntures, lucro líquido,
+      balanço, balanços, fusão, cisão, aquisição, guidance, fii, fiis,
+      fundo imobiliário, fundos imobiliários]
+
+# A palavra do quadradinho em economia e mundo. Vale a primeira que serve; as sem `any` são
+# o que sobra de cada assunto. `id` é o que fica gravado: não renomear.
+#
+# affects: o que costuma sentir esse assunto, para a tela dizer "Pode mexer com PETR4". É uma
+# tabela fixa, nunca a leitura da manchete, e não diz se é bom ou ruim. Só entra a ligação que
+# vale quase sempre; na dúvida, fica sem nada.
+#   classes:  stock, etf, fii, bdr ou fixed_income
+#   sectors:  setor da ação, como a B3 escreve
+#   symbols:  ETFs, que não têm setor no cadastro
+#   kinds, indexers: tipo e índice do papel de renda fixa
+labels:
+  - id: dollar
+    name: Dólar
+    topics: [economy]
+    any: [dólar, ptax, câmbio]
+    affects:
+      classes: [bdr]
+      symbols: [IVVB11, SPXI11, SPXB11, SPXR11, NASD11, WRLD11, ACWI11, EURP11, XINA11]
+  - id: oil
+    name: Petróleo
+    topics: [economy, world]
+    any: [petróleo, brent, wti, opep, opep+, gasolina, diesel, combustíveis, etanol]
+    affects:
+      sectors: ["Petróleo, Gás e Biocombustíveis"]
+  - id: war
+    name: Guerra
+    topics: [world]
+    any: [guerra*, ataque*, ataca*, atacou, bombarde*, invasão, invade*, míssil, mísseis, tropas,
+      conflito*, cessar-fogo, acordo de paz, nuclear*, drone*, militar*, navio*]
+  - id: rates
+    name: Juros
+    topics: [economy]
+    any: [juros, selic, copom, dos dis, taxas do tesouro, tesouro direto, galípolo,
+      política monetária]
+    affects:
+      classes: [fixed_income, fii]
+  - id: inflation
+    name: Inflação
+    topics: [economy]
+    any: [inflação, ipca, ipca-15, ipc-s, igp-m, igp-di, inpc]
+    affects:
+      indexers: [ipca]
+  - id: jobs
+    name: Emprego
+    topics: [economy]
+    any: [emprego, empregos, desemprego, caged, salário mínimo, vagas formais, vagas com carteira,
+      salários]
+  - id: public_accounts
+    name: Contas
+    topics: [economy]
+    any: [contas públicas, déficit, superávit, déficit primário, dívida bruta, dívida pública,
+      setor público, governo central, arcabouço, arrecadação, pacote fiscal, ajuste fiscal,
+      política fiscal]
+    affects:
+      kinds: [treasury]
+  - id: credit
+    name: Crédito
+    topics: [economy]
+    any: [crédito]
+    affects:
+      kinds: [cri, cra, debenture]
+  - id: usa
+    name: EUA
+    topics: [world]
+    any: [eua, estados unidos, trump, casa branca, fed, federal reserve, fomc, powell, payroll,
+      treasuries, wall street, nasdaq, s&p 500, dow jones, bolsas de nova york, bolsas de ny,
+      ações em ny, futuros de ny]
+    affects:
+      classes: [bdr]
+      symbols: [IVVB11, SPXI11, SPXB11, SPXR11, NASD11, WRLD11, ACWI11]
+  - id: china
+    name: China
+    topics: [world]
+    any: [china, chinês, chinesa*, xi, xi-trump, minério de ferro]
+    affects:
+      sectors: [Materiais Básicos]
+      symbols: [XINA11]
+  - id: exchange
+    name: Bolsa
+    topics: [market_close]
+    affects:
+      symbols: [BOVA11, BOVB11, BOVV11, BOVX11, XBOV11, PIBB11, BRAX11, SMAL11, DIVO11]
+  - id: brazil
+    name: Brasil
+    topics: [economy]
+  - id: world
+    name: Mundo
+    topics: [world]

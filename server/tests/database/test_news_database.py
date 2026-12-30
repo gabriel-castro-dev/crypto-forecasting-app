@@ -1,21 +1,26 @@
 """The news repository against a real Postgres and PostgREST."""
 
+import time
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 from postgrest.exceptions import APIError
 
 from app.market_data.models import Market
 from app.news.models import AssetKey, FilingType, LinkedItem, NewsItem, NewsKind
+from app.repositories.corporate_events_repository import CorporateEventsRepository
+from app.repositories.errors import is_missing_column
 from app.repositories.news_repository import NewsRepository, SourceState
 from app.services.news_service import read_cursor, write_cursor
 
+_MIGRATIONS = Path(__file__).resolve().parents[3] / "supabase" / "migrations"
 _NOON = datetime(2026, 12, 29, 12, tzinfo=timezone.utc)
 _PETR, _VALE = AssetKey(Market.B3, "PETR4"), AssetKey(Market.B3, "VALE3")
 _BTC = AssetKey(Market.CRYPTO, "BTCUSDT")
 
 
-def _linked(number, *assets, minutes=0, title="Manchete", **changes):
+def _linked(number, *assets, minutes=0, title="Manchete", topic=None, label=None, **changes):
     values = {"source": "valor", "kind": NewsKind.NEWS} | changes
     item = NewsItem(
         title=title,
@@ -23,9 +28,8 @@ def _linked(number, *assets, minutes=0, title="Manchete", **changes):
         published_at=_NOON + timedelta(minutes=minutes),
         **values,
     )
-    return LinkedItem(
-        item, assets[0].market if assets else Market.B3, dict.fromkeys(assets, "name")
-    )
+    market = assets[0].market if assets else Market.B3
+    return LinkedItem(item, market, dict.fromkeys(assets, "name"), topic, label)
 
 
 @pytest.fixture
@@ -72,6 +76,53 @@ def test_headlines_leave_out_filings_and_the_other_market(jobs, person):
     assert len(person.list_headlines(Market.B3, 10, None)) == 1
     [row] = jobs.filings_since("b3", _NOON)
     assert (row["filing_type"], row["symbols"]) == ("notice", {"PETR4"})
+
+
+def test_topics_labels_and_the_assets_of_each_headline(jobs, person):
+    jobs.save(
+        [
+            _linked(1, title="Selic", topic="economy", label="rates"),
+            _linked(2, title="Guerra", topic="world", label="war", minutes=1),
+            _linked(3, _PETR, _VALE, title="Empresas", topic="companies", minutes=2),
+            _linked(4, title="Fechou", topic="market_close", label="exchange", minutes=3),
+        ]
+    )
+    rows = person.list_headlines(Market.B3, 10, None, ["economy", "world"])
+    assert [(row["title"], row["label"]) for row in rows] == [("Guerra", "war"), ("Selic", "rates")]
+    before = read_cursor(write_cursor(rows[0]))
+    assert _titles(person.list_headlines(Market.B3, 10, before, ["economy", "world"])) == ["Selic"]
+    [companies] = person.list_headlines(Market.B3, 1, None, ["companies"])
+    assert companies["symbols"] == {"PETR4", "VALE3"}
+    assert _titles(person.list_for_symbols(Market.B3, ["VALE3", "WEGE3"], 5, None)) == ["Empresas"]
+    end = _NOON + timedelta(minutes=5)
+    assert _titles(person.closing_headlines(_NOON, end, 5)) == ["Fechou"]
+    assert person.closing_headlines(_NOON, _NOON + timedelta(minutes=3), 5) == []
+
+
+def test_everything_works_without_topic_before_its_migration(database, jobs, person):
+    migration = next(_MIGRATIONS.glob("*_news_topics.sql")).read_text("utf-8")
+    database.sql("alter table public.news_items drop column topic cascade, drop column label")
+    _reload_schema(database)
+    try:
+        linked = _linked(1, _PETR, title="Antes", topic="economy", label="rates")
+        assert jobs.save([linked]) == 1
+        assert _titles(person.list_headlines(Market.B3, 5, None)) == ["Antes"]
+        assert len(person.list_for_asset(_PETR, 5, None)) == 1
+        assert len(person.recent_headlines(Market.B3, _NOON, 5)) == 1
+        with pytest.raises(APIError) as refused:
+            person.list_headlines(Market.B3, 5, None, ["economy"])
+        assert is_missing_column(refused.value)
+    finally:
+        database.sql(migration)
+        _reload_schema(database)
+    # A coleta seguinte dá o assunto ao que já estava gravado, sem repetir a linha.
+    assert jobs.save([linked]) == 0
+    assert _titles(person.list_headlines(Market.B3, 5, None, ["economy"])) == ["Antes"]
+
+
+def _reload_schema(database):
+    database.sql("notify pgrst, 'reload schema'")
+    time.sleep(2)
 
 
 def test_texts_between_two_instants_with_the_assets_asked_for(jobs, person):
@@ -126,3 +177,41 @@ def test_database_refuses_invalid_rows(database, columns):
             "insert into public.news_items "
             f"(source, kind, filing_type, market, title, url, published_at) values {columns}"
         )
+
+
+@pytest.mark.parametrize(
+    "columns",
+    [
+        "('valor', 'news', null, 'sports', null)",
+        "('valor', 'news', null, 'economy', 'Juros!')",
+        "('valor', 'news', null, null, 'rates')",
+        "('b3', 'filing', 'notice', 'economy', null)",
+    ],
+)
+def test_database_refuses_invalid_topics(database, columns):
+    with pytest.raises(RuntimeError, match="check constraint"):
+        database.sql(
+            "insert into public.news_items (source, kind, filing_type, topic, label, market, title,"
+            f" url, published_at) select v.*, 'b3', 't', 'https://x.test/a', now() from (values {columns})"
+            " as v"
+        )
+
+
+def test_payouts_still_to_be_paid(database, person):
+    today = _NOON.date()
+    database.sql(
+        "insert into public.assets (market, symbol, name, asset_class, is_active) values "
+        "('b3', 'PROV3', 'Provento', 'stock', true), ('b3', 'SAIU3', 'Fora', 'stock', false);"
+        "insert into public.corporate_events "
+        "(asset_id, event_type, amount, record_date, payment_date, source) "
+        "select id, 'dividend', v.amount, v.record_date::date, v.payment_date::date, 'b3' "
+        "from public.assets, (values (1, '2026-12-01', '2027-01-15'), (2, '2026-12-01', null), "
+        "(3, '2024-12-01', null), (4, '2026-11-01', '2026-12-29')) "
+        "as v (amount, record_date, payment_date) where symbol in ('PROV3', 'SAIU3')"
+    )
+    events = CorporateEventsRepository(supabase=person.supabase)
+    rows = events.list_upcoming(Market.B3, today, today - timedelta(days=365))
+    assert [(float(row["amount"]), row["asset"]["symbol"]) for row in rows] == [
+        (1.0, "PROV3"),
+        (2.0, "PROV3"),
+    ]

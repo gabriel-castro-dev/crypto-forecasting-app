@@ -13,6 +13,13 @@ sources:
     kind: cvm
     markets: [b3]
     enabled: true
+  - id: agencia-brasil
+    name: Agência Brasil
+    kind: rss
+    markets: [b3, crypto]
+    enabled: true
+    url: https://agenciabrasil.ebc.com.br/rss/economia/feed.xml
+    link_host: agenciabrasil.ebc.com.br
   - id: infomoney
     name: InfoMoney
     kind: rss
@@ -35,10 +42,19 @@ sources:
     enabled: true
     url: https://pox.globo.com/rss/valorinveste
     link_host: valorinveste.globo.com
-  - id: agencia-brasil
+  - id: bora-investir
+    name: Bora Investir
+    kind: rss
+    markets: [b3]
+    enabled: true
+    url: https://borainvestir.b3.com.br/feed/
+    link_host: borainvestir.b3.com.br
+    max_pages: 3           # 10 itens por página; cerca de 5 por dia
+  # O robots.txt deles pede 10 s entre pedidos: os dois feeds ficam longe um do outro.
+  - id: agencia-brasil-mundo
     name: Agência Brasil
     kind: rss
-    markets: [b3, crypto]
+    markets: [b3]
     enabled: true
-    url: https://agenciabrasil.ebc.com.br/rss/economia/feed.xml
+    url: https://agenciabrasil.ebc.com.br/rss/internacional/feed.xml
     link_host: agenciabrasil.ebc.com.br
