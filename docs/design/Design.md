@@ -156,9 +156,9 @@ Uma linha do tempo: o passado, o sol no hoje e a faixa provável até 3 meses.
 - **O que você tem:** linha `line` com ponto em cada mês. **O que você colocou:** linha `line-2`. Entre as duas, área `area`: é o que rendeu.
 - **Hoje:** círculo amarelo com halo e uma linha vertical.
 - **Faixa:** de `range-from` a `range-to`, borda `range-edge`, e o meio pontilhado. Passa pelos pontos de 1 e de 3 meses.
-- **Na ponta:** "Se subir, +7,0%", "No meio, +2,0%", "Se cair, −4,5%", com o valor em reais. No celular, os três ficam embaixo.
+- **Na ponta:** "Se subir, +7,0%", "No meio, +2,0%", "Se cair, −4,5%", com o valor em reais. Meio em zero: "No meio, igual a hoje". Se o limite de baixo não é queda em algum prazo: "No pior caso provável" e "No melhor caso provável". No celular, os três ficam embaixo.
 - **Conta:** total de hoje + `lower_change`, `middle_change` ou `upper_change`. O que não tem projeção entra parado. A porcentagem é sobre o total.
-- **Texto, sempre:** é estimativa e não promessa; 8 de cada 10 vezes; faixa e data de 1 mês; quanto da carteira cobre e o que ficou parado; não conta depósitos novos.
+- **Texto, sempre:** é estimativa e não promessa; o acerto medido ("nos testes com o passado, os preços ficaram dentro da faixa em cerca de 3 de cada 4 vezes"), e não o alvo de 80%; faixa e data de 1 mês; quanto da carteira cobre e o que ficou parado; não conta depósitos novos.
 
 | Situação | O que fazer |
 |---|---|

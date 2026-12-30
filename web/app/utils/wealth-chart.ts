@@ -212,7 +212,7 @@ export function endLabels(ranges: readonly WealthRange[], end = ranges.at(-1)): 
   const write = moneyWriter([end.lower, end.middle, end.upper])
   return [
     { key: 'lower', name: names.lower, pct: roundPercent(end.lower_pct), money: write(end.lower) },
-    { key: 'middle', name: names.middle, pct: roundPercent(end.middle_pct), money: write(end.middle) },
+    { key: 'middle', name: names.middle, pct: signOf(end.middle_pct) ? roundPercent(end.middle_pct) : 'igual a hoje', money: write(end.middle) },
     { key: 'upper', name: names.upper, pct: roundPercent(end.upper_pct), money: write(end.upper) },
   ]
 }
@@ -239,6 +239,12 @@ function stillText(leftOut: Projection['left_out'], wealth: Pick<Wealth, 'classe
   return `; ${names} não ${many ? 'têm' : 'tem'} projeção e ${many ? 'entram' : 'entra'} com o valor de hoje`
 }
 
+/**
+ * O acerto medido em 3 meses, papel por papel, e não os 80% que o modelo busca: 75% de 2019 a 2025 e
+ * 73% no último ano (docs/ml/experiments.md, B3-2). Ao medir de novo, mude aqui.
+ */
+const MEASURED = 'nos testes com o passado, os preços ficaram dentro da faixa em cerca de 3 de cada 4 vezes'
+
 /** O texto que acompanha a faixa, sempre inteiro; sem faixa, o motivo. */
 export function projectionNote(wealth: Pick<Wealth, 'projections' | 'classes'>, hidden: boolean): string {
   const ranges = wealthRanges(wealth.projections)
@@ -251,13 +257,11 @@ export function projectionNote(wealth: Pick<Wealth, 'projections' | 'classes'>, 
     return `Ainda não dá para estimar os próximos meses: ${reason}. A faixa aparece aqui quando tiver.`
   }
   const source = wealth.projections.find(projection => projection.horizon_months === end.months)!
-  const chance = source.confidence_pct % 10 ? `${source.confidence_pct} de cada 100` : `${source.confidence_pct / 10} de cada 10`
-  const missed = source.confidence_pct % 10 ? `${100 - source.confidence_pct} de cada 100` : `${10 - source.confidence_pct / 10} de cada 10`
   const covered = Math.round(source.covered_pct)
   const near = ranges.length > 1 ? ranges[0] : null
   return [
-    `A área amarela é uma estimativa, não promessa: em ${chance} vezes, o valor fica dentro dela.`,
-    ranges.some(neverFalls) ? `O pior caso provável não é o pior possível: em ${missed} vezes, o valor fica fora da área e pode cair.` : '',
+    `A área amarela é uma estimativa, não promessa: ${MEASURED}.`,
+    ranges.some(neverFalls) ? 'O pior caso provável não é o pior possível: o valor pode sair da área e cair.' : '',
     near ? `Em ${near.months} mês, até ${shortDay(near.date)}, de ${between(near, hidden)}.` : '',
     source.left_out.length ? `Cobre ${Math.min(covered, 99)}% da carteira${stillText(source.left_out, wealth)}.` : 'Cobre toda a carteira.',
     source.uses_historical_ranges ? 'Calculada da oscilação passada.' : '',

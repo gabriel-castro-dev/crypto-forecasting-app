@@ -102,7 +102,7 @@ describe('textos', () => {
     const steady = wealthRanges(fixed)
     expect(endLabels(steady).map(end => `${end.name}, ${end.pct}`)).toEqual(['No pior caso provável, +0,3%', 'No meio, +1,8%', 'No melhor caso provável, +3,2%'])
     const note = projectionNote({ ...wealth, projections: fixed }, false)
-    for (const part of ['é uma estimativa, não promessa', 'em 2 de cada 10 vezes, o valor fica fora da área e pode cair', 'Cobre 86% da carteira', 'Não conta depósitos novos']) expect(note).toContain(part)
+    for (const part of ['é uma estimativa, não promessa', 'o valor pode sair da área e cair', 'Cobre 86% da carteira', 'Não conta depósitos novos']) expect(note).toContain(part)
     expect(note).not.toContain('Se cair')
     // O texto maior tem de caber ao lado do gráfico.
     const chart = draw({ ranges: steady })
@@ -117,8 +117,14 @@ describe('textos', () => {
     expect(name(one, { ...three, lower_pct: 0.3 })).toBe('No pior caso provável')
     expect(pointRows({ month: null, range: one }, true, [one, { ...three, lower_pct: 0.3 }])[0]!.name).toBe('No melhor caso provável')
   })
+  it('meio em zero, de quem só tem bolsa: "igual a hoje", nunca +0,0%', () => {
+    const only = wealthRanges(wealth.projections.map(one => ({ ...one, whole: { lower: 76351, middle: 86370, upper: 99757, lower_pct: -11.6, middle_pct: 0, upper_pct: 15.5 } })))
+    expect(endLabels(only).map(end => plain(`${end.name}, ${end.pct}`))).toEqual(['Se cair, −11,6%', 'No meio, igual a hoje', 'Se subir, +15,5%'])
+    expect(pointRows({ month: null, range: only[1]! }, true).map(row => row.text)).toEqual(['+15,5%', 'igual a hoje', '−11,6%'])
+    expect(plain(pointRows({ month: null, range: only[1]! }, false)[1]!.text)).toBe('R$ 86,4 mil (igual a hoje)')
+  })
   it('a ressalva vem sempre inteira', () => {
-    expect(plain(projectionNote(wealth, false))).toBe('A área amarela é uma estimativa, não promessa: em 8 de cada 10 vezes, o valor fica dentro dela. Em 1 mês, até 01/02, de R$ 84,2 mil a R$ 89,3 mil. Cobre 86% da carteira; os fundos não têm projeção e entram com o valor de hoje. Não conta depósitos novos.')
+    expect(plain(projectionNote(wealth, false))).toBe('A área amarela é uma estimativa, não promessa: nos testes com o passado, os preços ficaram dentro da faixa em cerca de 3 de cada 4 vezes. Em 1 mês, até 01/02, de R$ 84,2 mil a R$ 89,3 mil. Cobre 86% da carteira; os fundos não têm projeção e entram com o valor de hoje. Não conta depósitos novos.')
     expect(projectionNote(wealth, true)).toContain('de −2,5% a +3,4%')
   })
   it('o que ficou parado: um papel, vários, ou nada', () => {

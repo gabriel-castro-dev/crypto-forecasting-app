@@ -122,9 +122,17 @@ test('quase tudo em renda fixa: o pior caso provável ainda é ganho, e o texto 
   withHome(api, { ...smallWealth, projections }, smallBell)
   await open(page, api)
   await expect(page.getByText('No pior caso provável').last()).toBeVisible()
-  await expect(page.getByText('em 2 de cada 10 vezes, o valor fica fora da área e pode cair', { exact: false })).toBeVisible()
+  await expect(page.getByText('o valor pode sair da área e cair', { exact: false })).toBeVisible()
   await expect(page.getByText('Se cair')).toHaveCount(0)
   await check(page, 'inicio-pior-caso-positivo')
+})
+
+test('só bolsa: o meio da faixa é igual a hoje', async ({ page, api }) => {
+  withHome(api, { ...wealth, projections: wealth.projections.map(one => ({ ...one, whole: { lower: 76351, middle: 86370, upper: 99757, lower_pct: -11.6, middle_pct: 0, upper_pct: 15.5 } })) } satisfies Wealth)
+  await open(page, api)
+  await expect(page.getByText(isMobile(page) ? 'igual a hoje' : 'No meio, igual a hoje')).toBeVisible()
+  await expect(page.getByText('0,0%')).toHaveCount(0)
+  await check(page, 'inicio-meio-zero')
 })
 
 test('primeiro mês: só o sol e a faixa', async ({ page, api }) => {
