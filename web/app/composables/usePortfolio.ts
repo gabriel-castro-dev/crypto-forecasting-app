@@ -70,6 +70,16 @@ export function usePortfolioSignals() {
   }, { copy: () => null })
 }
 
+/** Variações fortes e fatos relevantes dos ativos da pessoa, no último pregão. */
+export function usePortfolioNews() {
+  const api = useApi()
+  const { find } = useRealPortfolio()
+  return useApiData(`${KEY}news`, async () => {
+    const id = await find()
+    return id ? api.get('/api/v1/portfolios/{portfolio_id}/news-highlights', { params: { path: { portfolio_id: id } } }) : null
+  }, { copy: () => null })
+}
+
 export function usePortfolioRisk() {
   const api = useApi()
   const { find } = useRealPortfolio()
