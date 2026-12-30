@@ -9,7 +9,7 @@ from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal
 
-from app.market_data.models import CorporateEvent
+from app.market_data.models import AnnouncedSplit, CorporateEvent
 
 # A B3 mostra 12 meses; a folga evita tratar como cancelado o que só saiu da janela.
 _OFFICIAL_PERIOD = timedelta(days=330)
@@ -22,13 +22,13 @@ _UNIT_SUFFIX = "11"  # units (UNT ou CDA) e cotas de fundo (CTF)
 
 
 class AssetLinker:
-    """Finds which asset a payout belongs to: by ISIN, by symbol, then by the ISIN's meaning."""
+    """Finds which asset an event belongs to: by ISIN, by symbol, then by the ISIN's meaning."""
 
     def __init__(self, assets: list[dict]):
         self._by_isin = {asset["isin"]: asset["id"] for asset in assets if asset["isin"]}
         self._by_symbol = {asset["symbol"]: asset["id"] for asset in assets}
 
-    def find(self, event: CorporateEvent) -> int | None:
+    def find(self, event: CorporateEvent | AnnouncedSplit) -> int | None:
         for key, index in (
             (event.isin, self._by_isin),
             (event.symbol, self._by_symbol),

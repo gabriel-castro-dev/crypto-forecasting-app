@@ -1,8 +1,14 @@
 """Offline tests for the order routes: access, validation and the state without migration."""
 
+from datetime import date
+from unittest.mock import patch
+
 from fastapi.testclient import TestClient
 from postgrest.exceptions import APIError
 from test_api import ApiTestBase
+
+from app.services.orders_service import OrdersService
+from app.services.portfolio_service import PossibleDuplicateError
 
 _ID = "11111111-1111-1111-1111-111111111111"
 _ORDER = {
@@ -55,6 +61,23 @@ class OrdersApiTests(ApiTestBase):
             response = self._failing_client(code, message).get("/api/v1/orders")
             self.assertEqual(response.status_code, status)
             self.assertIn(text, response.json()["detail"])
+
+    def test_possible_duplicate_tells_the_date_to_use(self):
+        client, _, _ = self._authed_client([])
+        error = PossibleDuplicateError("Você já importou.", date(2026, 12, 21))
+        with patch.object(OrdersService, "mark_executed", side_effect=error):
+            response = client.post(
+                f"/api/v1/orders/{_ID}/executed", json={"quantity": 100, "price": 38}
+            )
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(
+            response.json(),
+            {
+                "detail": "Você já importou.",
+                "code": "possible_duplicate",
+                "trade_date": "2026-12-21",
+            },
+        )
 
     def test_values_stay_out_of_the_log(self):
         client = self._failing_client("23514", "quantidade 100")

@@ -3220,7 +3220,7 @@
           "orders"
         ],
         "summary": "Mark Order Executed",
-        "description": "A pessoa executou na corretora: cria o lançamento na carteira real. Vale para vencida.",
+        "description": "A pessoa executou na corretora: cria o lançamento na carteira real. Vale para vencida.\n\n409 com `code` = `possible_duplicate`: a B3 já trouxe um negócio igual em outra data.",
         "operationId": "mark_order_executed_api_v1_orders__order_id__executed_post",
         "security": [
           {
@@ -3267,7 +3267,14 @@
             "description": "Ordens ainda não disponíveis."
           },
           "409": {
-            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionRefusedOut"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -3936,7 +3943,7 @@
           "events"
         ],
         "title": "AssetEventsOut",
-        "description": "Payouts of an asset.\n\n``gross_per_unit_12m`` is what was paid per share or quota in the last twelve months,\nof every kind and before tax; amounts from before a split are not adjusted.\n``yield_12m_pct`` divides it by the last close, and is ``null`` without a price."
+        "description": "Payouts of an asset.\n\n``gross_per_unit_12m`` is what was paid per share or quota in the last twelve months,\nof every kind and before tax, in shares of the last price: amounts from before a split\nare converted. ``events`` keeps each amount as it was announced.\n``yield_12m_pct`` divides it by the last close, and is ``null`` without a price."
       },
       "AssetForecastOut": {
         "properties": {
@@ -4673,6 +4680,44 @@
         ],
         "title": "EndedForecastOut",
         "description": "``final_price`` includes payouts of the period, to compare with the range."
+      },
+      "ExecutionRefusedOut": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "possible_duplicate"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "trade_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trade Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ExecutionRefusedOut",
+        "description": "``code`` and ``trade_date`` come only when an imported row looks like this trade.\n\nIf it is the same, send again with ``trade_date`` as ``date``; if not, with\n``is_another_trade``."
       },
       "ExecutorName": {
         "type": "string",
@@ -5434,6 +5479,18 @@
               }
             ],
             "title": "Amount"
+          },
+          "possible_duplicate_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Possible Duplicate Of"
           }
         },
         "type": "object",
@@ -5443,7 +5500,8 @@
           "symbol",
           "quantity"
         ],
-        "title": "ImportLineOut"
+        "title": "ImportLineOut",
+        "description": "``possible_duplicate_of`` is the date of an order marked as executed that may be this\nsame trade. If it is, correct the date of that entry before importing."
       },
       "ImportPreviewOut": {
         "properties": {
@@ -5900,6 +5958,55 @@
           "news_id"
         ],
         "title": "MaterialFactOut"
+      },
+      "MissingSplitOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SplitKind"
+          },
+          "ex_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Ex Date"
+          },
+          "ratio": {
+            "type": "number",
+            "title": "Ratio"
+          },
+          "quantity_before": {
+            "type": "number",
+            "title": "Quantity Before"
+          },
+          "quantity_after": {
+            "type": "number",
+            "title": "Quantity After"
+          },
+          "entry_quantity": {
+            "type": "number",
+            "title": "Entry Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "kind",
+          "ex_date",
+          "ratio",
+          "quantity_before",
+          "quantity_after",
+          "entry_quantity"
+        ],
+        "title": "MissingSplitOut",
+        "description": "The asset had a split, reverse split or bonus that is not in the portfolio.\n\n``ex_date`` is the first session with the new quantity. ``ratio`` is what each unit\nbecame: 2, or 0.1. To enter it, send a transaction with this ``kind``, ``ex_date`` as\n``trade_date`` and ``entry_quantity`` as ``quantity``. When ``entry_quantity`` is zero,\na reverse split left no whole unit: the entry is an ``adjustment`` that zeroes the asset."
       },
       "MonteCarloSeriesOut": {
         "properties": {
@@ -6367,6 +6474,14 @@
             "type": "array",
             "title": "Differences"
           },
+          "missing_splits": {
+            "items": {
+              "$ref": "#/components/schemas/MissingSplitOut"
+            },
+            "type": "array",
+            "title": "Missing Splits",
+            "default": []
+          },
           "sales_deadline": {
             "anyOf": [
               {
@@ -6383,7 +6498,8 @@
           "unrecognized",
           "differences"
         ],
-        "title": "OpenIssuesOut"
+        "title": "OpenIssuesOut",
+        "description": "``missing_splits`` has at most one per asset, the oldest: the next depends on it."
       },
       "OrderDetailOut": {
         "properties": {
@@ -6685,6 +6801,17 @@
               }
             ],
             "title": "Costs"
+          },
+          "is_another_trade": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Another Trade"
           }
         },
         "additionalProperties": false,
@@ -6694,7 +6821,7 @@
           "price"
         ],
         "title": "OrderExecutedIn",
-        "description": "What the broker's note says. ``costs`` is estimated when omitted."
+        "description": "What the broker's note says. ``costs`` is estimated when omitted.\n\n``is_another_trade`` answers a 409 with ``code`` ``possible_duplicate``: the imported\nrow is a different trade, and both must stay."
       },
       "OrderIn": {
         "properties": {
@@ -8840,6 +8967,15 @@
         ],
         "title": "SourceFreshnessOut",
         "description": "How recent one data source is.\n\nAttributes:\n    source: Stable identifier of the source.\n    last_data_at: Newest record, or ``null`` when there is none yet. For B3, the\n        closing time of the newest session stored.\n    stale_after_hours: Age from which the source counts as stale. For B3, hours since\n        the close of the oldest session still missing.\n    status: ``empty`` when nothing was ever collected.\n    last_session: B3 only. Newest session stored.\n    expected_session: B3 only. Newest session that should be stored by now.\n    sessions_behind: B3 only. Sessions missing up to ``expected_session``."
+      },
+      "SplitKind": {
+        "type": "string",
+        "enum": [
+          "split",
+          "reverse_split",
+          "bonus"
+        ],
+        "title": "SplitKind"
       },
       "SummaryOut": {
         "properties": {

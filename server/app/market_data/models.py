@@ -79,6 +79,27 @@ class Split:
     ratio: Decimal
 
 
+class SplitKind(StrEnum):
+    SPLIT = "split"
+    REVERSE_SPLIT = "reverse_split"
+    BONUS = "bonus"
+
+
+@dataclass(frozen=True, slots=True)
+class AnnouncedSplit:
+    """A split as the exchange lists it; ``ex_date`` and ``ratio`` as in ``Split``.
+
+    Attributes:
+        kind: ``BONUS`` are free shares, which carry a cost; the other two do not.
+    """
+
+    kind: SplitKind
+    ex_date: date
+    ratio: Decimal
+    isin: str | None = None
+    symbol: str | None = None
+
+
 @dataclass(frozen=True, slots=True)
 class BenchmarkPoint:
     """CDI: percent per day. IBOV: closing points."""

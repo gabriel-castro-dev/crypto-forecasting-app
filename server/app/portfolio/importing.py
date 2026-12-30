@@ -3,7 +3,7 @@
 import hashlib
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from app.market_data.calendar import settlement_date
@@ -14,6 +14,8 @@ from app.portfolio.models import Transaction, TransactionKind, TransactionSource
 
 _TYPED_SOURCES = {TransactionSource.MANUAL, TransactionSource.ORDER}
 _TRADES = {TransactionKind.BUY, TransactionKind.SELL}
+# Validade máxima de uma ordem: quem responde "já executei" muito depois ainda cabe aqui.
+_LATE_ANSWER = timedelta(days=90)
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +40,8 @@ class ImportPlan:
             by an order, that a row of the files confirms.
         holdings: Units by symbol according to B3, on ``holdings_date``.
         assets: Asset of each known symbol of the files.
+        lookalikes: Date of the order entry that may be the same trade as a new row, by
+            fingerprint. The dates do not match, so only the person can tell.
     """
 
     new: list[Transaction] = field(default_factory=list)
@@ -50,6 +54,7 @@ class ImportPlan:
     periods: list[tuple[date, date]] = field(default_factory=list)
     reports: list[str] = field(default_factory=list)
     assets: dict[str, int] = field(default_factory=dict)
+    lookalikes: dict[str, date] = field(default_factory=dict)
 
     @property
     def is_empty(self) -> bool:
@@ -100,6 +105,7 @@ def plan_import(
         else:
             (plan.new if row.asset_id else plan.pending).append(row)
 
+    plan.lookalikes = _order_lookalikes(plan.new, typed)
     plan.periods = [(s.first_day, s.last_day) for s in statements if s.first_day]
     _add_holdings(plan, statements, existing, known)
     plan.unknown = describe_unknown(plan.pending, asset_ids)
@@ -154,6 +160,49 @@ def find_imported(entry: Transaction, existing: Iterable[Transaction]) -> Transa
             and entry in find_equivalent(row, [*typed, entry])
         ),
         None,
+    )
+
+
+def find_lookalike(
+    entry: Transaction, existing: Iterable[Transaction], since: date
+) -> Transaction | None:
+    """The imported row that may be ``entry`` told with the wrong date.
+
+    Same asset, operation and quantity, in any session from ``since``. It is not proof: who
+    buys the same quantity every month has several of them.
+    """
+    rows = [
+        row
+        for row in existing
+        if row.source is TransactionSource.MOVEMENTS
+        and _is_same_trade(row, entry)
+        and row.trade_date >= since
+    ]
+    return min(rows, key=lambda row: abs(row.trade_date - entry.trade_date), default=None)
+
+
+def _order_lookalikes(new: list[Transaction], typed: list[Transaction]) -> dict[str, date]:
+    """Orders the person said were executed on a later day than the row of the file."""
+    waiting = [t for t in typed if t.source is TransactionSource.ORDER]
+    found = {}
+    for row in sorted(new, key=lambda t: t.trade_date, reverse=True):
+        late = [
+            t
+            for t in waiting
+            if _is_same_trade(row, t)
+            and row.trade_date < t.trade_date <= row.trade_date + _LATE_ANSWER
+        ]
+        if late:
+            closest = min(late, key=lambda t: t.trade_date)
+            waiting.remove(closest)
+            found[row.fingerprint] = closest.trade_date
+    return found
+
+
+def _is_same_trade(row: Transaction, entry: Transaction) -> bool:
+    return row.kind in _TRADES and (row.asset_id, row.kind, row.quantity) == (
+        *(entry.asset_id, entry.kind),
+        entry.quantity,
     )
 
 

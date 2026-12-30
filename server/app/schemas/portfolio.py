@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from app.market_data.models import AssetClass, Market
+from app.market_data.models import AssetClass, Market, SplitKind
 from app.portfolio.sales_tax import LeftOut, SalesWarning, TaxGroup
 from app.schemas.asset_forecast import SignalOut
 
@@ -126,9 +126,31 @@ class SalesDeadlineOut(BaseModel):
     deadline: dt.date
 
 
+class MissingSplitOut(BaseModel):
+    """The asset had a split, reverse split or bonus that is not in the portfolio.
+
+    ``ex_date`` is the first session with the new quantity. ``ratio`` is what each unit
+    became: 2, or 0.1. To enter it, send a transaction with this ``kind``, ``ex_date`` as
+    ``trade_date`` and ``entry_quantity`` as ``quantity``. When ``entry_quantity`` is zero,
+    a reverse split left no whole unit: the entry is an ``adjustment`` that zeroes the asset.
+    """
+
+    symbol: str
+    name: str
+    kind: SplitKind
+    ex_date: dt.date
+    ratio: float
+    quantity_before: float
+    quantity_after: float
+    entry_quantity: float
+
+
 class OpenIssuesOut(BaseModel):
+    """``missing_splits`` has at most one per asset, the oldest: the next depends on it."""
+
     unrecognized: list[UnrecognizedOut]
     differences: list[DifferenceOut]
+    missing_splits: list[MissingSplitOut] = []
     sales_deadline: Optional[SalesDeadlineOut] = None
 
 
@@ -429,12 +451,17 @@ class ImportFileOut(BaseModel):
 
 
 class ImportLineOut(BaseModel):
+    """``possible_duplicate_of`` is the date of an order marked as executed that may be this
+    same trade. If it is, correct the date of that entry before importing.
+    """
+
     trade_date: dt.date
     kind: str
     symbol: str
     quantity: float
     price: Optional[float] = None
     amount: Optional[float] = None
+    possible_duplicate_of: Optional[dt.date] = None
 
 
 class ImportPreviewOut(BaseModel):

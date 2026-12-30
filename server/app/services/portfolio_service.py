@@ -12,7 +12,7 @@ import pandas as pd
 from postgrest.exceptions import APIError
 
 from app.market_data.calendar import closed_sessions
-from app.market_data.models import Benchmark, Market
+from app.market_data.models import AnnouncedSplit, Benchmark, Market
 from app.portfolio import risk
 from app.portfolio.b3_format import RENAMED
 from app.portfolio.importing import (
@@ -20,6 +20,7 @@ from app.portfolio.importing import (
     describe_unknown,
     find_differences,
     find_imported,
+    find_lookalike,
 )
 from app.portfolio.income import Income, build_income
 from app.portfolio.ledger import Position, QuantityTimeline, positions_at, walk
@@ -38,6 +39,7 @@ from app.portfolio.sales_tax import (
     sales_by_month,
     stock_sales_limit,
 )
+from app.portfolio.splits import find_missing_splits
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
@@ -57,12 +59,28 @@ class PortfolioError(Exception):
     """A request the portfolio rules refuse; the message is shown to the person."""
 
 
+class PossibleDuplicateError(PortfolioError):
+    """An imported row looks like the trade being told; only the person can say if it is.
+
+    Attributes:
+        trade_date: Session of the imported row.
+    """
+
+    def __init__(self, message: str, trade_date: date):
+        super().__init__(message)
+        self.trade_date = trade_date
+
+
 class NotFoundError(PortfolioError):
     """The portfolio, asset or entry does not exist, or belongs to someone else."""
 
 
 class PayoutSource(Protocol):
     def list_for(self, assets: Collection[dict]) -> dict[int, list[dict]]: ...
+
+
+class SplitSource(Protocol):
+    def list_for(self, asset_ids: Collection[int]) -> dict[int, list[AnnouncedSplit]]: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +113,7 @@ class PortfolioService:
         benchmarks: BenchmarksRepository,
         forecasts: AssetForecasts,
         payouts: PayoutSource | None = None,
+        splits: SplitSource | None = None,
         now: datetime | None = None,
     ):
         self._portfolios = portfolios
@@ -103,6 +122,7 @@ class PortfolioService:
         self._benchmarks = benchmarks
         self._forecasts = forecasts
         self._payouts = payouts
+        self._splits = splits
         self._now = now or datetime.now(timezone.utc)
         self._today = self._now.astimezone(_BRASILIA).date()
 
@@ -159,6 +179,7 @@ class PortfolioService:
             open_issues=out.OpenIssuesOut(
                 unrecognized=self._unrecognized(book),
                 differences=self._differences(book),
+                missing_splits=self._missing_splits(book),
                 sales_deadline=due
                 and out.SalesDeadlineOut(month=due.month, deadline=due.payment_deadline),
             ),
@@ -395,18 +416,35 @@ class PortfolioService:
 
     # Lançamentos
 
-    def check_entry(self, portfolio_id: str, entry: Transaction, asset: dict) -> str | None:
+    def check_entry(
+        self, portfolio_id: str, entry: Transaction, asset: dict, since: date | None = None
+    ) -> str | None:
         """Refuse a purchase or sale that the history of the portfolio contradicts.
+
+        Args:
+            since: First session on which the trade may have happened. ``None`` when the
+                person said that it is not the one an imported row describes.
 
         Returns:
             Id of the imported row that already describes this trade, which the entry must
             replace.
 
         Raises:
+            PossibleDuplicateError: When a row since ``since`` differs only in the date.
             PortfolioError: With the reason, written for the person.
         """
         transactions = self._portfolios.transactions(portfolio_id)
         imported = find_imported(entry, transactions)
+        if imported is None and since is not None:
+            similar = find_lookalike(entry, transactions, since)
+            if similar:
+                trade = "compra" if entry.kind is TransactionKind.BUY else "venda"
+                raise PossibleDuplicateError(
+                    f"Você já importou da B3 a {trade} de {_units(entry.quantity)} "
+                    f"{asset['symbol']} em {similar.trade_date:%d/%m/%Y}. Se é este negócio, "
+                    "use essa data.",
+                    similar.trade_date,
+                )
         self._check(entry, [t for t in transactions if t is not imported], asset)
         return imported and imported.id
 
@@ -661,6 +699,30 @@ class PortfolioService:
                 reported_date=day,
             )
             for d in found
+        ]
+
+    def _missing_splits(self, book: _Book) -> list[out.MissingSplitOut]:
+        # Na simulada, o próprio job lança o desdobramento.
+        if self._splits is None or book.is_simulated:
+            return []
+        try:
+            splits = self._splits.list_for(book.assets.keys())
+        except APIError as error:
+            if not is_missing_table(error):
+                raise
+            return []
+        return [
+            out.MissingSplitOut(
+                symbol=book.assets[missing.asset_id]["symbol"],
+                name=book.assets[missing.asset_id]["name"],
+                kind=missing.split.kind,
+                ex_date=missing.split.ex_date,
+                ratio=missing.split.ratio,
+                quantity_before=missing.quantity_before,
+                quantity_after=missing.quantity_after,
+                entry_quantity=missing.entry_quantity,
+            )
+            for missing in find_missing_splits(book.transactions, splits, self._today)
         ]
 
     def _unrecognized(self, book: _Book) -> list[out.UnrecognizedOut]:

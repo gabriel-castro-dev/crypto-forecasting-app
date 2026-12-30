@@ -136,3 +136,41 @@ def test_import_adjust_and_read_every_screen(database, api):
     assert client.get(f"{base}/summary").status_code == 200
     assert client.get(f"{base}/transactions?symbol=HGLG11").json() == []
     assert date.today() - last < timedelta(days=15)
+
+
+def test_split_is_warned_until_the_person_enters_it(database, api):
+    client, sessions = api
+    bought, ex_date = sessions[-20], sessions[-5]
+    database.sql(
+        "insert into assets (market, symbol, name, asset_class) "
+        "values ('b3', 'SPXI11', 'It Now S&P 500', 'etf');"
+        "insert into asset_splits (asset_id, ex_date, kind, ratio, source) "
+        f"select id, '{ex_date}', 'split', 8, 'teste' from assets where symbol = 'SPXI11'"
+    )
+    portfolio = client.post("/api/v1/portfolios", json={}).json()["id"]
+    base = f"/api/v1/portfolios/{portfolio}"
+    purchase = {
+        "symbol": "SPXI11",
+        "kind": "buy",
+        "quantity": 10,
+        "price": 400,
+        "trade_date": str(bought),
+        "idempotency_key": "22222222-2222-2222-2222-222222222222",
+    }
+    first, again = (client.post(f"{base}/transactions", json=purchase) for _ in range(2))
+    assert (again.status_code, again.json()) == (201, first.json())
+    changed = client.post(f"{base}/transactions", json=purchase | {"quantity": 11})
+    assert changed.status_code == 409
+
+    (issue,) = client.get(f"{base}/summary").json()["open_issues"]["missing_splits"]
+    assert (issue["quantity_before"], issue["quantity_after"]) == (10, 80)
+    entry = {
+        "symbol": issue["symbol"],
+        "kind": issue["kind"],
+        "quantity": issue["entry_quantity"],
+        "trade_date": issue["ex_date"],
+    }
+    assert client.post(f"{base}/transactions", json=entry).status_code == 201
+    summary = client.get(f"{base}/summary").json()
+    assert summary["open_issues"]["missing_splits"] == []
+    assert [(p["quantity"], p["average_price"]) for p in summary["positions"]] == [(80, 50)]

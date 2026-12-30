@@ -39,6 +39,7 @@ from app.repositories.klines_repository import KlinesRepository
 from app.repositories.market_sessions_repository import MarketSessionsRepository
 from app.repositories.news_repository import NewsRepository
 from app.repositories.simulations_repository import SimulationsRepository
+from app.repositories.splits_repository import SplitsRepository
 from app.repositories.symbols_repository import SymbolsRepository
 from app.repositories.tickers_repository import TickersRepository
 from app.services.binance_market_data_service import BinanceMarketService
@@ -197,7 +198,7 @@ def _run_b3_daily() -> None:
 
 
 def _run_b3_events() -> None:
-    """Session calendar, registry data of new assets, then payouts."""
+    """Session calendar, registry data of new assets, then payouts and splits."""
     started_at = datetime.now(timezone.utc)
     assets_repo, runs_repo = AssetsRepository(), IngestionRunsRepository()
     try:
@@ -226,6 +227,7 @@ def _run_b3_events() -> None:
             ],
             assets_repo,
             CorporateEventsRepository(),
+            SplitsRepository(),
             since,
             started_at.date(),
         )
@@ -301,7 +303,7 @@ def main() -> int:
       timeframe does not stop the others, but still yields exit code 1.
     - 'b3-universe': choose which B3 assets are followed (quarterly).
     - 'b3-daily': bring B3 prices, CDI and Ibovespa up to the last session.
-    - 'b3-events': bring B3 payouts, session calendar and registry data up to date.
+    - 'b3-events': bring B3 payouts, splits, session calendar and registry data up to date.
       Without its tables yet, warns and exits 0.
     - 'news': bring headlines and official documents up to date. Without its tables yet,
       warns and exits 0.
