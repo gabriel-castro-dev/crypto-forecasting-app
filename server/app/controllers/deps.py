@@ -38,6 +38,7 @@ from app.services.portfolio_import_service import PortfolioImportService
 from app.services.portfolio_service import PortfolioService
 from app.services.quotes import Quotes
 from app.services.simulated_accounts import SimulatedAccounts
+from app.services.wealth_service import OffExchangeBooks, WealthService
 from config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -220,6 +221,31 @@ def get_portfolio_service(
 
 
 PortfolioServiceDep = Annotated[PortfolioService, Depends(get_portfolio_service)]
+
+
+def get_off_exchange_books(supabase: SupabaseDep) -> OffExchangeBooks:
+    """Readers of fixed income and funds, by class. The only place that connects them.
+
+    Each one receives the portfolio id and returns its ``OffExchangeBook``, for example
+    ``{OffExchangeClass.FUND: FundsService(FundsRepository(supabase=supabase)).book}``.
+    A class without a reader is told as unavailable.
+    """
+    return {}
+
+
+OffExchangeBooksDep = Annotated[OffExchangeBooks, Depends(get_off_exchange_books)]
+
+
+def get_wealth_service(
+    portfolios: PortfolioServiceDep,
+    forecasts: AssetForecastsDep,
+    benchmarks: BenchmarksRepoDep,
+    books: OffExchangeBooksDep,
+) -> WealthService:
+    return WealthService(portfolios, forecasts, benchmarks, books)
+
+
+WealthServiceDep = Annotated[WealthService, Depends(get_wealth_service)]
 
 
 def get_portfolio_import_service(
