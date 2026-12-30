@@ -1,14 +1,23 @@
 """Reads and writes for news, filings and the state of their sources."""
 
+import logging
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 
+from postgrest.exceptions import APIError
+
 from app.market_data.models import Market
 from app.news.models import AssetKey, LinkedItem, NewsKind
+from app.news.topics import NewsTopic
 from app.repositories.base import BaseRepository
+from app.repositories.errors import is_missing_column
 
-_COLUMNS = "id,source,kind,filing_type,title,url,published_at,time_known"
+logger = logging.getLogger(__name__)
+
+# Só existem depois da 20261230210000_news_topics.sql; por isso as leituras pedem tudo.
+_NEWS_TOPICS = {"topic", "label"}
+_COLUMNS = "*"
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,15 +81,13 @@ class NewsRepository(BaseRepository):
                 "url": url,
                 "published_at": each.item.published_at.isoformat(),
                 "time_known": each.item.time_known,
+                "topic": each.topic,
+                "label": each.label,
             }
             for url, each in by_url.items()
         ]
         for start in range(0, len(rows), self._UPSERT_BATCH_SIZE):
-            stored = (
-                self.supabase.table(self._TABLE)
-                .upsert(rows[start : start + self._UPSERT_BATCH_SIZE], on_conflict="url")
-                .execute()
-            ).data
+            stored = self._store(rows[start : start + self._UPSERT_BATCH_SIZE])
             added += sum(row["id"] > known for row in stored)
             links = [
                 {
@@ -94,6 +101,20 @@ class NewsRepository(BaseRepository):
             ]
             self._upsert_in_batches(self._LINKS, links, on_conflict="news_item_id,market,symbol")
         return added
+
+    def _store(self, rows: list[dict]) -> list[dict]:
+        def upsert(batch: list[dict]) -> list[dict]:
+            return self.supabase.table(self._TABLE).upsert(batch, on_conflict="url").execute().data
+
+        try:
+            return upsert(rows)
+        except APIError as error:
+            if not is_missing_column(error):
+                raise
+            logger.warning(
+                "Notícias sem assunto: falta aplicar a migration 20261230210000_news_topics.sql."
+            )
+            return upsert([{k: v for k, v in row.items() if k not in _NEWS_TOPICS} for row in rows])
 
     def _last_id(self) -> int:
         rows = (
@@ -118,30 +139,64 @@ class NewsRepository(BaseRepository):
 
     def list_for_asset(self, key: AssetKey, limit: int, before: Cursor | None) -> list[dict]:
         """Items about one asset, newest first."""
-        query = (
-            self.supabase.table(self._TABLE)
-            .select(f"{_COLUMNS},{self._LINKS}!inner(symbol)")
-            .eq(f"{self._LINKS}.market", key.market)
-            .eq(f"{self._LINKS}.symbol", key.symbol)
-        )
-        return self._page(query, limit, before)
+        return self.list_for_symbols(key.market, [key.symbol], limit, before)
 
-    def list_headlines(self, market: Market, limit: int, before: Cursor | None) -> list[dict]:
-        """Headlines of one market, newest first, without filings."""
+    def list_headlines(
+        self,
+        market: Market,
+        limit: int,
+        before: Cursor | None,
+        topics: Collection[NewsTopic] = (),
+    ) -> list[dict]:
+        """Headlines of one market, or of some of its topics, newest first, without filings.
+
+        Each one carries the ``symbols`` it is about, which may be none.
+        """
         query = (
             self.supabase.table(self._TABLE)
-            .select(_COLUMNS)
+            .select(f"{_COLUMNS},{self._LINKS}(symbol)")
             .eq("market", market)
             .eq("kind", NewsKind.NEWS)
         )
-        return self._page(query, limit, before)
+        if topics:
+            query = query.in_("topic", sorted(topics))
+        return [_with_symbols(row) for row in self._page(query, limit, before)]
+
+    def list_for_symbols(
+        self, market: Market, symbols: Collection[str], limit: int, before: Cursor | None
+    ) -> list[dict]:
+        """Items about any of ``symbols``, newest first, each with the ones it is about."""
+        if not symbols:
+            return []
+        query = (
+            self.supabase.table(self._TABLE)
+            .select(f"{_COLUMNS},{self._LINKS}!inner(symbol)")
+            .eq(f"{self._LINKS}.market", market)
+            .in_(f"{self._LINKS}.symbol", sorted(symbols))
+        )
+        return [_with_symbols(row) for row in self._page(query, limit, before)]
+
+    def closing_headlines(self, start: datetime, end: datetime, limit: int) -> list[dict]:
+        """What newspapers wrote about the B3 session between two instants, newest first."""
+        rows = (
+            self.supabase.table(self._TABLE)
+            .select(f"{_COLUMNS},{self._LINKS}(symbol)")
+            .eq("topic", NewsTopic.MARKET_CLOSE)
+            .gte("published_at", start.isoformat())
+            .lt("published_at", end.isoformat())
+            .order("published_at", desc=True)
+            .order("id", desc=True)
+            .limit(limit)
+            .execute()
+        ).data
+        return [_with_symbols(row) for row in rows]
 
     def recent_headlines(self, market: Market, start: datetime, limit: int) -> list[dict]:
         """Headlines of one market since ``start``, with the ``symbols`` each one is about,
         which may be none. Newest first, in one read."""
         rows = (
             self.supabase.table(self._TABLE)
-            .select(f"id,source,title,url,published_at,{self._LINKS}(symbol)")
+            .select(f"{_COLUMNS},{self._LINKS}(symbol)")
             .eq("market", market)
             .eq("kind", NewsKind.NEWS)
             .gte("published_at", start.isoformat())

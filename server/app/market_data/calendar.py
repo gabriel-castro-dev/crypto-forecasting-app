@@ -11,6 +11,24 @@ import pandas as pd
 from app.market_data.models import Market
 
 HISTORY_START = date(2016, 1, 1)
+# Como a biblioteca chama cada feriado, e como a pessoa o conhece.
+_HOLIDAYS = {
+    "Dia da Confraternizacao Universal": "Feriado de Ano-Novo",
+    "Ano Novo": "Último dia do ano",
+    "Carnaval Segunda": "Carnaval",
+    "Carnaval Terca": "Carnaval",
+    "Good Friday": "Sexta-feira Santa",
+    "Tiradentes": "Feriado de Tiradentes",
+    "Dia Trabalho": "Dia do Trabalho",
+    "Corpus Christi": "Corpus Christi",
+    "Independencia": "Dia da Independência",
+    "Nossa Senhora de Aparecida": "Dia de Nossa Senhora Aparecida",
+    "Dia dos Finados": "Dia de Finados",
+    "Proclamacao da Republica": "Proclamação da República",
+    "Dia Nacional de Zumbi e da Consciencia Negra": "Dia da Consciência Negra",
+    "Vespera Natal": "Véspera de Natal",
+    "Natal": "Natal",
+}
 # O leilão de fechamento e a fonte demoram a publicar o preço final.
 _SETTLEMENT = timedelta(minutes=30)
 
@@ -85,6 +103,18 @@ def session_open_or_next(now: datetime) -> date:
     """B3 session in progress, or the next one: the first that has not closed yet."""
     closes = _closes()
     return closes.index[closes.searchsorted(pd.Timestamp(now), side="right")].date()
+
+
+def closing_reason(day: date) -> str | None:
+    """Why B3 does not open on ``day``, in Portuguese; ``None`` in a session."""
+    calendar = _calendar()
+    moment = pd.Timestamp(day)
+    if calendar.is_session(moment):
+        return None
+    if day.weekday() >= 5:
+        return "Fim de semana"
+    names = calendar.regular_holidays.holidays(moment, moment, return_name=True)
+    return _HOLIDAYS.get(names.iloc[0], "Feriado") if len(names) else "Sem pregão"
 
 
 def is_session_open(now: datetime) -> bool:

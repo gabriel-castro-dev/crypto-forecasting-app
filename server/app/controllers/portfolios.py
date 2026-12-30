@@ -4,8 +4,10 @@ from typing import Annotated, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
+from postgrest.exceptions import APIError
 
 from app.controllers.deps import (
+    FixedIncomeServiceDep,
     NewsServiceDep,
     PortfolioImportServiceDep,
     PortfolioRepoDep,
@@ -13,10 +15,15 @@ from app.controllers.deps import (
     WealthServiceDep,
     get_claims,
 )
+from app.controllers.news import NewsCursor, NewsLimit
 from app.controllers.uploads import IMPORT_BODY, ImportFormDep
+from app.news.sources import topic_rules
+from app.repositories.errors import is_missing_table
 from app.schemas import portfolio as schemas
-from app.schemas.news import NewsHighlightsOut
+from app.schemas.news import LabelEffectsOut, NewsHighlightsOut, NewsPageOut
 from app.schemas.wealth import WealthOut
+from app.services.news_effects import effects_on
+from app.services.news_service import read_cursor
 
 router = APIRouter(
     prefix="/api/v1/portfolios",
@@ -125,6 +132,40 @@ def get_news_highlights(
     Nunca traz manchete de jornal.
     """
     return news.highlights(service.held_assets(str(portfolio_id)))
+
+
+@router.get("/{portfolio_id}/news")
+def list_portfolio_news(
+    portfolio_id: UUID,
+    service: PortfolioServiceDep,
+    news: NewsServiceDep,
+    limit: NewsLimit = 10,
+    before: NewsCursor = None,
+) -> NewsPageOut:
+    """Notícias e documentos oficiais que citam o que a pessoa tem na bolsa hoje."""
+    held = service.held_assets(str(portfolio_id))
+    return news.for_assets(held, limit, read_cursor(before) if before else None)
+
+
+@router.get("/{portfolio_id}/news-labels")
+def list_news_labels(
+    portfolio_id: UUID, service: PortfolioServiceDep, fixed_income: FixedIncomeServiceDep
+) -> LabelEffectsOut:
+    """O que a pessoa tem que costuma sentir cada rótulo de notícia: "Pode mexer com PETR4".
+
+    Vem de uma tabela fixa, nunca da manchete. Basta pedir uma vez por visita.
+    """
+    held = service.held_assets(str(portfolio_id))
+    try:
+        papers, has_fixed_income = fixed_income.overview(str(portfolio_id)).papers, True
+    except APIError as error:
+        if not is_missing_table(error):
+            raise
+        papers, has_fixed_income = [], False
+    return LabelEffectsOut(
+        effects=effects_on(topic_rules().labels.values(), held, papers),
+        has_fixed_income=has_fixed_income,
+    )
 
 
 @router.get("/{portfolio_id}/transactions")

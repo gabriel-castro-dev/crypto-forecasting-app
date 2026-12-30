@@ -292,7 +292,10 @@ def test_cvm_documents_of_the_last_weeks_without_a_time():
 def test_configured_sources_are_the_ones_the_plan_allows():
     client = _client(lambda request: httpx.Response(500))
     ids = {source.id for source in all_sources()}
-    assert ids == {"b3", "cvm", "infomoney", "valor", "valor-investe", "agencia-brasil"}
+    assert ids == {"b3", "cvm", "infomoney", "valor", "valor-investe", "agencia-brasil"} | {
+        "bora-investir",
+        "agencia-brasil-mundo",
+    }
     for source in all_sources():
         assert source.build(client).source == source.id
         assert source.kind != "rss" or (source.url.startswith("https://") and source.link_host)
