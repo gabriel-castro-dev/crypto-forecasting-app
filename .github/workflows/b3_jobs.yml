@@ -21,6 +21,8 @@ on:
         options:
           - b3-daily
           - b3-universe
+          - b3-forecast
+          - b3-evaluate
 
 permissions:
   contents: read
@@ -33,6 +35,7 @@ concurrency:
 jobs:
   b3:
     name: Coletar dados da B3
+    if: ${{ !contains(fromJSON('["b3-forecast", "b3-evaluate"]'), inputs.job_to_run || '') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -53,3 +56,39 @@ jobs:
 
       - name: Rodar a rotina
         run: docker run --rm -e SUPABASE_URL -e SUPABASE_KEY "$JOBS_IMAGE" uv run python jobs.py "$JOB"
+
+  # Depois da coleta diária, mesmo se ela terminou com falhas parciais: o próprio job
+  # confere se há preço do último pregão. Sem a migration de previsões, avisa e sai com 0.
+  forecast:
+    name: Comparar e publicar previsões da B3
+    needs: b3
+    if: >-
+      always() && !cancelled() &&
+      (contains(fromJSON('["b3-daily", "b3-forecast", "b3-evaluate"]'), inputs.job_to_run || '') ||
+       github.event_name == 'schedule' && github.event.schedule != '0 12 1 1,4,7,10 *')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ML_IMAGE: ghcr.io/${{ github.repository }}/crypto-ml:latest
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+    steps:
+      - name: Login no GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull da imagem pré-construída
+        run: docker pull "$ML_IMAGE"
+
+      - name: Comparar previsões vencidas com o realizado
+        if: inputs.job_to_run != 'b3-forecast'
+        run: docker run --rm -e SUPABASE_URL -e SUPABASE_KEY "$ML_IMAGE" python -m app.ml.b3.main b3-evaluate
+
+      - name: Publicar previsões do último pregão
+        if: always() && inputs.job_to_run != 'b3-evaluate'
+        run: >-
+          docker run --rm -e SUPABASE_URL -e SUPABASE_KEY -e GITHUB_SHA
+          "$ML_IMAGE" python -m app.ml.b3.main b3-forecast

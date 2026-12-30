@@ -57,6 +57,7 @@ def refresh_universe(
     if len(universe) < UNIVERSE_SIZE:
         raise MarketDataError(f"Só {len(universe)} ativos qualificados")
 
+    assets_repo.register_listed(Market.B3, listed.values())
     left = assets_repo.replace_forecast_universe(Market.B3, universe)
     by_class = {
         kind.value: sum(asset.asset_class is kind for asset in universe)

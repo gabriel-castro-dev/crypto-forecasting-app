@@ -1,0 +1,167 @@
+"""Offline tests for the portfolio routes: access, uploads and what reaches the logs."""
+
+import json
+import tempfile
+import unittest
+from unittest.mock import MagicMock, patch
+
+from fastapi.testclient import TestClient
+from postgrest.exceptions import APIError
+from test_api import ApiTestBase
+
+_ID = "11111111-1111-1111-1111-111111111111"
+_ROUTES = (
+    ("GET", ""),
+    ("POST", ""),
+    ("GET", f"/{_ID}/summary"),
+    ("GET", f"/{_ID}/performance"),
+    ("GET", f"/{_ID}/income"),
+    ("GET", f"/{_ID}/risk"),
+    ("GET", f"/{_ID}/signals"),
+    ("GET", f"/{_ID}/transactions"),
+    ("POST", f"/{_ID}/transactions"),
+    ("PUT", f"/{_ID}/transactions/{_ID}"),
+    ("DELETE", f"/{_ID}/transactions/{_ID}"),
+    ("POST", f"/{_ID}/imports/preview"),
+    ("POST", f"/{_ID}/imports"),
+    ("GET", f"/{_ID}/imports"),
+    ("DELETE", f"/{_ID}/imports/{_ID}"),
+    ("POST", f"/{_ID}/resolutions"),
+    ("GET", f"/{_ID}/differences"),
+    ("POST", f"/{_ID}/differences/WEGE3/adjust"),
+)
+_PREVIEW = f"/api/v1/portfolios/{_ID}/imports/preview"
+
+
+class PortfolioApiTests(ApiTestBase):
+    def _failing_client(self, code, message="erro", details=None):
+        client, _, builder = self._authed_client([])
+        builder.execute.side_effect = APIError(
+            {"code": code, "message": message, "details": details, "hint": None}
+        )
+        return client
+
+    def test_every_route_requires_a_token(self):
+        client = TestClient(self.app)
+        for method, path in _ROUTES:
+            response = client.request(method, f"/api/v1/portfolios{path}")
+            self.assertEqual(response.status_code, 401, (method, path))
+
+    def test_body_is_not_read_before_the_token_is_checked(self):
+        def body():
+            raise AssertionError("O corpo foi lido sem token")
+            yield b""
+
+        client = TestClient(self.app)
+        headers = {"Content-Type": "multipart/form-data; boundary=x"}
+        self.assertEqual(client.post(_PREVIEW, content=body(), headers=headers).status_code, 401)
+
+    def test_total_size_is_counted_while_the_body_arrives(self):
+        client, _, _ = self._authed_client([])
+        sent = 0
+
+        def body():
+            nonlocal sent
+            yield b'--x\r\nContent-Disposition: form-data; name="files"; filename="a.xlsx"\r\n\r\n'
+            while sent < 40:
+                sent += 1
+                yield b"0" * 1024 * 1024
+
+        headers = {"Content-Type": "multipart/form-data; boundary=x"}
+        response = client.post(_PREVIEW, content=body(), headers=headers)
+        self.assertEqual(response.status_code, 413)
+        self.assertIn("15 MB", response.json()["detail"])
+
+    def test_files_never_touch_the_disk(self):
+        client, _, _ = self._authed_client([])
+        big = b"0" * (4 * 1024 * 1024)
+        with patch.object(tempfile, "TemporaryFile", side_effect=AssertionError("Gravou no disco")):
+            response = client.post(_PREVIEW, files={"files": ("a.xlsx", big)})
+        self.assertNotEqual(response.status_code, 500)
+
+    def test_invalid_uploads(self):
+        client, _, _ = self._authed_client([{"id": _ID}])
+        file = ("a.xlsx", b"PK")
+        for arguments in (
+            {"json": {}},
+            {"files": {"outro": file}},
+            {"files": [("files", file)] * 11},
+            {"files": {"files": file}, "data": {"resolutions": "x"}},
+            {"files": {"files": file}, "data": {"resolutions": '[{"source_symbol": "ELET3"}]'}},
+        ):
+            self.assertEqual(client.post(_PREVIEW, **arguments).status_code, 400, arguments)
+
+    def test_refused_file_name_and_values_stay_out_of_the_log(self):
+        client, _, _ = self._authed_client([])
+        with self.assertNoLogs("app", level="INFO"):
+            client.post(_PREVIEW, files={"files": ("cpf-12345678900.xlsx", b"PK")})
+
+    def test_missing_tables_answer_503(self):
+        for code in ("PGRST205", "PGRST202"):
+            client = self._failing_client(code)
+            for path in ("", f"/{_ID}/summary"):
+                response = client.get(f"/api/v1/portfolios{path}")
+                self.assertEqual(response.status_code, 503)
+
+    def test_database_error_never_logs_the_values(self):
+        client = self._failing_client(
+            "23514",
+            'new row violates check constraint for "123.456.789-00"',
+            "Failing row contains (123.456.789-00, 1500.00).",
+        )
+        with self.assertLogs("app.controllers.errors", level="ERROR") as logs:
+            response = client.get(f"/api/v1/portfolios/{_ID}/summary")
+        self.assertEqual(response.status_code, 500)
+        self.assertNotIn("123.456", json.dumps(logs.output) + response.text)
+        self.assertIn("23514", logs.output[0])
+        self.assertIn("/{portfolio_id}/summary", logs.output[0])
+
+    def test_storage_limit_is_explained(self):
+        response = self._failing_client("PT409").post("/api/v1/portfolios", json={})
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("limite", response.json()["detail"])
+
+    def test_portfolio_of_someone_else_does_not_exist(self):
+        client, _, _ = self._authed_client([])
+        response = client.get(f"/api/v1/portfolios/{_ID}/summary")
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(client.get("/api/v1/portfolios/1/summary").status_code, 422)
+
+    def test_entries_are_validated(self):
+        client, _, _ = self._authed_client([])
+        valid = {"symbol": "WEGE3", "kind": "buy", "quantity": "10", "price": "45.80"}
+        for wrong in (
+            {"quantity": "0"},
+            {"quantity": "-1"},
+            {"quantity": "NaN"},
+            {"quantity": "1e30"},
+            {"price": None},
+            {"price": "-1"},
+            {"kind": "dividend"},
+            {"symbol": 'x",a'},
+            {"user_id": "outra"},
+            {"trade_date": "1900-01-01"},
+        ):
+            response = client.post(f"/api/v1/portfolios/{_ID}/transactions", json=valid | wrong)
+            self.assertEqual(response.status_code, 422, wrong)
+
+
+class DeletedAccountTokenTests(unittest.TestCase):
+    def test_token_of_a_deleted_account_is_refused(self):
+        from app.auth.verifier import TokenError, TokenVerifier
+
+        verifier = TokenVerifier(MagicMock(SUPABASE_URL="https://x.supabase.co"))
+        payload = {"sub": "a", "role": "authenticated"}
+        with (
+            patch("app.auth.verifier.jwt.get_unverified_header", return_value={"alg": "ES256"}),
+            patch("app.auth.verifier.jwt.decode", return_value=payload),
+            patch.object(verifier, "_jwks"),
+        ):
+            self.assertEqual(verifier.verify("t").sub, "a")
+            verifier.forget("a")
+            with self.assertRaises(TokenError):
+                verifier.verify("t")
+
+
+if __name__ == "__main__":
+    unittest.main()

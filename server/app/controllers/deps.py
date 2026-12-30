@@ -8,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from supabase import Client, ClientOptions, create_client
 
 from app.auth.verifier import TokenError, UserClaims, get_verifier
+from app.repositories.asset_forecasts_repository import AssetForecastsRepository
 from app.repositories.asset_summaries_repository import AssetSummariesRepository
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
@@ -16,12 +17,17 @@ from app.repositories.features_repository import FeaturesRepository
 from app.repositories.forecast_repository import ForecastRepository
 from app.repositories.freshness_repository import FreshnessRepository
 from app.repositories.klines_repository import KlinesRepository
+from app.repositories.portfolio_repository import PortfolioRepository
 from app.repositories.preferences_repository import PreferencesRepository
 from app.repositories.symbols_repository import SymbolsRepository
 from app.repositories.tickers_repository import TickersRepository
+from app.services.account_service import AccountService
 from app.services.asset_catalog import AssetCatalog
+from app.services.asset_forecasts import AssetForecasts
 from app.services.asset_indicators import AssetIndicators
 from app.services.firebase_identity import FirebaseIdentityService
+from app.services.portfolio_import_service import PortfolioImportService
+from app.services.portfolio_service import PortfolioService
 from config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -105,6 +111,10 @@ def get_asset_catalog(supabase: SupabaseDep) -> AssetCatalog:
     )
 
 
+def get_asset_forecasts(supabase: SupabaseDep) -> AssetForecasts:
+    return AssetForecasts(AssetForecastsRepository(supabase=supabase))
+
+
 def get_asset_summaries_repo(supabase: SupabaseDep) -> AssetSummariesRepository:
     return AssetSummariesRepository(supabase=supabase)
 
@@ -140,8 +150,50 @@ SymbolsRepoDep = Annotated[SymbolsRepository, Depends(get_symbols_repo)]
 TickersRepoDep = Annotated[TickersRepository, Depends(get_tickers_repo)]
 ForecastRepoDep = Annotated[ForecastRepository, Depends(get_forecast_repo)]
 FreshnessRepoDep = Annotated[FreshnessRepository, Depends(get_freshness_repo)]
+AssetForecastsDep = Annotated[AssetForecasts, Depends(get_asset_forecasts)]
 AssetIndicatorsDep = Annotated[AssetIndicators, Depends(get_asset_indicators)]
 AssetSummariesRepoDep = Annotated[AssetSummariesRepository, Depends(get_asset_summaries_repo)]
 BenchmarksRepoDep = Annotated[BenchmarksRepository, Depends(get_benchmarks_repo)]
 PreferencesRepoDep = Annotated[PreferencesRepository, Depends(get_preferences_repo)]
 FirebaseIdentityDep = Annotated[FirebaseIdentityService, Depends(get_firebase_identity)]
+
+
+def get_portfolio_repo(supabase: SupabaseDep) -> PortfolioRepository:
+    return PortfolioRepository(supabase=supabase)
+
+
+PortfolioRepoDep = Annotated[PortfolioRepository, Depends(get_portfolio_repo)]
+
+
+def get_portfolio_service(
+    supabase: SupabaseDep,
+    portfolios: PortfolioRepoDep,
+    benchmarks: BenchmarksRepoDep,
+    forecasts: AssetForecastsDep,
+) -> PortfolioService:
+    return PortfolioService(
+        portfolios=portfolios,
+        assets=AssetsRepository(supabase=supabase),
+        bars=DailyBarsRepository(supabase=supabase),
+        benchmarks=benchmarks,
+        forecasts=forecasts,
+    )
+
+
+PortfolioServiceDep = Annotated[PortfolioService, Depends(get_portfolio_service)]
+
+
+def get_portfolio_import_service(
+    supabase: SupabaseDep, portfolios: PortfolioRepoDep, service: PortfolioServiceDep
+) -> PortfolioImportService:
+    return PortfolioImportService(portfolios, AssetsRepository(supabase=supabase), service)
+
+
+def get_account_service(
+    portfolios: PortfolioRepoDep, preferences: PreferencesRepoDep, identity: FirebaseIdentityDep
+) -> AccountService:
+    return AccountService(portfolios, preferences, identity)
+
+
+PortfolioImportServiceDep = Annotated[PortfolioImportService, Depends(get_portfolio_import_service)]
+AccountServiceDep = Annotated[AccountService, Depends(get_account_service)]

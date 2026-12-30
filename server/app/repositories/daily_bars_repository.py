@@ -1,6 +1,7 @@
 """Reads and writes for the daily bars of session-based markets."""
 
 from collections import defaultdict
+from collections.abc import Collection
 from dataclasses import asdict
 from datetime import date
 
@@ -28,6 +29,25 @@ class DailyBarsRepository(BaseRepository):
             closes[row["asset_id"]][day] = (row["close"], row["adj_close"])
         return dict(closes)
 
+    def closes_by_asset(
+        self, asset_ids: Collection[int], start: date
+    ) -> dict[int, list[tuple[date, float, float]]]:
+        """``{asset_id: [(trade_date, close, adj_close), ...]}`` since ``start``, oldest first."""
+        if not asset_ids:
+            return {}
+        data = (
+            self.supabase.rpc(
+                "asset_closes",
+                {"p_asset_ids": sorted(asset_ids), "p_start": start.isoformat()},
+            )
+            .execute()
+            .data
+        )
+        return {
+            int(asset_id): [(date.fromisoformat(day), close, adj) for day, close, adj in bars]
+            for asset_id, bars in data.items()
+        }
+
     def upsert(self, asset_id: int, bars: list[DailyBar], source: str) -> int:
         """Store bars oldest first.
 
@@ -45,6 +65,18 @@ class DailyBarsRepository(BaseRepository):
         ]
         self._upsert_in_batches(self._TABLE, rows, on_conflict="asset_id,trade_date")
         return len(rows)
+
+    def history(self, asset_id: int, start: date) -> list[dict]:
+        """Every bar of one asset since ``start``, oldest first."""
+        return self._fetch_all(
+            lambda: (
+                self.supabase.table(self._TABLE)
+                .select("trade_date,open,high,low,close,adj_close,volume")
+                .eq("asset_id", asset_id)
+                .gte("trade_date", start.isoformat())
+                .order("trade_date")
+            )
+        )
 
     def query(self, asset_id: int, limit: int, start: date | None, end: date | None) -> list[dict]:
         """Bars of one asset, newest first."""
