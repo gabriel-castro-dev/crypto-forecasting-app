@@ -16,6 +16,8 @@ const emit = defineEmits<{
   notExecuted: [orderId: string]
   /** "Não mudou": esconde a pergunta por 45 dias. */
   unchanged: []
+  /** "Já resolvi", nas vendas com prazo aberto. */
+  salesResolved: [month: string]
 }>()
 
 const order = computed(() => (props.step.kind === 'order' || props.step.kind === 'expired-order' ? props.step.order : null))
@@ -57,6 +59,26 @@ const orderText = computed(() => {
         :loading="props.answering"
         :label="props.answering ? 'Salvando…' : 'Não executei'"
         @click="emit('notExecuted', order.id)"
+      />
+    </template>
+  </AppNotice>
+
+  <AppNotice
+    v-else-if="props.step.kind === 'sales'"
+    kind="next"
+    icon="i-lucide-calendar-days"
+    :title="`Suas vendas de ${monthName(props.step.month)} tiveram ganho`"
+    :description="`Pela regra geral, o prazo de pagamento é ${formatDay(props.step.deadline)}. O cálculo do imposto é feito no ReVar, da Receita.`"
+  >
+    <template #actions>
+      <UButton
+        :to="{ path: '/carteira/imposto', query: { mes: props.step.month } }"
+        label="Ver vendas"
+      />
+      <UButton
+        variant="ghost"
+        label="Já resolvi"
+        @click="emit('salesResolved', props.step.month)"
       />
     </template>
   </AppNotice>

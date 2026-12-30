@@ -219,5 +219,7 @@ const missingHistory = computed(() => props.summary.positions.filter(p => p.has_
         >Importe um período maior</NuxtLink> para o resultado ficar certo.
       </p>
     </section>
+
+    <PortfolioSalesLink v-if="props.summary.has_sales" />
   </div>
 </template>
