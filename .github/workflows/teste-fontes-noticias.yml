@@ -1,32 +1,42 @@
 name: Teste temporário das fontes de notícias
 
-# Entrega 0 da fase 9: só leitura, sem secrets. Será apagado antes do PR.
+# Entrega 0 da fase 9: só leitura, sem secrets e sem banco. Será apagado antes do PR.
 on:
   push:
     branches: [feat/fase-9-noticias]
     paths: ['.github/workflows/teste-fontes-noticias.yml']
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   fontes:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
     steps:
-      - name: Pedir cada fonte uma vez
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --no-dev
+      - name: Ler 48 horas de cada fonte com os adaptadores reais
+        shell: uv run python {0}
         run: |
-          date -u
-          dia=$(date -u -d '1 day ago' +%F)
-          pedir() {
-            curl -sS -m 60 --max-redirs 0 -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36' \
-              -o corpo -w "$1: HTTP %{http_code}, %{size_download} bytes, %{content_type}, %{time_total}s\n" "$2" \
-              || echo "$1: falhou"
-            echo "   itens: $(grep -a -o '<item>\|"NwsMsg"' corpo | wc -l)"
-          }
-          pedir b3 "https://sistemasweb.b3.com.br/PlantaoNoticias/Noticias/ListarTitulosNoticias?agencia=18&palavra=&dataInicial=$dia&dataFinal=$dia"
-          pedir cvm "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/IPE/DADOS/ipe_cia_aberta_$(date -u +%Y).zip"
-          pedir infomoney "https://www.infomoney.com.br/feed/"
-          pedir infomoney-p2 "https://www.infomoney.com.br/feed/?paged=2"
-          pedir valor "https://pox.globo.com/rss/valor"
-          pedir valor-investe "https://pox.globo.com/rss/valorinveste"
-          pedir agencia-brasil "https://agenciabrasil.ebc.com.br/rss/economia/feed.xml"
+          import sys
+          from datetime import datetime, timedelta, timezone
+          sys.path.insert(0, ".")
+          from app.market_data.http import build_http_client
+          from app.news.sources import all_sources
+          now = datetime.now(timezone.utc)
+          print(now)
+          with build_http_client() as client:
+              client.follow_redirects = False
+              for source in all_sources():
+                  started = datetime.now()
+                  try:
+                      items = source.build(client).fetch(now - timedelta(hours=48))
+                      newest = max((item.published_at for item in items), default=None)
+                      print("FONTE", source.id, len(items), "itens; mais novo", newest, datetime.now() - started)
+                  except Exception as error:
+                      print("FONTE", source.id, "FALHOU", type(error).__name__, error)
