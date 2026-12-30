@@ -34,7 +34,7 @@ watch(chosen, (asset) => {
         :label="`É ${props.item.suggested_symbol}`"
         @click="emit('answer', props.item.suggested_symbol)"
       />
-      <div class="w-full md:w-[300px]">
+      <div class="w-full md:w-[18.75rem]">
         <AssetPicker
           v-model="chosen"
           :disabled="props.busy"

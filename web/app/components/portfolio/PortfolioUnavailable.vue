@@ -25,7 +25,7 @@ const traded = useApiData('home:most-traded', () => api.get('/api/v1/assets/list
     <!-- Só aparece se a lista existir: aqui, mais um aviso de falha não ajuda. -->
     <section
       v-if="traded.data.value?.items.length"
-      class="max-w-[720px]"
+      class="max-w-[45rem]"
     >
       <h2 class="ic-h2 mb-3">
         Mais negociados na B3

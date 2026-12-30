@@ -8,7 +8,7 @@ const route = useRoute()
 <template>
   <nav
     aria-label="Principal"
-    class="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col bg-nav px-1.5 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] text-nav-text md:hidden"
+    class="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col bg-nav px-1.5 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] text-nav-text md:hidden"
   >
     <AppNavLink
       v-for="item in MAIN_NAV"

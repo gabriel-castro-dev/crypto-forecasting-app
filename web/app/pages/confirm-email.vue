@@ -31,7 +31,7 @@ const buttonLabel = computed(() => {
 </script>
 
 <template>
-  <div class="grid gap-[18px]">
+  <div class="grid gap-[1.125rem]">
     <h1 class="text-[1.875rem] leading-[1.2] font-extrabold md:text-4xl">
       Confirme seu e-mail
     </h1>

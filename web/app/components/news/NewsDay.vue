@@ -17,10 +17,10 @@ const dollarChange = computed(() => props.day.numbers?.dollar?.change_pct)
 
 <template>
   <section
-    class="mb-[26px]"
+    class="mb-[1.625rem]"
     aria-labelledby="titulo-dia"
   >
-    <div class="grid gap-x-10 gap-y-[18px] md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+    <div class="grid gap-x-10 gap-y-[1.125rem] md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
       <div>
         <h2
           id="titulo-dia"
@@ -103,7 +103,7 @@ const dollarChange = computed(() => props.day.numbers?.dollar?.change_pct)
     <template v-if="props.day.numbers && hasMovers">
       <template v-if="fitsLine">
         <NewsDayLine
-          class="mt-[30px]"
+          class="mt-[1.875rem]"
           :numbers="props.day.numbers"
         />
         <p class="ic-meta mt-3.5 text-pretty">
@@ -112,14 +112,14 @@ const dollarChange = computed(() => props.day.numbers?.dollar?.change_pct)
       </template>
       <NewsMoverLists
         v-else
-        class="mt-[18px]"
+        class="mt-[1.125rem]"
         :numbers="props.day.numbers"
       />
     </template>
 
     <ul
       v-if="props.headlines.length"
-      class="mt-3 max-w-[860px]"
+      class="mt-3 max-w-[53.75rem]"
     >
       <NewsHeadline
         v-for="item in props.headlines"

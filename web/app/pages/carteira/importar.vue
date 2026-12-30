@@ -98,7 +98,7 @@ onBeforeRouteLeave((to) => {
         v-if="step !== 'done' && (problem || refused.length)"
         ref="notice"
         tabindex="-1"
-        class="grid max-w-[820px] gap-3 outline-none"
+        class="grid max-w-[51.25rem] gap-3 outline-none"
       >
         <AppNotice
           v-if="problem"
@@ -146,7 +146,7 @@ onBeforeRouteLeave((to) => {
             />
           </ul>
         </section>
-        <div class="flex flex-wrap items-center gap-x-[22px] gap-y-3">
+        <div class="flex flex-wrap items-center gap-x-[1.375rem] gap-y-3">
           <UButton
             v-if="preview"
             :disabled="busy !== null"

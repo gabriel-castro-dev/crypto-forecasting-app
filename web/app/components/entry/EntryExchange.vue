@@ -182,7 +182,7 @@ async function remove() {
 
 <template>
   <div>
-    <div class="grid max-w-[560px] grid-cols-[minmax(0,1fr)] gap-9">
+    <div class="grid max-w-[35rem] grid-cols-[minmax(0,1fr)] gap-9">
       <UForm
         ref="form"
         :schema="schema"

@@ -302,7 +302,7 @@ watch(colors, () => {
     />
     <span
       v-if="props.range"
-      class="pointer-events-none absolute right-0 bottom-[5px] text-sm text-dimmed"
+      class="pointer-events-none absolute right-0 bottom-[0.3125rem] text-sm text-dimmed"
       aria-hidden="true"
     >{{ props.range.text }}</span>
     <div

@@ -7,6 +7,6 @@
     color="neutral"
     variant="outline"
     label="Simulado"
-    class="shrink-0 border-[1.5px] border-dashed border-(--ic-text) bg-transparent! px-[9px] text-default ring-0"
+    class="shrink-0 border-[1.5px] border-dashed border-(--ic-text) bg-transparent! px-[0.5625rem] text-default ring-0"
   />
 </template>

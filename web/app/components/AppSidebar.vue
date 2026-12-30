@@ -9,14 +9,14 @@ const firstName = computed(() => name.value.split(/\s+/)[0] ?? name.value)
 </script>
 
 <template>
-  <aside class="hidden w-[104px] shrink-0 bg-nav text-nav-text md:block">
+  <aside class="hidden w-[6.5rem] shrink-0 bg-nav text-nav-text md:block">
     <div class="sticky top-0 flex h-dvh flex-col items-center overflow-y-auto py-5 [scrollbar-width:none]">
       <NuxtLink
         to="/"
-        class="mb-[22px] shrink-0 rounded-control dark:text-sun"
+        class="mb-[1.375rem] shrink-0 rounded-control dark:text-sun"
         aria-label="Investclaro, início"
       >
-        <AppOwl class="size-[52px]" />
+        <AppOwl class="size-[3.25rem]" />
       </NuxtLink>
 
       <nav

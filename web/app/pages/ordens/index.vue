@@ -92,7 +92,7 @@ const { busy, problem, notExecuted } = useOrderActions(() => orders.refresh())
             <li
               v-for="order in waiting"
               :key="order.id"
-              class="grid grid-cols-[62px_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2.5 border-t border-line py-[11px] first:border-t-0 wide:grid-cols-[62px_minmax(0,1fr)_auto]"
+              class="grid grid-cols-[3.875rem_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2.5 border-t border-line py-[0.6875rem] first:border-t-0 wide:grid-cols-[3.875rem_minmax(0,1fr)_auto]"
             >
               <ClassTile
                 :asset-class="order.asset_class"

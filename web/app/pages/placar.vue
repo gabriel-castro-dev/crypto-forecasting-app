@@ -27,7 +27,7 @@ const scorecard = useScorecard()
       >
         <template #default="{ data }">
           <div class="grid grid-cols-[minmax(0,1fr)] gap-7 md:gap-9">
-            <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-7 wide:grid-cols-[minmax(0,1fr)_400px] wide:gap-14">
+            <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-7 wide:grid-cols-[minmax(0,1fr)_25rem] wide:gap-14">
               <section>
                 <h2 class="max-w-[28ch] text-2xl leading-[1.3]">
                   {{ scoreHeadline(data).title }}
@@ -37,7 +37,7 @@ const scorecard = useScorecard()
                 </p>
                 <div
                   v-if="hitsPer100(data) !== null"
-                  class="mt-5 grid max-w-[460px] grid-cols-20 gap-[5px]"
+                  class="mt-5 grid max-w-[28.75rem] grid-cols-20 gap-[0.3125rem]"
                   role="img"
                   :aria-label="`${hitsPer100(data)} pontos cheios e ${100 - hitsPer100(data)!} vazios`"
                 >

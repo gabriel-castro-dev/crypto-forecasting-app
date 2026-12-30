@@ -32,7 +32,7 @@ const day = (value: string) => value.split('-').reverse().join('/')
     >
       <h2
         v-if="split"
-        class="ic-h3 px-[22px] pt-3 pb-1"
+        class="ic-h3 px-[1.375rem] pt-3 pb-1"
       >
         {{ i + 1 }}ª ordem
       </h2>
@@ -75,7 +75,7 @@ const day = (value: string) => value.split('-').reverse().join('/')
       v-if="split"
       class="ic-block py-1.5"
     >
-      <h2 class="ic-h3 px-[22px] pt-3 pb-1">
+      <h2 class="ic-h3 px-[1.375rem] pt-3 pb-1">
         Igual nas duas
       </h2>
       <OrderCopyRow

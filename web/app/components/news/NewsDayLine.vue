@@ -38,7 +38,7 @@ const px = (value: number) => `${value}px`
   <div
     ref="box"
     class="relative"
-    :class="mine.length ? 'h-[156px]' : 'h-[96px]'"
+    :class="mine.length ? 'h-[9.75rem]' : 'h-[6rem]'"
   >
     <template v-if="chart">
       <div aria-hidden="true">
@@ -83,7 +83,7 @@ const px = (value: number) => `${value}px`
       </h3>
       <p
         v-if="chart.index && index !== null"
-        class="absolute top-0 flex -translate-x-1/2 gap-[7px] text-[1.09375rem] leading-[27px] font-bold whitespace-nowrap"
+        class="absolute top-0 flex -translate-x-1/2 gap-[0.4375rem] text-[1.09375rem] leading-[1.6875rem] font-bold whitespace-nowrap"
         :style="{ left: px(chart.index.labelX) }"
       >
         Ibovespa <span :class="tone">{{ formatPercent(index) }}</span>
@@ -92,7 +92,7 @@ const px = (value: number) => `${value}px`
         <li
           v-for="item in chart.market"
           :key="item.symbol"
-          class="absolute top-0 w-[74px] -translate-x-1/2"
+          class="absolute top-0 w-[4.625rem] -translate-x-1/2"
           :style="{ left: px(item.labelX) }"
         >
           <NewsMover
@@ -106,7 +106,7 @@ const px = (value: number) => `${value}px`
       <template v-if="chart.mine.length">
         <h3
           id="linha-carteira"
-          class="absolute top-[110px] left-0 text-base leading-[1.2] font-semibold"
+          class="absolute top-[6.875rem] left-0 text-base leading-[1.2] font-semibold"
         >
           Na sua carteira
         </h3>
@@ -114,7 +114,7 @@ const px = (value: number) => `${value}px`
           <li
             v-for="item in chart.mine"
             :key="item.symbol"
-            class="absolute w-[74px] -translate-x-1/2"
+            class="absolute w-[4.625rem] -translate-x-1/2"
             :style="{ left: px(item.labelX), top: px(BELOW) }"
           >
             <NewsMover

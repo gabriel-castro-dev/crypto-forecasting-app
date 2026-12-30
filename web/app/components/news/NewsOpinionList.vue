@@ -22,7 +22,7 @@ const rows = computed(() => props.items.map((item) => {
 
 <template>
   <section
-    class="rounded-panel bg-surface-2 px-5 pt-5 pb-2 max-md:-mx-1 md:px-6 md:pt-[22px] md:pb-2.5"
+    class="rounded-panel bg-surface-2 px-5 pt-5 pb-2 max-md:-mx-1 md:px-6 md:pt-[1.375rem] md:pb-2.5"
     aria-labelledby="analistas"
   >
     <h2
@@ -47,7 +47,7 @@ const rows = computed(() => props.items.map((item) => {
         <component
           :is="url ? 'a' : 'div'"
           v-bind="link"
-          class="group grid grid-cols-[minmax(0,1fr)_20px] items-center gap-x-3.5 rounded-option py-3"
+          class="group grid grid-cols-[minmax(0,1fr)_1.25rem] items-center gap-x-3.5 rounded-option py-3"
         >
           <span class="min-w-0 wrap-anywhere">
             <span class="block text-sm text-toned">{{ source }}</span>

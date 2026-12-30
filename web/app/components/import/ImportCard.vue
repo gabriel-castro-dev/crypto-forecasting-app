@@ -33,7 +33,7 @@ const card = computed(() => CARDS[props.type])
 <template>
   <li class="ic-block overflow-hidden">
     <div
-      class="flex items-start justify-between gap-3 px-[18px] py-3.5"
+      class="flex items-start justify-between gap-3 px-[1.125rem] py-3.5"
       :class="classFill(card.look)"
     >
       <div>
@@ -57,7 +57,7 @@ const card = computed(() => CARDS[props.type])
         {{ props.sent.length ? 'Enviado' : 'Falta' }}
       </span>
     </div>
-    <div class="px-[18px] pt-4 pb-5">
+    <div class="px-[1.125rem] pt-4 pb-5">
       <h4 class="ic-h3">
         {{ card.brings }}
       </h4>

@@ -8,10 +8,10 @@ const emit = defineEmits<{ close: [] }>()
 
 <template>
   <div
-    class="px-[18px] pt-4 pb-[18px]"
+    class="px-[1.125rem] pt-4 pb-[1.125rem]"
     :class="classFill(props.assetClass)"
   >
-    <div class="mb-[22px] flex items-center justify-between gap-3">
+    <div class="mb-[1.375rem] flex items-center justify-between gap-3">
       <h2 class="ic-h2-2">
         {{ props.title }}
       </h2>
@@ -41,12 +41,12 @@ const emit = defineEmits<{ close: [] }>()
       <slot name="note" />
     </p>
   </div>
-  <div class="px-[18px] pt-[18px]">
+  <div class="px-[1.125rem] pt-[1.125rem]">
     <slot />
   </div>
   <div
     v-if="$slots.actions"
-    class="flex flex-wrap gap-2 px-[18px] pt-1.5 pb-[18px]"
+    class="flex flex-wrap gap-2 px-[1.125rem] pt-1.5 pb-[1.125rem]"
   >
     <slot name="actions" />
   </div>

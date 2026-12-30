@@ -8,7 +8,7 @@ const props = defineProps<{
 </script>
 
 <template>
-  <UPopover :ui="{ content: 'max-w-[280px] p-4 text-[0.9375rem]' }">
+  <UPopover :ui="{ content: 'max-w-[17.5rem] p-4 text-[0.9375rem]' }">
     <button
       type="button"
       class="relative -my-1 inline-grid size-7 place-items-center rounded-option align-middle text-dimmed after:absolute after:-inset-2 hover:text-default"

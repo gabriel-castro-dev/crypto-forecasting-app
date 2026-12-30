@@ -34,7 +34,7 @@ const detail = computed(() => (props.compact ? props.effect || label.value : [la
     >
       <UIcon
         name="i-ph-caret-right-bold"
-        class="size-[18px]"
+        class="size-[1.125rem]"
         aria-hidden="true"
       />
     </template>

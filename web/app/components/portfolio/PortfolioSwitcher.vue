@@ -75,7 +75,7 @@ async function save() {
       <span class="truncate">{{ current.name }}</span>
       <UIcon
         name="i-ph-caret-down-bold"
-        class="size-[18px] shrink-0"
+        class="size-[1.125rem] shrink-0"
         aria-hidden="true"
       />
       <span class="sr-only">, trocar ou renomear a carteira</span>

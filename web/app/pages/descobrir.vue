@@ -109,7 +109,7 @@ const EMPTY_TEXT = {
         aria-label="Buscar ativo por nome ou código"
         autocomplete="off"
         maxlength="40"
-        :ui="{ base: 'min-h-[54px] ps-[50px] text-base [&::-webkit-search-cancel-button]:hidden', trailing: 'pe-1', leading: 'ps-4', leadingIcon: 'size-[22px] text-default' }"
+        :ui="{ base: 'min-h-[3.375rem] ps-[3.125rem] text-base [&::-webkit-search-cancel-button]:hidden', trailing: 'pe-1', leading: 'ps-4', leadingIcon: 'size-[1.375rem] text-default' }"
       >
         <template
           v-if="term"

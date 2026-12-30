@@ -15,7 +15,7 @@ const names = computed(() => new Intl.ListFormat('pt-BR').format([...new Set(pro
   <section class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 ic-block p-4">
     <UIcon
       name="i-ph-check-circle-bold"
-      class="size-[22px]"
+      class="size-[1.375rem]"
       aria-hidden="true"
     />
     <div>

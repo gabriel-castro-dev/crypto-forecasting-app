@@ -49,7 +49,7 @@ async function leave() {
       :back="back"
     />
 
-    <div class="max-w-[860px]">
+    <div class="max-w-[53.75rem]">
       <AppNotice
         v-if="saveFailed"
         class="mb-7"

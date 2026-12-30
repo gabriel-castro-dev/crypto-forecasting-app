@@ -36,7 +36,7 @@ useHead({ title })
       :title="title"
       :back="{ label: 'Carteira', to: '/carteira' }"
     />
-    <div class="grid max-w-[560px] grid-cols-[minmax(0,1fr)] gap-7">
+    <div class="grid max-w-[35rem] grid-cols-[minmax(0,1fr)] gap-7">
       <SegmentedControl
         v-if="!editing && !wanted.paper && !wanted.fund"
         v-model="type"

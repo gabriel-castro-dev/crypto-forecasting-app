@@ -7,7 +7,7 @@ const props = defineProps<{ assetClass: WealthClass, code: string }>()
 
 <template>
   <span
-    class="inline-block h-[25px] min-w-[70px] rounded-option px-1.5 text-center text-[0.90625rem] leading-[25px] font-semibold whitespace-nowrap"
+    class="inline-block h-[1.5625rem] min-w-[4.375rem] rounded-option px-1.5 text-center text-[0.90625rem] leading-[1.5625rem] font-semibold whitespace-nowrap"
     :class="classFill(props.assetClass)"
     translate="no"
   >{{ props.code }}</span>

@@ -95,7 +95,7 @@ async function save() {
       />
       <form
         v-else
-        class="grid max-w-[820px] grid-cols-[minmax(0,1fr)]"
+        class="grid max-w-[51.25rem] grid-cols-[minmax(0,1fr)]"
         novalidate
         @submit.prevent="save"
       >
@@ -112,7 +112,7 @@ async function save() {
         <section
           v-for="paper in papers"
           :key="paper.id"
-          class="grid grid-cols-[62px_minmax(0,1fr)] items-start gap-x-3.5 gap-y-4 border-b border-line py-6 last-of-type:border-b-0"
+          class="grid grid-cols-[3.875rem_minmax(0,1fr)] items-start gap-x-3.5 gap-y-4 border-b border-line py-6 last-of-type:border-b-0"
           :aria-labelledby="`titulo-${paper.id}`"
         >
           <ClassTile
@@ -191,7 +191,7 @@ async function save() {
             </button>
           </div>
         </section>
-        <div class="flex flex-wrap items-center gap-x-[22px] gap-y-3">
+        <div class="flex flex-wrap items-center gap-x-[1.375rem] gap-y-3">
           <UButton
             type="submit"
             :loading="saving"

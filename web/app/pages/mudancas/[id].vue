@@ -34,7 +34,7 @@ useHead({ title })
 
     <article
       v-if="change"
-      class="grid max-w-[680px] gap-[26px]"
+      class="grid max-w-[42.5rem] gap-[1.625rem]"
     >
       <div class="-mt-2 md:-mt-4">
         <ChangesEffectiveBadge :change="change" />

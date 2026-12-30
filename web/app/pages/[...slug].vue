@@ -12,7 +12,7 @@ useHead({ title: 'Página não encontrada' })
     <p class="mb-5 max-w-[60ch] text-toned">
       O endereço pode ter mudado. Busque um ativo ou volte para o começo.
     </p>
-    <div class="mb-5 max-w-[560px]">
+    <div class="mb-5 max-w-[35rem]">
       <AssetSearch class="w-full" />
     </div>
     <UButton

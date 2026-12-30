@@ -89,7 +89,7 @@ const asTable = ref(false)
       unavailable-title="Os preços ainda não estão disponíveis"
     >
       <template #skeleton>
-        <USkeleton class="h-[270px] w-full md:h-[340px]" />
+        <USkeleton class="h-[16.875rem] w-full md:h-[21.25rem]" />
       </template>
       <template #missing>
         <p class="py-10 text-center text-toned">
@@ -99,7 +99,7 @@ const asTable = ref(false)
       <template #default>
         <div
           v-if="asTable"
-          class="max-h-[360px] overflow-auto rounded-control"
+          class="max-h-[22.5rem] overflow-auto rounded-control"
           role="region"
           aria-label="Tabela de preços"
           tabindex="0"
@@ -164,7 +164,7 @@ const asTable = ref(false)
         </div>
         <template v-else>
           <AssetPriceChart
-            :class="advanced ? 'h-[340px] md:h-[420px]' : 'h-[270px] md:h-[340px]'"
+            :class="advanced ? 'h-[21.25rem] md:h-[26.25rem]' : 'h-[16.875rem] md:h-[21.25rem]'"
             :label="label"
             :candles="candles"
             :step="step"

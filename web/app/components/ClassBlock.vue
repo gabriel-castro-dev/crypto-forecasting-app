@@ -30,7 +30,7 @@ const pressed = defineModel<boolean>('pressed', { default: false })
   >
     <span
       class="flex w-full flex-col justify-between gap-1 px-4 py-3 @max-[17rem]:min-h-28 @max-[17rem]:gap-1.5"
-      :class="props.compact ? '@max-[17rem]:px-3.5' : '@max-[17rem]:px-[18px]'"
+      :class="props.compact ? '@max-[17rem]:px-3.5' : '@max-[17rem]:px-[1.125rem]'"
     >
       <span class="flex items-baseline justify-between gap-2 text-xl leading-[1.2] font-bold @max-[17rem]:text-[1.3125rem]">
         {{ CLASS_LOOK[props.assetClass].plural }}

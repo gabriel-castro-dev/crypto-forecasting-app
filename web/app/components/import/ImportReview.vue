@@ -39,7 +39,7 @@ function postponeFund(name: string) {
 <template>
   <div
     v-if="preview"
-    class="grid grid-cols-[minmax(0,1fr)] items-start gap-8 wide:grid-cols-[minmax(0,1fr)_380px] wide:gap-14"
+    class="grid grid-cols-[minmax(0,1fr)] items-start gap-8 wide:grid-cols-[minmax(0,1fr)_23.75rem] wide:gap-14"
   >
     <div class="grid grid-cols-[minmax(0,1fr)] gap-8 md:gap-10">
       <template

@@ -68,7 +68,7 @@ const OFF = 'cursor-default! bg-surface-2! opacity-50'
       unavailable-title="Vendas e imposto ainda não estão disponíveis"
     >
       <template #skeleton>
-        <div class="grid max-w-[760px] gap-4">
+        <div class="grid max-w-[47.5rem] gap-4">
           <USkeleton class="h-6 w-48" />
           <USkeleton class="h-7 w-4/5" />
           <USkeleton class="h-3.5 w-full" />

@@ -16,7 +16,7 @@ const outside = computed(() => leftOut.value.reduce((sum, { count }) => sum + co
 </script>
 
 <template>
-  <aside class="ic-block p-5 md:px-[22px]">
+  <aside class="ic-block p-5 md:px-[1.375rem]">
     <h2 class="ic-h2">
       O que entra na carteira
     </h2>

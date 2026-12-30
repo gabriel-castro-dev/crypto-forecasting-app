@@ -16,7 +16,7 @@ const list = computed(() => (items.value.length ? box.value?.querySelector('ul')
 </script>
 
 <template>
-  <section class="grid max-w-[860px] gap-4">
+  <section class="grid max-w-[53.75rem] gap-4">
     <NewsFeedNote
       warning
       :updated-at="first.data.value?.updated_at"

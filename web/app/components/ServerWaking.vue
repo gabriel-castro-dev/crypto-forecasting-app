@@ -6,7 +6,7 @@ const { waking, seconds } = useServerWaking()
 <template>
   <section
     v-if="waking"
-    class="ic-block mb-7 max-w-[640px] p-5"
+    class="ic-block mb-7 max-w-[40rem] p-5"
     aria-labelledby="ligando-servidor"
   >
     <div role="status">

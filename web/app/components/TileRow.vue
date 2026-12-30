@@ -32,7 +32,7 @@ const clickable = computed(() => !!props.to || !!props.href)
     <component
       v-bind="link"
       :is="link.is"
-      class="grid grid-cols-[62px_minmax(0,1fr)_auto] items-center gap-x-3.5 py-[11px]"
+      class="grid grid-cols-[3.875rem_minmax(0,1fr)_auto] items-center gap-x-3.5 py-[0.6875rem]"
       :class="clickable ? 'rounded-control -outline-offset-2! transition-colors duration-160 hover:bg-surface-2' : ''"
     >
       <ClassTile

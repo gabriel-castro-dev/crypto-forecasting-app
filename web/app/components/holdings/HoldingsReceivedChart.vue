@@ -22,7 +22,7 @@ const chart = computed(() => monthBars(shown.value, HEIGHT))
 <template>
   <p
     v-if="hidden"
-    class="ic-block grid min-h-[188px] place-items-center p-6 text-center text-toned"
+    class="ic-block grid min-h-[11.75rem] place-items-center p-6 text-center text-toned"
   >
     Valores ocultos. Mostre os valores para ver o gráfico.
   </p>

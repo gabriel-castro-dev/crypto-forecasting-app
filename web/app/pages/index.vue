@@ -63,7 +63,7 @@ const hasSide = computed(() => !seeNow.ready.value || seeNowItems.value.length >
         <HomeSkeleton v-if="doubtful" />
         <div
           v-else-if="!wealth || !now"
-          class="mt-[22px] grid gap-8"
+          class="mt-[1.375rem] grid gap-8"
         >
           <!-- Só com código não reconhecido a carteira ainda não vale nada, e a pergunta é o caminho. -->
           <HomeSeeNow
@@ -77,8 +77,8 @@ const hasSide = computed(() => !seeNow.ready.value || seeNowItems.value.length >
           class="grid grid-cols-[minmax(0,1fr)] gap-8 md:gap-11"
         >
           <div
-            class="grid grid-cols-[minmax(0,1fr)] gap-x-[52px] wide:grid-rows-[auto_1fr]"
-            :class="hasSide ? 'wide:grid-cols-[minmax(0,1.75fr)_minmax(300px,1fr)] desk:grid-cols-[minmax(0,776fr)_minmax(0,428fr)]' : ''"
+            class="grid grid-cols-[minmax(0,1fr)] gap-x-[3.25rem] wide:grid-rows-[auto_1fr]"
+            :class="hasSide ? 'wide:grid-cols-[minmax(0,1.75fr)_minmax(18.75rem,1fr)] desk:grid-cols-[minmax(0,776fr)_minmax(0,428fr)]' : ''"
           >
             <HomeTop
               :wealth="wealth"
@@ -89,7 +89,7 @@ const hasSide = computed(() => !seeNow.ready.value || seeNowItems.value.length >
             />
             <div
               v-if="hasSide"
-              class="mt-8 grid content-start gap-8 wide:row-span-2 wide:mt-0 wide:gap-[30px] wide:pt-3.5"
+              class="mt-8 grid content-start gap-8 wide:row-span-2 wide:mt-0 wide:gap-[1.875rem] wide:pt-3.5"
             >
               <HomeSeeNowSkeleton v-if="!seeNow.ready.value" />
               <HomeSeeNow
@@ -102,7 +102,7 @@ const hasSide = computed(() => !seeNow.ready.value || seeNowItems.value.length >
               />
             </div>
             <HomeMonths
-              class="mt-8 md:mt-[34px]"
+              class="mt-8 md:mt-[2.125rem]"
               :wealth="wealth"
               :is-mobile="isMobile"
               :tall="upcomingOnTop && seeNowItems.length > 0"
@@ -117,7 +117,7 @@ const hasSide = computed(() => !seeNow.ready.value || seeNowItems.value.length >
 
           <div
             class="grid grid-cols-[minmax(0,1fr)] gap-8 md:gap-11 wide:gap-14"
-            :class="upcomingBelow || hasMovers ? 'wide:grid-cols-[minmax(0,1fr)_minmax(300px,370px)]' : ''"
+            :class="upcomingBelow || hasMovers ? 'wide:grid-cols-[minmax(0,1fr)_minmax(18.75rem,23.125rem)]' : ''"
           >
             <HomeProjection
               :wealth="wealth"
@@ -125,7 +125,7 @@ const hasSide = computed(() => !seeNow.ready.value || seeNowItems.value.length >
             />
             <div
               v-if="upcomingBelow || hasMovers"
-              class="grid content-start gap-8 wide:gap-[30px]"
+              class="grid content-start gap-8 wide:gap-[1.875rem]"
             >
               <HomeUpcoming
                 v-if="upcomingBelow"

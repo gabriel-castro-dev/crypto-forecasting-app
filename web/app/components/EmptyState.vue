@@ -12,7 +12,7 @@ const props = withDefaults(defineProps<{
 
 <template>
   <div
-    class="ic-block flex min-h-[220px] flex-col items-center justify-center gap-2.5 px-6 py-12 text-center"
+    class="ic-block flex min-h-[13.75rem] flex-col items-center justify-center gap-2.5 px-6 py-12 text-center"
     role="status"
   >
     <UIcon

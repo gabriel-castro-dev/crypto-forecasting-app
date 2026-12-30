@@ -14,7 +14,7 @@ const SPOKEN = { '+': 'mais', '−': 'menos' } as const
 
 <template>
   <section
-    class="ic-block grid items-center gap-x-9 gap-y-3 p-5 max-md:-mx-1 md:px-6 md:py-[22px] desk:grid-cols-[auto_minmax(0,1fr)]"
+    class="ic-block grid items-center gap-x-9 gap-y-3 p-5 max-md:-mx-1 md:px-6 md:py-[1.375rem] desk:grid-cols-[auto_minmax(0,1fr)]"
     aria-labelledby="ano-em-uma-conta"
   >
     <h2
@@ -23,11 +23,11 @@ const SPOKEN = { '+': 'mais', '−': 'menos' } as const
     >
       {{ props.year.year }} em uma conta
     </h2>
-    <ul class="grid md:flex md:flex-wrap md:items-center md:gap-x-[13px] md:gap-y-3">
+    <ul class="grid md:flex md:flex-wrap md:items-center md:gap-x-[0.8125rem] md:gap-y-3">
       <li
         v-for="(term, i) in terms"
         :key="term.key"
-        class="grid grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-x-3 py-2 md:flex md:gap-[13px] md:py-0"
+        class="grid grid-cols-[0.875rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2 md:flex md:gap-[0.8125rem] md:py-0"
       >
         <span
           class="text-[1.3125rem] leading-none font-semibold text-toned md:text-[1.5625rem]"
@@ -48,13 +48,13 @@ const SPOKEN = { '+': 'mais', '−': 'menos' } as const
           />
         </span>
       </li>
-      <li class="max-md:mt-1 max-md:-mr-3 md:flex md:items-center md:gap-[13px]">
+      <li class="max-md:mt-1 max-md:-mr-3 md:flex md:items-center md:gap-[0.8125rem]">
         <span
           class="hidden text-[1.5625rem] leading-none font-semibold text-toned md:block"
           aria-hidden="true"
         >=</span>
         <span class="sr-only">igual a </span>
-        <span class="grid grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-control bg-sun py-3 pr-3 text-on-sun max-md:-ml-2 max-md:pl-2 md:flex md:flex-col-reverse md:items-start md:px-4 md:py-2.5">
+        <span class="grid grid-cols-[0.875rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-control bg-sun py-3 pr-3 text-on-sun max-md:-ml-2 max-md:pl-2 md:flex md:flex-col-reverse md:items-start md:px-4 md:py-2.5">
           <span
             class="text-[1.3125rem] leading-none font-semibold md:hidden"
             aria-hidden="true"

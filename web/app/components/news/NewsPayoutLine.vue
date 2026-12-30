@@ -13,7 +13,7 @@ const line = computed(() => payoutLine(props.payout))
   <li>
     <NuxtLink
       :to="assetPath('b3', props.payout.symbol)"
-      class="grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-3 rounded-control"
+      class="grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-control"
     >
       <ClassTile
         size="sm"

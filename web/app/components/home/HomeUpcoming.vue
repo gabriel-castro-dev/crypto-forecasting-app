@@ -19,7 +19,7 @@ const rows = computed(() => props.items.slice(0, 4).map(item => upcomingRow(item
       <li
         v-for="row in rows"
         :key="row.id"
-        class="grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-3"
+        class="grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-3"
       >
         <ClassTile
           :asset-class="row.assetClass"

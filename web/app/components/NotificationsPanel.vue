@@ -45,7 +45,7 @@ function open(notice: Notice) {
           <USkeleton
             v-for="i in 4"
             :key="i"
-            class="h-[52px] w-full"
+            class="h-[3.25rem] w-full"
           />
         </div>
       </template>

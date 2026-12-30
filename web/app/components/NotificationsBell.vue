@@ -30,14 +30,14 @@ const content = { 'align': 'end', 'sideOffset': 1, 'collisionPadding': 16, 'aria
     v-model:open="open"
     :content="content"
     :arrow="{ width: 18, height: 9 }"
-    :ui="{ content: 'w-[488px] max-w-[calc(100vw-32px)]', arrow: 'fill-(--ic-surface) stroke-0' }"
+    :ui="{ content: 'w-[30.5rem] max-w-[calc(100vw-2rem)]', arrow: 'fill-(--ic-surface) stroke-0' }"
   >
     <NotificationsBellButton
       :unread="unreadCount"
       :open="open"
     />
     <template #content>
-      <div class="max-h-[calc(100dvh-96px)] overflow-y-auto rounded-panel px-3.5 pt-[18px] pb-3">
+      <div class="max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-panel px-3.5 pt-[1.125rem] pb-3">
         <NotificationsPanel @close="open = false" />
       </div>
     </template>

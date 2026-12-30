@@ -56,7 +56,7 @@ const show = computed(() => props.preview !== null && !props.error)
 <template>
   <section
     :class="simulated ? 'ic-sim' : 'ic-block'"
-    class="px-[22px] pt-5 pb-[22px]"
+    class="px-[1.375rem] pt-5 pb-[1.375rem]"
     aria-labelledby="resumo-da-ordem"
     :aria-busy="props.updating || props.sending"
   >

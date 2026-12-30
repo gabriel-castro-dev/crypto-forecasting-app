@@ -62,7 +62,7 @@ const rows = computed(() => props.items.map(item => ({ item, label: assetLabel(i
         >
           <td
             data-left
-            class="max-w-[260px]"
+            class="max-w-[16.25rem]"
           >
             <!-- O link cobre a linha inteira. -->
             <NuxtLink
@@ -77,7 +77,7 @@ const rows = computed(() => props.items.map(item => ({ item, label: assetLabel(i
             data-left
           >
             <ClassTag
-              class="min-w-[58px]!"
+              class="min-w-[3.625rem]!"
               :asset-class="item.asset_class"
               :code="CLASS_LOOK[item.asset_class].label"
             />

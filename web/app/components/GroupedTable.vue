@@ -136,7 +136,7 @@ const shown = computed(() => props.groups.filter(group => filter.value === null 
           :key="problem.key"
           class="line group"
         >
-          <div class="flex flex-col justify-between gap-1 rounded-panel bg-class-none px-[18px] py-3 text-on-class-none md:min-h-28">
+          <div class="flex flex-col justify-between gap-1 rounded-panel bg-class-none px-[1.125rem] py-3 text-on-class-none md:min-h-28">
             <h2 class="text-xl leading-[1.2] font-bold">
               {{ problem.label }}
             </h2>
@@ -165,7 +165,7 @@ const shown = computed(() => props.groups.filter(group => filter.value === null 
       v-if="$slots.total && filter === null"
       class="line wide-only"
     >
-      <div class="cells h-[46px] rounded-control bg-surface-2 font-bold">
+      <div class="cells h-[2.875rem] rounded-control bg-surface-2 font-bold">
         <span class="text-left">Total</span>
         <span
           v-for="column in props.columns"

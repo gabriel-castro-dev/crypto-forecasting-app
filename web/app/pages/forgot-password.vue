@@ -42,7 +42,7 @@ const buttonLabel = computed(() => {
     <h1 class="text-[1.875rem] leading-[1.2] font-extrabold md:text-4xl">
       Criar uma senha nova
     </h1>
-    <p class="mt-[18px] text-toned">
+    <p class="mt-[1.125rem] text-toned">
       Informe seu e-mail e enviaremos um link.
     </p>
 
@@ -50,7 +50,7 @@ const buttonLabel = computed(() => {
       ref="form"
       :schema="schema"
       :state="state"
-      class="mt-[18px] grid gap-[18px]"
+      class="mt-[1.125rem] grid gap-[1.125rem]"
       novalidate
       :validate-on="[]"
       @input="clearFieldError(form, $event)"

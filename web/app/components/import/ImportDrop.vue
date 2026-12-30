@@ -16,7 +16,7 @@ const { isOverDropZone } = useDropZone(zone, {
 <template>
   <section
     ref="zone"
-    class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-panel border-2 border-dashed border-strong p-5 transition-colors duration-160 md:px-[30px] md:py-7"
+    class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-panel border-2 border-dashed border-strong p-5 transition-colors duration-160 md:px-[1.875rem] md:py-7"
     :class="isOverDropZone ? 'bg-surface-2' : ''"
     :aria-busy="props.busy"
   >

@@ -24,7 +24,7 @@ const economy = useTopicNews(ECONOMY_TOPICS)
   <div>
     <ScreenHeader
       title="Notícias"
-      :class="tab === 'tudo' ? 'mb-2.5!' : 'mb-2.5! md:mb-[25px]!'"
+      :class="tab === 'tudo' ? 'mb-2.5!' : 'mb-2.5! md:mb-[1.5625rem]!'"
     />
 
     <template v-if="tab === 'tudo'">
@@ -38,7 +38,7 @@ const economy = useTopicNews(ECONOMY_TOPICS)
 
     <LinkTabs
       label="Assunto"
-      class="mt-0! mb-[21px]!"
+      class="mt-0! mb-[1.3125rem]!"
       :items="tabs"
     />
 

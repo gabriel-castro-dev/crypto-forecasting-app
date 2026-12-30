@@ -25,7 +25,7 @@ const anySale = computed(() => props.month.groups.some(group => group.sales_coun
     <template v-if="props.month.stock_sales_count">
       <div
         v-if="!hidden"
-        class="relative mt-3 h-[19px] overflow-hidden rounded-option bg-surface-2"
+        class="relative mt-3 h-[1.1875rem] overflow-hidden rounded-option bg-surface-2"
         role="img"
         :aria-label="`Vendido ${formatMoney(props.month.stock_sales)}; limite da regra ${formatMoney(props.limit)}`"
       >
@@ -35,7 +35,7 @@ const anySale = computed(() => props.month.groups.some(group => group.sales_coun
         />
         <span
           v-if="bar.limit !== null"
-          class="absolute inset-y-0 w-[3px] bg-(--ic-text)"
+          class="absolute inset-y-0 w-[0.1875rem] bg-(--ic-text)"
           :style="{ left: `${bar.limit}%` }"
         />
         <!-- Contorno por cima do preenchimento, para a barra ter fim visível. -->

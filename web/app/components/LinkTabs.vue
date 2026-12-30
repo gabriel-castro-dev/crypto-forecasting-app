@@ -22,13 +22,13 @@ watch(() => props.items.findIndex(item => item.active), showActive, { flush: 'po
   <nav
     ref="bar"
     :aria-label="props.label"
-    class="relative -mx-4 mt-[13px] mb-[9px] flex gap-1.5 overflow-x-auto px-4 py-[5px] [scrollbar-width:none] md:-mx-[5px] md:px-[5px]"
+    class="relative -mx-4 mt-[0.8125rem] mb-[0.5625rem] flex gap-1.5 overflow-x-auto px-4 py-[0.3125rem] [scrollbar-width:none] md:-mx-[0.3125rem] md:px-[0.3125rem]"
   >
     <NuxtLink
       v-for="item in props.items"
       :key="item.label"
       :to="item.to"
-      class="flex h-11 shrink-0 items-center rounded-control px-[13px] font-semibold whitespace-nowrap md:px-4"
+      class="flex h-11 shrink-0 items-center rounded-control px-[0.8125rem] font-semibold whitespace-nowrap md:px-4"
       :class="item.active ? 'bg-sun text-on-sun' : 'hover:bg-surface-2'"
       :aria-current="item.active ? 'page' : undefined"
     >
