@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { NOTICES_PORT } from '../../playwright.config'
 import { expect, reply, signedIn, test } from './fixtures'
 import { cited, economy, holiday, news, numbers, opinions, page as newsPage, session, withMarketNews, withSmallPortfolio, withTopics } from './market-news-data'
-import { PORTFOLIO, withoutPortfolio } from './portfolio-data'
+import { PORTFOLIO, summary, withoutPortfolio } from './portfolio-data'
 
 /** 30/12/2026, 09:00 em Brasília. */
 const NOW = new Date('2026-12-30T12:00:00Z')
@@ -252,6 +252,22 @@ test('no menu: Notícias no lugar de Mudanças; no celular, Perfil no topo do In
   await page.goto('/mudancas')
   await expect(page).toHaveURL(/\/noticias\?assunto=regras$/)
   await expect(menu.getByRole('link', { name: 'Notícias' })).toHaveAttribute('aria-current', 'page')
+})
+
+test('Início: a linha do dia só com o pregão dos valores da tela', async ({ page, api }) => {
+  const line = page.getByRole('link', { name: 'Ibovespa +0,21%, dólar −0,35%. Ver o dia' })
+  const indexes = { session_date: summary.session_date, ibovespa: numbers.ibovespa, dollar: numbers.dollar }
+  api.answers['GET /market/indexes'] = indexes
+  await page.goto('/')
+  await line.click()
+  await expect(page).toHaveURL(/\/noticias$/)
+
+  const read = page.waitForResponse(/market\/indexes/)
+  api.answers['GET /market/indexes'] = { ...indexes, session_date: '2026-01-05' }
+  await page.goto('/')
+  await read
+  await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0)
+  await expect(page.getByText('Ver o dia')).toHaveCount(0)
 })
 
 test('claro e escuro, sem falha de acesso nem rolagem lateral', async ({ page, api }) => {
