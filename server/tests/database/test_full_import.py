@@ -88,9 +88,11 @@ def test_the_order_of_the_three_files_does_not_matter(database, api):  # noqa: F
     database.sql(
         f"insert into daily_bars values ({asset}, '{last}', 25, 25, 25, 25, 25, 1, 't') "
         "on conflict do nothing;"
+        # Outros testes gravam CDI em feriados, o que mudaria a conta dos dias.
+        "delete from benchmark_values where code = 'CDI';"
         "insert into benchmark_values select 'CDI', d, 0.05, 't' from (values "
         + ",".join(f"('{day}'::date)" for day in sessions[-40:])
-        + ") v (d) on conflict (code, date) do update set value = 0.05"
+        + ") v (d)"
     )
     # 80% do CDI em 29 dias úteis: 500 × 1,0004^29 = 505,83.
     papers = papers_position(
