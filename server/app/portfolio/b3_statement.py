@@ -18,7 +18,9 @@ from app.portfolio.models import Transaction, TransactionKind, TransactionSource
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
 MAX_ROWS = 20_000
-_MAX_UNPACKED_BYTES = 40 * 1024 * 1024
+_MAX_UNPACKED_BYTES = 20 * 1024 * 1024
+# Tabela de textos: a única parte que o openpyxl carrega inteira.
+_MAX_TEXTS_BYTES = 5 * 1024 * 1024
 _MAX_COLUMNS = 40
 _MAX_SHEETS = 20
 _HEADER_SEARCH_ROWS = 15
@@ -102,7 +104,9 @@ def _check_package(file_name: str, content: bytes) -> None:
     except (zipfile.BadZipFile, ValueError, NotImplementedError):
         raise StatementError(_not_excel(file_name)) from None
     # O zipfile nunca entrega mais bytes do que o tamanho declarado aqui.
-    if sum(entry.file_size for entry in entries) > _MAX_UNPACKED_BYTES or len(entries) > 200:
+    texts = sum(e.file_size for e in entries if "sharedstrings" in e.filename.lower())
+    unpacked = sum(entry.file_size for entry in entries)
+    if unpacked > _MAX_UNPACKED_BYTES or texts > _MAX_TEXTS_BYTES or len(entries) > 200:
         raise StatementError(
             f'"{file_name}" é grande demais por dentro. Baixe períodos menores e envie todos juntos.'
         )

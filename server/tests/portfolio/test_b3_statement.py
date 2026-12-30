@@ -155,7 +155,8 @@ def _zip(**entries):
         ("extrato.xlsx", b"%PDF-1.7", "não é Excel"),
         ("extrato.xlsx", _zip(a="b"), "não é Excel"),
         ("extrato.xlsx", b"PK" + b"0" * (5 * 1024 * 1024), "passa de 5 MB"),
-        ("extrato.xlsx", _zip(bomba=b"0" * (41 * 1024 * 1024)), "grande demais por dentro"),
+        ("extrato.xlsx", _zip(bomba=b"0" * (21 * 1024 * 1024)), "grande demais por dentro"),
+        ("extrato.xlsx", _zip(sharedStrings=b"0" * (6 * 1024 * 1024)), "grande demais por dentro"),
         ("extrato.xlsx", workbook({"A": [["nome", "valor"], ["x", 1]]}), "Não reconhecemos"),
         (
             "extrato.xlsx",
@@ -164,7 +165,7 @@ def _zip(**entries):
             "relatório de Negociação",
         ),
     ],
-    ids=["pdf", "pdf-renomeado", "zip", "5mb", "bomba", "colunas", "negociacao"],
+    ids=["pdf", "pdf-renomeado", "zip", "5mb", "bomba", "textos", "colunas", "negociacao"],
 )  # fmt: skip
 def test_files_that_cannot_be_used(name, content, message):
     with pytest.raises(StatementError, match=message):

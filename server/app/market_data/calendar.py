@@ -39,6 +39,7 @@ def trade_date_of(settled_on: date) -> date:
     return candidate if candidate >= _TWO_DAY_SETTLEMENT_START else _shift(settled_on, -3)
 
 
+@lru_cache(maxsize=10_000)
 def _shift(day: date, sessions: int) -> date:
     """Move by whole sessions; weekdays stand in for sessions outside the calendar."""
     index = _closes().index

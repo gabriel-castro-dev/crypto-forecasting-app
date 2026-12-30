@@ -16,7 +16,7 @@ class AssetsRepository(BaseRepository):
         return self._fetch_all(
             lambda: (
                 self.supabase.table(self._TABLE)
-                .select("id,symbol")
+                .select("id,symbol,forecast_enabled")
                 .eq("market", market)
                 .eq("is_active", True)
                 .order("symbol")

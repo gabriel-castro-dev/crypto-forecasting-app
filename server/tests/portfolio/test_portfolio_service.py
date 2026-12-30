@@ -1,0 +1,355 @@
+"""The answers of the portfolio screens, with in-memory repositories."""
+
+from dataclasses import replace
+from datetime import date, datetime, timezone
+from decimal import Decimal as D
+
+import pytest
+from b3_files import movements, position, trade
+from test_income import payout
+
+from app.portfolio.models import Transaction, TransactionKind, TransactionSource
+from app.schemas.portfolio import ResolutionIn, TransactionIn
+from app.services.portfolio_import_service import PortfolioImportService, UploadedFile
+from app.services.portfolio_service import NotFoundError, PortfolioError, PortfolioService
+
+# Quarta, 30/12/2026, 9h: o último pregão fechado é o de terça, 29/12.
+NOW = datetime(2026, 12, 30, 12, tzinfo=timezone.utc)
+SESSIONS = [date(2026, 12, day) for day in (21, 22, 23, 28, 29)]
+
+
+def asset(asset_id, symbol, asset_class="stock", sector=None):
+    return {
+        "id": asset_id,
+        "market": "b3",
+        "symbol": symbol,
+        "name": f"Empresa {symbol}",
+        "asset_class": asset_class,
+        "sector": sector,
+    }
+
+
+REGISTRY = [
+    asset(1, "WEGE3", sector="Bens Industriais"),
+    asset(2, "KNCR11", "fii"),
+    asset(3, "AXIA3"),
+]
+
+
+class FakeAssets:
+    def find(self, _market, symbol):
+        return next((a for a in REGISTRY if a["symbol"] == symbol), None)
+
+    def find_by_symbols(self, _market, symbols):
+        return [a for a in REGISTRY if a["symbol"] in symbols]
+
+    def find_by_ids(self, ids):
+        return [a for a in REGISTRY if a["id"] in ids]
+
+
+class FakePortfolios:
+    def __init__(self, *transactions):
+        self.rows = [replace(t, id=f"t{i}") for i, t in enumerate(transactions)]
+        self.batches, self.reported = [], {}
+
+    def find(self, portfolio_id):
+        return {"id": portfolio_id} if portfolio_id == "p" else None
+
+    def transactions(self, _portfolio_id):
+        return list(self.rows)
+
+    def imports(self, _portfolio_id):
+        return self.batches
+
+    def holdings(self, batch_id):
+        return self.reported[batch_id]
+
+    def add_transaction(self, _portfolio_id, transaction):
+        self.rows.append(replace(transaction, id=f"t{len(self.rows)}"))
+        return self.rows[-1]
+
+    def update_transaction(self, _portfolio_id, transaction):
+        self.rows = [transaction if t.id == transaction.id else t for t in self.rows]
+
+    def save_import(self, _portfolio_id, plan, rejected):
+        batch = f"b{len(self.batches)}"
+        for row in [*plan.new, *plan.pending]:
+            self.add_transaction("p", row)
+        self.batches.append(
+            {
+                "id": batch,
+                "periods": [[str(start), str(end)] for start, end in plan.periods],
+                "snapshot_date": plan.holdings_date and str(plan.holdings_date),
+                "created_at": batch,
+            }
+        )
+        self.reported[batch] = [
+            {"asset_id": plan.assets.get(symbol), "quantity": quantity}
+            for symbol, quantity in plan.holdings.items()
+        ]
+        return {"batch_id": batch, "imported": len(plan.new) + len(plan.pending)}
+
+    def resolve_symbols(self, _portfolio_id, chosen):
+        before = self.rows
+        self.rows = [
+            replace(t, asset_id=chosen[t.source_symbol])
+            if t.asset_id is None and t.source_symbol in chosen
+            else t
+            for t in before
+        ]
+        return sum(old != new for old, new in zip(before, self.rows))
+
+
+class FakeBars:
+    def __init__(self, **closes):
+        ids = {a["symbol"]: a["id"] for a in REGISTRY}
+        self.series = {
+            ids[symbol]: [(day, c, c) for day, c in zip(SESSIONS, values)]
+            for symbol, values in closes.items()
+        }
+
+    def history(self, ids, start):
+        return {
+            i: [r for r in rows if r[0] >= start] for i, rows in self.series.items() if i in ids
+        }
+
+
+class FakeBenchmarks:
+    def history(self, code, start):
+        values = {"CDI": [0.05] * 5, "IBOV": [100.0, 101.0, 102.0, 101.0, 103.0]}[code]
+        return [(day, value) for day, value in zip(SESSIONS, values) if day >= start]
+
+
+class FakePayouts:
+    def __init__(self, payouts):
+        self.payouts = payouts
+
+    def list_for(self, assets):
+        return {a["id"]: self.payouts.get(a["id"], []) for a in assets}
+
+
+def buy(asset_id, day, quantity, price, kind="buy", **extra):
+    return Transaction(
+        asset_id=asset_id,
+        kind=TransactionKind(kind),
+        trade_date=date(2026, 12, day),
+        quantity=D(quantity),
+        price=None if price is None else D(price),
+        **extra,
+    )
+
+
+def service(portfolios, payouts=None, **closes):
+    closes = closes or {"WEGE3": [40, 41, 42, 41, 44], "KNCR11": [100, 100, 101, 102, 101]}
+    return PortfolioService(
+        portfolios,
+        FakeAssets(),
+        FakeBars(**closes),
+        FakeBenchmarks(),
+        payouts and FakePayouts(payouts),
+        now=NOW,
+    )
+
+
+def importer(portfolios):
+    return PortfolioImportService(portfolios, FakeAssets(), service(portfolios), date(2026, 12, 30))
+
+
+def test_summary():
+    book = FakePortfolios(buy(1, 22, "100", "40"), buy(2, 28, "10", "100", costs=D("5")))
+    summary = service(book).summary("p")
+    # 100 × 44 + 10 × 101 = 5.410. No dia: 100 × 3 − 10 × 1 = 290, sobre 5.120.
+    assert (summary.total, summary.invested, summary.day_change) == (5410, 5005, 290)
+    assert summary.day_change_pct == 5.66
+    assert summary.session_date == date(2026, 12, 29)
+    assert summary.last_transaction_date == date(2026, 12, 28)
+    first, second = summary.positions
+    assert (first.symbol, first.average_price, first.weight_pct) == ("WEGE3", 40, 81.33)
+    assert (first.day_change_pct, first.day_contribution, first.result_pct) == (7.32, 300, 10)
+    assert (second.average_price, second.day_contribution) == (100.5, -10)
+    # 22/12: 4.100/4.000; 23/12: 42/41; 28/12: (4.100+1.020)/(4.200+1.005); 29/12: 5.410/5.120
+    assert summary.year.return_pct == 9.14
+    assert summary.year.start_date == date(2026, 12, 22)
+    assert summary.year.cdi_pct == 0.2  # taxas de 21, 22, 23 e 28/12
+    assert summary.year.ibov_pct == 3
+
+
+def test_empty_portfolio_and_asset_without_price():
+    empty = service(FakePortfolios()).summary("p")
+    assert (empty.total, empty.positions, empty.year, empty.session_date) == (0, [], None, None)
+    assert service(FakePortfolios()).performance("p", "all").points == []
+    assert service(FakePortfolios()).risk("p").positions_count == 0
+
+    # Comprado hoje e ainda sem coleta: aparece, sem inventar valor.
+    book = FakePortfolios(buy(3, 30, "10", "50"))
+    summary = service(book).summary("p")
+    assert (summary.total, summary.unpriced_count) == (0, 1)
+    assert (summary.positions[0].symbol, summary.positions[0].value) == ("AXIA3", None)
+    assert service(book).performance("p", "all").left_out == ["AXIA3"]
+
+
+def test_bought_today_with_price_waits_for_the_next_close():
+    book = FakePortfolios(buy(1, 30, "10", "43"))
+    assert service(book).summary("p").total == 440
+    assert service(book).performance("p", "ytd").points == []
+
+
+def test_performance_amounts_add_up():
+    book = FakePortfolios(
+        buy(1, 22, "100", "40"),
+        buy(1, 28, "50", "41", kind="sell"),
+        buy(1, 28, "100", None, kind="dividend", amount=D("12.50")),
+    )
+    result = service(book).performance("p", "all")
+    assert (result.invested, result.market_value) == (2000, 2200)
+    assert (result.realized_result, result.income_received) == (50, 12.5)
+    assert result.total_result == 262.5
+    assert [p.date for p in result.points] == SESSIONS
+    assert (result.points[0].portfolio_pct, result.points[-1].ibov_pct) == (0, 3)
+    assert not result.from_position_only
+
+
+def test_position_file_alone_counts_from_its_own_day():
+    opening = buy(1, 23, "100", None, "initial_position", source=TransactionSource.POSITION)
+    result = service(FakePortfolios(opening)).performance("p", "all")
+    assert result.from_position_only
+    assert [p.date for p in result.points] == SESSIONS[2:]
+    assert result.points[-1].portfolio_pct == round(100 * (44 / 42 - 1), 2)
+    assert result.left_out == ["WEGE3"]  # sem preço médio, não há "você investiu"
+
+
+def test_income_of_the_next_30_days_and_by_month():
+    payouts = {
+        2: [
+            payout("fii_income", "1.05", date(2026, 12, 29), date(2027, 1, 14), "announced"),
+            payout("fii_income", "1.00", date(2026, 12, 22), date(2026, 12, 28)),
+            payout("fii_income", "9", date(2026, 12, 29), date(2027, 3, 1), "announced"),
+        ],
+        1: [
+            payout(
+                "other", "1", date(2026, 12, 29), date(2027, 1, 20), "announced", None, "unknown"
+            ),
+            payout("dividend", "2", date(2026, 12, 29), None, "announced"),
+        ],
+    }
+    book = FakePortfolios(buy(1, 21, "10", "40"), buy(2, 21, "50", "100"))
+    income = service(book, payouts).income("p")
+    assert income.has_announcements
+    assert (income.upcoming_30d.amount, income.upcoming_30d.has_unknown_tax) == (62.5, True)
+    assert income.upcoming_30d_until == date(2027, 1, 29)
+    assert [i.payment_date for i in income.upcoming][-1] is None
+    assert [(m.month, m.amount) for m in income.received_by_month] == [("2026-12", 50)]
+    assert not service(book).income("p").has_announcements
+
+
+def test_risk_by_sector_and_class():
+    book = FakePortfolios(buy(1, 22, "100", "40"), buy(2, 22, "10", "100"))
+    risk = service(book).risk("p")
+    assert (risk.top_position.symbol, risk.top_position.weight_pct) == ("WEGE3", 81.33)
+    assert (risk.positions_count, risk.equal_weight_pct, risk.top3_weight_pct) == (2, 50, 100)
+    assert [(w.sector, w.asset_class) for w in risk.sector_weights] == [
+        ("Bens Industriais", None),
+        (None, "fii"),
+    ]
+    assert risk.daily_move_pct is None  # cinco pregões não descrevem um dia comum
+    assert (risk.drawdown.start_date, risk.drawdown.end_date) == (SESSIONS[2], SESSIONS[3])
+
+
+def test_import_preview_then_result_then_difference():
+    book = FakePortfolios()
+    files = [
+        UploadedFile(
+            "movimentacao.xlsx",
+            movements(
+                trade("28/12/2026", "WEGE3", 180, 41.0), trade("28/12/2026", "ELET3", 40, 30.0)
+            ),
+        ),
+        UploadedFile("posicao-2026-12-30.xlsx", position(WEGE3=200, KNCR11=5)),
+    ]
+    preview = importer(book).preview("p", files, [])
+    assert (preview.new, preview.existing, preview.unrecognized) == (2, 0, 1)
+    assert [file.report_type for file in preview.files] == ["movements", "position"]
+    assert preview.unrecognized_symbols[0].suggested_symbol == "AXIA3"
+    assert book.rows == []
+
+    result = importer(book).run("p", files, [ResolutionIn(source_symbol="ELET3", later=True)])
+    assert (result.imported, result.unrecognized) == (2, 1)
+    issues = service(book).summary("p").open_issues
+    assert issues.unrecognized[0].source_symbol == "ELET3"
+    (difference,) = issues.differences
+    assert (difference.symbol, difference.computed_quantity, difference.reported_quantity) == (
+        "WEGE3",
+        180,
+        200,
+    )
+    adjustment = service(book).adjust("p", "WEGE3")
+    assert (adjustment.quantity, adjustment.price) == (20, 41)
+    assert service(book).differences("p") == []
+    with pytest.raises(NotFoundError):
+        service(book).adjust("p", "WEGE3")
+
+    answer = [ResolutionIn(source_symbol="ELET3", symbol="axia3")]
+    assert service(book).resolve("p", answer) == 1
+    assert service(book).summary("p").open_issues.unrecognized == []
+
+    again = importer(book).run("p", files[:1], [])
+    assert (again.batch_id, again.imported, again.existing) == (None, 0, 2)
+
+
+def test_one_bad_file_refuses_the_import_and_shows_in_the_preview():
+    files = [
+        UploadedFile("nota.pdf", b"%PDF"),
+        UploadedFile("m.xlsx", movements(trade("28/12/2026", "WEGE3", 1, 41.0))),
+    ]
+    preview = importer(FakePortfolios()).preview("p", files, [])
+    assert (preview.new, preview.files[1].error) == (1, None)
+    assert "não é Excel" in preview.files[0].error
+    book = FakePortfolios()
+    with pytest.raises(PortfolioError, match="não é Excel"):
+        importer(book).run("p", files, [])
+    assert book.rows == []
+
+
+def entry(kind, quantity, price=None, day=None, symbol="WEGE3"):
+    return TransactionIn(
+        symbol=symbol,
+        kind=kind,
+        quantity=quantity,
+        price=price,
+        trade_date=day and date(2026, 12, day),
+    )
+
+
+def test_manual_entries():
+    book = FakePortfolios(buy(1, 22, "200", "40"))
+    added = service(book).add("p", entry("buy", "10", "41.50"))
+    assert (added.symbol, added.trade_date, added.price) == ("WEGE3", date(2026, 12, 30), 41.5)
+    fixed = service(book).update("p", added.id, entry("buy", "12", "41.50"))
+    assert (fixed.quantity, fixed.trade_date) == (12, date(2026, 12, 30))
+    assert [t.kind for t in service(book).transactions("p", "WEGE3")] == ["buy", "buy"]
+
+    for wrong, message in (
+        (entry("sell", "201", "44", 29), "Você tem 200 WEGE3. Informe até 200."),
+        (entry("sell", "1", "44", 21), "Você não tinha WEGE3 nesta data."),
+        (entry("buy", "1", "44", 31), "futuro"),
+        (entry("buy", "1", "44", symbol="XXXX3"), "Não encontramos o código XXXX3."),
+    ):
+        with pytest.raises(PortfolioError, match=message):
+            service(book).add("p", wrong)
+
+
+def test_past_sale_cannot_leave_later_ones_without_units():
+    book = FakePortfolios(buy(1, 21, "100", "40"), buy(1, 28, "80", "41", kind="sell"))
+    with pytest.raises(PortfolioError, match="as vendas seguintes"):
+        service(book).add("p", entry("sell", "50", "44", 23))
+
+
+def test_trade_before_an_informed_position_is_explained():
+    book = FakePortfolios(buy(1, 28, "200", "40", kind="initial_position"))
+    with pytest.raises(PortfolioError, match="Você informou ter 200 WEGE3 em 28/12/2026"):
+        service(book).add("p", entry("buy", "10", "40", 22))
+
+
+def test_unknown_portfolio():
+    with pytest.raises(NotFoundError):
+        service(FakePortfolios()).summary("outra")

@@ -103,6 +103,17 @@ class IngestBarsTests(unittest.TestCase):
         report = self._run(FakeSource({"PETR4": _bars(sessions=_SESSIONS[-10:-1])}), FakeBars())
         self.assertEqual(report.stale, ["PETR4"])
 
+    def test_asset_followed_only_by_a_portfolio_does_not_fail_the_job(self):
+        assets = MagicMock()
+        assets.list_active.return_value = [
+            {"id": 1, "symbol": "RARO3", "forecast_enabled": False},
+            {"id": 2, "symbol": "PETR4", "forecast_enabled": True},
+        ]
+        source = FakeSource({"RARO3": _bars(sessions=_SESSIONS[-10:-1]), "PETR4": _bars()})
+        report = ingest_bars(source, assets, FakeBars(), _NOW, pause=0)
+        self.assertEqual((report.others_missing, report.stale), (["RARO3"], []))
+        self.assertTrue(report.is_acceptable)
+
     def test_todays_open_session_is_not_stored(self):
         repo = FakeBars()
         self._run(FakeSource({"PETR4": _bars(sessions=[_SESSIONS[-1], date(2026, 12, 29)])}), repo)
@@ -168,6 +179,14 @@ class UniverseTests(unittest.TestCase):
         chosen = repo.replace_forecast_universe.call_args.args[1]
         self.assertEqual([asset.symbol for asset in chosen], ["PETR4"])
 
+    def test_every_listed_asset_can_be_found_for_a_portfolio(self):
+        repo = MagicMock()
+        repo.replace_forecast_universe.return_value = []
+        source = FakeSource({"NOVA3": [], "PETR4": _bars()})
+        self._refresh(source, [_listed("NOVA3"), _listed("PETR4")], repo)
+        registered = repo.register_listed.call_args.args[1]
+        self.assertEqual([asset.symbol for asset in registered], ["NOVA3", "PETR4"])
+
     def test_source_outage_keeps_the_current_universe(self):
         repo = MagicMock()
         source = FakeSource({"AAAA3": MarketDataError("HTTP 429"), "PETR4": _bars()})
@@ -177,6 +196,13 @@ class UniverseTests(unittest.TestCase):
 
 
 class RepositoryTests(unittest.TestCase):
+    def test_registering_never_changes_an_asset_already_there(self):
+        supabase = MagicMock()
+        AssetsRepository(supabase).register_listed("b3", [_listed("NOVA3")])
+        upsert = supabase.table.return_value.upsert.call_args
+        self.assertTrue(upsert.kwargs["ignore_duplicates"])
+        self.assertFalse(upsert.args[0][0]["is_active"])
+
     def test_bars_are_written_oldest_first(self):
         supabase = MagicMock()
         DailyBarsRepository(supabase).upsert(7, list(reversed(_bars())), "fake")
