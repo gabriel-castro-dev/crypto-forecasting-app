@@ -9,6 +9,9 @@ from fastapi.testclient import TestClient
 from postgrest.exceptions import APIError
 from test_api import ApiTestBase
 
+from app.controllers.deps import get_portfolio_service
+from app.services.portfolio_service import PortfolioError
+
 _ID = "11111111-1111-1111-1111-111111111111"
 _ROUTES = (
     ("GET", ""),
@@ -17,6 +20,7 @@ _ROUTES = (
     ("GET", f"/{_ID}/performance"),
     ("GET", f"/{_ID}/income"),
     ("GET", f"/{_ID}/risk"),
+    ("GET", f"/{_ID}/sales-tax"),
     ("GET", f"/{_ID}/signals"),
     ("GET", f"/{_ID}/transactions"),
     ("POST", f"/{_ID}/transactions"),
@@ -99,7 +103,7 @@ class PortfolioApiTests(ApiTestBase):
     def test_missing_tables_answer_503(self):
         for code in ("PGRST205", "PGRST202"):
             client = self._failing_client(code)
-            for path in ("", f"/{_ID}/summary"):
+            for path in ("", f"/{_ID}/summary", f"/{_ID}/sales-tax"):
                 response = client.get(f"/api/v1/portfolios{path}")
                 self.assertEqual(response.status_code, 503)
 
@@ -115,6 +119,20 @@ class PortfolioApiTests(ApiTestBase):
         self.assertNotIn("123.456", json.dumps(logs.output) + response.text)
         self.assertIn("23514", logs.output[0])
         self.assertIn("/{portfolio_id}/summary", logs.output[0])
+
+    def test_sales_tax_of_someone_else_and_of_a_simulation(self):
+        path = f"/api/v1/portfolios/{_ID}/sales-tax"
+        # A RLS esconde a carteira de outra pessoa: a busca volta vazia.
+        self.assertEqual(self._authed_client([])[0].get(path).status_code, 404)
+        self.assertEqual(self._authed_client([])[0].get(f"{path}?year=1").status_code, 422)
+        service = MagicMock()
+        service.sales_tax.side_effect = PortfolioError("Só na carteira real.")
+        client, _, _ = self._authed_client([])
+        self.app.dependency_overrides[get_portfolio_service] = lambda: service
+        response = client.get(path)
+        self.assertEqual(
+            (response.status_code, response.json()["detail"]), (409, "Só na carteira real.")
+        )
 
     def test_storage_limit_is_explained(self):
         response = self._failing_client("PT409", "portfolio_limit").post(

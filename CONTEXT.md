@@ -65,4 +65,7 @@ Termos da virada de 2026-12-28 (ADR-0005). Os termos acima descrevem o pipeline 
 | **Tom das notícias** | Se as manchetes de um ativo são boas, ruins ou neutras. Ainda não existe: depende de teste (ADR-0013). | "sentimento" na tela |
 | **Humor do mercado** | O mesmo, para o mercado inteiro. Nunca substitui o tom de um ativo. | "sentimento do investidor" |
 | **Dados insuficientes** | Há textos, mas menos que o mínimo para resumir o tom. | "neutro" |
+| **Vendido** | Quantidade vezes preço das vendas do mês, antes das taxas. É o que se compara ao limite de R$ 20 mil em ações. | "lucro", "ganho" |
+| **Prejuízo a compensar** | Perda de vendas passadas que ainda pode abater ganho do mesmo grupo: ações, ETFs e BDRs em um, FIIs em outro. | "crédito" |
+| **Venda não calculada** | Venda sem resultado conhecido, listada com o motivo. Nunca é resultado zero. | "erro" |
 | **Mudança** | Aviso sobre regra ou imposto que afeta investimentos, com fonte oficial e aprovado por uma pessoa. | "notícia" |

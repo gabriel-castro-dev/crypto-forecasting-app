@@ -882,6 +882,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portfolios/{portfolio_id}/sales-tax": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sales Tax
+         * @description Vendas de cada mês contra o limite, resultado e prejuízo a compensar.
+         *
+         *     Mostra a regra geral com os números da pessoa. Nunca o valor a pagar.
+         */
+        get: operations["get_sales_tax_api_v1_portfolios__portfolio_id__sales_tax_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portfolios/{portfolio_id}/signals": {
         parameters: {
             query?: never;
@@ -1972,6 +1994,12 @@ export interface components {
             volume: number;
         };
         /**
+         * LeftOut
+         * @description Why the result of a sale is not calculated.
+         * @enum {string}
+         */
+        LeftOut: "possible_day_trade" | "unknown_cost" | "missing_history" | "unit" | "unknown_asset";
+        /**
          * Market
          * @enum {string}
          */
@@ -2167,6 +2195,7 @@ export interface components {
         OpenIssuesOut: {
             /** Differences */
             differences: components["schemas"]["DifferenceOut"][];
+            sales_deadline?: components["schemas"]["SalesDeadlineOut"] | null;
             /** Unrecognized */
             unrecognized: components["schemas"]["UnrecognizedOut"][];
         };
@@ -2791,6 +2820,162 @@ export interface components {
             /** Top3 Weight Pct */
             top3_weight_pct?: number | null;
         };
+        /**
+         * SaleNotCalculatedOut
+         * @description A sale without a result. It counts as sold, except for ``unknown_asset``, whose type
+         *     is not known. ``unit``: no official source tells if the stock limit covers units.
+         */
+        SaleNotCalculatedOut: {
+            /** Amount */
+            amount: number;
+            reason: components["schemas"]["LeftOut"];
+            /** Symbol */
+            symbol: string;
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
+        };
+        /**
+         * SalesDeadlineOut
+         * @description A closed month had a gain with sales, and the payment deadline has not passed.
+         */
+        SalesDeadlineOut: {
+            /**
+             * Deadline
+             * Format: date
+             */
+            deadline: string;
+            /**
+             * Month
+             * @example 2026-03
+             */
+            month: string;
+        };
+        /**
+         * SalesGroupOut
+         * @description Assets whose losses offset each other: ``common`` is stocks, ETFs and BDRs.
+         *
+         *     ``sales`` and the counts cover every sale of the group. ``result`` leaves out the sales
+         *     of ``not_calculated`` and the ``gain_within_limit`` of the month, and is ``null`` when
+         *     nothing is left. ``gain_after_losses`` is not the tax. ``loss_balance`` is the loss to
+         *     offset at the end of the month.
+         */
+        SalesGroupOut: {
+            /** Calculated Count */
+            calculated_count: number;
+            /** Gain After Losses */
+            gain_after_losses: number;
+            group: components["schemas"]["TaxGroup"];
+            /** Loss Balance */
+            loss_balance: number;
+            /** Losses Used */
+            losses_used: number;
+            /** Result */
+            result?: number | null;
+            /** Sales */
+            sales: number;
+            /** Sales Count */
+            sales_count: number;
+        };
+        /**
+         * SalesMonthOut
+         * @description One month, with or without sales; ``groups`` always has both.
+         *
+         *     ``stock_result`` is ``null`` when no stock sale could be calculated.
+         *     ``gain_within_limit`` is the part of it under the limit rule, which enters no group.
+         *     ``is_complete`` is ``false`` when ``not_calculated`` has something.
+         */
+        SalesMonthOut: {
+            /** Gain Within Limit */
+            gain_within_limit: number;
+            /** Groups */
+            groups: components["schemas"]["SalesGroupOut"][];
+            /** Is Closed */
+            is_closed: boolean;
+            /** Is Complete */
+            is_complete: boolean;
+            /** Is Within Limit */
+            is_within_limit: boolean;
+            /**
+             * Month
+             * @example 2026-03
+             */
+            month: string;
+            /** Not Calculated */
+            not_calculated: components["schemas"]["SaleNotCalculatedOut"][];
+            /** Payment Deadline */
+            payment_deadline?: string | null;
+            /** Stock Calculated Count */
+            stock_calculated_count: number;
+            /** Stock Result */
+            stock_result?: number | null;
+            /** Stock Sales */
+            stock_sales: number;
+            /** Stock Sales Count */
+            stock_sales_count: number;
+            /** Warnings */
+            warnings: components["schemas"]["SalesWarning"][];
+        };
+        /**
+         * SalesReminderOut
+         * @description ``groups`` had a gain after losses. ``has_gain_above_limit``: stocks passed the limit
+         *     and had a gain; otherwise the gain of ``common`` came from ETFs or BDRs.
+         */
+        SalesReminderOut: {
+            /**
+             * Deadline
+             * Format: date
+             */
+            deadline: string;
+            /** Groups */
+            groups: components["schemas"]["TaxGroup"][];
+            /** Has Gain Above Limit */
+            has_gain_above_limit: boolean;
+            /**
+             * Month
+             * @example 2026-03
+             */
+            month: string;
+        };
+        /**
+         * SalesTaxOut
+         * @description Sales of a year, month by month. It never tells the tax to pay.
+         *
+         *     ``months`` goes from the first transaction to the current month, oldest first.
+         *     ``reminder`` does not depend on the year asked. ``is_complete`` is ``false`` when, in
+         *     any year, a sale was left out or a warning may change a result: losses are carried
+         *     from one year to the next.
+         */
+        SalesTaxOut: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** First Transaction Date */
+            first_transaction_date?: string | null;
+            /** Is Complete */
+            is_complete: boolean;
+            /** Months */
+            months: components["schemas"]["SalesMonthOut"][];
+            reminder?: components["schemas"]["SalesReminderOut"] | null;
+            /** Stock Sales Limit */
+            stock_sales_limit: number;
+            /** Warnings */
+            warnings: (components["schemas"]["SalesWarning"] | "other_portfolios")[];
+            /** Year */
+            year: number;
+            /** Years With Sales */
+            years_with_sales: number[];
+        };
+        /**
+         * SalesWarning
+         * @description What may change a result that was calculated.
+         * @enum {string}
+         */
+        SalesWarning: "bonus_without_cost" | "etf_type_unknown";
         /** ScorecardOut */
         ScorecardOut: {
             /** Expected Rate */
@@ -2954,12 +3139,17 @@ export interface components {
         /**
          * SummaryOut
          * @description ``total`` leaves out the positions without a price, counted in ``unpriced_count``.
+         *
+         *     ``has_sales`` tells that ``/sales-tax`` has something to show; always ``false`` in a
+         *     simulated portfolio.
          */
         SummaryOut: {
             /** Day Change */
             day_change?: number | null;
             /** Day Change Pct */
             day_change_pct?: number | null;
+            /** Has Sales */
+            has_sales: boolean;
             /** Invested */
             invested: number;
             /** Last Transaction Date */
@@ -3006,6 +3196,12 @@ export interface components {
             /** Tracked */
             tracked: boolean;
         };
+        /**
+         * TaxGroup
+         * @description Assets whose losses offset each other's gains.
+         * @enum {string}
+         */
+        TaxGroup: "common" | "fii";
         /**
          * TaxStatus
          * @enum {string}
@@ -5014,6 +5210,61 @@ export interface operations {
             };
             /** @description Carteira, ativo ou lançamento não encontrado. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_sales_tax_api_v1_portfolios__portfolio_id__sales_tax_get: {
+        parameters: {
+            query?: {
+                /** @description padrão: o ano atual */
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesTaxOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carteira simulada: não há imposto. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
