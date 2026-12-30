@@ -308,6 +308,7 @@ class PortfolioService:
 
     def adjust(self, portfolio_id: str, symbol: str) -> out.TransactionOut:
         """Accept the quantity B3 informed, with an entry at the current average price."""
+        self.require_real(portfolio_id)
         book = self._open(portfolio_id)
         found, day = self._find_differences(book)
         difference = next((d for d in found if book.assets[d.asset_id]["symbol"] == symbol), None)
@@ -328,7 +329,7 @@ class PortfolioService:
         )
 
     def resolve(self, portfolio_id: str, resolutions: list[out.ResolutionIn]) -> int:
-        self._require(portfolio_id)
+        self.require_real(portfolio_id)
         return self._portfolios.resolve_symbols(portfolio_id, self.chosen_assets(resolutions))
 
     def chosen_assets(self, resolutions: list[out.ResolutionIn]) -> dict[str, int]:
@@ -343,12 +344,21 @@ class PortfolioService:
 
     # Lançamentos
 
+    def check_entry(self, portfolio_id: str, entry: Transaction, asset: dict) -> None:
+        """Refuse a purchase or sale that the history of the portfolio contradicts.
+
+        Raises:
+            PortfolioError: With the reason, written for the person.
+        """
+        self._check(entry, self._portfolios.transactions(portfolio_id), asset)
+
     def transactions(self, portfolio_id: str, symbol: str | None) -> list[out.TransactionOut]:
         book = self._open(portfolio_id)
         rows = [_transaction_row(t, book.assets) for t in reversed(book.transactions)]
         return [row for row in rows if symbol in (None, row.symbol, row.source_symbol)]
 
     def add(self, portfolio_id: str, payload: out.TransactionIn) -> out.TransactionOut:
+        self.require_real(portfolio_id)
         book = self._open(portfolio_id)
         entry, asset = self._entry(payload)
         self._check(entry, book.transactions, asset)
@@ -358,6 +368,7 @@ class PortfolioService:
     def update(
         self, portfolio_id: str, transaction_id: str, payload: out.TransactionIn
     ) -> out.TransactionOut:
+        self.require_real(portfolio_id)
         book = self._open(portfolio_id)
         current = next((t for t in book.transactions if t.id == transaction_id), None)
         if current is None:
@@ -380,6 +391,7 @@ class PortfolioService:
         return _transaction_row(changed, {asset["id"]: asset})
 
     def delete(self, portfolio_id: str, transaction_id: str) -> None:
+        self.require_real(portfolio_id)
         if not self._portfolios.delete_transaction(portfolio_id, transaction_id):
             raise NotFoundError("Lançamento não encontrado.")
 
@@ -437,9 +449,16 @@ class PortfolioService:
 
     # Leitura
 
-    def _require(self, portfolio_id: str) -> None:
-        if self._portfolios.find(portfolio_id) is None:
+    def _require(self, portfolio_id: str) -> dict:
+        portfolio = self._portfolios.find(portfolio_id)
+        if portfolio is None:
             raise NotFoundError("Carteira não encontrada.")
+        return portfolio
+
+    def require_real(self, portfolio_id: str) -> None:
+        """Refuse to write by hand in a simulated portfolio; the database refuses it too."""
+        if self._require(portfolio_id).get("kind") == "simulated":
+            raise PortfolioError("A carteira simulada só muda com ordens simuladas.")
 
     def _open(self, portfolio_id: str) -> _Book:
         self._require(portfolio_id)

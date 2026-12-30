@@ -32,8 +32,12 @@ _Symbol = Annotated[str, Path(pattern=r"^[A-Za-z0-9]{1,20}$", description="ex.: 
 
 @router.get("")
 def list_portfolios(repo: PortfolioRepoDep) -> list[schemas.PortfolioOut]:
-    """Carteiras da pessoa, da mais antiga para a mais nova. Lista vazia: ainda não tem."""
-    return [schemas.PortfolioOut.model_validate(row) for row in repo.list_portfolios()]
+    """Carteiras reais, da mais antiga para a mais nova. Lista vazia: ainda não tem.
+
+    As simuladas ficam em `/simulations`, para nunca entrarem na soma do que é real.
+    """
+    rows = repo.list_portfolios()
+    return [schemas.PortfolioOut.model_validate(row) for row in rows if row["kind"] == "real"]
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, responses=_REFUSED)

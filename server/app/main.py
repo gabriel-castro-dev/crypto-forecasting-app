@@ -58,6 +58,11 @@ def create_app() -> FastAPI:
                 "description": "Carteiras da pessoa: posições, desempenho, proventos, risco, "
                 "lançamentos e importação dos relatórios da B3. Só a dona vê e altera.",
             },
+            {
+                "name": "orders",
+                "description": "Ordens simuladas, com dinheiro fictício, e preparadas, que a "
+                "pessoa executa na corretora. Nenhuma ordem é enviada a uma corretora.",
+            },
             {"name": "account", "description": "Cópia e exclusão dos dados da pessoa."},
             {
                 "name": "freshness",

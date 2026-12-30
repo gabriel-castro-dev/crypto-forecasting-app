@@ -70,7 +70,10 @@ class NewsService:
         ]
 
     def highlights(self, assets: Collection[dict]) -> out.NewsHighlightsOut:
-        """What is worth telling about held B3 assets, read together. Only a strong move, which is rare, costs one more query."""
+        """What is worth telling about held B3 assets.
+
+        They are read together. Only a strong move, which is rare, costs one more query.
+        """
         held = {asset["id"]: asset["symbol"] for asset in assets if asset["market"] == Market.B3}
         start = self._first_day()
         index = self._benchmark(Market.B3, "", start)

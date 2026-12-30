@@ -54,6 +54,9 @@ Termos da virada de 2026-12-28 (ADR-0005). Os termos acima descrevem o pipeline 
 | **Placar** | Comparação pública entre previsões passadas e o que aconteceu. | "acurácia" sem contexto |
 | **Ordem** | Intenção de comprar ou vender, confirmada pela pessoa. Pode ser simulada, preparada ou real. | "trade", "operação" |
 | **Ordem preparada** | Ordem montada no app e executada pela pessoa na corretora. | "ordem enviada" |
+| **Execução** | Momento em que a ordem vira lançamento. Na simulada, a primeira sessão que **abre depois** da confirmação. | "liquidação" |
+| **Preço de referência** | Último preço conhecido quando a pessoa confirmou. Serve para estimar o total, nunca para executar. | "preço da ordem" |
+| **Saldo livre** | Dinheiro fictício que ainda pode ser usado: já desconta as compras que aguardam. | "saldo" sem qualificar |
 | **Executor** | Quem cumpre a ordem: simulador, a própria pessoa, a corretora de cripto ou o conector local. | "broker" |
 | **Conector local** | Programa que roda no computador da pessoa e liga o MetaTrader 5 dela ao app. | "robô", "bot" |
 | **Notícia** | Manchete de um veículo, com link, data e fonte. O app não guarda nem abre o texto da matéria. | "artigo", "matéria" |

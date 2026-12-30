@@ -40,6 +40,7 @@ class TransactionSource(StrEnum):
     MOVEMENTS = "b3_movements"
     POSITION = "b3_position"
     ORDER = "order"
+    SIMULATION = "simulation"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
