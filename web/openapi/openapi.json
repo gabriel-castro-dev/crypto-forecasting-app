@@ -2492,11 +2492,15 @@
                       "format": "binary"
                     },
                     "maxItems": 10,
-                    "description": "Relatórios .xlsx da B3, até 5 MB cada e 15 MB no total"
+                    "description": "Relatórios .xlsx da B3, até 5 MB cada, e extratos de fundos do Inter em .pdf, até 2 MB cada; 15 MB no total"
                   },
                   "resolutions": {
                     "type": "string",
                     "description": "JSON com a lista de ResolutionIn, opcional"
+                  },
+                  "fund_choices": {
+                    "type": "string",
+                    "description": "JSON com a lista de FundChoiceIn, opcional"
                   }
                 }
               }
@@ -2511,7 +2515,7 @@
           "portfolios"
         ],
         "summary": "Create Import",
-        "description": "Importa os mesmos arquivos da prévia, com as respostas em `resolutions`.",
+        "description": "Importa os mesmos arquivos da prévia, com as respostas em `resolutions` e\n`fund_choices`.",
         "operationId": "create_import_api_v1_portfolios__portfolio_id__imports_post",
         "security": [
           {
@@ -2584,11 +2588,15 @@
                       "format": "binary"
                     },
                     "maxItems": 10,
-                    "description": "Relatórios .xlsx da B3, até 5 MB cada e 15 MB no total"
+                    "description": "Relatórios .xlsx da B3, até 5 MB cada, e extratos de fundos do Inter em .pdf, até 2 MB cada; 15 MB no total"
                   },
                   "resolutions": {
                     "type": "string",
                     "description": "JSON com a lista de ResolutionIn, opcional"
+                  },
+                  "fund_choices": {
+                    "type": "string",
+                    "description": "JSON com a lista de FundChoiceIn, opcional"
                   }
                 }
               }
@@ -2893,6 +2901,318 @@
           },
           "503": {
             "description": "Carteira ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/funds": {
+      "get": {
+        "tags": [
+          "funds"
+        ],
+        "summary": "Get Funds",
+        "description": "Fundos da carteira: cotas, valor, imposto estimado e rendimento, com o total.",
+        "operationId": "get_funds_api_v1_portfolios__portfolio_id__funds_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioFundsOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Fundos ainda não disponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/funds/movements": {
+      "post": {
+        "tags": [
+          "funds"
+        ],
+        "summary": "Create Movement",
+        "description": "Lança à mão uma aplicação ou um resgate, por CNPJ ou pelo nome do fundo.\n\nAs cotas vêm da CVM. Até ela publicar a cota do dia, vale o dinheiro aplicado.",
+        "operationId": "create_movement_api_v1_portfolios__portfolio_id__funds_movements_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewFundMovementIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundMovementOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Fundos ainda não disponíveis."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/funds/movements/{movement_id}": {
+      "delete": {
+        "tags": [
+          "funds"
+        ],
+        "summary": "Delete Movement",
+        "description": "Exclui um lançamento feito à mão. Os do extrato saem desfazendo a importação.",
+        "operationId": "delete_movement_api_v1_portfolios__portfolio_id__funds_movements__movement_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "movement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Movement Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Carteira ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Fundos ainda não disponíveis."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/funds/identify": {
+      "post": {
+        "tags": [
+          "funds"
+        ],
+        "summary": "Identify Funds",
+        "description": "Responde, depois da importação, qual fundo da CVM é cada nome do extrato.",
+        "operationId": "identify_funds_api_v1_portfolios__portfolio_id__funds_identify_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FundChoiceIn"
+                },
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundsIdentifiedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Fundos ainda não disponíveis."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/funds": {
+      "get": {
+        "tags": [
+          "funds"
+        ],
+        "summary": "Search Funds",
+        "description": "Até cinco fundos abertos com nome parecido, para escolher um.",
+        "operationId": "search_funds_api_v1_funds_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 160,
+              "description": "nome ou CNPJ",
+              "title": "Search"
+            },
+            "description": "nome ou CNPJ"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FundOptionOut"
+                  },
+                  "title": "Response Search Funds Api V1 Funds Get"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Cadastro ainda não disponível."
           },
           "422": {
             "description": "Validation Error",
@@ -3723,6 +4043,11 @@
           "orders_count": {
             "type": "integer",
             "title": "Orders Count",
+            "default": 0
+          },
+          "fund_movements_count": {
+            "type": "integer",
+            "title": "Fund Movements Count",
             "default": 0
           }
         },
@@ -5185,6 +5510,442 @@
         "title": "ForecastOut",
         "description": "One forecast point of the latest run: symbol × target_time × horizon.\n\n``is_fallback=True`` means the champion failed the publication gate and the\ncurve is the naive random walk — the UI must surface the degraded state."
       },
+      "FundChoiceIn": {
+        "properties": {
+          "fund_name": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Fund Name"
+          },
+          "cnpj": {
+            "type": "string",
+            "maxLength": 18,
+            "pattern": "^[0-9A-Za-z./-]{14,18}$",
+            "title": "Cnpj"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "fund_name",
+          "cnpj"
+        ],
+        "title": "FundChoiceIn",
+        "description": "Which fund of CVM a name of the statement is."
+      },
+      "FundMovementKind": {
+        "type": "string",
+        "enum": [
+          "application",
+          "redemption",
+          "come_cotas"
+        ],
+        "title": "FundMovementKind"
+      },
+      "FundMovementOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "fund_name": {
+            "type": "string",
+            "title": "Fund Name"
+          },
+          "cnpj": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cnpj"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FundMovementKind"
+          },
+          "trade_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trade Date"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "quota": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota"
+          },
+          "gross": {
+            "type": "number",
+            "title": "Gross"
+          },
+          "iof": {
+            "type": "number",
+            "title": "Iof"
+          },
+          "income_tax": {
+            "type": "number",
+            "title": "Income Tax"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "statement",
+              "manual"
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "fund_name",
+          "kind",
+          "trade_date",
+          "gross",
+          "iof",
+          "income_tax",
+          "source"
+        ],
+        "title": "FundMovementOut",
+        "description": "``units`` and ``quota`` are ``null`` in typed entries: they come from the CVM quota.\n\nIn ``come_cotas``, the half-yearly tax, ``gross`` is the tax. Only ``manual`` entries can\nbe deleted one by one; the others leave with their import."
+      },
+      "FundOptionOut": {
+        "properties": {
+          "cnpj": {
+            "type": "string",
+            "title": "Cnpj"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "fund_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fund Class"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cnpj",
+          "name"
+        ],
+        "title": "FundOptionOut",
+        "description": "A fund of the CVM registry."
+      },
+      "FundOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "statement_name": {
+            "type": "string",
+            "title": "Statement Name"
+          },
+          "cnpj": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cnpj"
+          },
+          "tax_rule": {
+            "$ref": "#/components/schemas/FundTaxRule"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "quota": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota"
+          },
+          "quota_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cvm",
+                  "statement"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota Source"
+          },
+          "value_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Value Date"
+          },
+          "value_basis": {
+            "$ref": "#/components/schemas/ValueBasis"
+          },
+          "invested": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invested"
+          },
+          "gross": {
+            "type": "number",
+            "title": "Gross"
+          },
+          "income_tax": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income Tax"
+          },
+          "iof": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iof"
+          },
+          "net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net"
+          },
+          "tax_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "statement",
+                  "estimated"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Source"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "result_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Pct"
+          },
+          "has_missing_history": {
+            "type": "boolean",
+            "title": "Has Missing History"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/FundOptionOut"
+            },
+            "type": "array",
+            "title": "Candidates",
+            "default": []
+          },
+          "movements": {
+            "items": {
+              "$ref": "#/components/schemas/FundMovementOut"
+            },
+            "type": "array",
+            "title": "Movements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "statement_name",
+          "tax_rule",
+          "value_date",
+          "value_basis",
+          "gross",
+          "has_missing_history",
+          "movements"
+        ],
+        "title": "FundOut",
+        "description": "One fund still held.\n\n``gross`` is on ``value_date``. ``value_basis``: ``reported``, by CVM or the bank;\n``estimated``, when some units were calculated by the app; ``cost``, while there is no\nquota. ``quota_source`` tells which quota is in use: the statement counts until CVM\npublishes a newer one.\n\n``income_tax``, ``iof`` and ``net`` are what would remain if everything were redeemed:\nfrom the statement or ``estimated``; ``null`` when the app cannot estimate, because the\nterm of the fund (``tax_rule`` ``unknown``) or part of the purchases is not known.\n``invested``, ``result`` and ``result_pct`` are ``null`` with ``has_missing_history``: the\nstatement does not go back to the first purchase.\n\n``cnpj`` is ``null`` while the fund was not found at CVM: ``candidates`` has the closest\nones, to answer in ``/funds/identify``."
+      },
+      "FundTaxRule": {
+        "type": "string",
+        "enum": [
+          "stocks",
+          "long_term",
+          "short_term",
+          "exempt",
+          "unknown"
+        ],
+        "title": "FundTaxRule",
+        "description": "How the gain is taxed. ``UNKNOWN`` when CVM does not tell the term of the fund."
+      },
+      "FundTotalsOut": {
+        "properties": {
+          "gross": {
+            "type": "number",
+            "title": "Gross"
+          },
+          "invested": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invested"
+          },
+          "taxes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxes"
+          },
+          "net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "result_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gross"
+        ],
+        "title": "FundTotalsOut",
+        "description": "Sum of the funds. A total is ``null`` when some fund does not have that value."
+      },
+      "FundsIdentifiedOut": {
+        "properties": {
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines"
+        ],
+        "title": "FundsIdentifiedOut"
+      },
       "GateOut": {
         "properties": {
           "passed": {
@@ -5344,7 +6105,8 @@
               "type": "string",
               "enum": [
                 "movements",
-                "position"
+                "position",
+                "funds"
               ]
             },
             "type": "array",
@@ -5398,7 +6160,8 @@
                 "type": "string",
                 "enum": [
                   "movements",
-                  "position"
+                  "position",
+                  "funds"
                 ]
               },
               {
@@ -5438,6 +6201,110 @@
         ],
         "title": "ImportFileOut",
         "description": "``error`` explains why the whole file was refused; ``rejected`` lists single rows."
+      },
+      "ImportFundOut": {
+        "properties": {
+          "fund_name": {
+            "type": "string",
+            "title": "Fund Name"
+          },
+          "cnpj": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cnpj"
+          },
+          "official_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Name"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/FundOptionOut"
+            },
+            "type": "array",
+            "title": "Candidates",
+            "default": []
+          },
+          "new": {
+            "type": "integer",
+            "title": "New"
+          },
+          "existing": {
+            "type": "integer",
+            "title": "Existing"
+          },
+          "is_new_balance": {
+            "type": "boolean",
+            "title": "Is New Balance"
+          },
+          "balance_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Date"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "gross": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gross"
+          },
+          "net": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fund_name",
+          "new",
+          "existing",
+          "is_new_balance"
+        ],
+        "title": "ImportFundOut",
+        "description": "A fund found in the statements.\n\n``new`` and ``existing`` count movements. ``cnpj`` is ``null`` when more than one fund, or\nnone, has this name: ask which of ``candidates`` it is and send ``fund_choices``. Without\nan answer the import goes on, with the value of the statement."
       },
       "ImportLineOut": {
         "properties": {
@@ -5537,6 +6404,14 @@
             },
             "type": "array",
             "title": "Unrecognized Symbols"
+          },
+          "funds": {
+            "items": {
+              "$ref": "#/components/schemas/ImportFundOut"
+            },
+            "type": "array",
+            "title": "Funds",
+            "default": []
           }
         },
         "type": "object",
@@ -5549,7 +6424,7 @@
           "unrecognized_symbols"
         ],
         "title": "ImportPreviewOut",
-        "description": "``new`` counts known assets only; ``unrecognized`` counts the rows that wait."
+        "description": "``new`` counts known assets only; ``unrecognized`` counts the rows that wait.\n\nThese counts and ``lines`` are of the exchange. ``funds`` has what came in the fund\nstatements, with its own counts."
       },
       "ImportResultOut": {
         "properties": {
@@ -5579,6 +6454,11 @@
           "rejected": {
             "type": "integer",
             "title": "Rejected"
+          },
+          "fund_movements": {
+            "type": "integer",
+            "title": "Fund Movements",
+            "default": 0
           }
         },
         "type": "object",
@@ -5589,7 +6469,7 @@
           "rejected"
         ],
         "title": "ImportResultOut",
-        "description": "``batch_id`` undoes the import, and is ``null`` when there was nothing to write."
+        "description": "``batch_id`` undoes the import, funds included, and is ``null`` when there was nothing\nto write. ``fund_movements`` is not part of ``imported``."
       },
       "ImportRowErrorOut": {
         "properties": {
@@ -6148,6 +7028,90 @@
         ],
         "title": "MoveOut",
         "description": "A session in which the asset moved away from its market.\n\n``items`` came out between the previous close and the close of this session, documents\nfirst. It is closeness in time, never a cause. Bitcoin has no ``benchmark``."
+      },
+      "NewFundMovementIn": {
+        "properties": {
+          "cnpj": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 18,
+                "pattern": "^[0-9A-Za-z./-]{14,18}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cnpj"
+          },
+          "fund_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fund Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "application",
+              "redemption"
+            ],
+            "title": "Kind",
+            "default": "application"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)"
+              }
+            ],
+            "title": "Amount"
+          },
+          "trade_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trade Date",
+            "description": "hoje, quando omitida"
+          },
+          "idempotency_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idempotency Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "NewFundMovementIn",
+        "description": "An application or redemption typed by the person, by ``cnpj`` or by ``fund_name``.\n\nWith a name that may be of more than one fund, the entry is stored and the fund comes\nwith ``candidates`` in ``/funds``. Sending the same ``idempotency_key`` again gives back\nthe entry already stored."
       },
       "NewTransactionIn": {
         "properties": {
@@ -7579,6 +8543,27 @@
         ],
         "title": "PerformancePointOut",
         "description": "Accumulated percentages since the first point."
+      },
+      "PortfolioFundsOut": {
+        "properties": {
+          "totals": {
+            "$ref": "#/components/schemas/FundTotalsOut"
+          },
+          "funds": {
+            "items": {
+              "$ref": "#/components/schemas/FundOut"
+            },
+            "type": "array",
+            "title": "Funds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "totals",
+          "funds"
+        ],
+        "title": "PortfolioFundsOut",
+        "description": "Largest first. ``result`` is before tax."
       },
       "PortfolioIn": {
         "properties": {
@@ -9635,6 +10620,16 @@
         ],
         "title": "ValidationError"
       },
+      "ValueBasis": {
+        "type": "string",
+        "enum": [
+          "reported",
+          "estimated",
+          "cost"
+        ],
+        "title": "ValueBasis",
+        "description": "Where the value of a position comes from, from the best to the weakest."
+      },
       "VolatilityLevel": {
         "type": "string",
         "enum": [
@@ -9764,6 +10759,10 @@
     {
       "name": "portfolios",
       "description": "Carteiras da pessoa: posições, desempenho, proventos, risco, lançamentos e importação dos relatórios da B3. Só a dona vê e altera."
+    },
+    {
+      "name": "funds",
+      "description": "Fundos de investimento da pessoa, vindos do extrato do banco ou lançados à mão, com a cota diária da CVM."
     },
     {
       "name": "orders",

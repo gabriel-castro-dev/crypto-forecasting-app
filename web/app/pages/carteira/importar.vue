@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { ImportPreview, Resolution } from '~/types/portfolio'
 import { messageOf, unwrapApiError } from '~/utils/api-errors'
-import { checkFiles, countOf, importAction, importForm, toResolutions, type RefusedFile } from '~/utils/import-files'
+import { formatDay, formatMoney } from '~/utils/br-format'
+import { checkFiles, countOf, importAction, importForm, newInFunds, toResolutions, type RefusedFile } from '~/utils/import-files'
 
 /**
  * Importar em uma tela: escolher já envia, conferir, salvar. Os arquivos ficam só na memória
@@ -26,6 +27,7 @@ useHead({ title })
 
 const notice = useTemplateRef<HTMLElement>('notice')
 const review = useTemplateRef<HTMLElement>('review')
+const found = useTemplateRef<HTMLElement>('found')
 
 const waiting = computed(() => preview.value?.unrecognized_symbols ?? [])
 const asking = computed(() => waiting.value.filter(item => !postponed.value.includes(item.source_symbol)))
@@ -33,9 +35,10 @@ const left = computed(() => waiting.value.filter(item => postponed.value.include
 const rejected = computed(() => preview.value?.files.flatMap(file => (file.rejected ?? []).map(row => ({ ...row, file: file.file_name }))) ?? [])
 const ignored = computed(() => preview.value?.files.reduce((sum, file) => sum + (file.ignored ?? 0), 0) ?? 0)
 const similar = computed(() => preview.value?.lines.some(line => line.possible_duplicate_of) ?? false)
+const funds = computed(() => preview.value?.funds ?? [])
 const action = computed(() => (preview.value ? importAction(preview.value) : 'nothing'))
 const actionLabel = computed(() => ({
-  import: `Importar ${preview.value?.new}`,
+  import: preview.value && newInFunds(preview.value) ? 'Importar tudo' : `Importar ${preview.value?.new}`,
   later: 'Guardar para depois',
   check: 'Conferir quantidades',
   nothing: 'Ver carteira',
@@ -59,13 +62,13 @@ async function post<T>(path: '/preview' | '', resolutions: Resolution[], portfol
 
 async function read(resolutions: Resolution[]) {
   const id = await ensure()
-  const found = await post<ImportPreview>('/preview', resolutions, id)
-  const errors = found.files.filter(file => file.error)
+  const answer = await post<ImportPreview>('/preview', resolutions, id)
+  const errors = answer.files.filter(file => file.error)
   // A API recusa a importação inteira por um arquivo ruim: ele sai da lista e o resto segue.
   refused.value = [...refused.value, ...errors.map(file => ({ name: file.file_name, reason: file.error ?? '' }))]
   const bad = new Set(errors.map(file => file.file_name))
   files.value = files.value.filter(file => !bad.has(file.name))
-  preview.value = files.value.length ? found : null
+  preview.value = files.value.length ? answer : null
 }
 
 async function choose(chosen: File[]) {
@@ -87,7 +90,7 @@ async function choose(chosen: File[]) {
     }
   }
   await nextTick()
-  ;(preview.value ? review.value : notice.value)?.focus()
+  ;(preview.value ? review.value ?? found.value : notice.value)?.focus()
 }
 
 async function answer(source: string, symbol: string) {
@@ -104,7 +107,7 @@ async function answer(source: string, symbol: string) {
     busy.value = null
   }
   await nextTick()
-  ;(problem.value ? notice.value : review.value)?.focus()
+  ;(problem.value ? notice.value : review.value ?? found.value)?.focus()
 }
 
 async function save() {
@@ -116,10 +119,10 @@ async function save() {
   problem.value = null
   try {
     const id = await ensure()
-    const result = await post<{ batch_id?: string | null, imported: number }>(
+    const result = await post<{ batch_id?: string | null, imported: number, fund_movements?: number }>(
       '', toResolutions(answers.value, waiting.value.map(item => item.source_symbol)), id,
     )
-    lastImport.value = { portfolioId: id, batchId: result.batch_id ?? null, imported: result.imported }
+    lastImport.value = { portfolioId: id, batchId: result.batch_id ?? null, imported: result.imported + (result.fund_movements ?? 0) }
     await portfolioChanged()
     await navigateTo('/carteira')
   } catch (error) {
@@ -221,7 +224,35 @@ function restart() {
           Se deixar para depois, importamos o resto e perguntamos de novo no Início.
         </ImportUnrecognized>
 
-        <section>
+        <section v-if="funds.length">
+          <h2
+            ref="found"
+            tabindex="-1"
+            class="ic-h2 mb-3 outline-none"
+          >
+            {{ countOf(funds.length, 'fundo no extrato', 'fundos no extrato') }}
+          </h2>
+          <ul class="grid gap-3">
+            <li
+              v-for="fund in funds"
+              :key="fund.fund_name"
+              class="wrap-anywhere"
+            >
+              <b translate="no">{{ fund.fund_name }}</b>
+              <p class="text-toned">
+                <template v-if="fund.gross != null && fund.balance_date">
+                  {{ formatMoney(fund.gross) }} em {{ formatDay(fund.balance_date) }}.
+                </template>
+                {{ fund.new ? `${countOf(fund.new, 'movimento novo', 'movimentos novos')}.` : 'Nenhum movimento novo.' }}
+                <template v-if="!fund.cnpj">
+                  Não achamos este fundo na CVM. Por enquanto, vale o valor do extrato.
+                </template>
+              </p>
+            </li>
+          </ul>
+        </section>
+
+        <section v-if="!funds.length || preview.new || preview.existing || preview.unrecognized || rejected.length">
           <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2
               ref="review"

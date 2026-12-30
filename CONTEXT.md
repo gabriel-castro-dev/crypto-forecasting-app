@@ -45,6 +45,9 @@ Termos da virada de 2026-12-28 (ADR-0005). Os termos acima descrevem o pipeline 
 | **Posição informada** | "Hoje tenho X deste ativo", sem a história. Substitui o que os lançamentos anteriores somavam. | "saldo inicial" |
 | **Diferença** | Quantidade calculada pelo app que não bate com a informada pela B3. É mostrada, nunca corrigida sozinha. | "erro" |
 | **Impressão digital** | Resumo do conteúdo de uma linha do arquivo, com a contagem de linhas iguais. Evita importar a mesma linha duas vezes. | "hash" na tela |
+| **Fundo** | Fundo de investimento comprado pelo banco ou corretora, fora da bolsa. Identificado pelo CNPJ da classe na CVM. FII e ETF não entram aqui: são ativos. | "ativo" |
+| **Cota do fundo** | Valor de uma unidade do fundo, publicado por dia. Vem da CVM ou, até ela publicar, do extrato. | "preço" |
+| **Come-cotas** | Imposto de renda adiantado que o fundo cobra em maio e novembro, tirando cotas. Não é resgate. | "taxa" |
 | **Provento** | Dividendo, JCP, rendimento de FII ou outra distribuição. **Anunciado** até ser **pago**. | "dividendo" como termo geral |
 | **Data-com** | Último dia em que ter o ativo dá direito ao provento. | "data de corte" |
 | **Faixa provável** | Intervalo onde o preço deve ficar no horizonte, com 80% de chance segundo o modelo. | "alvo", "preço-alvo" |

@@ -11,7 +11,7 @@ const send = (files: FileList | File[] | null) => {
 const zone = useTemplateRef<HTMLElement>('zone')
 const { isOverDropZone } = useDropZone(zone, { onDrop: send })
 const { open, onChange } = useFileDialog({
-  accept: '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  accept: '.xlsx,.pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf',
   multiple: true,
   reset: true,
 })
@@ -36,6 +36,7 @@ onChange(send)
     </h2>
     <p class="text-toned">
       Excel (.xlsx) de Movimentação ou de Posição. Pode enviar vários, de até 5 MB cada.
+      Fundos de investimento não aparecem na B3: envie aqui o extrato de fundos do Inter, em PDF.
     </p>
     <UButton
       icon="i-lucide-upload"

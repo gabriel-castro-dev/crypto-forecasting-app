@@ -7,9 +7,9 @@ import type { ImportPreview, Transaction } from '../../app/types/portfolio'
 describe('arquivos da B3', () => {
   const file = (name: string, size = 10) => ({ name, size })
   it('separa o que não serve antes de enviar', () => {
-    const { accepted, refused, problem } = checkFiles([file('mov.XLSX'), file('extrato.pdf'), file('grande.xlsx', 6 * 1024 * 1024)])
-    expect(accepted.map(f => f.name)).toEqual(['mov.XLSX'])
-    expect(refused.map(f => f.reason)).toEqual([expect.stringContaining('não é Excel'), expect.stringContaining('passa de 5 MB')])
+    const { accepted, refused, problem } = checkFiles([file('mov.XLSX'), file('fundos.PDF'), file('foto.png'), file('grande.xlsx', 6 * 1024 * 1024), file('grande.pdf', 3 * 1024 * 1024)])
+    expect(accepted.map(f => f.name)).toEqual(['mov.XLSX', 'fundos.PDF'])
+    expect(refused.map(f => f.reason)).toEqual([expect.stringContaining('não é Excel'), expect.stringContaining('passa de 5 MB'), expect.stringContaining('passa de 2 MB')])
     expect(problem).toBeNull()
     expect(checkFiles(Array.from({ length: 11 }, () => file('a.xlsx'))).problem).toContain('até 10')
     expect(checkFiles(Array.from({ length: 4 }, () => file('a.xlsx', 4.5 * 1024 * 1024))).problem).toContain('15 MB')
@@ -28,6 +28,9 @@ describe('arquivos da B3', () => {
     expect(importAction(preview({ unrecognized: 1 }))).toBe('later')
     expect(importAction(preview({ files: [{ file_name: 'p', ignored: 0, rejected: [], report_type: 'position' }] }))).toBe('check')
     expect(importAction(preview({}))).toBe('nothing')
+    const fund = { fund_name: 'FUNDO FICTICIO', candidates: [], new: 0, existing: 2, is_new_balance: true }
+    expect(importAction(preview({ funds: [fund] }))).toBe('import')
+    expect(importAction(preview({ funds: [{ ...fund, is_new_balance: false }] }))).toBe('nothing')
   })
 })
 
