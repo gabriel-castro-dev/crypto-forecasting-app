@@ -450,7 +450,7 @@ O mockup `ordem-preparada` mostra só o primeiro caso. "Já executei" pede a som
 
 **Ajustes da simulação:** "Ajustar saldo e custo" fica na carteira simulada, na aba Simulação. O saldo inicial some da edição depois da primeira ordem. Ações e Cripto têm contas separadas, trocadas por um seletor, e nunca são somadas.
 
-**Confirmar sem resposta do servidor:** o formulário trava e o botão vira **Conferir**, que reenvia o mesmo pedido com a mesma chave. Se a ordem já existia, ela abre; senão, é criada uma vez.
+**Confirmar sem resposta do servidor:** o formulário trava e o botão vira **Conferir**, que reenvia o mesmo pedido com a mesma chave. Se a ordem já existia, ela abre; senão, é criada uma vez. Lançar compra ou venda segue a mesma regra.
 
 **Preferências que saem da tela:** telefone e avisos por e-mail ficam escondidos até existir envio (fase 9), sem apagar o que está salvo. "Velas de alta preenchidas" vai para o botão "Escolher", em Indicadores.
 
@@ -554,6 +554,7 @@ Português do Brasil, frase curta, "você". Botão começa com verbo e diz o res
 | Saldo simulado insuficiente | Faltam R$ 1.204,00 de saldo simulado. Diminua a quantidade. |
 | Venda maior que a posição | Você tem 200 ITUB4. Informe até 200. |
 | Falha ao confirmar ordem | Não sabemos se a ordem foi salva. Toque em Conferir. Se ela já estiver salva, abrimos a mesma, sem criar outra. |
+| Falha ao salvar lançamento | Não sabemos se foi salvo. Toque em Conferir. Se já estiver salvo, não lançamos de novo. |
 | Regra do limite | Regra geral: até R$ 20 mil vendidos em ações no mês, o ganho com ações é isento. Conta o total vendido, não o lucro. ETFs, BDRs e FIIs não têm essa isenção. |
 | Ferramenta oficial | O Investclaro não calcula o imposto. O ReVar, da Receita, é gratuito, faz a conta e emite a guia de pagamento (DARF). |
 | Venda sem custo | Não sabemos o preço de compra. Lançar a compra |

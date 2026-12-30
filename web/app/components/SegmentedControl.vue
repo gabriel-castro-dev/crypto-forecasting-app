@@ -8,7 +8,8 @@ const props = withDefaults(defineProps<{
   label: string
   /** Ocupa a largura toda, com partes iguais. */
   block?: boolean
-}>(), { block: false })
+  disabled?: boolean
+}>(), { block: false, disabled: false })
 
 const model = defineModel<V>({ required: true })
 </script>
@@ -18,6 +19,7 @@ const model = defineModel<V>({ required: true })
     :model-value="model"
     :aria-label="props.label"
     orientation="horizontal"
+    :disabled="props.disabled"
     class="max-w-full gap-0.5 overflow-x-auto rounded-control bg-surface-2 p-[3px] [scrollbar-width:none]"
     :class="props.block ? 'flex' : 'inline-flex'"
     @update:model-value="model = $event as V"

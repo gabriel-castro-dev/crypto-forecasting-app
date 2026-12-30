@@ -242,6 +242,51 @@ test('lançar pelo teclado, com recusa da API, corrigir e excluir', async ({ pag
   expect(deleted).toBe(1)
 })
 
+test('lançar sem resposta: confere com a mesma chave e não grava duas vezes', async ({ page, api }) => {
+  withPortfolio(api)
+  api.answers['GET /assets/b3/ITUB4'] = { market: 'b3', symbol: 'ITUB4', name: 'Itaú Unibanco', asset_class: 'stock', currency: 'BRL', forecast_enabled: true }
+  api.answers[`GET ${PORTFOLIO}/transactions`] = []
+  const sent: { idempotency_key: string, quantity: number }[] = []
+  const stored = new Set<string>()
+  let lost = true
+  api.answers[`POST ${PORTFOLIO}/transactions`] = async (route: Route) => {
+    const body = route.request().postDataJSON()
+    sent.push(body)
+    stored.add(body.idempotency_key)
+    // Gravou, mas a resposta se perdeu.
+    if (lost) return route.abort()
+    await reply(201, {})(route)
+  }
+  await signedIn(page)
+  await page.goto('/carteira/lancar?market=b3&symbol=ITUB4')
+  await expect(page.getByRole('combobox', { name: 'Ativo' })).toHaveValue('ITUB4, Itaú Unibanco')
+  const fill = async () => {
+    await page.getByLabel('Quantidade').fill('10')
+    await page.getByLabel('Preço por unidade').fill('38,42')
+  }
+  await fill()
+  await page.getByRole('button', { name: 'Salvar e incluir outro' }).click()
+  await expect(page.getByRole('alert')).toContainText('Não sabemos se foi salvo')
+  await expect(page.getByLabel('Quantidade')).toBeDisabled()
+  await expect(page.getByRole('radio', { name: 'Venda' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: /Salvar/ })).toHaveCount(0)
+
+  lost = false
+  await page.getByRole('button', { name: 'Conferir' }).click()
+  await expect(page.getByText('Compra de ITUB4 salva. Pode lançar o próximo.')).toBeVisible()
+  expect(sent).toHaveLength(2)
+  expect(sent[1]).toEqual(sent[0])
+  expect(stored.size).toBe(1)
+
+  // Outra compra igual, no mesmo dia, é outro lançamento.
+  await page.getByRole('combobox', { name: 'Ativo' }).pressSequentially('itub')
+  await page.getByRole('option', { name: /ITUB4/ }).click()
+  await fill()
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(page).toHaveURL(/\/carteira$/)
+  expect(stored.size).toBe(2)
+})
+
 test('gráfico pelo teclado e como tabela; proventos sem data e antes do imposto', async ({ page, api }) => {
   withPortfolio(api)
   api.answers[`GET ${PORTFOLIO}/income`] = { ...income, upcoming_30d: { amount: 138.69, has_unknown_tax: true }, upcoming: [...income.upcoming, { ...income.upcoming[0], symbol: 'AAPL34', kind: 'other', gross_amount: 18.4, net_amount: null, tax_status: 'unknown' }] }

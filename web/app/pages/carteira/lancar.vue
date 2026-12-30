@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FormSubmitEvent } from '@nuxt/ui'
-import type { Transaction } from '~/types/portfolio'
+import type { NewTransactionIn, Transaction } from '~/types/portfolio'
 import { messageOf } from '~/utils/api-errors'
 import { dayOf, formatDay } from '~/utils/br-format'
 import { parseBrNumber, toInputNumber } from '~/utils/br-number'
@@ -32,6 +32,13 @@ const showCosts = ref(false)
 
 const form = useTemplateRef('form')
 const saving = ref<'one' | 'another' | 'remove' | null>(null)
+const { unsure, refusal, confirm, retry, startOver } = useSafeSend(async ({ idempotency_key, ...body }: Omit<NewTransactionIn, 'idempotency_key'> & { idempotency_key: string }) => {
+  const id = await ensure()
+  // Corrigir de novo com os mesmos dados não muda nada, então só o lançamento novo leva a chave.
+  return editing.value
+    ? api.put('/api/v1/portfolios/{portfolio_id}/transactions/{transaction_id}', { params: { path: { portfolio_id: id, transaction_id: editing.value.id } }, body })
+    : api.post('/api/v1/portfolios/{portfolio_id}/transactions', { params: { path: { portfolio_id: id } }, body: { ...body, idempotency_key } })
+})
 const problem = ref<string | null>(null)
 const saved = ref('')
 
@@ -104,24 +111,27 @@ function stepQuantity(by: number) {
   state.quantity = toInputNumber(Math.max(0, (parseBrNumber(state.quantity) ?? 0) + by))
 }
 
-async function save(event: FormSubmitEvent<unknown>) {
-  const another = (event.submitter as HTMLElement | null)?.dataset.another !== undefined
+/** Qual botão foi usado: ao conferir, o destino continua o mesmo. */
+let another = false
+
+function save(event: FormSubmitEvent<unknown>) {
+  another = (event.submitter as HTMLElement | null)?.dataset.another !== undefined
+  return submit(() => confirm(toTransaction(state, editing.value !== null)))
+}
+
+async function submit(send: typeof retry) {
   saving.value = another ? 'another' : 'one'
   problem.value = null
   saved.value = ''
   const what = `${transactionLabel(state.kind)} de ${state.asset?.symbol}`
   try {
-    const id = await ensure()
-    if (editing.value) {
-      await api.put('/api/v1/portfolios/{portfolio_id}/transactions/{transaction_id}', {
-        params: { path: { portfolio_id: id, transaction_id: editing.value.id } },
-        body: toTransaction(state, true),
-      })
-    } else {
-      await api.post('/api/v1/portfolios/{portfolio_id}/transactions', { params: { path: { portfolio_id: id } }, body: toTransaction(state) })
+    if (!await send()) {
+      problem.value = refusal.value
+      return
     }
     await portfolioChanged()
     if (another) {
+      startOver()
       saved.value = `${what} salva. Pode lançar o próximo.`
       Object.assign(state, { asset: null, quantity: '', price: '', costs: '' })
       // Os campos ficam bloqueados até o UForm terminar o envio.
@@ -136,8 +146,6 @@ async function save(event: FormSubmitEvent<unknown>) {
         : undefined,
     })
     await navigateTo('/carteira')
-  } catch (error) {
-    problem.value = messageOf(error)
   } finally {
     saving.value = null
   }
@@ -186,13 +194,14 @@ async function remove() {
         class="grid grid-cols-[minmax(0,1fr)] gap-5"
         novalidate
         :validate-on="[]"
+        :disabled="unsure"
         @input="clearFieldError(form, $event)"
         @submit="save"
         @error="focusFirstError"
       >
         <AuthAlert
-          :message="problem ? 'Não conseguimos salvar' : null"
-          :hint="problem"
+          :message="unsure ? 'Não sabemos se foi salvo' : problem ? 'Não conseguimos salvar' : null"
+          :hint="unsure ? 'Toque em Conferir. Se já estiver salvo, não lançamos de novo.' : problem"
         />
         <AppNotice
           v-if="saved"
@@ -205,6 +214,7 @@ async function remove() {
           :options="KINDS"
           label="O que aconteceu"
           block
+          :disabled="unsure"
           @update:model-value="form?.clear()"
         />
 
@@ -216,7 +226,7 @@ async function remove() {
         >
           <AssetPicker
             v-model="state.asset"
-            :disabled="loadingAsset || editing !== null"
+            :disabled="loadingAsset || editing !== null || unsure"
           />
         </UFormField>
 
@@ -323,12 +333,19 @@ async function remove() {
 
         <div class="flex flex-wrap gap-3 max-md:*:flex-auto max-md:*:px-3">
           <UButton
+            v-if="unsure"
+            :loading="saving !== null"
+            :label="saving ? 'Conferindo…' : 'Conferir'"
+            @click="submit(retry)"
+          />
+          <UButton
+            v-else
             type="submit"
             :loading="saving === 'one'"
             :disabled="saving !== null"
             :label="saving === 'one' ? 'Salvando…' : 'Salvar'"
           />
-          <template v-if="editing">
+          <template v-if="editing && !unsure">
             <UButton
               color="neutral"
               variant="outline"
@@ -345,7 +362,7 @@ async function remove() {
             />
           </template>
           <UButton
-            v-else
+            v-else-if="!unsure"
             type="submit"
             data-another
             color="neutral"
@@ -357,7 +374,7 @@ async function remove() {
         </div>
       </UForm>
 
-      <section v-if="history.length && state.asset">
+      <section v-if="history.length && state.asset && !unsure">
         <h2 class="ic-h2 mb-3">
           Já lançado de <span translate="no">{{ state.asset.symbol }}</span>
         </h2>
