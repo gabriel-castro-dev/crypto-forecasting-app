@@ -77,7 +77,7 @@ function chartOptions() {
       horzLine: { visible: false, labelVisible: false },
     },
     rightPriceScale: { visible: false },
-    leftPriceScale: { visible: true, borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.12 } },
+    leftPriceScale: { visible: true, borderVisible: false, entireTextOnly: true, scaleMargins: { top: 0.12, bottom: 0.12 } },
     timeScale: { borderVisible: false, minBarSpacing: 0.05, tickMarkFormatter: tickLabel, fixLeftEdge: true },
     localization: { locale: 'pt-BR' },
     handleScroll: false,
