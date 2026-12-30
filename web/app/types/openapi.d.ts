@@ -3507,8 +3507,11 @@ export interface components {
          *
          *     ``basis`` tells where ``value`` comes from: ``reported`` by B3, ``estimated`` or ``cost``.
          *     With ``cost``, ``value`` is only what was applied, ``gain`` is ``null`` and ``cost_reason``
-         *     tells why. ``observed_cdi_pct`` is present when the estimate came from earlier redemptions
-         *     of the same paper. ``invested`` is ``null`` when B3 does not tell the cost.
+         *     tells why. ``rate`` is what the person told. Without it, ``inferred_rate`` is the one the
+         *     app deduced, in the same unit, and ``rate_source`` tells from what: the value of ``report``
+         *     or earlier ``redemptions`` of the same paper. Say that it was deduced and let the person
+         *     correct it, sending ``rate``. ``observed_cdi_pct`` is what a deduced rate is worth in
+         *     percent of the CDI. ``invested`` is ``null`` when B3 does not tell the cost.
          *     ``reported_quantity`` is present when it differs from ``quantity``. ``tax`` is ``null``
          *     when it cannot be calculated.
          */
@@ -3524,6 +3527,8 @@ export interface components {
             /** Id */
             id: string;
             indexer?: components["schemas"]["Indexer"] | null;
+            /** Inferred Rate */
+            inferred_rate?: number | null;
             /** Invested */
             invested?: number | null;
             /** Is Matured */
@@ -3545,6 +3550,7 @@ export interface components {
             quantity: number;
             /** Rate */
             rate?: number | null;
+            rate_source?: components["schemas"]["RateSource"] | null;
             /** Reported Quantity */
             reported_quantity?: number | null;
             tax?: components["schemas"]["RedemptionTaxOut"] | null;
@@ -3941,6 +3947,12 @@ export interface components {
             /** Refresh In Seconds */
             refresh_in_seconds: number;
         };
+        /**
+         * RateSource
+         * @description Where the rate used in an estimate comes from.
+         * @enum {string}
+         */
+        RateSource: "informed" | "report" | "redemptions";
         /** ReadNoticesIn */
         ReadNoticesIn: {
             /** Keys */

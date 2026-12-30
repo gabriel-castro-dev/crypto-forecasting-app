@@ -14,6 +14,7 @@ from app.portfolio.fixed_income import (
     Paper,
     PaperKind,
     PaperMovement,
+    RateSource,
     ReportedValue,
 )
 from app.portfolio.fixed_income_tax import estimate_tax
@@ -134,11 +135,136 @@ def test_value_informed_by_b3_comes_first_and_then_is_the_starting_point():
         move("redemption", TWENTY_DAYS, "510", 500),
         reports=[report],
     )
+    same_day = only(held.holdings(TEN_DAYS))
+    assert (same_day.value, same_day.basis) == (1010, ValueBasis.REPORTED)
+    assert same_day.value_date == TEN_DAYS
+    # Nos dias seguintes, segue pela taxa: 505 × 1,0005^12.
     holding = only(held.holdings(date(2026, 7, 1)))
-    assert (holding.value, holding.basis) == (505, ValueBasis.REPORTED)
-    assert holding.value_date == TEN_DAYS
+    assert (str(holding.value), holding.basis) == ("508.04", ValueBasis.ESTIMATED)
     later = only(held.holdings(date(2026, 7, 27)))  # trinta dias úteis depois
     assert (str(later.value), later.basis) == ("512.63", ValueBasis.ESTIMATED)
+
+
+THIRTY_DAYS = date(2026, 7, 13)
+
+
+def b3_value(day, value, quantity=1000):
+    return ReportedValue("CDB0000TEST", day, D(quantity), D(value))
+
+
+@pytest.mark.parametrize(
+    ("indexer", "value", "rate", "cdi_pct", "later"),
+    [
+        # 80% do CDI: 1.000 × 1,0004^20. Dez dias úteis depois, 1,0004^30.
+        ("cdi", "1008.03", 80, 80, "1012.07"),
+        # 12% ao ano: 1.000 × 1,12^(20/252) e 1,12^(30/252).
+        ("prefixed", "1009.03", 12, 89.9, "1013.58"),
+    ],
+)
+def test_value_of_b3_reveals_the_rate(indexer, value, rate, cdi_pct, later):
+    held = book(
+        paper(indexer=Indexer(indexer)),
+        move("application", START, 1000),
+        reports=[b3_value(TWENTY_DAYS, value)],
+    )
+    holding = only(held.holdings(TWENTY_DAYS))
+    # O valor do dia do arquivo já tem o CDI do dia anterior, e ainda não o do próprio dia.
+    assert (str(holding.value), holding.basis) == (value, ValueBasis.REPORTED)
+    assert holding.rate_source is RateSource.REPORT
+    assert float(holding.inferred_rate) == pytest.approx(rate, abs=0.1)
+    assert holding.observed_cdi_pct == pytest.approx(cdi_pct, abs=0.1)
+    after = only(held.holdings(THIRTY_DAYS))
+    assert float(after.value) == pytest.approx(float(later), abs=0.01)
+    assert (after.basis, after.value_date) == (ValueBasis.ESTIMATED, THIRTY_DAYS)
+
+
+def test_value_of_b3_reveals_the_rate_of_several_applications():
+    # 80% do CDI: 1.000 × 1,0004^30 + 500 × 1,0004^20 = 1.516,08.
+    held = book(
+        paper(indexer=Indexer.CDI),
+        move("application", START, 1000),
+        move("application", TEN_DAYS, 500, 500),
+        reports=[b3_value(THIRTY_DAYS, "1516.08", 1500)],
+    )
+    assert float(only(held.holdings(THIRTY_DAYS)).inferred_rate) == pytest.approx(80, abs=0.1)
+
+
+def test_rate_of_the_value_of_b3_after_a_partial_redemption():
+    held = book(
+        paper(indexer=Indexer.CDI),
+        move("application", START, 1000),
+        move("redemption", TEN_DAYS, "300", 300, price="1"),  # com multa: sozinho não serve
+        reports=[b3_value(TWENTY_DAYS, "705.62", 700)],
+    )
+    assert float(only(held.holdings(TWENTY_DAYS)).inferred_rate) == pytest.approx(80, abs=0.1)
+
+
+@pytest.mark.parametrize(
+    ("kind", "movements", "report"),
+    [
+        # Dez dias úteis: um dia de diferença na data mudaria a taxa em 10%.
+        ("cdb", [move("application", TEN_DAYS, 1000)], ("1004.01", 1000)),
+        # R$ 20: um centavo muda a taxa em mais de 1%.
+        ("cdb", [move("application", START, 20)], ("20.16", 1000)),
+        # A B3 informa outra quantidade.
+        ("cdb", [move("application", START, 900, 900)], ("1008.03", 1000)),
+        # Veio só da Posição, sem a data da aplicação.
+        ("cdb", [move("opening", START, None, price="1")], ("1008.03", 1000)),
+        # Juros pagos no caminho saíram do valor.
+        (
+            "cdb",
+            [move("application", START, 1000), move("interest", TEN_DAYS, 4, 0)],
+            ("1008.03", 1000),
+        ),
+        # Duas aplicações e um resgate: não se sabe de qual saiu.
+        (
+            "cdb",
+            [
+                move("application", START, 1000),
+                move("application", START + timedelta(days=1), 500, 500),
+                move("redemption", TEN_DAYS, 500, 500),
+            ],
+            ("1008.03", 1000),
+        ),
+        # Muito acima do CDI: há outra coisa no preço.
+        ("cdb", [move("application", START, 1000)], ("1050", 1000)),
+        # Papel comprado de outra pessoa: o preço pago não é a curva.
+        ("lig", [move("application", START, 1000)], ("1008.03", 1000)),
+    ],
+)
+def test_doubtful_value_of_b3_reveals_nothing(kind, movements, report):
+    value, quantity = report
+    held = book(
+        paper(kind=PaperKind(kind), indexer=Indexer.CDI),
+        *movements,
+        reports=[b3_value(TWENTY_DAYS, value, quantity)],
+    )
+    holding = only(held.holdings(TWENTY_DAYS))
+    assert (holding.rate_source, holding.inferred_rate) == (None, None)
+
+
+def test_the_rate_told_by_the_person_wins_over_the_deduced_one():
+    held = book(
+        paper(indexer=Indexer.CDI, rate=D(100)),
+        move("application", START, 1000),
+        reports=[b3_value(TWENTY_DAYS, "1008.03")],
+    )
+    holding = only(held.holdings(THIRTY_DAYS))
+    assert (holding.rate_source, holding.inferred_rate) == (RateSource.INFORMED, None)
+    assert str(holding.value) == "1013.08"  # 1.008,03 × 1,0005^10
+
+
+def test_the_position_that_history_explains_does_not_hide_the_redemptions():
+    movements = [
+        move("application", START, 1000),
+        move("redemption", TEN_DAYS, "301.20", 300, price="1.00400721"),
+    ]
+    opening = move("opening", date(2026, 6, 17), None, 700, price="1.0048")
+    rates = [
+        only(book(paper(), *rows).holdings(TWENTY_DAYS)).inferred_rate
+        for rows in (movements, [*movements, opening])
+    ]
+    assert rates[0] == rates[1] == 80
 
 
 def test_growth_stops_at_maturity():

@@ -10164,6 +10164,27 @@
             ],
             "title": "Observed Cdi Pct"
           },
+          "rate_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RateSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inferred_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inferred Rate"
+          },
           "gain": {
             "anyOf": [
               {
@@ -10221,7 +10242,7 @@
           "basis"
         ],
         "title": "PaperOut",
-        "description": "A paper still held.\n\n``basis`` tells where ``value`` comes from: ``reported`` by B3, ``estimated`` or ``cost``.\nWith ``cost``, ``value`` is only what was applied, ``gain`` is ``null`` and ``cost_reason``\ntells why. ``observed_cdi_pct`` is present when the estimate came from earlier redemptions\nof the same paper. ``invested`` is ``null`` when B3 does not tell the cost.\n``reported_quantity`` is present when it differs from ``quantity``. ``tax`` is ``null``\nwhen it cannot be calculated."
+        "description": "A paper still held.\n\n``basis`` tells where ``value`` comes from: ``reported`` by B3, ``estimated`` or ``cost``.\nWith ``cost``, ``value`` is only what was applied, ``gain`` is ``null`` and ``cost_reason``\ntells why. ``rate`` is what the person told. Without it, ``inferred_rate`` is the one the\napp deduced, in the same unit, and ``rate_source`` tells from what: the value of ``report``\nor earlier ``redemptions`` of the same paper. Say that it was deduced and let the person\ncorrect it, sending ``rate``. ``observed_cdi_pct`` is what a deduced rate is worth in\npercent of the CDI. ``invested`` is ``null`` when B3 does not tell the cost.\n``reported_quantity`` is present when it differs from ``quantity``. ``tax`` is ``null``\nwhen it cannot be calculated."
       },
       "PaperTermsIn": {
         "properties": {
@@ -11113,6 +11134,16 @@
         ],
         "title": "QuotesOut",
         "description": "``delay_minutes`` is how late the source publishes a trade; ``null`` while the prices of\nthe day are turned off, and then ``refresh_in_seconds`` waits for the next morning.\n\n``refresh_in_seconds`` is how long until a new price may exist: asking before that gives\nthe same answer. It is a wait, not an instant, because device clocks may be wrong.\nAssets that do not exist or never had a price are left out of ``quotes``."
+      },
+      "RateSource": {
+        "type": "string",
+        "enum": [
+          "informed",
+          "report",
+          "redemptions"
+        ],
+        "title": "RateSource",
+        "description": "Where the rate used in an estimate comes from."
       },
       "ReadNoticesIn": {
         "properties": {
