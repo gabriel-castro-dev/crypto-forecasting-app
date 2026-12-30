@@ -146,12 +146,14 @@ class CvmFormTests(unittest.TestCase):
 class CvmSourceTests(unittest.TestCase):
     _LINK = "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&numProtocolo={}"
 
+    generated = (2026, 12, 29, 7, 0, 0)
+
     def _index(self, rows):
         header = "CNPJ_Companhia;Categoria;Data_Entrega;Link_Download"
         table = "\n".join([header, *(";".join(row) for row in rows)]).encode("latin-1")
         archive = io.BytesIO()
         with zipfile.ZipFile(archive, "w") as bundle:
-            bundle.writestr("ipe.csv", table)
+            bundle.writestr(zipfile.ZipInfo("ipe.csv", self.generated), table)
         return archive.getvalue()
 
     def _fetch(self, rows, documents, versions):
@@ -191,6 +193,11 @@ class CvmSourceTests(unittest.TestCase):
         batch = self._fetch(rows, {"1": [b"%PDF a"]}, {b"%PDF a": (1, Notice("100", ()))})
         self.assertEqual([protocol for protocol, _ in self.asked], ["1"])
         self.assertEqual([notice.ref for notice in batch.notices], ["100"])
+
+    def test_index_already_read_is_not_read_again(self):
+        self.generated = (2026, 12, 27, 7, 0, 0)
+        self.assertEqual(self._fetch([self._row("1")], {}, {}), NoticeBatch())
+        self.assertEqual(self.asked, [])
 
     def test_empty_page_is_retried_in_a_new_session(self):
         batch = self._fetch(

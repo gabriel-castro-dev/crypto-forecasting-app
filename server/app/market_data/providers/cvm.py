@@ -25,7 +25,7 @@ _CATEGORY = "Relatório Proventos"
 _INDEX_DELAY = timedelta(days=10)
 # O site da CVM passa minutos inteiros sem entregar documento. Em vez de insistir em um,
 # tenta todos e volta aos que faltaram; espera, em segundos, antes de cada rodada.
-_ROUNDS = (0, 15, 30, 45, 60, 60, 60, 60)
+_ROUNDS = (0, 30, 60, 120, 240)
 _MAX_INDEX_BYTES = 500 * 1024 * 1024
 _MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
 _MAX_PAGES = 20
@@ -57,7 +57,7 @@ class CvmPayoutNotices:
 
     def fetch_notices(self, since: date) -> NoticeBatch:
         current: dict[str, tuple[int, Notice]] = {}
-        pending = self._links(since - _INDEX_DELAY)
+        pending = self._links(since)
         problems: dict[str, MarketDataError] = {}
         for wait in _ROUNDS:
             if not pending:
@@ -82,9 +82,11 @@ class CvmPayoutNotices:
         )
 
     def _links(self, since: date) -> list[str]:
+        """Documents to read; none while the index is the one read before ``since``."""
+        first_delivery = since - _INDEX_DELAY
         today = date.today()
         links = []
-        for year in range(since.year, today.year + 1):
+        for year in range(first_delivery.year, today.year + 1):
             try:
                 archive = get_bytes(self._client, _INDEX_URL.format(year=year))
             except MarketDataError:
@@ -92,11 +94,14 @@ class CvmPayoutNotices:
                     logger.warning("Índice da CVM de %s ainda não publicado.", year)
                     continue
                 raise
+            generated_on, rows = _read_index(archive)
+            if generated_on < since:
+                continue
             links += [
                 row["Link_Download"]
-                for row in _read_index(archive)
+                for row in rows
                 if row["Categoria"] == _CATEGORY
-                and row["Data_Entrega"] >= since.isoformat()
+                and row["Data_Entrega"] >= first_delivery.isoformat()
                 and re.sub(r"\W", "", row["CNPJ_Companhia"]) in self._issuers
             ]
         # O endereço vem de um arquivo externo: só o site da CVM é aceito.
@@ -115,7 +120,8 @@ class CvmPayoutNotices:
         return content
 
 
-def _read_index(archive: bytes) -> list[dict]:
+def _read_index(archive: bytes) -> tuple[date, list[dict]]:
+    """Generation date of the index and its payout notices."""
     try:
         with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
             member = bundle.infolist()[0]
@@ -128,7 +134,7 @@ def _read_index(archive: bytes) -> list[dict]:
                     reader.fieldnames or ()
                 ):
                     raise MarketDataError("Formato inesperado do índice da CVM")
-                return rows
+                return date(*member.date_time[:3]), rows
     except (zipfile.BadZipFile, IndexError, KeyError, csv.Error):
         raise MarketDataError("Formato inesperado do índice da CVM") from None
 

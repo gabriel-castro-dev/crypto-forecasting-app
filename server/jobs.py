@@ -39,8 +39,9 @@ logger = logging.getLogger(__name__)
 
 # 1d primeiro: klines_1d é permanente e guarda o target do ML.
 _DAILY_INTERVALS = ("1d", "1h", "15m")
-# Avisos lidos na primeira coleta de proventos; o que veio antes já está na lista da B3.
-_FIRST_EVENTS_PERIOD = timedelta(days=45)
+# Avisos lidos na primeira coleta de proventos, ou depois de muito tempo sem uma coleta
+# completa; o que veio antes já está na lista da B3.
+_MAX_EVENTS_PERIOD = timedelta(days=45)
 
 
 class IncompleteJobError(Exception):
@@ -124,7 +125,8 @@ def _run_b3_events() -> None:
     assets_repo, runs_repo = AssetsRepository(), IngestionRunsRepository()
     MarketSessionsRepository().sync(Market.B3, session_closes())
     last_success = runs_repo.last_success("b3-events")
-    since = (last_success or started_at - _FIRST_EVENTS_PERIOD).date()
+    oldest = started_at - _MAX_EVENTS_PERIOD
+    since = max(last_success or oldest, oldest).date()
     with build_http_client() as client:
         registry = B3Registry(client)
         new_assets = [a for a in assets_repo.list_active(Market.B3) if a["isin"] is None]
