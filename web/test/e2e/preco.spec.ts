@@ -51,7 +51,7 @@ test('carteira: o total acompanha o preço', async ({ page, api }) => {
   }
   await page.goto('/carteira')
   await expect(page.getByRole('region', { name: 'Valor total' }).getByText('R$ 8.000,00')).toBeVisible()
-  await expect(page.getByText('Preços de hoje, até 11:45, com atraso de cerca de 15 min.')).toBeVisible()
+  await expect(page.getByText('Preços de hoje, até 11:45, com atraso de cerca de 15 min.').filter({ visible: true })).toBeVisible()
   expect(asked[0]).toBe('ITUB4')
 })
 

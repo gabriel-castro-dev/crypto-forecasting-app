@@ -49,6 +49,22 @@ class PortfolioRepository(BaseRepository):
             .data[0]
         )
 
+    def rename(self, portfolio_id: str, name: str) -> dict | None:
+        """The real portfolio with its new name; ``None`` when the person does not have it.
+
+        Raises:
+            APIError: ``UNIQUE_VIOLATION`` when another portfolio of the person has the name.
+        """
+        rows = (
+            self.supabase.table(self._PORTFOLIOS)
+            .update({"name": name})
+            .eq("id", portfolio_id)
+            # O nome da simulada é do simulador.
+            .eq("kind", "real")
+            .execute()
+        )
+        return rows.data[0] if rows.data else None
+
     def transactions(self, portfolio_id: str) -> list[Transaction]:
         """Every transaction, oldest first."""
         rows = self._fetch_all(

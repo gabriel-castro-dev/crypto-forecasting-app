@@ -7,11 +7,11 @@ const props = defineProps<{
   items: readonly { label: string, to: RouteLocationRaw, active: boolean }[]
 }>()
 
-const nav = useTemplateRef<HTMLElement>('nav')
-/** No celular as abas rolam para o lado: a aberta não pode ficar escondida. */
+const bar = useTemplateRef<HTMLElement>('bar')
+/** No celular as abas não cabem: a atual fica à vista. Só a faixa rola, nunca a página. */
 function showActive() {
-  const tab = nav.value?.querySelector<HTMLElement>('[aria-current="page"]')
-  if (nav.value && tab) nav.value.scrollLeft = tab.offsetLeft - nav.value.offsetLeft - (nav.value.clientWidth - tab.offsetWidth) / 2
+  const tab = bar.value?.querySelector<HTMLElement>('[aria-current]')
+  if (tab) bar.value!.scrollLeft = tab.offsetLeft - (bar.value!.clientWidth - tab.offsetWidth) / 2
 }
 onMounted(showActive)
 watch(() => props.items.findIndex(item => item.active), showActive, { flush: 'post' })
@@ -20,9 +20,9 @@ watch(() => props.items.findIndex(item => item.active), showActive, { flush: 'po
 <template>
   <!-- O respiro de 5 px é do anel de foco, que a rolagem cortaria. -->
   <nav
-    ref="nav"
+    ref="bar"
     :aria-label="props.label"
-    class="-mx-4 mt-[13px] mb-[9px] flex gap-1.5 overflow-x-auto px-4 py-[5px] [scrollbar-width:none] md:-mx-[5px] md:px-[5px]"
+    class="relative -mx-4 mt-[13px] mb-[9px] flex gap-1.5 overflow-x-auto px-4 py-[5px] [scrollbar-width:none] md:-mx-[5px] md:px-[5px]"
   >
     <NuxtLink
       v-for="item in props.items"

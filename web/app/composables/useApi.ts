@@ -4,7 +4,7 @@ import type { paths } from '~/types/openapi'
 import { networkError, normalizeApiError, type ApiError } from '~/utils/api-errors'
 import { GIVE_UP_AFTER_MS, HEALTH_EVERY_MS, type ServerMonitor } from '~/utils/server-monitor'
 
-type HttpMethod = 'get' | 'put' | 'post' | 'delete'
+type HttpMethod = 'get' | 'patch' | 'put' | 'post' | 'delete'
 type PathsWith<M extends HttpMethod> = ClientPathsWithMethod<Client<paths>, M>
 type Init<M extends HttpMethod, P extends PathsWith<M>> = MaybeOptionalInit<paths[P], M>
 type Data<M extends HttpMethod, P extends PathsWith<M>> = MethodResponse<Client<paths>, M, P>
@@ -13,6 +13,7 @@ export interface ApiClient {
   /** GET tipado: lança `ApiError` em qualquer não-2xx / falha de rede. */
   get: <P extends PathsWith<'get'>>(path: P, init?: Init<'get', P>) => Promise<Data<'get', P>>
   /** PUT tipado: mesma política de auth/erros do GET. */
+  patch: <P extends PathsWith<'patch'>>(path: P, init: Init<'patch', P>) => Promise<Data<'patch', P>>
   put: <P extends PathsWith<'put'>>(path: P, init: Init<'put', P>) => Promise<Data<'put', P>>
   /** POST tipado: mesma política de auth/erros do GET. */
   post: <P extends PathsWith<'post'>>(path: P, init?: Init<'post', P>) => Promise<Data<'post', P>>
@@ -59,7 +60,7 @@ export function createApiClient(baseUrl: string, session: SessionProvider, fetch
     const headers: Record<string, string> = {}
     if (token) headers.Authorization = `Bearer ${token}`
     const merged = { ...(init ?? {}), headers }
-    const fn = { get: raw.GET, put: raw.PUT, post: raw.POST, delete: raw.DELETE }[method] as (path: string, init: object) => unknown
+    const fn = { get: raw.GET, put: raw.PUT, patch: raw.PATCH, post: raw.POST, delete: raw.DELETE }[method] as (path: string, init: object) => unknown
     return fn(path, merged) as Promise<{ data?: unknown, error?: unknown, response: Response }>
   }
 
@@ -120,6 +121,7 @@ export function createApiClient(baseUrl: string, session: SessionProvider, fetch
 
   return {
     get: (path, init) => call('get', path, init as object | undefined) as never,
+    patch: (path, init) => call('patch', path, init as object | undefined) as never,
     put: (path, init) => call('put', path, init as object | undefined) as never,
     post: (path, init) => call('post', path, init as object | undefined) as never,
     delete: (path, init) => call('delete', path, init as object | undefined) as never,

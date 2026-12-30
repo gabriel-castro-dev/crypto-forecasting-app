@@ -2,25 +2,19 @@ import type { Risk } from '~/types/portfolio'
 import { formatDay } from './br-format'
 import { formatNumber } from './format'
 import { CLASS_LOOK } from './asset-class'
+import type { Holding } from './holdings'
 
-const FRACTIONS = [2, 3, 4, 5, 10]
-
-/** `1/5` quando a fração está a até 1 ponto do valor; senão, `23,4%`. */
-export function weightText(pct: number): string {
-  const part = FRACTIONS.find(n => Math.abs(100 / n - pct) <= 1)
-  return part ? `1/${part}` : `${formatNumber(pct, 1)}%`
-}
-
-export function riskHeadline(risk: Risk): { title: string, reference: string } {
-  const top = risk.top_position
+/** A maior posição e as três maiores, em tudo que a pessoa tem. As linhas já vêm da maior para a menor. */
+export function concentration(rows: readonly Pick<Holding, 'title' | 'fullName' | 'assetClass' | 'weight'>[]): { title: string, reference: string } {
+  const held = rows.filter(row => row.weight !== null)
+  const [top] = held
   if (!top) return { title: '', reference: '' }
-  if (risk.positions_count === 1) return { title: `Toda a sua carteira está em ${top.symbol}.`, reference: '' }
-  const first = `Sua maior posição é ${top.symbol}, com ${weightText(top.weight_pct)} da carteira.`
-  const three = risk.positions_count > 3 && risk.top3_weight_pct != null ? ` As 3 maiores somam ${formatNumber(risk.top3_weight_pct, 0)}%.` : ''
-  const equal = risk.equal_weight_pct == null
-    ? ''
-    : `Se os ${risk.positions_count} ativos tivessem partes iguais, cada um teria ${formatNumber(risk.equal_weight_pct, 1)}%.`
-  return { title: first + three, reference: equal }
+  if (held.length === 1) return { title: `Tudo que você tem está em ${top.fullName}.`, reference: '' }
+  const three = held.length > 3 ? ` As 3 maiores somam ${formatNumber(held.slice(0, 3).reduce((sum, row) => sum + row.weight!, 0), 1)}%.` : ''
+  return {
+    title: `Sua maior posição é ${top.fullName}, com ${formatNumber(top.weight!, 1)}% da carteira.${three}`,
+    reference: `Se os ${held.length} papéis tivessem partes iguais, cada um teria ${formatNumber(100 / held.length, 1)}%.`,
+  }
 }
 
 /** Valor "perto de": dois algarismos significativos, para não parecer exato. */

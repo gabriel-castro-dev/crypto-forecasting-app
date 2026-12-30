@@ -5,7 +5,7 @@ import { chartColorVar } from '~/utils/chart-colors'
 import { formatPercent } from '~/utils/format'
 import { performanceChart, PERFORMANCE_SERIES } from '~/utils/line-chart'
 
-/** Carteira, CDI e Ibovespa em % acumulada. As medidas saem de `utils/line-chart.ts`. */
+/** Bolsa, CDI e Ibovespa em % acumulada. As medidas saem de `utils/line-chart.ts`. */
 const props = defineProps<{ points: PerformancePoint[], label: string }>()
 
 const box = useTemplateRef<HTMLElement>('box')
@@ -98,22 +98,24 @@ const tipX = computed(() => {
           stroke="var(--ic-surface)"
           stroke-width="2"
         />
-        <text
-          :x="chart.area.right + 10"
-          :y="line.labelY - 1"
-          class="fill-(--ic-text) font-semibold"
-        >{{ line.label }}</text>
-        <text
-          :x="chart.area.right + 10"
-          :y="line.labelY + 14"
-          class="fill-(--ic-text-2)"
-        >{{ formatPercent(line.end.value, 1) }}</text>
+        <template v-if="chart.labelsBeside">
+          <text
+            :x="chart.area.right + 12"
+            :y="line.labelY - 3"
+            class="fill-(--ic-text-2) text-sm"
+          >{{ line.label }}</text>
+          <text
+            :x="chart.area.right + 12"
+            :y="line.labelY + 15"
+            class="fill-(--ic-text) text-base font-bold"
+          >{{ formatPercent(line.end.value, 1) }}</text>
+        </template>
       </g>
     </svg>
 
     <div
       v-if="point"
-      class="ic-float pointer-events-none absolute top-2 w-44 border border-line px-3 py-2 text-sm"
+      class="ic-float pointer-events-none absolute top-2 w-44 px-3 py-2 text-sm"
       :style="{ left: `${tipX}px` }"
       aria-hidden="true"
     >
@@ -134,6 +136,22 @@ const tipX = computed(() => {
       </p>
     </div>
   </div>
+  <dl
+    v-if="chart && !chart.labelsBeside"
+    class="mt-3 grid grid-cols-3 gap-2"
+  >
+    <div
+      v-for="line in chart.lines"
+      :key="line.key"
+    >
+      <dt class="text-sm text-toned">
+        {{ line.label }}
+      </dt>
+      <dd class="font-bold">
+        {{ formatPercent(line.end.value, 1) }}
+      </dd>
+    </div>
+  </dl>
   <p
     class="sr-only"
     aria-live="polite"

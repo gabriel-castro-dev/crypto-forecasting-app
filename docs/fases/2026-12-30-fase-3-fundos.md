@@ -1,6 +1,6 @@
 # Fase 3, complemento — Fundos de investimento
 
-30/12/2026 · Back-end entregue; a tela dos fundos espera o desenho novo · ADRs: 0005, 0006 · Contrato: `server/app/portfolio/off_exchange.py`
+30/12/2026 · Entregue, com a tela na Carteira v5 · ADRs: 0005, 0006 · Contrato: `server/app/portfolio/off_exchange.py`
 
 ## Objetivo
 
@@ -14,7 +14,7 @@ A Área do Investidor da B3 não mostra fundos. A pessoa baixa no Inter o extrat
 - [x] Importação aceita `.pdf` junto com `.xlsx`; a prévia lista os fundos.
 - [x] `GET /portfolios/{id}/funds`, lançamento à mão, resposta sobre qual é o fundo e busca em `/funds`.
 - [x] Exportar e apagar a conta incluem os fundos.
-- [ ] Tela dos fundos na Carteira, com a pergunta "qual destes é o seu fundo?".
+- [x] Tela dos fundos na Carteira, com a pergunta "qual destes é o seu fundo?".
 - [ ] Conferir com um extrato real que tenha **resgate** e **come-cotas**.
 
 ## Leitura do PDF

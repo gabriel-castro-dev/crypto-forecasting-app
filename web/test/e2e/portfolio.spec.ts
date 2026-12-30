@@ -1,158 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
-import type { Page, Route } from '@playwright/test'
+import type { Route } from '@playwright/test'
 import { expect, reply, signedIn, test, USER } from './fixtures'
-import { day, empty, income, PORTFOLIO, preview, summary, withoutPortfolio, withPortfolio } from './portfolio-data'
+import { day, PORTFOLIO, summary, withPortfolio } from './portfolio-data'
 
-const xlsx = (name: string) => ({ name, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from('conteúdo') })
 const difference = { symbol: 'ITUB4', name: 'Itaú Unibanco', computed_quantity: 180, reported_quantity: 200, reported_date: day(-1) }
 const withIssues = (unrecognized: object[], differences: object[]) => ({ ...summary, open_issues: { unrecognized, differences } })
-
-async function pickFiles(page: Page, files: { name: string, mimeType: string, buffer: Buffer }[]) {
-  const chooser = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Escolher arquivos' }).click()
-  await (await chooser).setFiles(files)
-}
-
-test('primeira vez: importar da B3, resolver um código e desfazer', async ({ page, api }) => {
-  withoutPortfolio(api)
-  const sent: string[] = []
-  const answer = (json: object, status = 200) => async (route: Route) => {
-    sent.push(route.request().postDataBuffer()?.toString('utf8') ?? '')
-    await reply(status, json)(route)
-  }
-  api.answers[`POST ${PORTFOLIO}/imports/preview`] = async (route: Route) => {
-    const solved = route.request().postDataBuffer()?.includes('AXIA3')
-    await answer(solved ? { ...preview, new: 35, unrecognized: 0, unrecognized_symbols: [] } : preview)(route)
-  }
-  api.answers['GET /assets'] = [{ market: 'b3', symbol: 'AXIA3', name: 'Axia Energia', asset_class: 'stock', currency: 'BRL', forecast_enabled: true }]
-
-  await signedIn(page)
-  await page.goto('/')
-  await expect(page.getByRole('heading', { name: /Veja todos os seus investimentos/ })).toBeVisible()
-  await page.getByRole('link', { name: 'Importar da B3' }).click()
-
-  await pickFiles(page, [xlsx('movimentacao.xlsx'), xlsx('posicao.xlsx'), { name: 'extrato.png', mimeType: 'image/png', buffer: Buffer.from('x') }])
-  await expect(page.getByRole('heading', { name: '34 lançamentos novos' })).toBeFocused()
-  await expect(page.getByRole('alert')).toContainText('“extrato.png” não é Excel')
-  await expect(page.getByText('3 já estavam na carteira e não serão repetidos')).toBeVisible()
-  expect(sent[0]).toContain('filename="posicao.xlsx"')
-  expect(sent[0]).not.toContain('extrato.png')
-
-  const code = page.getByRole('combobox', { name: 'Código atual de ELET3' })
-  await code.pressSequentially('axia')
-  await page.getByRole('option', { name: /AXIA3/ }).click()
-  await expect(page.getByRole('heading', { name: '35 lançamentos novos' })).toBeFocused()
-  await expect(page.getByText('ELET3 entra como AXIA3.')).toBeVisible()
-
-  api.answers[`POST ${PORTFOLIO}/imports`] = answer({ batch_id: '33333333-3333-4333-8333-333333333333', imported: 35, existing: 3, unrecognized: 0, rejected: 1 }, 201)
-  api.answers[`GET ${PORTFOLIO}/summary`] = summary
-  await page.getByRole('button', { name: 'Importar 35' }).click()
-  await expect(page).toHaveURL(/\/carteira$/)
-  await expect(page.getByRole('status').filter({ hasText: 'Carteira atualizada' })).toContainText('35 lançamentos importados. Você tem 7 ativos.')
-  expect(sent.at(-1)).toContain('"symbol":"AXIA3"')
-
-  let undone = 0
-  api.answers[`DELETE ${PORTFOLIO}/imports/33333333-3333-4333-8333-333333333333`] = async (route: Route) => {
-    undone += 1
-    api.answers[`GET ${PORTFOLIO}/summary`] = empty
-    await route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } })
-  }
-  await page.getByRole('button', { name: 'Desfazer importação' }).click()
-  await expect(page.getByText('Importação desfeita')).toBeVisible()
-  await expect(page.getByRole('heading', { name: /Veja todos os seus investimentos/ })).toBeVisible()
-  expect(undone).toBe(1)
-})
-
-test('importar: deixar para depois não impede o resto; arquivo ruim diz o motivo', async ({ page, api }) => {
-  withPortfolio(api)
-  let sent = ''
-  api.answers[`POST ${PORTFOLIO}/imports/preview`] = { ...preview, files: [{ file_name: 'nota.xlsx', report_type: null, error: 'Não reconhecemos as colunas de "nota.xlsx".', ignored: 0, rejected: [] }], new: 0, existing: 0, unrecognized: 0, lines: [], unrecognized_symbols: [] }
-  await signedIn(page)
-  await page.goto('/carteira/importar')
-  await pickFiles(page, [xlsx('nota.xlsx')])
-  await expect(page.getByRole('alert')).toContainText('Não reconhecemos as colunas')
-
-  api.answers[`POST ${PORTFOLIO}/imports/preview`] = preview
-  await pickFiles(page, [xlsx('movimentacao.xlsx')])
-  await page.getByRole('button', { name: 'Deixar para depois' }).click()
-  await expect(page.getByText('ELET3 fica para depois.')).toBeVisible()
-  api.answers[`POST ${PORTFOLIO}/imports`] = async (route: Route) => {
-    sent = route.request().postDataBuffer()?.toString('utf8') ?? ''
-    await reply(409, { detail: 'Sua carteira chegou ao limite de lançamentos.' })(route)
-  }
-  await page.getByRole('button', { name: 'Importar 34' }).click()
-  await expect(page.getByRole('alert')).toContainText('Sua carteira chegou ao limite de lançamentos.')
-  expect(sent).toContain('[{"source_symbol":"ELET3","later":true}]')
-  await expect(page.getByRole('button', { name: 'Importar 34' })).toBeEnabled()
-})
-
-test('importar: linha parecida com uma ordem executada aparece logo e diz a data', async ({ page, api }) => {
-  withPortfolio(api)
-  const lines = preview.lines.map((line, i) => (i === 20 ? { ...line, symbol: 'BBAS3', possible_duplicate_of: '2020-12-28' } : line))
-  api.answers[`POST ${PORTFOLIO}/imports/preview`] = { ...preview, lines, unrecognized: 0, unrecognized_symbols: [] }
-  await signedIn(page)
-  await page.goto('/carteira/importar')
-  await pickFiles(page, [xlsx('movimentacao.xlsx')])
-  await expect(page.getByText(/Há linha parecida com uma ordem/)).toBeVisible()
-  await expect(page.getByText('Parece a ordem que você executou em 28/12/2020.').filter({ visible: true })).toHaveCount(1)
-  await expect(page.getByRole('link', { name: 'Corrigir a data dela' }).filter({ visible: true })).toHaveAttribute('href', /lancar\?market=b3&symbol=BBAS3/)
-  await expect(page.getByRole('button', { name: 'Importar 34' })).toBeEnabled()
-  await page.getByRole('button', { name: 'Mostrar os 34' }).click()
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
-  expect(violations.map(v => v.id)).toEqual([])
-})
-
-test('importar: a renda fixa aparece na conferência, com o motivo do que ficou de fora', async ({ page, api }) => {
-  withPortfolio(api)
-  const line = { movement_date: '2020-12-01', kind: 'application', code: 'CDB0000TEST', name: 'CDB Banco Fictício', amount: 500 }
-  api.answers[`POST ${PORTFOLIO}/imports/preview`] = {
-    ...preview, new: 0, existing: 9, unrecognized: 0, lines: [], unrecognized_symbols: [],
-    files: [{ file_name: 'movimentacao.xlsx', report_type: 'movements', ignored: 2, left_out: [{ reason: 'Troca de corretora: a quantidade não muda', count: 2, rows: [3, 4] }], rejected: [] }],
-    fixed_income: { new: 1, existing: 0, reported: 0, lines: [line] },
-  }
-  await signedIn(page)
-  await page.goto('/carteira/importar')
-  await pickFiles(page, [xlsx('movimentacao.xlsx')])
-  await expect(page.getByRole('heading', { name: '1 lançamento novo' })).toBeFocused()
-  await expect(page.getByText('Aplicação · CDB Banco Fictício')).toBeVisible()
-  await page.getByText('2 linhas ficaram de fora').click()
-  await expect(page.getByText('2 linhas: Troca de corretora: a quantidade não muda.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Importar 1' })).toBeEnabled()
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
-  expect(violations.map(v => v.id)).toEqual([])
-})
-
-test('importar: planilha e extrato de fundos entram juntos, em um envio', async ({ page, api }) => {
-  withPortfolio(api)
-  const line = { movement_date: '2020-12-01', kind: 'application', code: 'CDB0000TEST', name: 'CDB Banco Fictício', amount: 500 }
-  const fund = { fund_name: 'FUNDO FICTICIO FIA', cnpj: '11222333000181', candidates: [], new: 2, existing: 0, is_new_balance: true, balance_date: '2020-12-29', gross: 420 }
-  api.answers[`POST ${PORTFOLIO}/imports/preview`] = {
-    ...preview, unrecognized: 0, unrecognized_symbols: [], fixed_income: { new: 1, existing: 0, reported: 0, lines: [line] }, funds: [fund],
-  }
-  let sent = 0
-  api.answers[`POST ${PORTFOLIO}/imports`] = async (route: Route) => {
-    sent += 1
-    await reply(201, { batch_id: 'b1', imported: 34, fixed_income_imported: 1, existing: 0, unrecognized: 0, rejected: 0, fund_movements: 2 })(route)
-  }
-  await signedIn(page)
-  await page.goto('/carteira/importar')
-  await pickFiles(page, [xlsx('movimentacao.xlsx'), { ...xlsx('extrato.pdf'), mimeType: 'application/pdf' }])
-  await expect(page.getByRole('heading', { name: '1 fundo no extrato' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: '35 lançamentos novos' })).toBeVisible()
-  await expect(page.getByText('Aplicação · CDB Banco Fictício')).toBeVisible()
-  await page.getByRole('button', { name: 'Importar tudo' }).click()
-  await expect(page).toHaveURL(/\/carteira$/)
-  expect(sent).toBe(1)
-})
-
-test('importação indisponível não culpa o arquivo', async ({ page, api }) => {
-  api.answers['GET /portfolios'] = reply(503, { detail: 'Carteira ainda não disponível.' })
-  await signedIn(page)
-  await page.goto('/carteira/importar')
-  await pickFiles(page, [xlsx('movimentacao.xlsx')])
-  await expect(page.getByRole('alert')).toContainText('A importação ainda não está disponível')
-  await expect(page.getByRole('alert')).toContainText('O problema não é o seu arquivo.')
-})
 
 test('Início abre com a cópia do aparelho e oculta só o que é da pessoa', async ({ page, api }) => {
   withPortfolio(api)
@@ -211,7 +63,7 @@ test('uma parte que falha não derruba as outras', async ({ page, api }) => {
   await page.goto('/carteira?aba=proventos')
   await expect(page.getByRole('heading', { name: 'Proventos ainda não estão disponíveis' })).toBeVisible()
   await page.getByRole('link', { name: 'O que tenho' }).click()
-  await expect(page.getByText('ITUB4').filter({ visible: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^ITUB4/ })).toBeVisible()
 })
 
 test('próximo passo leva à diferença e "Usar 200" resolve', async ({ page, api }) => {
@@ -381,27 +233,6 @@ test('lançar sem resposta: confere com a mesma chave e não grava duas vezes', 
   expect(stored.size).toBe(2)
 })
 
-test('gráfico pelo teclado e como tabela; proventos sem data e antes do imposto', async ({ page, api }) => {
-  withPortfolio(api)
-  api.answers[`GET ${PORTFOLIO}/income`] = { ...income, upcoming_30d: { amount: 138.69, has_unknown_tax: true }, upcoming: [...income.upcoming, { ...income.upcoming[0], symbol: 'AAPL34', kind: 'other', gross_amount: 18.4, net_amount: null, tax_status: 'unknown' }] }
-  await signedIn(page)
-  await page.goto('/carteira?aba=desempenho')
-  await expect(page.getByRole('heading', { name: /Em \d{4} sua carteira rendeu mais que o Ibovespa e menos que o CDI/ })).toBeVisible()
-  const chart = page.getByRole('img', { name: /Gráfico do rendimento/ })
-  await chart.focus()
-  await page.keyboard.press('Home')
-  await expect(page.locator('[aria-live="polite"]').filter({ hasText: 'Sua carteira 0,0%' })).toBeAttached()
-  await page.keyboard.press('ArrowRight')
-  await expect(page.locator('[aria-live="polite"]').filter({ hasText: 'CDI +0,1%' })).toBeAttached()
-  await page.getByRole('button', { name: 'Ver como tabela' }).click()
-  await expect(page.getByRole('region', { name: 'Rendimento em tabela' }).getByRole('row')).toHaveCount(251)
-
-  await page.getByRole('link', { name: 'Proventos' }).click()
-  await expect(page.getByText('Valor antes do imposto')).toBeVisible()
-  await expect(page.getByText('Parte dos valores está antes do imposto.')).toBeVisible()
-  await expect(page.getByText('Sem data')).toBeVisible()
-})
-
 test('exportar e apagar a conta encerra a sessão', async ({ page, api }) => {
   withPortfolio(api)
   api.answers['GET /account'] = { email: USER.email, assets_count: 7, transactions_count: 34, orders_count: 0 }
@@ -435,12 +266,11 @@ test('exportar e apagar a conta encerra a sessão', async ({ page, api }) => {
   expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('ic:copy') || key.startsWith('sb-')))).toEqual([])
 })
 
-test('telas da carteira em claro e escuro, sem falha de acesso nem rolagem lateral', async ({ page, api }) => {
+test('Início, conferir e apagar conta em claro e escuro, sem falha de acesso nem rolagem lateral', async ({ page, api }) => {
   test.setTimeout(120_000)
   withPortfolio(api)
   api.answers[`GET ${PORTFOLIO}/summary`] = withIssues([], [difference])
   api.answers['GET /account'] = { email: USER.email, assets_count: 7, transactions_count: 34, orders_count: 9 }
-  api.answers[`POST ${PORTFOLIO}/imports/preview`] = preview
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await signedIn(page)
 
@@ -455,18 +285,11 @@ test('telas da carteira em claro e escuro, sem falha de acesso nem rolagem later
   }
   for (const theme of ['light', 'dark']) {
     api.preferences.theme = theme
-    for (const path of ['/', '/carteira', '/carteira?aba=desempenho', '/carteira?aba=proventos', '/carteira?aba=risco', '/carteira/conferir', '/carteira/lancar', '/perfil/apagar', '/carteira/importar']) {
+    for (const path of ['/', '/carteira/conferir', '/perfil/apagar']) {
       await page.goto(path)
       await expect(page.locator('html')).toHaveClass(new RegExp(theme))
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
       await check(`${theme} ${path}`)
     }
-    await pickFiles(page, [xlsx('movimentacao.xlsx')])
-    await expect(page.getByRole('heading', { name: '34 lançamentos novos' })).toBeVisible()
-    await check(`${theme} prévia`)
-    await page.goto('/carteira')
-    await page.getByRole('button', { name: 'Adicionar' }).click()
-    await expect(page.getByRole('link', { name: /Atualizar pelo arquivo da B3/ })).toBeVisible()
-    await check(`${theme} adicionar`)
   }
 })

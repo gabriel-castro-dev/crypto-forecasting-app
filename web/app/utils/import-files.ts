@@ -1,4 +1,4 @@
-import type { ImportPaperLine, ImportPreview, Resolution } from '~/types/portfolio'
+import type { FundChoice, ImportPaperLine, ImportPreview, ReportType, Resolution } from '~/types/portfolio'
 
 export const MAX_FILES = 10
 const MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -30,11 +30,36 @@ export function checkFiles<F extends { name: string, size: number }>(files: read
   return { accepted, refused, problem }
 }
 
+/** Junta aos que já estavam; com o mesmo nome, vale o mais novo. */
+export function mergeFiles<F extends { name: string }>(current: readonly F[], chosen: readonly F[]): F[] {
+  const names = new Set(chosen.map(file => file.name))
+  return [...current.filter(file => !names.has(file.name)), ...chosen]
+}
+
+/** Os três arquivos, na ordem dos cartões. */
+export const REPORTS: readonly ReportType[] = ['movements', 'position', 'funds']
+const REPORT_NAME: Record<ReportType, string> = { movements: 'a Movimentação', position: 'a Posição', funds: 'o extrato de fundos' }
+
+/** Nomes dos arquivos aceitos, por cartão. */
+export function sentFiles(preview: ImportPreview | null): Record<ReportType, string[]> {
+  const of = (type: ReportType) => (preview?.files ?? []).filter(file => file.report_type === type && !file.error).map(file => file.file_name)
+  return { movements: of('movements'), position: of('position'), funds: of('funds') }
+}
+
+/** Título em cima dos cartões: diz só o que falta. */
+export function missingTitle(sent: Record<ReportType, string[]>): string {
+  const missing = REPORTS.filter(type => !sent[type].length)
+  if (missing.length === REPORTS.length) return 'Onde baixar cada um'
+  if (!missing.length) return 'Os três arquivos chegaram'
+  return missing.length === 1 ? `Falta só ${REPORT_NAME[missing[0]!]}` : `Faltam ${missing.map(type => REPORT_NAME[type]).join(' e ')}`
+}
+
 /** Os arquivos vão de novo em cada pedido: o servidor lê e descarta, nunca guarda. */
-export function importForm(files: readonly File[], resolutions: readonly Resolution[]): FormData {
+export function importForm(files: readonly File[], resolutions: readonly Resolution[], funds: readonly FundChoice[] = []): FormData {
   const form = new FormData()
   for (const file of files) form.append('files', file, file.name)
   if (resolutions.length) form.append('resolutions', JSON.stringify(resolutions))
+  if (funds.length) form.append('fund_choices', JSON.stringify(funds))
   return form
 }
 
@@ -75,9 +100,39 @@ export type ImportAction = 'import' | 'check' | 'later' | 'nothing'
  * quantidades, e código sem ativo ainda precisa ser guardado para depois.
  */
 export function importAction(preview: ImportPreview): ImportAction {
-  if (newEntries(preview) || newInFunds(preview)) return 'import'
+  // Valor de renda fixa que veio na Posição também é novidade, mesmo sem lançamento novo.
+  if (newEntries(preview) || newInFunds(preview) || preview.fixed_income?.reported) return 'import'
   if (preview.unrecognized) return 'later'
   return preview.files.some(file => file.report_type === 'position') ? 'check' : 'nothing'
+}
+
+export interface ImportPart { key: 'exchange' | 'fixed_income' | 'fund', title: string, detail: string }
+
+/** "O que entra na carteira": uma linha por classe que veio, também quando nada nela é novo. */
+export function importParts(preview: ImportPreview): ImportPart[] {
+  const parts: ImportPart[] = []
+  if (preview.new || preview.existing) {
+    parts.push({ key: 'exchange', title: 'Ações, FIIs, ETFs e BDRs', detail: preview.new ? countOf(preview.new, 'lançamento novo', 'lançamentos novos') : 'Tudo já estava na carteira' })
+  }
+  const papers = preview.fixed_income
+  if (papers && (papers.new || papers.existing || papers.reported)) {
+    const entries = papers.new ? countOf(papers.new, 'lançamento novo', 'lançamentos novos') : ''
+    const values = papers.reported ? `valor de ${countOf(papers.reported, 'papel', 'papéis')}` : ''
+    const detail = [entries, values].filter(Boolean).join(' e ')
+    parts.push({ key: 'fixed_income', title: 'Renda fixa', detail: detail ? detail.charAt(0).toUpperCase() + detail.slice(1) : 'Tudo já estava na carteira' })
+  }
+  const funds = preview.funds ?? []
+  if (funds.length) {
+    const entries = funds.reduce((sum, fund) => sum + fund.new, 0)
+    const news = entries ? countOf(entries, 'movimento novo', 'movimentos novos') : funds.some(fund => fund.is_new_balance) ? 'saldo mais novo' : 'tudo já estava na carteira'
+    parts.push({ key: 'fund', title: 'Fundos', detail: `${countOf(funds.length, 'fundo', 'fundos')}, ${news}` })
+  }
+  return parts
+}
+
+/** Lançamentos que já estavam na carteira, das três classes. */
+export function alreadyThere(preview: ImportPreview): number {
+  return preview.existing + (preview.fixed_income?.existing ?? 0) + (preview.funds ?? []).reduce((sum, fund) => sum + fund.existing, 0)
 }
 
 /** Movimentos de fundos que entram; um saldo mais novo, sozinho, também vale salvar. */

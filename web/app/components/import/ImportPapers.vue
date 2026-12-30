@@ -12,11 +12,11 @@ const shown = computed(() => (all.value ? props.lines : props.lines.slice(0, STA
 
 <template>
   <div>
-    <ul class="ic-panel">
+    <ul class="divide-y divide-line">
       <li
         v-for="(line, i) in shown"
         :key="i"
-        class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-line px-4 py-3 first:border-t-0 md:px-5"
+        class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3"
       >
         <span class="min-w-0">
           <span class="block font-semibold wrap-anywhere">{{ PAPER_MOVEMENT_LABELS[line.kind] }} · {{ line.name }}</span>
