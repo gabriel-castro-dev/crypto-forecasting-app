@@ -22,6 +22,12 @@ const api = useApi()
 const path = { market, symbol }
 const asset = useApiData(`asset:${market}:${symbol}`, () => api.get('/api/v1/assets/{market}/{symbol}', { params: { path } }))
 
+const move = useAssetMove(market, symbol)
+// Link do Início para uma seção que ainda vai carregar: a página abre do topo, não de onde a outra estava.
+onMounted(() => {
+  if (route.hash) window.scrollTo(0, 0)
+})
+
 const ranges = useAssetRanges(market, symbol)
 const sessions = ref<number | null>(null)
 const range = computed(() => pickRange(ranges.data.value, sessions.value, market))
@@ -74,12 +80,21 @@ const indicators = useApiData<AssetIndicators>(
         </template>
       </DataState>
 
-      <!-- No HTML, faixa e carteira vêm antes do gráfico; no desktop elas ficam à direita. -->
+      <!-- No HTML, a ordem do celular; no desktop, faixa e carteira ficam na coluna da direita. -->
       <div
         v-if="asset.phase.value !== 'missing'"
         class="grid grid-cols-[minmax(0,1fr)] items-start gap-7 md:gap-9 wide:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] wide:gap-x-10"
+        :class="move.data.value ? 'wide:grid-rows-[auto_1fr]' : ''"
       >
-        <div class="grid grid-cols-[minmax(0,1fr)] gap-7 md:gap-9 wide:order-2">
+        <AssetMove
+          v-if="move.data.value"
+          :move="move.data.value"
+          :code="code"
+        />
+        <div
+          class="grid grid-cols-[minmax(0,1fr)] gap-7 md:gap-9 wide:col-start-2 wide:row-start-1"
+          :class="move.data.value ? 'wide:row-span-2' : ''"
+        >
           <AssetRangePanel
             v-model="sessions"
             :source="ranges"
@@ -92,7 +107,10 @@ const indicators = useApiData<AssetIndicators>(
             :symbol="symbol"
           />
         </div>
-        <div class="grid grid-cols-[minmax(0,1fr)] gap-7 md:gap-9">
+        <div
+          class="grid grid-cols-[minmax(0,1fr)] gap-7 md:gap-9 wide:col-start-1"
+          :class="move.data.value ? 'wide:row-start-2' : 'wide:row-start-1'"
+        >
           <AssetChartPanel
             v-model:advanced="advanced"
             :market="market"
@@ -113,6 +131,13 @@ const indicators = useApiData<AssetIndicators>(
           <AssetSignals
             v-if="market === 'b3'"
             :symbol="symbol"
+          />
+          <!-- Espera "Por que mexeu?" para não repetir texto nem trocar de título. -->
+          <AssetNews
+            v-if="move.phase.value !== 'loading'"
+            :market="market"
+            :symbol="symbol"
+            :already-shown="move.data.value?.items ?? []"
           />
           <AssetPayouts
             v-if="market === 'b3'"
