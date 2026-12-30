@@ -18,6 +18,8 @@ from app.schemas.asset_forecast import (
 EXPECTED_RATE = 0.8
 # Ativos do mesmo dia andam juntos: o que dá confiança é o número de pregões.
 _CONCLUSIVE_SESSIONS = 20
+# Um aviso de risco por ativo, no horizonte de um mês; os três repetiriam o mesmo fato.
+_RISK_HORIZON = 21
 _RISK_CHANGE = 0.25
 _STRONG_PERCENTILE = 80
 _WEAK_PERCENTILE = 20
@@ -139,7 +141,7 @@ def _strength(row: dict) -> SignalOut | None:
 
 def _risk_change(row: dict) -> SignalOut | None:
     change = row["volatility"] / row["usual_volatility"] - 1
-    if abs(change) < _RISK_CHANGE:
+    if row["horizon_sessions"] != _RISK_HORIZON or abs(change) < _RISK_CHANGE:
         return None
     return SignalOut(
         kind=SignalKind.RISK_UP if change > 0 else SignalKind.RISK_DOWN,

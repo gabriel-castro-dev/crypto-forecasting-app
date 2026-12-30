@@ -103,7 +103,7 @@ class AssetForecastEndpointTests(ApiTestBase):
             outcome={"in_range": False, "realized_return": -0.10},
         )
         strong = _forecast(relative_percentile=90, relative_model="ridge")
-        client = self._client([_NEWEST, [strong], [ended]])
+        client = self._client([_NEWEST, [strong, _forecast(horizon_sessions=21)], [ended]])
         signals = client.get("/api/v1/assets/b3/PETR4/signals").json()
         self.assertEqual(
             [signal["kind"] for signal in signals],
@@ -116,14 +116,17 @@ class AssetForecastEndpointTests(ApiTestBase):
         )
 
     def test_ordinary_day_has_no_signal(self):
-        quiet = _forecast(volatility=0.31)
+        quiet = _forecast(horizon_sessions=21, volatility=0.31)
         inside = _forecast(outcome={"in_range": True, "realized_return": 0.01})
         waiting = _forecast(outcome=None)
         client = self._client([_NEWEST, [quiet], [inside, waiting]])
         self.assertEqual(client.get("/api/v1/assets/b3/PETR4/signals").json(), [])
 
     def test_several_assets_are_read_at_once(self):
-        rows = [_forecast(), _forecast(asset_id=2, volatility=0.1)]
+        rows = [
+            _forecast(horizon_sessions=21),
+            _forecast(horizon_sessions=21, asset_id=2, volatility=0.1),
+        ]
         repo = MagicMock(latest=lambda ids: rows, ended_on=lambda ids, day: [])
         service = AssetForecasts(repo)
         self.assertEqual(set(service.latest([1, 2, 3])), {1, 2})
