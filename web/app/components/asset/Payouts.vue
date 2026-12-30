@@ -72,7 +72,7 @@ const rows = computed(() => (showAll.value ? all.value : all.value.slice(0, FIRS
                     {{ row.amount }}
                     <span
                       v-if="row.beforeTax"
-                      class="block text-[0.8125rem] text-toned"
+                      class="block text-sm text-toned"
                     >{{ row.beforeTax }}</span>
                   </td>
                   <td>{{ row.recordDate }}</td>
@@ -91,7 +91,7 @@ const rows = computed(() => (showAll.value ? all.value : all.value.slice(0, FIRS
               class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-line px-4 py-3 first:border-t-0"
             >
               <span>
-                <span class="block font-[550]">
+                <span class="block font-semibold">
                   {{ row.kind }}
                   <HelpTip
                     v-if="row.isJcp"
@@ -106,7 +106,7 @@ const rows = computed(() => (showAll.value ? all.value : all.value.slice(0, FIRS
                 {{ row.amount }}
                 <span
                   v-if="row.beforeTax"
-                  class="block text-[0.8125rem] text-toned"
+                  class="block text-sm text-toned"
                 >{{ row.beforeTax }}</span>
               </span>
             </li>

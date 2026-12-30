@@ -16,7 +16,7 @@ const props = withDefaults(defineProps<{
   <component
     :is="props.to ? NuxtLink : 'div'"
     :to="props.to"
-    class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 border-t border-line px-4 py-3.5 -outline-offset-2! first:rounded-t-[15px] first:border-t-0 last:rounded-b-[15px] md:px-5"
+    class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 border-t border-line px-4 py-3.5 -outline-offset-2! first:rounded-t-[13px] first:border-t-0 last:rounded-b-[13px] md:px-5"
     :class="props.to ? 'hover:bg-surface-2' : ''"
   >
     <span class="grid size-9 place-items-center rounded-control bg-surface-2 text-toned">
@@ -27,12 +27,12 @@ const props = withDefaults(defineProps<{
       />
     </span>
     <span>
-      <span class="block font-[550]">{{ props.title }}</span>
+      <span class="block font-semibold">{{ props.title }}</span>
       <span class="block text-sm text-toned"><slot /></span>
     </span>
     <UIcon
       v-if="props.arrow"
-      name="i-lucide-chevron-right"
+      name="i-ph-caret-right-bold"
       class="size-4"
       aria-hidden="true"
     />

@@ -39,7 +39,7 @@ const facts = computed(() => {
       <UPopover :ui="{ content: 'w-72 p-4' }">
         <UButton
           variant="ghost"
-          icon="i-lucide-sliders-horizontal"
+          icon="i-ph-sliders-horizontal-bold"
           label="Escolher"
           aria-label="Escolher o que aparece no gráfico"
         />
@@ -77,7 +77,7 @@ const facts = computed(() => {
             :key="name"
             class="min-w-0"
           >
-            <dt class="text-[0.8125rem] text-toned">
+            <dt class="text-sm text-toned">
               {{ name }}
             </dt>
             <dd class="num text-lg font-semibold">

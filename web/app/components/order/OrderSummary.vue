@@ -85,7 +85,7 @@ const show = computed(() => props.preview !== null && !props.error)
       <UButton
         v-if="props.error.kind !== 'client'"
         class="mt-3"
-        icon="i-lucide-refresh-cw"
+        icon="i-ph-arrows-clockwise-bold"
         label="Tentar de novo"
         @click="emit('reload')"
       />
@@ -207,7 +207,7 @@ const show = computed(() => props.preview !== null && !props.error)
         <UButton
           v-else-if="concealed"
           block
-          icon="i-lucide-eye"
+          icon="i-ph-eye-bold"
           label="Mostrar valores"
           @click="concealed = false"
         />

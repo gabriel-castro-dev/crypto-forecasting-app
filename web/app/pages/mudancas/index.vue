@@ -29,7 +29,7 @@ const changes = sortRuleChanges(ruleChanges)
     </div>
     <EmptyState
       v-else
-      icon="i-lucide-landmark"
+      icon="i-ph-bank-bold"
       title="Nenhuma mudança publicada"
       description="Quando uma regra ou imposto mudar para quem investe, o aviso aparece aqui, com a fonte oficial."
       :actions="[{ label: 'Ir para o Início', to: '/', color: 'neutral', variant: 'outline' }]"

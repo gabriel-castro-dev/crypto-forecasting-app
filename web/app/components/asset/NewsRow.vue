@@ -16,25 +16,25 @@ const url = computed(() => safeUrl(props.item.url))
       :target="url ? '_blank' : undefined"
       :rel="url ? 'noopener noreferrer' : undefined"
       :aria-label="url ? newsLinkLabel(props.item) : undefined"
-      class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 px-4 py-3.5 -outline-offset-2! group-last:rounded-b-[15px] md:px-5"
+      class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 px-4 py-3.5 -outline-offset-2! group-last:rounded-b-[13px] md:px-5"
       :class="url ? 'hover:bg-surface-2' : ''"
     >
       <span class="min-w-0 wrap-anywhere">
-        <span class="block font-[550]">{{ props.item.title }}</span>
+        <span class="block font-semibold">{{ props.item.title }}</span>
         <span class="block text-sm text-toned">
           <template v-if="props.item.kind === 'filing'">
             <UIcon
-              name="i-lucide-file-text"
+              name="i-ph-file-text-bold"
               class="mr-1 size-4 align-[-3px] text-default"
               aria-hidden="true"
-            /><span class="font-[550] text-default">Documento oficial</span> ·
+            /><span class="font-semibold text-default">Documento oficial</span> ·
           </template>
           {{ props.item.source_name }} · {{ newsDate(props.item) }}
         </span>
       </span>
       <UIcon
         v-if="url"
-        name="i-lucide-external-link"
+        name="i-ph-arrow-square-out-bold"
         class="size-4 text-toned"
         aria-hidden="true"
       />

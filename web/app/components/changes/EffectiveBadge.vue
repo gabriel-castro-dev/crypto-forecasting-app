@@ -10,7 +10,7 @@ const props = defineProps<{ change: RuleChange }>()
   <UBadge
     color="neutral"
     variant="outline"
-    :icon="isInEffect(props.change) ? 'i-lucide-check' : 'i-lucide-calendar-days'"
+    :icon="isInEffect(props.change) ? 'i-ph-check-bold' : 'i-ph-calendar-dots-bold'"
     :label="effectiveLabel(props.change)"
   />
 </template>

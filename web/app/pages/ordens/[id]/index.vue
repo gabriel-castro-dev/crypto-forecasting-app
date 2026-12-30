@@ -49,7 +49,7 @@ const justRecorded = computed(() => route.query.feito === '1' && executed.value 
         <EmptyState
           title="Não encontramos esta ordem"
           description="Ela pode ser de outra conta."
-          icon="i-lucide-receipt-text"
+          icon="i-ph-receipt-bold"
           :actions="[{ label: 'Ver minhas ordens', to: '/ordens' }]"
         />
       </template>

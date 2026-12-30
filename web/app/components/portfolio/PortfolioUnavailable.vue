@@ -17,7 +17,7 @@ const traded = useApiData('home:most-traded', () => api.get('/api/v1/assets/list
       </p>
       <UButton
         to="/descobrir"
-        icon="i-lucide-compass"
+        icon="i-ph-compass-bold"
         label="Olhar o mercado"
       />
     </section>

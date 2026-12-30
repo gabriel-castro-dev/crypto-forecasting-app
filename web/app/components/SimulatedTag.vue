@@ -6,7 +6,7 @@
   <UBadge
     color="neutral"
     variant="outline"
-    icon="i-lucide-flask-conical"
+    icon="i-ph-flask-bold"
     label="Simulado"
     class="shrink-0 border border-dashed border-(--ic-text) text-default ring-0"
   />

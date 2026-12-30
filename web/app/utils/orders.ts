@@ -15,16 +15,16 @@ export const orderNoun = (order: { side: Side, quantity: number }) => `${NOUN[or
 export const sideVerb = (side: Side) => VERB[side]
 
 export const STATE_LOOK: Record<OrderState, { label: string, icon: string }> = {
-  draft: { label: 'Rascunho', icon: 'i-lucide-pencil' },
-  confirmed: { label: 'Aguardando', icon: 'i-lucide-hourglass' },
-  pending: { label: 'Aguardando', icon: 'i-lucide-hourglass' },
-  handed_off: { label: 'Falta executar', icon: 'i-lucide-clipboard-list' },
-  filled: { label: 'Executada', icon: 'i-lucide-check' },
-  partially_filled: { label: 'Executada em parte', icon: 'i-lucide-check' },
-  cancelled: { label: 'Cancelada', icon: 'i-lucide-x' },
-  rejected: { label: 'Recusada', icon: 'i-lucide-x' },
-  expired: { label: 'Venceu', icon: 'i-lucide-clock' },
-  unknown: { label: 'Conferindo com a corretora', icon: 'i-lucide-refresh-cw' },
+  draft: { label: 'Rascunho', icon: 'i-ph-pencil-simple-bold' },
+  confirmed: { label: 'Aguardando', icon: 'i-ph-hourglass-bold' },
+  pending: { label: 'Aguardando', icon: 'i-ph-hourglass-bold' },
+  handed_off: { label: 'Falta executar', icon: 'i-ph-clipboard-text-bold' },
+  filled: { label: 'Executada', icon: 'i-ph-check-bold' },
+  partially_filled: { label: 'Executada em parte', icon: 'i-ph-check-bold' },
+  cancelled: { label: 'Cancelada', icon: 'i-ph-x-bold' },
+  rejected: { label: 'Recusada', icon: 'i-ph-x-bold' },
+  expired: { label: 'Venceu', icon: 'i-ph-clock-bold' },
+  unknown: { label: 'Conferindo com a corretora', icon: 'i-ph-arrows-clockwise-bold' },
 }
 
 const EVENT_LABEL: Record<string, string> = {

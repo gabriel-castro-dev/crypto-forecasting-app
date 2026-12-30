@@ -107,7 +107,7 @@ const facts = (data: Performance) => [
                 aria-label="Rendimento em tabela"
               >
                 <table class="w-full text-right text-[0.9375rem]">
-                  <thead class="sticky top-0 bg-surface text-[0.8125rem] text-toned">
+                  <thead class="sticky top-0 bg-surface text-sm text-toned">
                     <tr class="*:py-2 *:font-medium">
                       <th
                         scope="col"

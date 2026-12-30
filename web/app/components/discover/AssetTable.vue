@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { AssetListItem, Market } from '~/types/api'
 import { assetLabel } from '~/utils/asset-label'
-import { ASSET_CLASS_LABEL, assetPath } from '~/utils/assets'
+import { CLASS_LOOK } from '~/utils/asset-class'
+import { assetPath } from '~/utils/assets'
 import { NO_DATA, currencyOf } from '~/utils/br-format'
 import { compactVolume, VOLATILITY_HELP, VOLATILITY_LABEL } from '~/utils/discover'
 
@@ -61,14 +62,14 @@ const rows = computed(() => props.items.map(item => ({ item, label: assetLabel(i
               class="block font-semibold after:absolute after:inset-0"
               translate="no"
             >{{ label.code }}</NuxtLink>
-            <span class="block truncate text-[0.8125rem] text-toned">{{ label.name }}</span>
+            <span class="block truncate text-sm text-toned">{{ label.name }}</span>
           </td>
           <td
             v-if="props.market === 'b3'"
             data-left
             class="text-toned"
           >
-            {{ ASSET_CLASS_LABEL[item.asset_class] }}
+            {{ CLASS_LOOK[item.asset_class].label }}
           </td>
           <td>
             <MoneyValue

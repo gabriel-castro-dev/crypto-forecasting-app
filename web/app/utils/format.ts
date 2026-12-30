@@ -38,11 +38,3 @@ export function toneOf(value: number | null | undefined): Tone | null {
   if (value < 0) return 'down'
   return 'flat'
 }
-
-/** Seta de codificação secundária (nunca só cor): ▲ alta · ▼ baixa · '' sem variação. */
-export function arrowOf(value: number | null | undefined): string {
-  const tone = toneOf(value)
-  if (tone === 'up') return '▲'
-  if (tone === 'down') return '▼'
-  return ''
-}

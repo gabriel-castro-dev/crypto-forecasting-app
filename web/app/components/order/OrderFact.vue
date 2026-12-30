@@ -13,7 +13,7 @@ const props = withDefaults(defineProps<{
       <slot name="help" />
     </dt>
     <dd
-      class="num text-right font-[550]"
+      class="num text-right font-semibold"
       :class="props.strong ? 'text-xl font-semibold' : 'text-[0.9375rem]'"
     >
       <slot />

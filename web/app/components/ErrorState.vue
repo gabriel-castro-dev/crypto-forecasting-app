@@ -14,12 +14,12 @@ const emit = defineEmits<{ retry: [] }>()
 
 <template>
   <div
-    class="flex min-h-[220px] flex-col items-center justify-center gap-2.5 px-6 py-14 text-center"
+    class="ic-block flex min-h-[220px] flex-col items-center justify-center gap-2.5 px-6 py-12 text-center"
     role="alert"
   >
     <UIcon
-      name="i-lucide-cloud-off"
-      class="size-5"
+      name="i-ph-cloud-slash-bold"
+      class="size-7"
       aria-hidden="true"
     />
     <h2 class="ic-h2">
@@ -32,7 +32,7 @@ const emit = defineEmits<{ retry: [] }>()
       {{ props.description }}
     </p>
     <UButton
-      icon="i-lucide-refresh-cw"
+      icon="i-ph-arrows-clockwise-bold"
       :label="props.retryLabel"
       :loading="props.retrying"
       @click="emit('retry')"

@@ -6,7 +6,7 @@ const props = defineProps<{ headingLevel: 'h1' | 'h2' }>()
 <template>
   <div class="grid gap-7 md:gap-9">
     <!-- Sempre petróleo, nos dois temas: as cores da marca não mudam. -->
-    <section class="grid items-center gap-6 rounded-[20px] bg-brand p-6 text-brand-paper [--ic-focus:var(--ic-amber)] md:grid-cols-[1fr_auto] md:p-9">
+    <section class="grid items-center gap-6 rounded-[20px] bg-brand p-6 text-brand-paper [--ic-focus:var(--ic-sun)] md:grid-cols-[1fr_auto] md:p-9">
       <div>
         <component
           :is="props.headingLevel"
@@ -20,7 +20,7 @@ const props = defineProps<{ headingLevel: 'h1' | 'h2' }>()
         <div class="flex flex-wrap gap-3">
           <UButton
             to="/carteira/importar"
-            icon="i-lucide-upload"
+            icon="i-ph-upload-simple-bold"
             label="Importar da B3"
             class="bg-brand-amber text-brand hover:bg-brand-amber/90 active:bg-brand-amber/90"
           />
@@ -47,19 +47,19 @@ const props = defineProps<{ headingLevel: 'h1' | 'h2' }>()
       </h2>
       <div class="ic-panel">
         <InfoRow
-          icon="i-lucide-wallet"
+          icon="i-ph-wallet-bold"
           title="Quanto você tem"
         >
           O total de hoje e quanto mudou no último pregão.
         </InfoRow>
         <InfoRow
-          icon="i-lucide-scale"
+          icon="i-ph-scales-bold"
           title="Se está rendendo bem"
         >
           Seu resultado ao lado do CDI e do Ibovespa.
         </InfoRow>
         <InfoRow
-          icon="i-lucide-coins"
+          icon="i-ph-coins-bold"
           title="O que vai receber"
         >
           Dividendos, JCP e rendimentos de FII, com data e valor.

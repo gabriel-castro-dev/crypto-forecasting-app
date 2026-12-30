@@ -64,8 +64,7 @@ function hideOutdated() {
   <div>
     <ScreenHeader
       title="Início"
-      hide-title
-      search
+      portfolio
     />
 
     <DataState

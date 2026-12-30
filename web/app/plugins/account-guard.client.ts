@@ -19,7 +19,7 @@ export default defineNuxtPlugin({
       clearCopies(localStorage, current)
       // Com outra pessoa, ou ninguém, o que ela marcou no aparelho também sai. Ao abrir o site, `previous` é vazio.
       if (!current || previous) {
-        for (const key of [SALES_RESOLVED_KEY, CHANGES_OPENED_KEY, SPLITS_SETTLED_KEY]) localStorage.removeItem(key)
+        for (const key of [PORTFOLIO_CHOICE_KEY, SALES_RESOLVED_KEY, CHANGES_OPENED_KEY, SPLITS_SETTLED_KEY]) localStorage.removeItem(key)
       }
       if (!previous) return
       pendingPreferences.value = {}

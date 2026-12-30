@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { withRuleChange, type Notifications } from '../../app/utils/notifications'
+import { badgeText, noticeGroups, noticeLink, noticeTile, tileDate, withRuleChange, type BellNotice, type Notice, type Notifications } from '../../app/utils/notifications'
 import type { RuleChange } from '../../app/utils/rule-changes'
 
 const now = new Date('2026-12-30T12:00:00Z')
@@ -35,5 +35,36 @@ describe('mudança de regra no sino', () => {
 
   it('sem ativo que ela possa afetar, nada muda', () => {
     expect(withRuleChange(bell(), [change], [], now)).toEqual({ items: bell().items, unread: 2 })
+  })
+})
+
+describe('painel do sino', () => {
+  const item = (value: Partial<BellNotice>): BellNotice => ({ ...notice('x', 'low'), ...value })
+
+  it('separa nos três grupos; sem `see_now`, vale o que pede resposta', () => {
+    const items: Notice[] = [notice('a', 'high'), notice('b', 'low'), item({ key: 'c', kind: 'news' })]
+    const keys = (seeNow?: string[]) => Object.values(noticeGroups(items, seeNow)).map(group => group.map(one => one.key))
+    expect(keys()).toEqual([['a'], ['b'], ['c']])
+    expect(keys(['b', 'sumiu', 'a'])).toEqual([['b', 'a'], [], ['c']])
+  })
+
+  it('quadradinho: data no vencimento e na regra; senão o rótulo', () => {
+    expect(noticeTile(item({ kind: 'maturity', asset_class: 'fixed_income', event_date: '2027-01-22', label: 'LCI' }))).toEqual({ assetClass: 'fixed_income', date: '2027-01-22', code: 'LCI' })
+    expect(noticeTile(item({ kind: 'payout_announced', event_date: '2027-01-14', label: 'KNCR11' }))).toEqual({ assetClass: null, date: null, code: 'KNCR11' })
+    const rule = withRuleChange(bell(), [change], fii, now).items[1]!
+    expect(noticeTile(rule)).toEqual({ assetClass: 'fii', date: '2027-01-01', code: 'Regra' })
+    expect([tileDate('2027-01-01'), tileDate('2027-01-22')]).toEqual([{ day: '1º', month: 'jan' }, { day: '22', month: 'jan' }])
+  })
+
+  it('jornal só abre em https; o resto abre no app', () => {
+    const link = (target: BellNotice['target']) => noticeLink(item({ target }))
+    expect(link({ screen: 'external', url: 'https://exemplo.com/a' })).toEqual({ to: 'https://exemplo.com/a', external: true })
+    expect(link({ screen: 'external', url: 'javascript:alert(1)' })).toBeNull()
+    expect(link({ screen: 'asset', symbol: 'PETR4' })?.to).toBe('/ativo/b3/PETR4')
+    expect(link({ screen: 'order', order_id: 'abc' })?.to).toBe('/ordens/abc')
+  })
+
+  it('contador some com zero e para em 9+', () => {
+    expect([0, 1, 9, 10].map(badgeText)).toEqual(['', '1', '9', '9+'])
   })
 })

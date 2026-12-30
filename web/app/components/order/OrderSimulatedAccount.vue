@@ -131,7 +131,7 @@ async function save() {
       >
         <span class="min-w-0">
           <span
-            class="block font-[550]"
+            class="block font-semibold"
             translate="no"
           >{{ position.code }}</span>
           <span class="block truncate text-sm text-toned"><PersonalNumber

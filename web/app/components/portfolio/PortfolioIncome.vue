@@ -77,7 +77,7 @@ const received = (data: PortfolioIncome) => {
                 v-if="asTable"
                 class="w-full text-[0.9375rem]"
               >
-                <thead class="text-[0.8125rem] text-toned">
+                <thead class="text-sm text-toned">
                   <tr class="*:pb-2 *:font-medium">
                     <th
                       scope="col"

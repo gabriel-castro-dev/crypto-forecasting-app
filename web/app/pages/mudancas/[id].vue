@@ -83,7 +83,7 @@ useHead({ title })
             >
               {{ source.label }}
               <UIcon
-                name="i-lucide-external-link"
+                name="i-ph-arrow-square-out-bold"
                 class="size-4 shrink-0"
                 aria-hidden="true"
               />

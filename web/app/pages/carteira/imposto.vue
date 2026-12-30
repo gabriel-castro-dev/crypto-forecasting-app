@@ -89,7 +89,7 @@ const ARROW = 'grid size-11 place-items-center rounded-control hover:bg-surface-
         />
         <EmptyState
           v-else-if="!data.years_with_sales.length || !month"
-          icon="i-lucide-receipt-text"
+          icon="i-ph-receipt-bold"
           title="Você ainda não lançou nenhuma venda."
           description="Quando houver uma, aqui aparecem o total vendido no mês, o resultado e o prejuízo a compensar."
           :actions="[{ label: 'Lançar compra ou venda', to: '/carteira/lancar' }]"
@@ -114,7 +114,7 @@ const ARROW = 'grid size-11 place-items-center rounded-control hover:bg-surface-
                 @click="choose(around.previous)"
               >
                 <UIcon
-                  name="i-lucide-arrow-left"
+                  name="i-ph-arrow-left-bold"
                   class="size-5"
                   aria-hidden="true"
                 />
@@ -135,7 +135,7 @@ const ARROW = 'grid size-11 place-items-center rounded-control hover:bg-surface-
                 @click="choose(around.next)"
               >
                 <UIcon
-                  name="i-lucide-arrow-right"
+                  name="i-ph-arrow-right-bold"
                   class="size-5"
                   aria-hidden="true"
                 />
@@ -178,7 +178,7 @@ const ARROW = 'grid size-11 place-items-center rounded-control hover:bg-surface-
               rel="noopener noreferrer"
               color="neutral"
               variant="outline"
-              trailing-icon="i-lucide-external-link"
+              trailing-icon="i-ph-arrow-square-out-bold"
             >
               Conhecer o ReVar<span class="sr-only">, abre em outra aba</span>
             </UButton>

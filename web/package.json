@@ -19,7 +19,7 @@
     "api:types:check": "pnpm api:types && git diff --exit-code -- app/types/openapi.d.ts"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.123",
+    "@iconify-json/ph": "^1.2.2",
     "@nuxt/ui": "^4.10.0",
     "@nuxtjs/supabase": "^2.0.10",
     "@vercel/analytics": "^2.0.1",

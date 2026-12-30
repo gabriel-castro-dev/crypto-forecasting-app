@@ -13,9 +13,9 @@ const sentence = computed(() => {
   return `Sua carteira ${text}${text.endsWith('CDI') ? ', a referência da renda fixa' : ''}.`
 })
 const rows = computed(() => [
-  { label: 'Sua carteira', value: props.year.return_pct, color: chartColorVar('c1') },
-  { label: 'CDI', value: props.year.cdi_pct, color: chartColorVar('c2') },
-  ...(props.year.ibov_pct == null ? [] : [{ label: 'Ibovespa', value: props.year.ibov_pct, color: chartColorVar('c3') }]),
+  { label: 'Sua carteira', value: props.year.return_pct, color: chartColorVar('line') },
+  { label: 'CDI', value: props.year.cdi_pct, color: chartColorVar('line2') },
+  ...(props.year.ibov_pct == null ? [] : [{ label: 'Ibovespa', value: props.year.ibov_pct, color: chartColorVar('line3') }]),
 ])
 const scale = computed(() => compareBars(rows.value.map(row => row.value)))
 </script>

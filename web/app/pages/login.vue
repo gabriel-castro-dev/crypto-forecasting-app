@@ -58,7 +58,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       v-if="notice && !error"
       class="mt-4"
       :kind="route.query.reason === 'deleted' ? 'done' : 'next'"
-      :icon="route.query.reason === 'deleted' ? undefined : 'i-lucide-clock'"
+      :icon="route.query.reason === 'deleted' ? undefined : 'i-ph-clock-bold'"
       :title="notice"
     />
 

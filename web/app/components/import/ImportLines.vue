@@ -20,7 +20,7 @@ const unitPriceDecimals = (line: ImportLine) => Math.min(4, decimalsOf(unitPrice
   <div>
     <div class="ic-panel hidden overflow-hidden md:block">
       <table class="w-full text-[0.9375rem]">
-        <thead class="bg-surface-2 text-left text-[0.8125rem] text-toned">
+        <thead class="bg-surface-2 text-left text-sm text-toned">
           <tr class="*:px-5 *:py-2.5 *:font-medium">
             <th scope="col">
               Data
@@ -90,7 +90,7 @@ const unitPriceDecimals = (line: ImportLine) => Math.min(4, decimalsOf(unitPrice
         class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-line px-4 py-3 first:border-t-0"
       >
         <span>
-          <span class="block font-[550]">{{ transactionLabel(line.kind) }} · {{ line.symbol }}</span>
+          <span class="block font-semibold">{{ transactionLabel(line.kind) }} · {{ line.symbol }}</span>
           <span class="text-sm text-toned">{{ formatDay(line.trade_date) }}</span>
           <span
             v-if="line.possible_duplicate_of"

@@ -33,7 +33,7 @@ const buttonLabel = computed(() => {
 <template>
   <div class="grid gap-[18px]">
     <UIcon
-      name="i-lucide-mail"
+      name="i-ph-envelope-simple-bold"
       class="size-5"
       aria-hidden="true"
     />

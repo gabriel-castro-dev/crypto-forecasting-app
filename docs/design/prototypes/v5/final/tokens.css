@@ -1,0 +1,152 @@
+/* Investclaro v5: fonte única dos valores visuais. O Design.md explica o uso; este arquivo guarda os números.
+   Os nomes da v4 continuam (--ic-bg, --ic-text, --ic-primary...). No Nuxt, trocar [data-theme="dark"] por .dark.
+   Letra: Gabarito, variável de 400 a 900, licença SIL OFL 1.1 (fontes/Gabarito-OFL.txt vai junto com o arquivo).
+   Ícones: Phosphor, pesos bold e fill, licença MIT. No Nuxt: coleção `ph` do Iconify. */
+@font-face { font-family: 'Gabarito'; src: url(../fontes/Gabarito.woff2) format('woff2'); font-weight: 400 900; font-display: swap; }
+
+:root {
+  color-scheme: light;
+
+  /* marca: iguais nos dois temas */
+  --ic-petrol: #0F3D4C;
+  --ic-sun: #F5B83D;              /* menu, mês atual, selecionado, "na carteira hoje", projeção */
+  --ic-on-sun: #0F3D4C;
+
+  /* superfícies */
+  --ic-bg: #FFFFFF;
+  --ic-surface: #FFFFFF;          /* o que flutua e campo */
+  --ic-surface-2: #E8F0F1;        /* bloco neutro, botão secundário, linha de total, ponteiro */
+  --ic-border: #D3DFE2;           /* divisória, só decorativa */
+  --ic-border-strong: #6B8792;    /* contorno de campo, 3:1 ou mais */
+
+  /* texto */
+  --ic-text: #0F3D4C;
+  --ic-text-2: #466270;           /* apoio, data, eixo */
+
+  /* menu */
+  --ic-nav: #F5B83D;
+  --ic-nav-text: #0F3D4C;
+  --ic-nav-active: #0F3D4C;
+  --ic-on-nav-active: #FFFFFF;
+
+  /* ação */
+  --ic-primary: #0F3D4C;
+  --ic-primary-hover: #1B5568;
+  --ic-on-primary: #FFFFFF;
+  --ic-secondary-hover: #D9E5E7;  /* ponteiro sobre --ic-surface-2 */
+  --ic-link: #0F3D4C;             /* sempre sublinhado */
+  --ic-focus: #0F3D4C;            /* anel de 3px, afastado 2px */
+  --ic-on-nav-focus: #0F3D4C;
+
+  /* avisos na tela */
+  --ic-unread: #FFF3D6;           /* aviso não lido, dado atrasado */
+  --ic-error: #B23225;
+  --ic-error-bg: #FCE9E5;
+
+  /* ganho e perda: texto e barra. Sempre com sinal */
+  --ic-up: #0C6B46;
+  --ic-down: #B23225;
+  --ic-bar-up: #2E8B66;
+  --ic-bar-down: #B23225;
+
+  /* classes: fundo cheio + texto em cima. O nome segue o asset_class da API */
+  --ic-class-fixed_income: #0F3D4C;  --ic-on-class-fixed_income: #FFFFFF;
+  --ic-class-stock: #F4866A;         --ic-on-class-stock: #0F3D4C;
+  --ic-class-fii: #93D6BF;           --ic-on-class-fii: #0F3D4C;
+  --ic-class-fund: #28789A;          --ic-on-class-fund: #FFFFFF;
+  --ic-class-etf: #B9A8F0;           --ic-on-class-etf: #0F3D4C;
+  --ic-class-bdr: #FFE79A;           --ic-on-class-bdr: #0F3D4C;
+  --ic-class-none: #D3DFE2;          --ic-on-class-none: #0F3D4C;  /* cripto, índice ou sem classe */
+
+  /* gráficos */
+  --ic-line: #0F3D4C;             /* o que você tem; preço */
+  --ic-line-2: #6B8792;           /* o que você colocou; segunda linha */
+  --ic-line-3: #28789A;           /* terceira linha, tracejada */
+  --ic-area: rgba(15, 61, 76, .09);
+  --ic-grid: #E1E9EB;
+  --ic-range-from: rgba(245, 184, 61, .85);  /* faixa provável, perto de hoje */
+  --ic-range-to: rgba(245, 184, 61, .30);    /* faixa provável, no fim */
+  --ic-range-edge: #AD7506;
+  --ic-halo: rgba(245, 184, 61, .32);
+
+  --ic-shadow: 0 18px 50px rgba(8, 38, 50, .24), 0 0 0 1px #D3DFE2;  /* só menu, sino, folha e ficha por cima */
+
+  /* letra */
+  --ic-font: 'Gabarito', system-ui, sans-serif;
+  --ic-fs-total: 66px;    /* 800, linha 1.05, espaçamento -.02em; celular 47px */
+  --ic-fs-value: 28px;    /* 700, valores da conta do ano */
+  --ic-fs-title: 24px;    /* 700, nome da carteira e título de tela interna; celular 22px */
+  --ic-fs-h2: 23px;       /* 700, seção; celular 21px */
+  --ic-fs-h2-2: 20px;     /* 700, seção de apoio */
+  --ic-fs-lead: 19px;     /* 400, frase do topo; celular 17px */
+  --ic-fs-h3: 17.5px;     /* 600, título de item */
+  --ic-fs-body: 16px;     /* 400, linha 1.4 */
+  --ic-fs-small: 15px;    /* 400, apoio. Mínimo do texto corrido */
+  --ic-fs-tag: 14.5px;    /* 600, etiqueta e menu. Mínimo de tudo */
+
+  /* forma */
+  --ic-r-l: 14px;  /* bloco grande, sino, ficha */
+  --ic-r-m: 10px;  /* botão, campo, quadradinho, linha selecionada */
+  --ic-r-s: 6px;   /* etiqueta, contador */
+  --ic-h-control: 44px;
+  --ic-h-field: 48px;
+
+  /* espaço: múltiplos de 4 */
+  --ic-page-x: 40px;      /* 32px até 1360; 16px no celular */
+  --ic-section: 44px;     /* entre seções; 32px no celular */
+  --ic-block-gap: 8px;    /* entre blocos de classe */
+
+  /* movimento */
+  --ic-ease: cubic-bezier(.2, .8, .2, 1);
+  --ic-fast: 160ms;       /* cor, transform e opacidade. Nada anima ao abrir a tela */
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ic-bg: #0A1F27;
+  --ic-surface: #0F2A34;
+  --ic-surface-2: #17343F;
+  --ic-border: #25424D;
+  --ic-border-strong: #6F8E99;
+  --ic-text: #EEF5F6;
+  --ic-text-2: #A9BFC7;
+
+  --ic-nav: #0F3440;
+  --ic-nav-text: #C4D6DB;
+  --ic-nav-active: #F5B83D;
+  --ic-on-nav-active: #0F3D4C;
+
+  --ic-primary: #F5B83D;
+  --ic-primary-hover: #FFCB61;
+  --ic-on-primary: #0F3D4C;
+  --ic-secondary-hover: #20424F;
+  --ic-link: #EEF5F6;
+  --ic-focus: #F5B83D;
+  --ic-on-nav-focus: #F5B83D;
+
+  --ic-unread: #2B3324;
+  --ic-error: #FF9C8D;
+  --ic-error-bg: #3A2320;
+
+  --ic-up: #6BD3A3;
+  --ic-down: #FF9C8D;
+  --ic-bar-up: #4DB487;
+  --ic-bar-down: #E8705F;
+
+  --ic-class-fixed_income: #2F6F86;  --ic-on-class-fixed_income: #FFFFFF;
+  --ic-class-fii: #9FE0CA;
+  --ic-class-fund: #55A9D6;          --ic-on-class-fund: #08262F;
+  --ic-class-etf: #C9BBF4;
+  --ic-class-bdr: #FFDF85;
+  --ic-class-none: #35525D;          --ic-on-class-none: #EEF5F6;
+
+  --ic-line: #EEF5F6;
+  --ic-line-2: #7F9DA8;
+  --ic-line-3: #55A9D6;
+  --ic-area: rgba(238, 245, 246, .10);
+  --ic-grid: #1B3742;
+  --ic-range-to: rgba(245, 184, 61, .34);
+  --ic-range-edge: #F5B83D;
+
+  --ic-shadow: 0 18px 50px rgba(0, 0, 0, .5), 0 0 0 1px #25424D;
+}

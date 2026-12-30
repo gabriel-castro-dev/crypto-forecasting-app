@@ -174,7 +174,7 @@ describe('posições e proventos', () => {
     const rows = [position({ symbol: 'A', value: null }), position({ symbol: 'B', value: 1 }), position({ symbol: 'C', value: 2 })]
     expect(sortPositions(rows, 'value', true).map(r => r.symbol)).toEqual(['C', 'B', 'A'])
     expect(sortPositions(rows, 'value', false).map(r => r.symbol)).toEqual(['B', 'C', 'A'])
-    expect(classWeights([position({ asset_class: 'fii', weight_pct: 30 }), position({ weight_pct: 70 })]).map(c => [c.label, c.color, c.weight])).toEqual([['Ações', 'c1', 70], ['FIIs', 'c2', 30]])
+    expect(classWeights([position({ asset_class: 'fii', weight_pct: 30 }), position({ weight_pct: 70 })]).map(c => [c.key, c.label, c.weight])).toEqual([['stock', 'Ações', 70], ['fii', 'FIIs', 30]])
   })
   it('líquido nulo é "antes do imposto"; sem data vai para depois', () => {
     expect(incomeAmounts({ gross_amount: 18.4, net_amount: null })).toEqual({ main: 18.4, beforeTax: null, unknownTax: true })

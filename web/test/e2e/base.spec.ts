@@ -81,8 +81,7 @@ test('endereços antigos levam às telas novas', async ({ page }) => {
   await expect(page).toHaveURL(/\/perfil$/)
 })
 
-test('gráfico troca de cor com o tema sem ser recriado', async ({ page, api }, info) => {
-  test.skip(info.project.name !== 'desktop', 'o botão de tema fica na barra lateral')
+test('gráfico troca de cor com o tema sem ser recriado', async ({ page, api }) => {
   withMarketData(api)
   await signedIn(page)
   await page.emulateMedia({ colorScheme: 'light' })
@@ -92,7 +91,8 @@ test('gráfico troca de cor com o tema sem ser recriado', async ({ page, api }, 
   await canvas.evaluate(el => el.setAttribute('data-antes', ''))
   const light = await canvas.screenshot()
 
-  await page.getByRole('button', { name: 'Tema escuro' }).click()
+  // O tema da conta é o do sistema, que muda com a tela aberta.
+  await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.locator('html')).toHaveClass(/dark/)
   await expect(canvas).toHaveAttribute('data-antes', '')
   await expect.poll(async () => (await canvas.screenshot()).equals(light)).toBe(false)

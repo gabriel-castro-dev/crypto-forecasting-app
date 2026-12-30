@@ -230,7 +230,7 @@ async function skip(key: string) {
 
         <EmptyState
           v-else
-          icon="i-lucide-circle-check"
+          icon="i-ph-check-circle-bold"
           title="Nada para conferir"
           description="Todos os ativos foram reconhecidos e as quantidades batem com o último arquivo de Posição."
           :actions="[{ label: 'Ver carteira', to: '/carteira' }]"

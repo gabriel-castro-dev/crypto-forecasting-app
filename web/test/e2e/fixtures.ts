@@ -46,6 +46,10 @@ export class FakeApi {
       this.saved.push(body)
       return this.preferences = { ...body, email: USER.email }
     },
+    'GET /notifications': { items: [], unread_count: 0, omitted_count: 0, read_rule_changes: [] },
+    'POST /notifications/read': async (route: Route) => {
+      await route.fulfill({ status: 204, headers: CORS })
+    },
     'GET /assets': (_route: Route, url: URL) => {
       const q = (url.searchParams.get('q') ?? '').toLowerCase()
       return ASSETS.filter(asset => `${asset.symbol} ${asset.name}`.toLowerCase().includes(q))

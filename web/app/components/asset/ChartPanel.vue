@@ -183,7 +183,7 @@ const asTable = ref(false)
             >
               <span
                 class="size-3 rounded-[4px]"
-                :class="item.band ? 'inset-ring-2 inset-ring-(--ic-band-edge)' : ''"
+                :class="item.band ? 'inset-ring-2 inset-ring-(--ic-range-edge)' : ''"
                 :style="{ background: item.color }"
                 aria-hidden="true"
               />

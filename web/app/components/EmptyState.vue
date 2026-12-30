@@ -7,17 +7,17 @@ const props = withDefaults(defineProps<{
   description?: string
   icon?: string
   actions?: ButtonProps[]
-}>(), { description: '', icon: 'i-lucide-search', actions: () => [] })
+}>(), { description: '', icon: 'i-ph-magnifying-glass-bold', actions: () => [] })
 </script>
 
 <template>
   <div
-    class="flex min-h-[220px] flex-col items-center justify-center gap-2.5 px-6 py-14 text-center"
+    class="ic-block flex min-h-[220px] flex-col items-center justify-center gap-2.5 px-6 py-12 text-center"
     role="status"
   >
     <UIcon
       :name="props.icon"
-      class="size-5"
+      class="size-7"
       aria-hidden="true"
     />
     <h2 class="ic-h2">

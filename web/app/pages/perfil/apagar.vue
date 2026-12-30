@@ -63,7 +63,7 @@ async function remove() {
         class="justify-self-start"
         color="neutral"
         variant="outline"
-        icon="i-lucide-download"
+        icon="i-ph-download-simple-bold"
         :loading="exporting"
         :label="exporting ? 'Baixando…' : 'Baixar meus dados antes'"
         @click="exportData"

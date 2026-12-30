@@ -76,7 +76,7 @@ watch(phase, (now, _before, onCleanup) => {
       name="unavailable"
     >
       <EmptyState
-        icon="i-lucide-hourglass"
+        icon="i-ph-hourglass-bold"
         :title="props.unavailableTitle"
         description="Estamos preparando esta parte."
       />
