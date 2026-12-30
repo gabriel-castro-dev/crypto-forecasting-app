@@ -6,6 +6,8 @@ from collections.abc import Callable
 from dataclasses import asdict
 from datetime import datetime, timezone
 
+from postgrest.exceptions import APIError
+
 from app.ingestion.b3_daily import ingest_bars, ingest_benchmark
 from app.ingestion.b3_universe import refresh_universe
 from app.ingestion.klines import ingest_klines
@@ -67,10 +69,21 @@ def _run_b3_universe() -> None:
     )
 
 
+def _activate_held_assets() -> None:
+    """Include what people hold in the collection; prices do not stop if this fails."""
+    try:
+        logger.info(
+            "%s ativos de carteiras passam a ter preço.", AssetsRepository().activate_held()
+        )
+    except APIError as error:
+        logger.warning("Ativos de carteiras não incluídos (%s): %s", error.code, error.message)
+
+
 def _run_b3_daily() -> None:
     """Prices first, then benchmarks; one source failing does not stop the others."""
     started_at = datetime.now(timezone.utc)
     problems: list[str] = []
+    _activate_held_assets()
     with build_http_client() as client:
         report = ingest_bars(
             YahooDailyBars(client), AssetsRepository(), DailyBarsRepository(), started_at

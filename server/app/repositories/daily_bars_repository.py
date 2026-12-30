@@ -1,6 +1,7 @@
 """Reads and writes for the daily bars of session-based markets."""
 
 from collections import defaultdict
+from collections.abc import Collection
 from dataclasses import asdict
 from datetime import date
 
@@ -27,6 +28,25 @@ class DailyBarsRepository(BaseRepository):
             day = date.fromisoformat(row["trade_date"])
             closes[row["asset_id"]][day] = (row["close"], row["adj_close"])
         return dict(closes)
+
+    def closes_by_asset(
+        self, asset_ids: Collection[int], start: date
+    ) -> dict[int, list[tuple[date, float, float]]]:
+        """``{asset_id: [(trade_date, close, adj_close), ...]}`` since ``start``, oldest first."""
+        if not asset_ids:
+            return {}
+        data = (
+            self.supabase.rpc(
+                "asset_closes",
+                {"p_asset_ids": sorted(asset_ids), "p_start": start.isoformat()},
+            )
+            .execute()
+            .data
+        )
+        return {
+            int(asset_id): [(date.fromisoformat(day), close, adj) for day, close, adj in bars]
+            for asset_id, bars in data.items()
+        }
 
     def upsert(self, asset_id: int, bars: list[DailyBar], source: str) -> int:
         """Store bars oldest first.
