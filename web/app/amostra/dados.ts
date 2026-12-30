@@ -71,7 +71,7 @@ export const MOVED: { symbol: string, assetClass: WealthClass, value: number, pc
 ]
 
 const notice = (key: string, value: Partial<Notice>): Notice => ({
-  key, kind: 'risk_change', importance: 'high', date: '2026-12-29', title: '', detail: [], target: { screen: 'orders' }, is_read: true, ...value,
+  key, kind: 'risk_change', importance: 'high', date: '2026-12-29', title: '', detail: [], label: 'Risco', target: { screen: 'orders' }, is_read: true, ...value,
 }) as Notice
 
 export const NOTICES: Notice[] = [
