@@ -46,6 +46,18 @@ class DailyBarsRepository(BaseRepository):
         self._upsert_in_batches(self._TABLE, rows, on_conflict="asset_id,trade_date")
         return len(rows)
 
+    def history(self, asset_id: int, start: date) -> list[dict]:
+        """Every bar of one asset since ``start``, oldest first."""
+        return self._fetch_all(
+            lambda: (
+                self.supabase.table(self._TABLE)
+                .select("trade_date,open,high,low,close,adj_close,volume")
+                .eq("asset_id", asset_id)
+                .gte("trade_date", start.isoformat())
+                .order("trade_date")
+            )
+        )
+
     def query(self, asset_id: int, limit: int, start: date | None, end: date | None) -> list[dict]:
         """Bars of one asset, newest first."""
         query = (

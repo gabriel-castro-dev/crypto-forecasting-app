@@ -47,40 +47,63 @@ def build_dataset(history: History) -> pd.DataFrame:
         Columns ``symbol, asset_class, trade_date, session`` (position in the
         calendar), ``FEATURES``, ``base_*`` and ``target_*``.
     """
-    bars = without_unreliable(history.bars)
-    # O calendário vem do Ibovespa: um pregão existe mesmo que algum ativo não tenha barra.
-    sessions_index = history.ibov.index.union(bars["trade_date"].unique())
-    wide = {
-        name: bars.pivot(index="trade_date", columns="symbol", values=name).reindex(sessions_index)
-        for name in ("open", "high", "low", "close", "adj_close", "volume")
-    }
-    traded = wide["adj_close"].notna()
-    price = np.log(wide["adj_close"].ffill(limit=_MAX_GAP))
-    index_price = np.log(history.ibov.reindex(price.index).ffill())
-    returns, index_returns = price.diff(), index_price.diff()
-
+    bars, wide = _by_session(history)
+    price, returns, index_price = _log_prices(wide, history.ibov)
     columns = {
-        **_features(wide, price, returns, index_returns),
+        **_features(wide, price, returns, index_price.diff()),
         **_baselines(price, returns),
         **_targets(price, returns, index_price),
     }
     enough = returns.notna().cumsum() >= MIN_HISTORY
-    sessions, assets = np.nonzero((traded & enough).to_numpy())
+    frame = _stack(columns, wide["adj_close"].notna() & enough)
     asset_class = bars.drop_duplicates("symbol").set_index("symbol")["asset_class"]
-    frame = pd.DataFrame(
-        {
-            "symbol": pd.Categorical.from_codes(assets, price.columns),
-            "trade_date": price.index[sessions],
-            "session": sessions.astype(np.int32),
-        }
-    )
     frame["asset_class"] = pd.Categorical(
         frame["symbol"].astype(str).map(asset_class), categories=["stock", "etf", "fii", "bdr"]
+    )
+    return frame
+
+
+def realized_targets(history: History) -> pd.DataFrame:
+    """Only the ``target_*`` columns, for any asset: what happened after each session.
+
+    Same arithmetic as the training targets, so a published forecast is judged by
+    the measure it was trained for.
+    """
+    _, wide = _by_session(history)
+    return _stack(_targets(*_log_prices(wide, history.ibov)), wide["adj_close"].notna())
+
+
+def _by_session(history: History) -> tuple[pd.DataFrame, dict[str, pd.DataFrame]]:
+    bars = without_unreliable(history.bars)
+    # O calendário vem do Ibovespa: um pregão existe mesmo que algum ativo não tenha barra.
+    sessions = history.ibov.index.union(bars["trade_date"].unique())
+    return bars, {
+        name: bars.pivot(index="trade_date", columns="symbol", values=name).reindex(sessions)
+        for name in ("open", "high", "low", "close", "adj_close", "volume")
+    }
+
+
+def _log_prices(
+    wide: dict[str, pd.DataFrame], ibov: pd.Series
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series]:
+    price = np.log(wide["adj_close"].ffill(limit=_MAX_GAP))
+    return price, price.diff(), np.log(ibov.reindex(price.index).ffill())
+
+
+def _stack(columns: dict[str, pd.DataFrame], wanted: pd.DataFrame) -> pd.DataFrame:
+    """Turn (session x asset) tables into one row per wanted cell."""
+    sessions, assets = np.nonzero(wanted.to_numpy())
+    keys = pd.DataFrame(
+        {
+            "symbol": pd.Categorical.from_codes(assets, wanted.columns),
+            "trade_date": wanted.index[sessions],
+            "session": sessions.astype(np.int32),
+        }
     )
     values = {
         name: table.to_numpy(dtype=np.float32)[sessions, assets] for name, table in columns.items()
     }
-    return pd.concat([frame, pd.DataFrame(values)], axis=1)
+    return pd.concat([keys, pd.DataFrame(values)], axis=1)
 
 
 def _features(
@@ -149,8 +172,9 @@ def _targets(
 ) -> dict[str, pd.DataFrame]:
     targets = {}
     for horizon in HORIZONS:
-        future = price.shift(-horizon) - price
         variance = (returns**2).rolling(horizon).mean().shift(-horizon)
+        # Um buraco no meio do caminho invalida os três alvos, não só a volatilidade.
+        future = (price.shift(-horizon) - price).where(variance.notna())
         targets[f"target_var_{horizon}"] = variance.clip(lower=MIN_VARIANCE)
         targets[f"target_return_{horizon}"] = future
         targets[f"target_relative_{horizon}"] = future.sub(
