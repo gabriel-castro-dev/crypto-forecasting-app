@@ -41,7 +41,9 @@ def load_cdi() -> pd.Series:
     return np.log1p(rates / 100)
 
 
-def add_window(frame: pd.DataFrame, price: pd.DataFrame, horizon: int, window: int) -> np.ndarray:
+def window_quantiles(
+    frame: pd.DataFrame, price: pd.DataFrame, horizon: int, window: int
+) -> np.ndarray:
     past = (price - price.shift(horizon)).rolling(window, min_periods=126)
     place = frame["session"].to_numpy(), price.columns.get_indexer(frame["symbol"].astype(str))
     return np.column_stack([past.quantile(q).to_numpy()[place] for q in QUANTILES])
@@ -50,11 +52,12 @@ def add_window(frame: pd.DataFrame, price: pd.DataFrame, horizon: int, window: i
 def methods(folds: list, price: pd.DataFrame, horizon: int) -> tuple[pd.DataFrame, dict]:
     """Rows judged in every fold and, for each method, its three quantiles."""
     frame = pd.concat([test.assign(fold=i + 1) for i, (_, test) in enumerate(folds)])
-    current = frame[b3.quantile_columns(horizon)].to_numpy(float)
+    # Calculado aqui porque a coluna da baseline já é a do método adotado.
+    current = window_quantiles(frame, price, horizon, QUANTILE_WINDOW)
     centered = current - current[:, [1]]
     ranges = {
         _CURRENT: current,
-        **{f"janela_{w}": add_window(frame, price, horizon, w) for w in _WINDOWS},
+        **{f"janela_{w}": window_quantiles(frame, price, horizon, w) for w in _WINDOWS},
         "centro_zero": centered,
         "centro_cdi": centered + frame["cdi"].to_numpy()[:, None] * horizon,
     }

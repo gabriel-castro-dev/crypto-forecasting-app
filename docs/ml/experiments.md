@@ -329,3 +329,117 @@ Dados, exclusões, folds (6 de 252 sessões) e embargo do ciclo B3-1. Todos os m
 ### Antes de abrir o período final
 
 Escrito depois dos folds e antes de abrir. Em 63 sessões o `atual` falha: 12,6% abaixo no conjunto e 15,0% em `subiu`. Passam nas condições `centro_zero` e `centro_cdi`. O protocolo não dizia como desempatar os dois centros; vale o mais simples, que também é o único a cumprir o limite nas carteiras de FIIs: **`centro_zero`**. Só ele e o `atual` são medidos no período final. Ele é descartado, e o `atual` fica, se em 63 sessões tiver mais de 12,5% abaixo ou pinball mais de 2% pior que o `atual`.
+
+### De onde veio o +0,3%
+
+WRLD11 até 30/12/2026, retorno em 63 sessões, percentis 10 / 50 / 90. O papel não paga proventos: preço ajustado e fechamento são iguais, então não há erro de ajuste.
+
+| Janela | Percentis |
+|---|---|
+| 252 | −3,6 / +3,5 / +8,9% |
+| 504 | −5,4 / +3,7 / +9,5% |
+| **756 (em uso)** | **−2,5 / +5,3 / +12,8%** |
+| 1260 | −8,9 / +3,4 / +11,8% |
+
+O ativo caiu 25% em 2022 (−0,286 em log), fora da janela, e subiu nos quatro anos seguintes. Com 35% nele: 0,35 × (−2,5%) = −0,9%. Os 43% de renda fixa a 11% ao ano somam +1,1%. Total, +0,3%. A conta de `projection.py` está certa; o problema é o meio de cada ativo, que repete a alta passada.
+
+### Folds de desenvolvimento, 63 sessões
+
+165.745 linhas, 1.512 pregões. Todas as tentativas.
+
+| Método | Abaixo (10%) | Acima (10%) | Cobertura | Pinball vs. atual | Abaixo em `subiu` | Cobertura em `subiu` |
+|---|---|---|---|---|---|---|
+| `atual` | 12,6% [7,7; 18,6] | 10,8% | 76,6% | | 15,0% [9,6; 21,2] | 76,6% |
+| `janela_252` | 17,3% | 15,2% | 67,5% | +9,7% | 25,1% | 67,3% |
+| `janela_504` | 12,1% | 11,8% | 76,2% | +2,8% | 16,4% | 75,6% |
+| `janela_1260` | 13,4% | 9,7% | 76,9% | 0,0% | 15,3% | 76,7% |
+| **`centro_zero`** | 9,0% [4,8; 14,4] | 15,6% | 75,4% | −2,3% | 9,0% [4,6; 14,7] | 75,5% |
+| `centro_cdi` | 11,1% | 12,2% | 76,7% | −3,2% | 10,9% | 76,3% |
+| `escala_ewma` | 12,1% | 8,0% | 79,9% | −2,6% | 12,7% | 78,3% |
+
+Abaixo do limite, por fold. Os folds 1 (05/2019 a 05/2020, com a queda da pandemia) e 3 (06/2021 a 06/2022) são os de queda:
+
+| Método | 1 | 2 | 3 | 4 | 5 | 6 | `bolsa_em_queda` | `queda_depois` |
+|---|---|---|---|---|---|---|---|---|
+| `atual` | 21,9 | 6,6 | 21,1 | 6,7 | 5,7 | 13,4 | 7,6 | 22,8 |
+| `janela_252` | 26,4 | 7,3 | 27,3 | 8,9 | 12,8 | 21,1 | 8,7 | 29,9 |
+| `janela_504` | 21,9 | 4,5 | 15,0 | 8,4 | 5,8 | 16,8 | 7,6 | 21,2 |
+| `janela_1260` | 22,1 | 9,0 | 24,0 | 8,2 | 4,9 | 12,2 | 8,7 | 24,2 |
+| **`centro_zero`** | 18,5 | 1,8 | 12,7 | 5,4 | 4,4 | 11,2 | 5,0 | 17,4 |
+| `centro_cdi` | 18,9 | 2,0 | 15,1 | 7,4 | 7,6 | 15,8 | 6,3 | 21,0 |
+| `escala_ewma` | 20,1 | 1,4 | 23,6 | 7,0 | 6,6 | 14,0 | 6,5 | 23,6 |
+
+Acima do limite, por fold:
+
+| Método | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| `atual` | 18,4 | 7,4 | 2,9 | 16,8 | 7,4 | 11,9 |
+| `janela_252` | 21,0 | 7,8 | 8,3 | 25,3 | 8,3 | 20,5 |
+| `janela_504` | 18,7 | 7,7 | 3,6 | 21,0 | 8,1 | 11,8 |
+| `janela_1260` | 16,4 | 6,9 | 3,2 | 15,2 | 5,5 | 10,9 |
+| **`centro_zero`** | 28,2 | 14,6 | 6,3 | 18,3 | 11,1 | 15,3 |
+| `centro_cdi` | 25,8 | 14,0 | 4,8 | 12,7 | 6,2 | 9,7 |
+| `escala_ewma` | 10,2 | 4,4 | 3,4 | 11,9 | 9,9 | 8,2 |
+
+Por classe, abaixo / cobertura: ações 12,1 / 77,6 → 9,3 / 77,3; ETFs 9,3 / 82,4 → 5,9 / 76,4; FIIs 12,7 / 71,9 → 6,2 / 67,3; BDRs 13,3 / 72,7 → 7,2 / 66,7 (`atual` → `centro_zero`).
+
+Horizontes curtos, abaixo / cobertura / pinball vs. atual:
+
+| Método | 5 sessões | 21 sessões |
+|---|---|---|
+| `atual` | 10,4 / 79,7 | 11,2 / 78,5 |
+| `janela_252` | 10,7 / 78,7 / +0,3% | 12,7 / 75,1 / +3,4% |
+| `janela_504` | 10,4 / 79,5 / +0,0% | 11,5 / 77,8 / +0,6% |
+| `janela_1260` | 10,7 / 79,5 / +0,1% | 11,6 / 79,0 / −0,1% |
+| **`centro_zero`** | 9,2 / 79,5 / −0,2% | 8,6 / 78,4 / −0,8% |
+| `centro_cdi` | 9,9 / 79,6 / −0,2% | 10,0 / 78,7 / −1,1% |
+| `escala_ewma` | 11,2 / 79,4 / −1,7% | 11,3 / 79,9 / −1,2% |
+
+**Carteiras** com preços reais, 63 sessões, abaixo / cobertura:
+
+| Método | 8 ações (72 datas) | 5 FIIs (29 datas) |
+|---|---|---|
+| `atual` | 9,5 / 83,1 | 15,0 / 65,7 |
+| `janela_252` | 13,8 / 74,4 | 21,9 / 53,4 |
+| `janela_504` | 9,2 / 82,5 | 15,0 / 65,7 |
+| `janela_1260` | 10,8 / 83,2 | 15,0 / 65,7 |
+| **`centro_zero`** | 7,9 / 80,2 | 9,5 / 62,4 |
+| `centro_cdi` | 9,5 / 81,1 | 16,2 / 69,5 |
+| `escala_ewma` | 12,6 / 83,7 | 10,5 / 72,9 |
+
+A combinação de `projection.py` não estraga o lado de baixo e não mudou.
+
+### Período final, aberto uma vez (63 sessões)
+
+| Método | Abaixo | Acima | Cobertura | Pinball | Abaixo em `subiu` | 8 ações, abaixo | 5 FIIs, abaixo |
+|---|---|---|---|---|---|---|---|
+| `atual` | 17,7% [12,7; 22,5] | 10,8% | 71,6% | 4,34 | 18,8% | 9,2% | 14,6% |
+| `centro_zero` | 11,1% [8,4; 13,7] | 16,3% | 72,6% | 4,17 | 9,5% | 5,0% | 4,2% |
+
+Em 5 sessões, 12,7% → 11,4% abaixo; em 21, 13,3% → 10,7%; pinball igual. `centro_zero` cumpre as duas condições e **foi adotado**.
+
+### O que muda
+
+- A faixa histórica mantém janela, mínimo e largura (em log), e passa a ficar em volta do preço de hoje. O "meio" de cada ativo é zero: o app não promete alta nem queda. No total da carteira, o meio é só o rendimento da renda fixa.
+- Vale nos três prazos e também para ativos fora do universo. `range_model` passa de `historical` para `historical-centered`. O que já foi publicado não muda, e o placar soma os dois métodos.
+- A mesma faixa é a baseline do próximo ciclo. O número de B3-1 usa a antiga.
+
+### Leitura honesta
+
+- A falha é pequena no conjunto (12,6%, só 0,1 ponto além do limite) e clara em quem subiu (15,0%). Nos folds, o intervalo de 95% de ambos inclui 10%; no período final, não.
+- O preço da troca é errar mais para cima: 15,6% dos casos ficam acima do limite superior. Em FIIs e BDRs a cobertura dos folds cai para cerca de 67%, porque a largura histórica já era estreita. Quem quiser corrigir isso precisa mexer na largura, em outro ciclo.
+- Em queda forte, nenhuma alternativa cobre 80%: no fold de 2020, 18,5% ficam abaixo mesmo com `centro_zero`.
+- `centro_cdi` também passou nas condições por ativo, com pinball um pouco melhor. O desempate não estava escrito antes de medir.
+- O período final de 2025/26 está **gasto para a faixa**. Segue fechado para volatilidade e força relativa.
+- O universo só tem sobreviventes, o que torna o lado de baixo real provavelmente pior que o medido.
+
+### Fontes
+
+| Fonte | Achado | Uso |
+|---|---|---|
+| [Boudoukh, Israel e Richardson](https://ideas.repec.org/a/taf/ufajxx/v75y2019i1p17-30.html) (Financial Analysts Journal, 2019; resumo) | Retornos sobrepostos de prazo longo acrescentam pouca informação; a amostra efetiva é pequena. | 756 sessões são 12 períodos de 63. Intervalos por blocos. |
+| [Chudý, Karmakar e Wu](https://arxiv.org/pdf/2002.05384) (Empirical Economics, 2020; texto parcial) | Intervalos por quantis perdem cobertura quando o prazo cresce em relação à amostra. | Esperar cobertura abaixo de 80% em 63 sessões e medir cada lado. |
+| [Merton](https://www.nber.org/papers/w0444) (J. of Financial Economics, 1980; resumo) | Estimar o retorno esperado por retornos passados é difícil e pede restrições. | Testar centros que não dependem da média passada. |
+| [Pástor e Stambaugh](https://www.nber.org/system/files/working_papers/w14757/w14757.pdf) (J. of Finance, 2012; resumo) | A incerteza sobre o retorno esperado aumenta o risco visto por quem investe a prazo longo. | O mesmo. |
+
+Reproduzir, em `server/`: `uv run --group ml python -m scripts.b3_range_study`.
