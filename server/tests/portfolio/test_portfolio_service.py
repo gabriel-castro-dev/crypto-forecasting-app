@@ -3,13 +3,15 @@
 from dataclasses import replace
 from datetime import date, datetime, timezone
 from decimal import Decimal as D
+from uuid import UUID
 
 import pytest
 from b3_files import movements, position, trade
+from postgrest.exceptions import APIError
 from test_income import payout
 
 from app.portfolio.models import Transaction, TransactionKind, TransactionSource
-from app.schemas.portfolio import ResolutionIn, TransactionIn
+from app.schemas.portfolio import NewTransactionIn, ResolutionIn, TransactionIn
 from app.services.asset_forecasts import AssetForecasts
 from app.services.portfolio_import_service import PortfolioImportService, UploadedFile
 from app.services.portfolio_service import NotFoundError, PortfolioError, PortfolioService
@@ -361,7 +363,7 @@ def test_one_bad_file_refuses_the_import_and_shows_in_the_preview():
 
 
 def entry(kind, quantity, price=None, day=None, symbol="WEGE3"):
-    return TransactionIn(
+    return NewTransactionIn(
         symbol=symbol,
         kind=kind,
         quantity=quantity,
@@ -386,6 +388,48 @@ def test_manual_entries():
     ):
         with pytest.raises(PortfolioError, match=message):
             service(book).add("p", wrong)
+
+
+def sent(key=1, **changes):
+    values = {"symbol": "WEGE3", "kind": "sell", "quantity": 150, "price": "44"} | changes
+    return NewTransactionIn(idempotency_key=UUID(int=key), **values)
+
+
+def test_entry_sent_again_is_stored_once():
+    """A resposta se perdeu e a pessoa tocou em Salvar de novo."""
+    book = FakePortfolios(buy(1, 22, "200", "40"))
+    first = service(book).add("p", sent())
+    # Depois da primeira venda sobram 50: conferir de novo recusaria a repetição.
+    assert service(book).add("p", sent(price="44.00")).id == first.id
+    assert len(book.rows) == 2
+    for other in ({"quantity": 10}, {"kind": "buy"}, {"trade_date": date(2026, 12, 29)}):
+        with pytest.raises(PortfolioError, match="já foi usada em outro lançamento"):
+            service(book).add("p", sent(**other))
+    service(book).add("p", sent(key=2, quantity=50))
+    assert len(book.rows) == 3
+
+
+def test_same_entry_sent_twice_at_the_same_time():
+    """Os dois envios leem a carteira antes de qualquer um gravar."""
+
+    class Racing(FakePortfolios):
+        def add_transaction(self, portfolio_id, transaction):
+            if any(t.idempotency_key == transaction.idempotency_key for t in self.rows):
+                raise APIError({"code": "23505", "message": "duplicate key"})
+            super().add_transaction(portfolio_id, transaction)
+            return super().add_transaction(portfolio_id, transaction)
+
+        def transactions(self, _portfolio_id):
+            self.reads = getattr(self, "reads", 0) + 1
+            return self.rows[:1] if self.reads == 1 else list(self.rows)
+
+    for payload in (sent(kind="buy"), sent()):
+        book = FakePortfolios(buy(1, 22, "200", "40"))
+        first = service(book).add("p", payload)
+        racing = Racing()
+        racing.rows = book.rows
+        assert service(racing).add("p", payload).id == first.id
+        assert len(book.rows) == 2
 
 
 def test_past_sale_cannot_leave_later_ones_without_units():

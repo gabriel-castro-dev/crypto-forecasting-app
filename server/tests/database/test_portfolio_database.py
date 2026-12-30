@@ -1,7 +1,10 @@
 """Isolation between people, limits and account deletion, against a real Postgres."""
 
 import json
+import uuid
+from dataclasses import replace
 from datetime import date
+from decimal import Decimal
 
 import pytest
 from b3_files import movements, position, trade
@@ -10,6 +13,7 @@ from postgrest.exceptions import APIError
 from app.portfolio.b3_statement import read_statement
 from app.portfolio.importing import plan_import
 from app.portfolio.ledger import positions_at
+from app.portfolio.models import Transaction, TransactionKind
 from app.repositories.portfolio_repository import PortfolioRepository
 
 TODAY = date(2026, 12, 30)
@@ -91,6 +95,26 @@ def test_same_import_sent_twice_writes_once(ana):
     # Os dois cliques calcularam a prévia antes de qualquer um gravar.
     second = ana.repo.save_import(ana.portfolio, ana.plan, rejected=0)
     assert second["imported"] == 0
+
+
+def test_key_of_an_entry_is_unique_in_the_portfolio(ana, bruno, assets):
+    entry = Transaction(
+        asset_id=assets["WEGE3"],
+        kind=TransactionKind.BUY,
+        trade_date=date(2026, 12, 1),
+        quantity=Decimal(10),
+        price=Decimal(30),
+        idempotency_key=str(uuid.uuid4()),
+    )
+    stored = ana.repo.add_transaction(ana.portfolio, entry)
+    assert stored.idempotency_key == entry.idempotency_key
+    with pytest.raises(APIError) as repeated:
+        ana.repo.add_transaction(ana.portfolio, entry)
+    assert repeated.value.code == "23505"
+    # A chave de uma pessoa não atrapalha a de outra, e lançamento sem chave repete à vontade.
+    bruno.repo.add_transaction(bruno.portfolio, entry)
+    for _ in range(2):
+        ana.repo.add_transaction(ana.portfolio, replace(entry, idempotency_key=None))
 
 
 def test_creating_a_portfolio_twice_gives_the_same_one(ana):
