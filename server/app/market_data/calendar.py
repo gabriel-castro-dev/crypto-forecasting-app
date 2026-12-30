@@ -1,10 +1,12 @@
-"""B3 trading sessions."""
+"""Trading sessions: B3 has a calendar; in crypto every UTC day is a session."""
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from functools import lru_cache
 
 import exchange_calendars
 import pandas as pd
+
+from app.market_data.models import Market
 
 HISTORY_START = date(2016, 1, 1)
 # O leilão de fechamento e a fonte demoram a publicar o preço final.
@@ -12,9 +14,13 @@ _SETTLEMENT = timedelta(minutes=30)
 
 
 @lru_cache(maxsize=1)
+def _calendar() -> exchange_calendars.ExchangeCalendar:
+    return exchange_calendars.get_calendar("BVMF", start=HISTORY_START.isoformat())
+
+
 def _closes() -> pd.Series:
     """Closing instant (UTC) of each session, indexed by session date."""
-    return exchange_calendars.get_calendar("BVMF", start=HISTORY_START.isoformat()).closes
+    return _calendar().closes
 
 
 def closed_sessions(now: datetime) -> list[date]:
@@ -27,6 +33,33 @@ def session_after(day: date, count: int) -> date:
     """The ``count``-th session after the session ``day``, holidays included in the skip."""
     sessions = _closes().index
     return sessions[sessions.get_loc(pd.Timestamp(day)) + count].date()
+
+
+def opening(market: Market, day: date) -> datetime:
+    """Instant (UTC) at which the session ``day`` opens."""
+    if market is Market.CRYPTO:
+        return datetime.combine(day, time.min, timezone.utc)
+    return _calendar().opens[pd.Timestamp(day)].to_pydatetime()
+
+
+def next_session(market: Market, moment: datetime) -> date:
+    """First session that opens after ``moment``: its price is still unknown to everyone."""
+    if market is Market.CRYPTO:
+        return moment.astimezone(timezone.utc).date() + timedelta(days=1)
+    opens = _calendar().opens
+    return opens.index[opens.searchsorted(pd.Timestamp(moment), side="right")].date()
+
+
+def last_session(market: Market, until: date, opened_by: datetime | None = None) -> date | None:
+    """Last session up to ``until`` and, when given, already open at ``opened_by``."""
+    if market is Market.CRYPTO:
+        opened_on = opened_by and opened_by.astimezone(timezone.utc).date()
+        return min(until, opened_on or until)
+    opens = _calendar().opens
+    opens = opens[opens.index <= pd.Timestamp(until)]
+    if opened_by is not None:
+        opens = opens[opens <= pd.Timestamp(opened_by)]
+    return opens.index[-1].date() if len(opens) else None
 
 
 # A B3 liquida ações, FIIs, ETFs e BDRs em D+2 desde 27/05/2019; antes era D+3. A mudança

@@ -7,7 +7,7 @@ adapter in ``providers/`` and changing where it is built in ``jobs.py``.
 from datetime import date
 from typing import Protocol
 
-from app.market_data.models import BenchmarkPoint, DailyBar, ListedAsset
+from app.market_data.models import BenchmarkPoint, DailyBar, ListedAsset, Split
 
 
 class DailyBarsProvider(Protocol):
@@ -15,6 +15,12 @@ class DailyBarsProvider(Protocol):
 
     def fetch_bars(self, symbol: str, start: date) -> list[DailyBar]:
         """Bars from ``start`` until now, oldest first."""
+        ...
+
+
+class SplitsProvider(Protocol):
+    def fetch_splits(self, symbol: str, start: date) -> list[Split]:
+        """Splits, reverse splits and free shares with ex-date from ``start`` on."""
         ...
 
 

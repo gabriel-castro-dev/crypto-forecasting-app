@@ -95,6 +95,23 @@ class YahooTests(unittest.TestCase):
         with self.assertRaises(MarketDataError):
             YahooDailyBars(client).fetch_bars("PETR4", date(2026, 12, 1))
 
+    def test_splits(self):
+        def answer(result):
+            handler = lambda _: httpx.Response(200, json={"chart": {"result": [result]}})  # noqa: E731
+            return YahooDailyBars(_client(handler)).fetch_splits("BBAS3", date(2026, 12, 1))
+
+        def event(day, numerator, denominator):
+            return {"date": _moment(day, 13), "numerator": numerator, "denominator": denominator}
+
+        later, first = date(2026, 12, 23), date(2026, 12, 22)
+        splits = answer({"events": {"splits": {"b": event(later, 1, 10), "a": event(first, 2, 1)}}})
+        self.assertEqual(
+            [(s.ex_date, float(s.ratio)) for s in splits], [(first, 2.0), (later, 0.1)]
+        )
+        self.assertEqual(answer({"timestamp": []}), [])
+        with self.assertRaises(MarketDataError):
+            answer({"events": {"splits": {"a": {"date": 1}}}})
+
 
 class BcbTests(unittest.TestCase):
     def test_long_period_is_split_into_windows_the_api_accepts(self):

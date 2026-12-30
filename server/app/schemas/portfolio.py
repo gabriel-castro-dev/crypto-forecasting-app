@@ -84,7 +84,7 @@ class TransactionOut(BaseModel):
     price: Optional[float] = None
     costs: float
     amount: Optional[float] = None
-    source: Literal["manual", "b3_movements", "b3_position", "order"]
+    source: Literal["manual", "b3_movements", "b3_position", "order", "simulation"]
 
 
 class UnrecognizedOut(BaseModel):
