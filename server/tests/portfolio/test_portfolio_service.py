@@ -86,7 +86,7 @@ class FakePortfolios:
     def update_transaction(self, _portfolio_id, transaction):
         self.rows = [transaction if t.id == transaction.id else t for t in self.rows]
 
-    def save_import(self, _portfolio_id, plan, rejected):
+    def save_import(self, _portfolio_id, plan, rejected, funds=None):
         batch = f"b{len(self.batches)}"
         for row in [*plan.new, *plan.pending]:
             self.add_transaction("p", row)
@@ -102,7 +102,8 @@ class FakePortfolios:
             {"asset_id": plan.assets.get(symbol), "quantity": quantity}
             for symbol, quantity in plan.holdings.items()
         ]
-        return {"batch_id": batch, "imported": len(plan.new) + len(plan.pending)}
+        saved = {"batch_id": batch, "imported": len(plan.new) + len(plan.pending)}
+        return saved | ({"funds": 2} if funds else {})
 
     def resolve_symbols(self, _portfolio_id, chosen):
         before = self.rows
@@ -734,10 +735,8 @@ def test_import_of_shares_works_before_the_fixed_income_migration():
 def test_statement_of_funds_goes_with_the_spreadsheet_in_one_import():
     portfolios, funds = FakePortfolios(), MagicMock()
     funds.describe_import.return_value = []
-    funds.save_import.side_effect = lambda _id, _plan, _rejected, batch: {
-        "batch_id": batch or "so-fundos",
-        "imported": 2,
-    }
+    funds.plan_import.return_value.plan.is_empty = False
+    funds.save_import.return_value = {"batch_id": "so-fundos", "imported": 2}
     service_ = importer(portfolios, funds=funds)
     pdf = UploadedFile("extrato.PDF", statement((FUND, STOCK_ROWS)))
     sheet = UploadedFile("mov.xlsx", movements(trade("11/12/2026", "WEGE3", 20, 45.8)))
@@ -747,13 +746,21 @@ def test_statement_of_funds_goes_with_the_spreadsheet_in_one_import():
     assert (result.batch_id, result.imported, result.fund_movements) == ("so-fundos", 0, 2)
     result = service_.run("p", [pdf, sheet], [])
     assert (result.imported, result.fund_movements) == (1, 2)
-    assert funds.save_import.call_args.args[3] == result.batch_id != "so-fundos"
+    funds.save_import.assert_called_once()  # com a planilha, os dois vão na mesma chamada
 
-    # Tabelas de fundos ainda ausentes: a planilha sozinha segue, e com PDF nada é gravado.
+
+def test_import_works_before_the_funds_migration():
+    funds = MagicMock()
     funds.plan_import.side_effect = APIError({"code": "PGRST205"})
-    before = len(portfolios.transactions("p"))
-    other = UploadedFile("mov.xlsx", movements(trade("12/12/2026", "WEGE3", 20, 45.8)))
-    with pytest.raises(APIError):
-        service_.run("p", [pdf, other], [])
-    assert len(portfolios.transactions("p")) == before
-    assert service_.run("p", [other], []).imported == 1
+    portfolios = FakePortfolios()
+    service_ = importer(portfolios, funds=funds)
+    pdf = UploadedFile("extrato.pdf", statement((FUND, STOCK_ROWS)))
+    sheet = UploadedFile("mov.xlsx", movements(trade("11/12/2026", "WEGE3", 20, 45.8)))
+
+    preview = service_.preview("p", [pdf, sheet], [])
+    assert (preview.new, preview.funds) == (1, [])
+    assert "ainda não recebe extrato de fundos" in preview.files[0].error
+    with pytest.raises(PortfolioError, match="ainda não recebe"):
+        service_.run("p", [pdf, sheet], [])
+    assert portfolios.transactions("p") == []
+    assert service_.run("p", [sheet], []).imported == 1

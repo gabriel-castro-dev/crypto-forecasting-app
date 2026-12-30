@@ -15,7 +15,7 @@ from app.portfolio.fund_import import plan_fund_import
 from app.portfolio.funds import FundMovement, FundMovementKind
 from app.portfolio.inter_funds import read_fund_statement
 from app.repositories.fund_quotes_repository import FundQuotesRepository
-from app.repositories.funds_repository import FundsRepository
+from app.repositories.funds_repository import FundsRepository, imported_funds
 from app.repositories.portfolio_repository import PortfolioRepository
 
 TODAY = date(2026, 4, 2)
@@ -45,14 +45,14 @@ class Person:
         self.repo = FundsRepository(supabase=self.client)
         self.portfolio = self.portfolios.get_or_create("Minha carteira", "real")["id"]
 
-    def upload(self, batch_id=None):
+    def upload(self):
         plan = plan_fund_import(
             [read_fund_statement("x.pdf", PDF, TODAY)],
             self.repo.movements(self.portfolio),
             self.repo.balances(self.portfolio),
             {FUND: CNPJ},
         )
-        return plan, self.repo.save_import(self.portfolio, plan, 1, batch_id)
+        return plan, self.repo.save_import(self.portfolio, plan, 1)
 
 
 @pytest.fixture
@@ -103,7 +103,7 @@ def test_import_again_adds_nothing_and_undo_removes_everything(ana):
     )
     assert again.is_empty and again.existing == 2
     # Dois cliques calcularam a prévia antes de qualquer um gravar.
-    assert ana.repo.save_import(ana.portfolio, ana.plan, 0, None)["imported"] == 0
+    assert ana.repo.save_import(ana.portfolio, ana.plan, 0)["imported"] == 0
     for batch in ana.portfolios.imports(ana.portfolio):
         assert ana.portfolios.delete_import(ana.portfolio, batch["id"])
     assert ana.repo.movements(ana.portfolio) == ana.repo.balances(ana.portfolio) == []
@@ -136,8 +136,9 @@ def test_nobody_sees_or_changes_what_belongs_to_someone_else(ana, bruno):
         (ana.portfolio, ana.saved["batch_id"]),
         (bruno.portfolio, ana.saved["batch_id"]),
     ):
+        arguments = {"p_portfolio_id": portfolio, "p_batch_id": batch, "p_rejected": 0}
         with pytest.raises(APIError):
-            bruno.repo.save_import(portfolio, ana.plan, 0, batch)
+            bruno.client.rpc("import_funds", arguments | imported_funds(ana.plan)).execute()
     with pytest.raises(APIError) as error:
         bruno.repo.add(ana.portfolio, typed(), None)
     assert error.value.code == "23503"
@@ -158,7 +159,7 @@ def test_visitors_and_jobs(database, ana):
         for table in TABLES:
             refused(client.table(table).select("*"), "42501")
         with pytest.raises(APIError) as error:
-            FundsRepository(supabase=client).save_import(ana.portfolio, ana.plan, 0, None)
+            FundsRepository(supabase=client).save_import(ana.portfolio, ana.plan, 0)
         assert error.value.code == "42501"
     for table in ("investment_funds", "fund_quotes"):
         refused(database.client("anon").table(table).select("*"), "42501")

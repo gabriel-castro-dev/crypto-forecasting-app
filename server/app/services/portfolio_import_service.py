@@ -20,7 +20,7 @@ from app.repositories.fixed_income_repository import FixedIncomeRepository
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.schemas import portfolio as out
 from app.schemas.funds import FundChoiceIn
-from app.services.funds_service import FundsService
+from app.services.funds_service import FundImport, FundsService
 from app.services.portfolio_service import (
     PortfolioError,
     PortfolioService,
@@ -31,6 +31,11 @@ _BRASILIA = timezone(timedelta(hours=-3))
 # Abrir uma planilha usa dezenas de MB e o servidor gratuito tem 512: uma por vez.
 _reading = threading.Lock()
 _NO_FIXED_INCOME = "Renda fixa: ainda não disponível no app. Importe o arquivo de novo mais tarde"
+
+_NO_FUNDS = (
+    "O app ainda não recebe extrato de fundos. O problema não é o seu arquivo: envie-o de novo "
+    "mais tarde."
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,10 +74,7 @@ class PortfolioImportService:
         reports, statements, fund_statements = self._read(files, papers is not None)
         chosen = self._service.chosen_assets(resolutions)
         plan = self._plan(portfolio_id, statements, chosen, papers)
-        # Sem extrato de fundos, nada consulta as tabelas deles, que podem ainda não existir.
-        funds = fund_statements and self._funds.describe_import(
-            self._funds.plan_import(portfolio_id, fund_statements, fund_choices)
-        )
+        funds = self._plan_funds(portfolio_id, reports, fund_statements, fund_choices)
         symbols = {
             row["id"]: row["symbol"] for row in self._assets.find_by_ids(set(plan.assets.values()))
         }
@@ -95,7 +97,7 @@ class PortfolioImportService:
             ],
             unrecognized_symbols=unrecognized_rows(plan.unknown),
             fixed_income=_fixed_income_preview(plan),
-            funds=funds,
+            funds=self._funds.describe_import(funds) if funds else [],
         )
 
     def run(
@@ -113,23 +115,23 @@ class PortfolioImportService:
         self._service.require_real(portfolio_id)
         papers = self._paper_movements(portfolio_id)
         reports, statements, fund_statements = self._read(files, papers is not None)
+        funds = self._plan_funds(portfolio_id, reports, fund_statements, fund_choices)
         refused = next((report.error for report in reports if report.error), None)
         if refused:
             raise PortfolioError(refused)
         chosen = self._service.chosen_assets(resolutions)
         plan = self._plan(portfolio_id, statements, chosen, papers)
-        # Antes de gravar a planilha: se os fundos falharem aqui, nada entra pela metade.
-        funds = fund_statements and self._funds.plan_import(
-            portfolio_id, fund_statements, fund_choices
-        )
         rejected = sum(len(report.rejected) for report in reports)
+        has_funds = funds is not None and not funds.plan.is_empty
+        # Uma chamada só, que é uma transação: ou entra tudo, ou não entra nada.
         saved = {"batch_id": None, "imported": 0}
         if not plan.is_empty:
-            saved = self._portfolios.save_import(portfolio_id, plan, rejected)
-        fund_movements = 0
-        if funds:
-            stored = self._funds.save_import(portfolio_id, funds, rejected, saved["batch_id"])
-            saved["batch_id"], fund_movements = stored["batch_id"], stored["imported"]
+            saved = self._portfolios.save_import(
+                portfolio_id, plan, rejected, funds.plan if has_funds else None
+            )
+        elif has_funds:
+            stored = self._funds.save_import(portfolio_id, funds, rejected)
+            saved |= {"batch_id": stored["batch_id"], "funds": stored["imported"]}
         # A resposta vale também para o que ficou esperando de importações anteriores.
         self._portfolios.resolve_symbols(portfolio_id, chosen)
         return out.ImportResultOut(
@@ -139,7 +141,7 @@ class PortfolioImportService:
             existing=plan.existing,
             unrecognized=len(plan.pending),
             rejected=rejected,
-            fund_movements=fund_movements,
+            fund_movements=saved.get("funds", 0),
         )
 
     def _paper_movements(self, portfolio_id: str) -> list[PaperMovement] | None:
@@ -150,6 +152,27 @@ class PortfolioImportService:
             if not is_missing_table(error):
                 raise
             return None
+
+    def _plan_funds(
+        self,
+        portfolio_id: str,
+        reports: list[out.ImportFileOut],
+        statements: list[FundStatement],
+        choices: Sequence[FundChoiceIn],
+    ) -> FundImport | None:
+        """``None`` without statements. While the migration of funds is not applied, their
+        files are refused in ``reports``, and the other files can go without them."""
+        if not statements:
+            return None
+        try:
+            return self._funds.plan_import(portfolio_id, statements, choices)
+        except APIError as error:
+            if not is_missing_table(error):
+                raise
+        for report in reports:
+            if report.report_type == "funds":
+                report.error = _NO_FUNDS
+        return None
 
     def _plan(
         self,

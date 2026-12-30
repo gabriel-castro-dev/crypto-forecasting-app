@@ -76,6 +76,14 @@ class Database:
         return sub, self.client("authenticated", sub)
 
 
+@pytest.fixture(autouse=True)
+def no_market_source(monkeypatch):
+    """Assets without stored prices would be read from the real source."""
+    from app.market_data.providers.yahoo import YahooQuotes
+
+    monkeypatch.setattr(YahooQuotes, "fetch_past_closes", lambda _self, _symbols: {})
+
+
 @pytest.fixture(scope="session")
 def database():
     suffix = uuid.uuid4().hex[:8]

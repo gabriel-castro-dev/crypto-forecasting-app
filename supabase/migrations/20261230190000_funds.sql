@@ -197,7 +197,27 @@ begin
     return jsonb_build_object('batch_id', batch, 'imported', imported);
 end $$;
 
--- 9. Fundos que alguém tem, para o job saber que cotas buscar. Não diz quem nem quanto.
+-- 9. Planilha da B3 e extrato de fundos enviados juntos: uma transação para os três livros
+--    (bolsa, renda fixa e fundos), para nada ficar pela metade.
+create function public.import_statements(
+    p_portfolio_id uuid, p_batch jsonb, p_transactions jsonb, p_matches jsonb, p_snapshot jsonb,
+    p_fixed_income jsonb, p_movements jsonb, p_balances jsonb, p_superseded uuid[]
+) returns jsonb
+language plpgsql security invoker set search_path = '' as $$
+declare
+    result jsonb;
+    funds  jsonb;
+begin
+    result := public.import_b3_reports(
+        p_portfolio_id, p_batch, p_transactions, p_matches, p_snapshot, p_fixed_income
+    );
+    funds := public.import_funds(
+        p_portfolio_id, (result ->> 'batch_id')::uuid, 0, p_movements, p_balances, p_superseded
+    );
+    return result || jsonb_build_object('funds', funds -> 'imported');
+end $$;
+
+-- 10. Fundos que alguém tem, para o job saber que cotas buscar. Não diz quem nem quanto.
 --    O teto impede que uma conta sozinha encha o banco de cotas; os mais comuns vêm primeiro.
 create function public.held_funds() returns table (cnpj text, first_day date)
 language sql stable security definer set search_path = '' as $$
@@ -215,8 +235,10 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 revoke all on function public.held_funds(),
-    public.import_funds(uuid, uuid, integer, jsonb, jsonb, uuid[])
+    public.import_funds(uuid, uuid, integer, jsonb, jsonb, uuid[]),
+    public.import_statements(uuid, jsonb, jsonb, jsonb, jsonb, jsonb, jsonb, jsonb, uuid[])
     from public, anon, authenticated, service_role;
-grant execute on function public.import_funds(uuid, uuid, integer, jsonb, jsonb, uuid[])
+grant execute on function public.import_funds(uuid, uuid, integer, jsonb, jsonb, uuid[]),
+    public.import_statements(uuid, jsonb, jsonb, jsonb, jsonb, jsonb, jsonb, jsonb, uuid[])
     to authenticated;
 grant execute on function public.held_funds() to service_role;

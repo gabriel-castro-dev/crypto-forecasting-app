@@ -75,24 +75,19 @@ class FundsRepository(BaseRepository):
         query = self.supabase.table(self._MOVEMENTS).delete().eq("portfolio_id", portfolio_id)
         return bool(query.eq("id", movement_id).is_("fingerprint", "null").execute().data)
 
-    def save_import(
-        self, portfolio_id: str, plan: FundImportPlan, rejected: int, batch_id: str | None
-    ) -> dict:
-        """Write an import in one database transaction.
+    def save_import(self, portfolio_id: str, plan: FundImportPlan, rejected: int) -> dict:
+        """Write an import that has only funds, in one database transaction.
 
-        Args:
-            batch_id: Import of the spreadsheet sent together, or ``None``.
+        With a spreadsheet, it is ``PortfolioRepository.save_import`` that writes them all.
 
         Returns:
             ``batch_id`` and how many movements were ``imported``.
         """
         arguments = {
             "p_portfolio_id": portfolio_id,
-            "p_batch_id": batch_id,
+            "p_batch_id": None,
             "p_rejected": rejected,
-            "p_movements": [_movement_row(row) for row in plan.movements],
-            "p_balances": [_balance_row(row) for row in plan.balances],
-            "p_superseded": plan.superseded,
+            **imported_funds(plan),
         }
         return self.supabase.rpc("import_funds", arguments).execute().data
 
@@ -129,6 +124,15 @@ class FundsRepository(BaseRepository):
                 (self._BALANCES, _BALANCE_COLUMNS, "import_batch_id,fund_name,balance_date"),
             )
         }
+
+
+def imported_funds(plan: FundImportPlan) -> dict:
+    """The funds of an import, as arguments of ``import_funds`` and ``import_statements``."""
+    return {
+        "p_movements": [_movement_row(row) for row in plan.movements],
+        "p_balances": [_balance_row(row) for row in plan.balances],
+        "p_superseded": plan.superseded,
+    }
 
 
 def _movement_row(row: FundMovement) -> dict:

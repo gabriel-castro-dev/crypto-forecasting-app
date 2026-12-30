@@ -156,13 +156,9 @@ class FundsService:
     def describe_import(self, found: FundImport) -> list[out.ImportFundOut]:
         return [self._import_row(name, found) for name in found.names]
 
-    def save_import(
-        self, portfolio_id: str, found: FundImport, rejected: int, batch_id: str | None
-    ) -> dict:
-        """Write the import, in the batch of the spreadsheet sent together when there is one."""
-        if found.plan.is_empty:
-            return {"batch_id": batch_id, "imported": 0}
-        return self._funds.save_import(portfolio_id, found.plan, rejected, batch_id)
+    def save_import(self, portfolio_id: str, found: FundImport, rejected: int) -> dict:
+        """Write an import that has only funds."""
+        return self._funds.save_import(portfolio_id, found.plan, rejected)
 
     # Partes
 

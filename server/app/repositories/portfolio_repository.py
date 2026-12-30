@@ -4,10 +4,13 @@ from collections.abc import Mapping
 from datetime import date
 from decimal import Decimal
 
+from app.portfolio.fixed_income_import import FixedIncomePlan
+from app.portfolio.fund_import import FundImportPlan
 from app.portfolio.importing import ImportPlan
 from app.portfolio.models import Transaction, TransactionKind, TransactionSource
 from app.repositories.base import BaseRepository
 from app.repositories.fixed_income_repository import imported_rows
+from app.repositories.funds_repository import imported_funds
 
 # Como texto, o numeric chega sem passar por ponto flutuante.
 _TRANSACTION_COLUMNS = (
@@ -94,12 +97,21 @@ class PortfolioRepository(BaseRepository):
     def _transaction(query, portfolio_id: str, transaction_id: str) -> list[dict]:
         return query.eq("portfolio_id", portfolio_id).eq("id", transaction_id).execute().data
 
-    def save_import(self, portfolio_id: str, plan: ImportPlan, rejected: int) -> dict:
-        """Write an import in one database transaction.
+    def save_import(
+        self,
+        portfolio_id: str,
+        plan: ImportPlan,
+        rejected: int,
+        funds: FundImportPlan | None = None,
+    ) -> dict:
+        """Write an import in one database transaction: all of it or nothing.
+
+        Args:
+            funds: What came in the fund statements sent together with the spreadsheet.
 
         Returns:
-            ``batch_id``, how many transactions were ``imported`` and, with fixed income, how
-            many movements of it in ``fixed_income``.
+            ``batch_id``, how many transactions were ``imported`` and how many movements of
+            ``fixed_income`` and ``funds``, when the import has them.
         """
         rows = [*plan.new, *plan.pending]
         fixed_income = plan.fixed_income
@@ -131,6 +143,10 @@ class PortfolioRepository(BaseRepository):
         if fixed_income:
             function = "import_b3_reports"
             parameters["p_fixed_income"] = imported_rows(fixed_income)
+        if funds:
+            function = "import_statements"
+            parameters["p_fixed_income"] = imported_rows(fixed_income or FixedIncomePlan())
+            parameters |= imported_funds(funds)
         return self.supabase.rpc(function, parameters).execute().data
 
     def delete_import(self, portfolio_id: str, batch_id: str) -> bool:
