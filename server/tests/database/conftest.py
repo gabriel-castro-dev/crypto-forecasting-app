@@ -23,7 +23,14 @@ sys.path.insert(0, str(_SERVER / "tests" / "portfolio"))
 
 _MIGRATIONS = _SERVER.parent / "supabase" / "migrations"
 _SECRET = "segredo-local-de-teste-com-mais-de-32-letras"
-_NEEDED = ("b3_market_data", "asset_forecasts", "b3_corporate_events", "portfolios", "orders")
+_NEEDED = (
+    "b3_market_data",
+    "asset_forecasts",
+    "b3_corporate_events",
+    "portfolios",
+    "_news",
+    "orders",
+)
 
 
 def pytest_collection_modifyitems(items):

@@ -25,6 +25,10 @@ from app.market_data.providers.brapi import BrapiCatalog
 from app.market_data.providers.cvm import CvmPayoutNotices
 from app.market_data.providers.fnet import FnetPayoutNotices
 from app.market_data.providers.yahoo import YahooDailyBars, YahooIbovespa
+from app.news.collect import collect_news
+from app.news.matching import AssetMatcher
+from app.news.models import AssetKey
+from app.news.sources import all_sources, company_names
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.corporate_events_repository import CorporateEventsRepository
@@ -33,7 +37,9 @@ from app.repositories.errors import is_missing_table
 from app.repositories.ingestion_runs_repository import IngestionRunsRepository
 from app.repositories.klines_repository import KlinesRepository
 from app.repositories.market_sessions_repository import MarketSessionsRepository
+from app.repositories.news_repository import NewsRepository
 from app.repositories.simulations_repository import SimulationsRepository
+from app.repositories.symbols_repository import SymbolsRepository
 from app.repositories.tickers_repository import TickersRepository
 from app.services.binance_market_data_service import BinanceMarketService
 from app.services.payouts_service import PayoutsService
@@ -46,6 +52,7 @@ _DAILY_INTERVALS = ("1d", "1h", "15m")
 # Avisos lidos na primeira coleta de proventos, ou depois de muito tempo sem uma coleta
 # completa; o que veio antes já está na lista da B3.
 _MAX_EVENTS_PERIOD = timedelta(days=45)
+_UNDEFINED_COLUMN = "42703"
 
 # Desdobramentos vistos nas últimas coletas; o que já entrou na simulação não entra de novo.
 _SPLITS_WINDOW = timedelta(days=30)
@@ -224,6 +231,45 @@ def _run_b3_events() -> None:
         raise IncompleteJobError("; ".join(report.problems))
 
 
+def _followed_assets() -> list[tuple[AssetKey, str | None]]:
+    stocks = AssetsRepository().list_followed(Market.B3)
+    coins = SymbolsRepository().list_symbols(tracked=True)
+    return [(AssetKey(Market.B3, row["symbol"]), row["cnpj"]) for row in stocks] + [
+        (AssetKey(Market.CRYPTO, row["symbol"]), None) for row in coins
+    ]
+
+
+def _run_news() -> None:
+    """Headlines and official documents of the followed assets, from every enabled source."""
+    started_at = datetime.now(timezone.utc)
+    try:
+        matcher = AssetMatcher(_followed_assets(), company_names())
+        with build_http_client() as client:
+            # Nenhuma fonte redireciona: seguir levaria o job a um endereço fora da lista.
+            client.follow_redirects = False
+            providers = [source.build(client) for source in all_sources() if source.enabled]
+            report = collect_news(providers, matcher, NewsRepository(), started_at)
+    except APIError as error:
+        if not (is_missing_table(error) or error.code == _UNDEFINED_COLUMN):
+            raise
+        logger.warning(
+            "Nenhuma notícia coletada: falta aplicar as migrations de supabase/migrations/ até "
+            "20261230150000_news.sql (%s).",
+            error.message,
+        )
+        return
+    IngestionRunsRepository().record(
+        "news",
+        started_at,
+        datetime.now(timezone.utc),
+        rows_written=report.added,
+        details=asdict(report),
+        error="; ".join(report.problems) or None,
+    )
+    if report.problems:
+        raise IncompleteJobError("; ".join(report.problems))
+
+
 _JOBS: dict[str, Callable[[], None]] = {
     "five-minutes": _run_five_minutes,
     "hourly": _run_hourly,
@@ -231,6 +277,7 @@ _JOBS: dict[str, Callable[[], None]] = {
     "b3-universe": _run_b3_universe,
     "b3-daily": _run_b3_daily,
     "b3-events": _run_b3_events,
+    "news": _run_news,
 }
 
 
@@ -245,6 +292,8 @@ def main() -> int:
     - 'b3-universe': choose which B3 assets are followed (quarterly).
     - 'b3-daily': bring B3 prices, CDI and Ibovespa up to the last session.
     - 'b3-events': bring B3 payouts, session calendar and registry data up to date.
+    - 'news': bring headlines and official documents up to date. Without its tables yet,
+      warns and exits 0.
 
     Returns:
         Process exit code: 0 on success, 1 on failure, 2 on unknown job.

@@ -10,9 +10,11 @@ from app.controllers.deps import (
     AssetForecastsDep,
     AssetIndicatorsDep,
     AssetSummariesRepoDep,
+    NewsServiceDep,
     PayoutsServiceDep,
     get_claims,
 )
+from app.controllers.news import NewsCursor, NewsLimit
 from app.market_data.models import AssetClass, Market
 from app.schemas.asset_forecast import AssetForecastOut, SignalOut
 from app.schemas.assets import (
@@ -25,6 +27,7 @@ from app.schemas.assets import (
     AssetOut,
     DailyBarOut,
 )
+from app.schemas.news import MoveOut, NewsPageOut
 from app.services.asset_indicators import (
     SESSIONS_PER_YEAR,
     change_pct,
@@ -32,6 +35,7 @@ from app.services.asset_indicators import (
     volatility_pct,
 )
 from app.services.asset_lists import AssetList, rank
+from app.services.news_service import read_cursor
 from app.services.payouts_service import paid_last_12_months
 
 router = APIRouter(
@@ -195,6 +199,40 @@ def list_signals(
     if market is not Market.B3:
         return []
     return forecasts.signals([asset["id"]]).get(asset["id"], [])
+
+
+@router.get("/{market}/{symbol}/news", responses=_NOT_READY)
+def list_news(
+    market: Market,
+    symbol: _Symbol,
+    catalog: AssetCatalogDep,
+    news: NewsServiceDep,
+    limit: NewsLimit = 10,
+    before: NewsCursor = None,
+) -> NewsPageOut:
+    """Manchetes e documentos oficiais ligados ao ativo, do mais novo ao mais antigo.
+
+    Só título, link, data e fonte, por 90 dias.
+    """
+    asset = _find_or_404(catalog, market, symbol)
+    return news.for_asset(asset, limit, read_cursor(before) if before else None)
+
+
+@router.get("/{market}/{symbol}/moves", responses=_NOT_READY)
+def list_moves(
+    market: Market,
+    symbol: _Symbol,
+    catalog: AssetCatalogDep,
+    news: NewsServiceDep,
+    limit: Annotated[int, Query(ge=1, le=20)] = 1,
+) -> list[MoveOut]:
+    """Variações fortes dos últimos 90 dias, da mais nova para a mais antiga.
+
+    Forte: o retorno menos o do Ibovespa (em cripto, o do Bitcoin) passa de 2 desvios-padrão
+    das 60 sessões anteriores e de 1 ponto percentual. `items` traz o que saiu entre os dois
+    fechamentos. Isso mostra proximidade no tempo, não causa.
+    """
+    return news.moves(_find_or_404(catalog, market, symbol), limit)
 
 
 def _find_or_404(catalog: AssetCatalogDep, market: Market, symbol: str) -> dict:
