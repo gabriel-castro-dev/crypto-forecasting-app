@@ -6,7 +6,7 @@ O app está virando um **copiloto de carteira para a B3** (ações, ETF, FII e B
 
 - **O que fazer e em que ordem:** `docs/ROADMAP.md`.
 - **Como executar uma fase:** `docs/fases/README.md`. A ordem é fixa: plano, design, back-end, front-end. Não implemente antes de o plano e o design estarem aprovados.
-- **Decisões:** ADRs 0005 a 0012. O 0008 altera o 0004, e o 0012 substitui o Railway como destino definitivo.
+- **Decisões:** ADRs 0005 a 0012. O 0008 altera o 0004, e o 0012 troca o Railway pelo Render grátis.
 - **Custo:** preferir sempre a opção gratuita.
 - O app informa e a pessoa decide: nunca escrever "compre" ou "venda", nunca enviar ordem sem confirmação.
 
@@ -23,7 +23,7 @@ App de **forecasting de criptomoedas**. O projeto nasceu como um pipeline local 
 | Pipeline de coleta | Python 3.13 + `uv`, Docker | GitHub Actions (cron) | **Em produção** |
 | Feature engineering | Python (pandas, TA-Lib), Docker | GitHub Actions (diário, após coleta) | **Em produção** |
 | Banco de dados | Supabase (PostgreSQL) | Supabase Cloud | **Em produção** |
-| API REST | FastAPI + Supabase Auth (JWT/JWKS, RLS) | **Railway** (container do GHCR; decisão de 2026-08-23 — docs antigas citam VM/Render) | v1 implementada; deploy em configuração |
+| API REST | FastAPI + Supabase Auth (JWT/JWKS, RLS) | **Render**, plano grátis (`render.yaml`; ADR-0012 — docs antigas citam VM/Railway) | v1 implementada; deploy em configuração |
 | Preferências do usuário | Firestore via Firebase Admin SDK | Firebase (plano Spark) | **Em produção** |
 | ML / Forecasting | Escada baseline→LightGBM→GRU (PyTorch), modelo global multi-horizonte (ADR-0004) | GitHub Actions (imagem `crypto-ml`; jobs `ml-forecast` diário e `ml-evaluate` semanal) | **Implementado (v1)** |
 | Front-end | **Vue 3 + Nuxt 4 (SPA estática) + Nuxt UI v4/Tailwind v4 + Lightweight Charts v5** (não React) | **Vercel** (estático) | v1 funcional em `web/`; deploy pendente |
@@ -80,7 +80,7 @@ uv run python -m app.feature_engineering.main   # pipeline de features
 uv run fastapi dev                   # API (exige SUPABASE_PUBLISHABLE_KEY no .env)
 ```
 
-**Pastas:** `server/` (Python), `web/` (Nuxt), `supabase/` (migrations) e um `.env` único na raiz, modelo em `.env.example`. O arquivo tem a chave secreta `SUPABASE_KEY`: o front só pode ler a pública, garantido por `web/config/supabase-key.ts`. Na Vercel, no Railway e no Actions, cada serviço recebe apenas as variáveis dele.
+**Pastas:** `server/` (Python), `web/` (Nuxt), `supabase/` (migrations) e um `.env` único na raiz, modelo em `.env.example`. O arquivo tem a chave secreta `SUPABASE_KEY`: o front só pode ler a pública, garantido por `web/config/supabase-key.ts`. Na Vercel, no Render e no Actions, cada serviço recebe apenas as variáveis dele.
 
 Configuração via `.env` (Pydantic Settings em `server/config.py`, lazy via `get_settings()`): `SUPABASE_URL`, `SUPABASE_KEY`, `USE_TESTNET`, `BINANCE_PROXY` (opcional). `SUPABASE_KEY` é a service_role: só os jobs a usam, e a API não deve recebê-la. Imports não têm side effects — env vars só são exigidas quando um componente conecta de fato; a suíte de testes roda offline sem `.env`.
 

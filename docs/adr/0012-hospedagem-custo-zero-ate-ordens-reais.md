@@ -11,7 +11,7 @@ O projeto atende poucas dezenas de pessoas e não gera receita. Login, RLS e ace
 | Peça | Agora | A partir das ordens de cripto (Fase 7) |
 |---|---|---|
 | Front | Vercel, grátis | igual |
-| API | hospedagem grátis de contêiner (Render é a candidata) | Hostinger KVM 1, com IP fixo |
+| API | Render, plano grátis (desde 30/12/2026) | Hostinger KVM 1, com IP fixo |
 | Banco e login | Supabase Free | igual, enquanto couber em 500 MB |
 | Coleta e treino | GitHub Actions, grátis em repositório público | igual |
 

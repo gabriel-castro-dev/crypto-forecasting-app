@@ -51,7 +51,7 @@ autorização acontece na API, sempre a partir do token validado do Supabase.
 | **Feature Engineering** | Python (pandas, TA-Lib) + Docker | Cálculo diário de indicadores técnicos por timeframe + política de retenção. | GitHub Actions | Em produção |
 | **Banco de Dados** | Supabase | PostgreSQL persistente com RLS para séries históricas, indicadores, previsões e versionamento de modelos. | Supabase Cloud | Em produção |
 | **Preferências do Usuário** | Firestore (Firebase Admin SDK) | Documento por usuário (id = `sub` do Supabase) com dados pessoais, notificações e acessibilidade. Regras negam acesso de cliente: só a API escreve. | Firebase (Spark) | Em produção |
-| **Back-end (API)** | FastAPI | Endpoints REST (klines, features, symbols, tickers 24h, preferences), autenticação via Supabase Auth (JWT/JWKS + RLS) e ponte de identidade com o Firebase, Swagger. | Railway (container do GHCR) | Em desenvolvimento (v1 pronta; deploy em configuração) |
+| **Back-end (API)** | FastAPI | Endpoints REST (klines, features, symbols, tickers 24h, preferences), autenticação via Supabase Auth (JWT/JWKS + RLS) e ponte de identidade com o Firebase, Swagger. | Render, plano grátis (`render.yaml`) | Em desenvolvimento (v1 pronta; deploy em configuração) |
 | **Machine Learning** | LightGBM + GRU (PyTorch) com baselines e gate vs naive | Treino diário global multi-símbolo, previsões 1–7 dias com banda de incerteza, monitoramento semanal do erro realizado (ADR-0004). | GitHub Actions (imagem `crypto-ml`) | Implementado (v1) |
 | **Front-end** | Vue 3 + Nuxt 4 + Nuxt UI (Tailwind v4) + Lightweight Charts | Dashboard SPA: login/cadastro (Supabase Auth), gráfico de candles com indicadores, resumo 24h e tabela de mercado; consome a API com Bearer token. | Vercel (estático) | Em desenvolvimento (v1 funcional; deploy pendente) |
 
@@ -219,7 +219,6 @@ crypto-forecasting-app/
 │   ├── scripts/                     # export_openapi.py · check_firestore_rules.py (drift das regras)
 │   ├── firestore.rules              # Deny-all para clientes: só a API fala com o Firestore
 │   ├── firebase.json / .firebaserc  # Deploy declarativo das regras
-│   ├── railway.json                 # Build da API no Railway (Dockerfile.api + healthcheck)
 │   ├── Dockerfile.jobs              # Imagem dos jobs de coleta
 │   ├── Dockerfile.api               # Imagem da API (publicada no GHCR)
 │   ├── Dockerfile.feature-engineering
