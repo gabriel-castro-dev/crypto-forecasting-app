@@ -32,10 +32,11 @@ Responde a três perguntas do Início: quanto tenho ao todo, como cheguei aqui m
   ],
   "months": [
     { "month": "2026-11", "until": "2026-11-30", "is_partial": false, "previous_value": 18000.0, "value": 19000.0,
-      "contributions": 600.0, "result": 400.0, "income": 35.0, "has_informed_positions": false, "is_estimated": false },
+      "contributions": 600.0, "result": 400.0, "income": 35.0, "earned": 435.0, "has_informed_positions": false, "is_estimated": false },
     { "month": "2026-12", "until": "2026-12-30", "is_partial": true, "previous_value": 19000.0, "value": 20400.0,
-      "contributions": 1000.0, "result": 400.0, "income": 0.0, "has_informed_positions": false, "is_estimated": false }
+      "contributions": 1000.0, "result": 400.0, "income": 0.0, "earned": 400.0, "has_informed_positions": false, "is_estimated": false }
   ],
+  "year": { "year": 2026, "first_month": "2026-11", "previous_value": 18000.0, "contributions": 1600.0, "earned": 835.0, "income": 35.0, "value": 20400.0 },
   "history_left_out": ["EXEM11"],
   "projections": [
     { "horizon_months": 1, "horizon_sessions": 21, "target_date": "2027-01-28", "confidence_pct": 80,
@@ -54,6 +55,7 @@ O que a tela precisa respeitar:
 - **`unavailable_classes`** não pôde ser lida e não está em valor nenhum. Dizer isso ao lado do total. Vem preenchido enquanto a migration daquela classe não é aplicada.
 - **`incomplete`**: `no_price` está fora do total ("R$ 500 aplicados, ainda sem preço"); `no_cost` está no total e fora do resultado; `no_rate` conta pelo valor aplicado.
 - **Mês:** `previous_value + contributions + result = value`, no centavo. O último mês termina em `total`. `is_partial`: escrever "até 30/12".
+- **`earned`** é o "rendeu" do mês: `result + income`. **`year`** traz a conta do ano pronta: `previous_value + contributions + earned - income = value`, em que `income` são os proventos que foram para a conta. Se `months` não chega a janeiro, `first_month` diz desde quando.
 - **`income`** é o provento recebido no mês. Fica fora da conta porque foi para o banco, e o preço cai quando ele é pago. Mostrar ao lado do resultado, senão um FII parece só perder.
 - **`has_informed_positions`:** o aporte inclui posição informada sem compra (a planilha de Posição da B3). Não chamar de "você aplicou".
 - **`is_estimated`** no mês: algum ativo ainda não tinha fechamento, e vale o preço do negócio ou o primeiro conhecido.

@@ -250,6 +250,11 @@ def test_payouts_are_told_apart_from_the_account():
     answer = wealth(BUY, payouts={1: [row]})
     assert [m.income for m in answer.months] == [0, 100, 0]
     assert answer.months[1].result == 200
+    assert [m.earned for m in answer.months] == [m.result + m.income for m in answer.months]
+    year = answer.year
+    assert (year.year, year.first_month, year.income) == (2026, "2026-10", 100)
+    assert year.previous_value + year.contributions + year.earned - year.income == year.value
+    assert year.value == answer.total
 
 
 def test_projection_of_one_asset_is_its_range_and_says_what_it_covers():

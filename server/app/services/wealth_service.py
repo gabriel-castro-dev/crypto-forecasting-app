@@ -96,6 +96,7 @@ class WealthService:
         known = [item for item in items if item.invested is not None]
         invested = sum(item.invested for item in known)
         result = sum(item.value for item in known) - invested if known else None
+        months = self._months(reading, exchange, monthly(days, balances, total))
         return out.WealthOut(
             portfolio_id=portfolio_id,
             name=reading.name,
@@ -108,7 +109,8 @@ class WealthService:
             classes=_classes(items, total),
             unavailable_classes=unavailable,
             incomplete=_incomplete(reading, items),
-            months=self._months(reading, exchange, monthly(days, balances, total)),
+            months=months,
+            year=_year(months, self._today.year),
             history_left_out=_without_history(reading, days[0]),
             projections=self._projections(reading, items, total),
         )
@@ -151,6 +153,7 @@ class WealthService:
                 contributions=month.contributions,
                 result=month.result,
                 income=_money(income[month.month]),
+                earned=_money(month.result + income[month.month]),
                 has_informed_positions=month.month in informed,
                 is_estimated=month.month in estimated,
             )
@@ -268,6 +271,21 @@ class WealthService:
         if maturity and maturity < target:
             share = max((maturity - self._today).days, 0) / (target - self._today).days
         return grown(item.value, cdi if rate is None else float(rate), sessions * share)
+
+
+def _year(months: list[out.WealthMonthOut], year: int) -> out.WealthYearOut | None:
+    ours = [month for month in months if month.month.startswith(f"{year}-")]
+    if not ours:
+        return None
+    return out.WealthYearOut(
+        year=year,
+        first_month=ours[0].month,
+        previous_value=ours[0].previous_value,
+        contributions=_money(sum(month.contributions for month in ours)),
+        earned=_money(sum(month.earned for month in ours)),
+        income=_money(sum(month.income for month in ours)),
+        value=ours[-1].value,
+    )
 
 
 def _exchange_items(reading: PortfolioReading) -> list[_Item]:

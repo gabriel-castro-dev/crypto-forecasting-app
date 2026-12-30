@@ -4660,11 +4660,13 @@ export interface components {
          *     ``contributions`` is what was put in minus what was taken out. Positions informed without
          *     a purchase (``has_informed_positions``) enter it by the price of that day. ``income`` is
          *     the payouts received in the month: they went to the bank account, so they are outside
-         *     the equation. ``is_partial``: the current month, up to ``until``.
+         *     the equation. ``earned`` is ``result + income``, what the month yielded. ``is_partial``: the current month, up to ``until``.
          */
         WealthMonthOut: {
             /** Contributions */
             contributions: number;
+            /** Earned */
+            earned: number;
             /** Has Informed Positions */
             has_informed_positions: boolean;
             /** Income */
@@ -4696,6 +4698,7 @@ export interface components {
          *
          *     ``unavailable_classes`` could not be read now, so they are in no amount: say so next to
          *     ``total``. ``result`` compares only items with a known cost. ``months`` is oldest first.
+         *     ``year`` adds up the ones of the current year; ``null`` when there is none.
          *     ``history_left_out`` lists assets held in these months that have no price at all.
          *     ``projections`` is empty when nothing held can be projected.
          */
@@ -4731,6 +4734,33 @@ export interface components {
              * @description a mais recente
              */
             value_date?: string | null;
+            year?: components["schemas"]["WealthYearOut"] | null;
+        };
+        /**
+         * WealthYearOut
+         * @description The current year, or since ``first_month`` when ``months`` begins after January.
+         *
+         *     ``previous_value + contributions + earned - income = value``, to the cent: ``income`` was
+         *     earned and left the portfolio for the bank account.
+         */
+        WealthYearOut: {
+            /** Contributions */
+            contributions: number;
+            /** Earned */
+            earned: number;
+            /**
+             * First Month
+             * @example 2026-03
+             */
+            first_month: string;
+            /** Income */
+            income: number;
+            /** Previous Value */
+            previous_value: number;
+            /** Value */
+            value: number;
+            /** Year */
+            year: number;
         };
         /**
          * WeightOut

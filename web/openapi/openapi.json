@@ -12979,6 +12979,10 @@
             "type": "number",
             "title": "Income"
           },
+          "earned": {
+            "type": "number",
+            "title": "Earned"
+          },
           "has_informed_positions": {
             "type": "boolean",
             "title": "Has Informed Positions"
@@ -12998,11 +13002,12 @@
           "contributions",
           "result",
           "income",
+          "earned",
           "has_informed_positions",
           "is_estimated"
         ],
         "title": "WealthMonthOut",
-        "description": "``previous_value + contributions + result = value``, to the cent.\n\n``contributions`` is what was put in minus what was taken out. Positions informed without\na purchase (``has_informed_positions``) enter it by the price of that day. ``income`` is\nthe payouts received in the month: they went to the bank account, so they are outside\nthe equation. ``is_partial``: the current month, up to ``until``."
+        "description": "``previous_value + contributions + result = value``, to the cent.\n\n``contributions`` is what was put in minus what was taken out. Positions informed without\na purchase (``has_informed_positions``) enter it by the price of that day. ``income`` is\nthe payouts received in the month: they went to the bank account, so they are outside\nthe equation. ``earned`` is ``result + income``, what the month yielded. ``is_partial``: the current month, up to ``until``."
       },
       "WealthOut": {
         "properties": {
@@ -13097,6 +13102,16 @@
             "type": "array",
             "title": "Months"
           },
+          "year": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WealthYearOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "history_left_out": {
             "items": {
               "type": "string"
@@ -13126,7 +13141,55 @@
           "projections"
         ],
         "title": "WealthOut",
-        "description": "Everything in one real portfolio.\n\n``unavailable_classes`` could not be read now, so they are in no amount: say so next to\n``total``. ``result`` compares only items with a known cost. ``months`` is oldest first.\n``history_left_out`` lists assets held in these months that have no price at all.\n``projections`` is empty when nothing held can be projected."
+        "description": "Everything in one real portfolio.\n\n``unavailable_classes`` could not be read now, so they are in no amount: say so next to\n``total``. ``result`` compares only items with a known cost. ``months`` is oldest first.\n``year`` adds up the ones of the current year; ``null`` when there is none.\n``history_left_out`` lists assets held in these months that have no price at all.\n``projections`` is empty when nothing held can be projected."
+      },
+      "WealthYearOut": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "first_month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "title": "First Month",
+            "examples": [
+              "2026-03"
+            ]
+          },
+          "previous_value": {
+            "type": "number",
+            "title": "Previous Value"
+          },
+          "contributions": {
+            "type": "number",
+            "title": "Contributions"
+          },
+          "earned": {
+            "type": "number",
+            "title": "Earned"
+          },
+          "income": {
+            "type": "number",
+            "title": "Income"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "first_month",
+          "previous_value",
+          "contributions",
+          "earned",
+          "income",
+          "value"
+        ],
+        "title": "WealthYearOut",
+        "description": "The current year, or since ``first_month`` when ``months`` begins after January.\n\n``previous_value + contributions + earned - income = value``, to the cent: ``income`` was\nearned and left the portfolio for the bank account."
       },
       "WeightOut": {
         "properties": {

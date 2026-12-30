@@ -53,7 +53,7 @@ class WealthMonthOut(BaseModel):
     ``contributions`` is what was put in minus what was taken out. Positions informed without
     a purchase (``has_informed_positions``) enter it by the price of that day. ``income`` is
     the payouts received in the month: they went to the bank account, so they are outside
-    the equation. ``is_partial``: the current month, up to ``until``.
+    the equation. ``earned`` is ``result + income``, what the month yielded. ``is_partial``: the current month, up to ``until``.
     """
 
     month: MonthOut
@@ -64,8 +64,25 @@ class WealthMonthOut(BaseModel):
     contributions: float
     result: float
     income: float
+    earned: float
     has_informed_positions: bool
     is_estimated: bool
+
+
+class WealthYearOut(BaseModel):
+    """The current year, or since ``first_month`` when ``months`` begins after January.
+
+    ``previous_value + contributions + earned - income = value``, to the cent: ``income`` was
+    earned and left the portfolio for the bank account.
+    """
+
+    year: int
+    first_month: MonthOut
+    previous_value: float
+    contributions: float
+    earned: float
+    income: float
+    value: float
 
 
 class NotProjectedOut(BaseModel):
@@ -113,6 +130,7 @@ class WealthOut(BaseModel):
 
     ``unavailable_classes`` could not be read now, so they are in no amount: say so next to
     ``total``. ``result`` compares only items with a known cost. ``months`` is oldest first.
+    ``year`` adds up the ones of the current year; ``null`` when there is none.
     ``history_left_out`` lists assets held in these months that have no price at all.
     ``projections`` is empty when nothing held can be projected.
     """
@@ -129,5 +147,6 @@ class WealthOut(BaseModel):
     unavailable_classes: list[OffExchangeClass]
     incomplete: list[IncompleteItemOut]
     months: list[WealthMonthOut]
+    year: Optional[WealthYearOut] = None
     history_left_out: list[str]
     projections: list[ProjectionOut]
