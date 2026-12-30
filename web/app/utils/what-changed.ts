@@ -1,12 +1,16 @@
+import type { NewsHighlights } from '~/types/news'
 import type { Income, PortfolioSignal, Summary } from '~/types/portfolio'
 import { assetPath } from './assets'
 import { formatDay, formatMoney } from './br-format'
 import { formatNumber } from './format'
+import { newsDate } from './news'
 import { incomeAmounts, INCOME_LABEL } from './portfolio'
 import type { TextPart } from './text-parts'
 
 export interface ChangeItem {
   symbol: string
+  /** Outros ativos da pessoa no mesmo item: PETR3, no fato relevante de PETR4. */
+  also?: string[]
   icon: string
   title: string
   detail: TextPart[]
@@ -29,18 +33,45 @@ function paidItem(row: Income, now: Date): ChangeItem {
   }
 }
 
-function heaviestItem(summary: Summary): ChangeItem | null {
+function heaviestItem(summary: Summary, news: NewsHighlights | null): ChangeItem | null {
   const [top] = summary.positions
     .filter(p => p.day_contribution && p.day_change_pct)
     .sort((a, b) => Math.abs(b.day_contribution!) - Math.abs(a.day_contribution!))
   if (!top || Math.abs(top.day_contribution!) / summary.total * 100 <= RELEVANT_PCT) return null
   const rose = top.day_change_pct! > 0
+  // Variação forte com texto do período, no mesmo pregão que a tela mostra.
+  const hasTexts = top.market === 'b3' && news?.moves.some(move =>
+    move.symbol === top.symbol && move.session_date === summary.session_date && move.items_count > 0)
   return {
     symbol: top.symbol,
     icon: rose ? 'i-lucide-arrow-up-right' : 'i-lucide-arrow-down-right',
     title: `${top.symbol} ${rose ? 'subiu' : 'caiu'} ${formatNumber(Math.abs(top.day_change_pct!))}%`,
-    detail: ['Foi o que mais pesou no dia: ', { money: top.day_contribution!, sign: true }, ' na sua carteira.'],
-    to: assetPath(top.market, top.symbol),
+    detail: ['Foi o que mais pesou no dia: ', { money: top.day_contribution!, sign: true }, ' na sua carteira.', ...(hasTexts ? [' Veja o que saiu nesse dia.'] : [])],
+    to: assetPath(top.market, top.symbol) + (hasTexts ? '#por-que-mexeu' : ''),
+  }
+}
+
+/** Um fato relevante só: o do ativo com maior peso que ainda não está na lista. */
+function materialFactItem(summary: Summary, news: NewsHighlights | null, listed: ReadonlySet<string>, now: Date): ChangeItem | null {
+  const weights = new Map(summary.positions.map(position => [position.symbol, position.weight_pct ?? 0]))
+  // O mesmo documento vem uma vez para cada ativo da empresa.
+  const documents = new Map<number, NewsHighlights['material_facts']>()
+  for (const fact of news?.material_facts ?? []) documents.set(fact.news_id, [...(documents.get(fact.news_id) ?? []), fact])
+  const [chosen] = [...documents.values()]
+    .map(facts => facts.toSorted((a, b) => (weights.get(b.symbol) ?? 0) - (weights.get(a.symbol) ?? 0)))
+    .filter(facts => !facts.some(fact => listed.has(fact.symbol)))
+    .sort((a, b) => (weights.get(b[0]!.symbol) ?? 0) - (weights.get(a[0]!.symbol) ?? 0))
+  if (!chosen) return null
+  const [{ symbol }, ...others] = chosen as [typeof chosen[number], ...typeof chosen]
+  const also = others.map(fact => fact.symbol)
+  const names = new Intl.ListFormat('pt-BR').format([symbol, ...also])
+  return {
+    symbol,
+    also,
+    icon: 'i-lucide-file-text',
+    title: `${names} ${also.length ? 'publicaram' : 'publicou'} um fato relevante`,
+    detail: [`Documento oficial de ${newsDate(chosen[0]!, now)}.`],
+    to: `${assetPath('b3', symbol)}#noticias`,
   }
 }
 
@@ -87,18 +118,27 @@ export function whatChanged(input: {
   summary: Summary
   received: readonly Income[]
   signals: readonly PortfolioSignal[]
+  /** `null` quando as notícias não estão disponíveis. */
+  news?: NewsHighlights | null
   now?: Date
 }): ChangeItem[] {
-  const { summary, received, signals, now = new Date() } = input
+  const { summary, received, signals, news = null, now = new Date() } = input
   const session = summary.session_date
-  const candidates = [
-    ...received.filter(row => session && row.payment_date && row.payment_date >= session).map(row => paidItem(row, now)),
-    heaviestItem(summary),
-    ...signals.filter(signal => signal.is_new).map(signalItem),
-  ]
   const items: ChangeItem[] = []
-  for (const item of candidates) {
-    if (item && items.length < MAX_ITEMS && !items.some(chosen => chosen.symbol === item.symbol)) items.push(item)
+  const listed = new Set<string>()
+  const add = (item: ChangeItem | null) => {
+    if (!item || items.length >= MAX_ITEMS || listed.has(item.symbol)) return
+    items.push(item)
+    for (const symbol of [item.symbol, ...(item.also ?? [])]) listed.add(symbol)
   }
-  return items
+
+  // A ordem decide quem entra.
+  received.filter(row => session && row.payment_date && row.payment_date >= session).forEach(row => add(paidItem(row, now)))
+  const heaviest = heaviestItem(summary, news)
+  add(heaviest)
+  add(materialFactItem(summary, news, listed, now))
+  signals.filter(signal => signal.is_new).forEach(signal => add(signalItem(signal)))
+
+  // Na tela, o que mais pesou no dia vem primeiro.
+  return items.sort((a, b) => Number(b === heaviest) - Number(a === heaviest))
 }
