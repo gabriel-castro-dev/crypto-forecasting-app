@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PickedAsset } from '~/utils/assets'
+import { assetLabel } from '~/utils/asset-label'
 import { toInputNumber } from '~/utils/br-number'
 import { assetBackTarget } from '~/utils/nav'
 import { assetFromQuery, formFromQuery, readOrderForm, startingSize } from '~/utils/order-form'
@@ -54,7 +55,7 @@ onMounted(async () => {
     pick(asset)
     lastClose.value = asset.last_bar?.close ?? null
   } catch {
-    assetNote.value = `Não conseguimos abrir ${wanted.symbol}. Escolha o ativo na lista.`
+    assetNote.value = `Não conseguimos abrir ${assetLabel(wanted).code}. Escolha o ativo na lista.`
   } finally {
     loadingAsset.value = false
   }

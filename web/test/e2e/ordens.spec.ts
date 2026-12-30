@@ -208,7 +208,9 @@ test('cripto só simula, em dólar, às 21h', async ({ page, api }) => {
   await expect(summary(page)).toContainText('US$ 500,00')
   await page.getByRole('button', { name: 'Confirmar simulação' }).click()
   await expect.poll(() => sent.length).toBe(1)
-  expect(sent[0]).toMatchObject({ executor: 'simulated', market: 'crypto' })
+  expect(sent[0]).toMatchObject({ executor: 'simulated', market: 'crypto', symbol: 'BTCUSDT' })
+  await expect(page.getByRole('heading', { name: /^Comprar .* BTC$/ })).toBeVisible()
+  await expect(page.getByRole('main')).not.toContainText('BTCUSDT')
 })
 
 test('trocar o ativo pelo teclado refaz o resumo e volta ao tamanho inicial', async ({ page, api }) => {
@@ -218,12 +220,14 @@ test('trocar o ativo pelo teclado refaz o resumo e volta ao tamanho inicial', as
   await expect(summary(page)).toContainText('Comprar 7 ITUB4')
   const asset = page.getByRole('combobox', { name: 'Ativo' })
   await asset.fill('btc')
-  await expect(page.getByRole('option', { name: /BTCUSDT/ })).toBeVisible()
+  await expect(page.getByRole('option', { name: /BTC\s*Bitcoin/ })).toBeVisible()
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
   await expect(page.getByText('Informe o valor para ver o resumo.')).toBeVisible()
   await page.getByLabel('Quanto usar').fill('100')
-  await expect(summary(page)).toContainText('BTCUSDT')
+  await expect(asset).toHaveValue('BTC, Bitcoin')
+  await expect(summary(page)).toContainText('BTC')
+  await expect(page.getByRole('main')).not.toContainText('BTCUSDT')
 })
 
 test('ordens: real e simulado em listas que não se misturam', async ({ page, api }) => {

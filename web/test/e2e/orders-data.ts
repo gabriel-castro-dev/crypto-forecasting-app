@@ -6,7 +6,7 @@ import { reply } from './fixtures'
 /** "Agora" dos testes de ordens: antes da abertura de 30/12. */
 export const NOW = new Date('2026-12-30T08:30:00-03:00')
 
-const NAMES: Record<string, string> = { ITUB4: 'Itaú Unibanco', WEGE3: 'WEG', VALE3: 'Vale', MGLU3: 'Magazine Luiza', BBAS3: 'Banco do Brasil', BTCUSDT: 'Bitcoin' }
+const NAMES: Record<string, string> = { ITUB4: 'Itaú Unibanco', WEGE3: 'WEG', VALE3: 'Vale', MGLU3: 'Magazine Luiza', BBAS3: 'Banco do Brasil', BTCUSDT: 'BTCUSDT' }
 const PRICES: Record<string, number> = { ITUB4: 38.42, BTCUSDT: 98_123.4 }
 const HELD = 200
 

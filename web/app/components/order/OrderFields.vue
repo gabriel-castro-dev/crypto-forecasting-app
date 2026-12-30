@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Executor, OrderPreview, OrderType, Side } from '~/types/orders'
+import { assetLabel } from '~/utils/asset-label'
 import type { PickedAsset } from '~/utils/assets'
 import { currencyOf, formatDay, formatMoney, formatTime, relativeDay } from '~/utils/br-format'
 import { decimalsOf, parseBrNumber, toInputNumber } from '~/utils/br-number'
@@ -189,7 +190,7 @@ watch([() => form.value.priceType, reference], ([type, price]) => {
               v-if="crypto"
               class="pr-3 text-toned"
               translate="no"
-            >{{ form.asset?.symbol }}</span>
+            >{{ form.asset && assetLabel(form.asset).code }}</span>
             <UButton
               v-else
               color="neutral"

@@ -196,7 +196,7 @@ test('lançar pelo teclado, com recusa da API, corrigir e excluir', async ({ pag
 
   await signedIn(page)
   await page.goto('/carteira/lancar?market=b3&symbol=ITUB4')
-  await expect(page.getByRole('combobox', { name: 'Ativo' })).toHaveValue('ITUB4 · Itaú Unibanco')
+  await expect(page.getByRole('combobox', { name: 'Ativo' })).toHaveValue('ITUB4, Itaú Unibanco')
   await page.getByRole('radio', { name: 'Venda' }).click()
   await page.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(page.getByLabel('Quantidade')).toBeFocused()

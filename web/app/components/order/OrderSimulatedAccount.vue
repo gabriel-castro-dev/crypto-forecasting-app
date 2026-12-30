@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Simulation } from '~/types/orders'
 import { messageOf } from '~/utils/api-errors'
+import { assetLabel } from '~/utils/asset-label'
 import { currencyOf, formatDay, formatShare } from '~/utils/br-format'
 import { decimalsOf, parseBrNumber, toInputNumber } from '~/utils/br-number'
 
@@ -13,6 +14,10 @@ const props = defineProps<{
 const emit = defineEmits<{ changed: [] }>()
 
 const api = useApi()
+const positions = computed(() => props.account.positions.map(position => ({
+  ...position,
+  ...assetLabel({ market: props.account.market, symbol: position.symbol, name: position.name }),
+})))
 const currency = computed(() => currencyOf(props.account.currency))
 const symbol = computed(() => (currency.value === 'BRL' ? 'R$' : 'US$'))
 
@@ -115,12 +120,12 @@ async function save() {
     </p>
 
     <ul
-      v-if="props.account.positions.length"
+      v-if="positions.length"
       class="mt-4 border-t border-line"
       aria-label="Ativos na simulação"
     >
       <li
-        v-for="position in props.account.positions"
+        v-for="position in positions"
         :key="position.symbol"
         class="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-line py-2.5 last:border-b-0"
       >
@@ -128,11 +133,11 @@ async function save() {
           <span
             class="block font-[550]"
             translate="no"
-          >{{ position.symbol }}</span>
+          >{{ position.code }}</span>
           <span class="block truncate text-sm text-toned"><PersonalNumber
             :value="position.quantity"
             :decimals="decimalsOf(position.quantity)"
-          /> · {{ position.name }}</span>
+          /><template v-if="position.name"> · {{ position.name }}</template></span>
         </span>
         <span class="grid justify-items-end">
           <MoneyValue

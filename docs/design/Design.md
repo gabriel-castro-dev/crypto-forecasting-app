@@ -104,6 +104,8 @@ Ela ocupa a terceira vaga, à frente do fato relevante e do sinal novo, porque a
 | Filtro por tipo e proventos | sim | não aparecem |
 | Ordem | simular ou preparar | só simular |
 
+**Código de cripto.** A tela mostra a moeda, não o par: "BTC, Bitcoin", nunca "BTCUSDT". Vale também em Ordens e no Voltar.
+
 **A Carteira reúne só investimentos da B3 por enquanto.** A tela de importação diz isso. Na página de um ativo de cripto não há "Na sua carteira" nem "Preparar ordem".
 
 **Mudanças (fase 6).** A barra inferior continua com cinco itens. A pessoa chega por quatro caminhos:

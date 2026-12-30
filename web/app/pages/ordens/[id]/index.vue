@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { OrderDetail } from '~/types/orders'
+import { assetLabel } from '~/utils/asset-label'
 import { currencyOf, formatDay, formatTime } from '~/utils/br-format'
 import { decimalsOf } from '~/utils/br-number'
 import { eventLabel, orderAction, orderLine, orderPageTitle, simulationStory } from '~/utils/orders'
@@ -59,7 +60,7 @@ const justRecorded = computed(() => route.query.feito === '1' && executed.value 
             kind="done"
             title="Carteira atualizada"
           >
-            Lançamos {{ row.side === 'buy' ? 'a compra' : 'a venda' }} de <span translate="no">{{ row.symbol }}</span> na sua carteira.
+            Lançamos {{ row.side === 'buy' ? 'a compra' : 'a venda' }} de <span translate="no">{{ assetLabel(row).code }}</span> na sua carteira.
             <template #actions>
               <UButton
                 to="/carteira"
@@ -79,7 +80,7 @@ const justRecorded = computed(() => route.query.feito === '1' && executed.value 
           >
             <div class="mb-2 flex items-start justify-between gap-3">
               <h2 class="ic-h2">
-                {{ orderAction(row) }} <span translate="no">{{ row.symbol }}</span>
+                {{ orderAction(row) }} <span translate="no">{{ assetLabel(row).code }}</span>
               </h2>
               <SimulatedTag v-if="simulated" />
               <OrderStateBadge

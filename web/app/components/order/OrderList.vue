@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Order } from '~/types/orders'
+import { assetLabel } from '~/utils/asset-label'
 import { currencyOf } from '~/utils/br-format'
 import { orderAction, orderLine } from '~/utils/orders'
 
@@ -23,7 +24,7 @@ const props = withDefaults(defineProps<{ orders: readonly Order[], simulated?: b
           <span
             v-if="props.simulated"
             class="sr-only"
-          >Simulação: </span>{{ orderAction(order) }} <span translate="no">{{ order.symbol }}</span>
+          >Simulação: </span>{{ orderAction(order) }} <span translate="no">{{ assetLabel(order).code }}</span>
         </NuxtLink>
         <p class="text-sm text-toned">
           {{ orderLine(order) }}
@@ -34,7 +35,7 @@ const props = withDefaults(defineProps<{ orders: readonly Order[], simulated?: b
           variant="ghost"
           class="relative z-1 -mb-2 -ml-2.5"
           label="Já executei"
-          :aria-label="`Já executei: ${orderAction(order)} ${order.symbol}`"
+          :aria-label="`Já executei: ${orderAction(order)} ${assetLabel(order).code}`"
         />
       </div>
       <div class="grid justify-items-end gap-1">

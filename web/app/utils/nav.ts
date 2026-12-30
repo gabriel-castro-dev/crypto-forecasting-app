@@ -1,3 +1,6 @@
+import type { Market } from '~/types/api'
+import { assetLabel } from './asset-label'
+
 /**
  * Menu do app: esta é a única lista. A barra lateral e a barra inferior leem daqui.
  *
@@ -55,6 +58,7 @@ export function assetOrigin(previous: string | null | undefined, remembered: str
 
 /** Placar e Nova ordem são abertos pela página de um ativo, então "Voltar" leva a ela. */
 export function assetBackTarget(previous: string | null | undefined, fallback = '/descobrir'): { label: string, to: string } {
-  const code = previous?.match(/^\/ativo\/(?:b3|crypto)\/([A-Za-z0-9]+)/)?.[1]
-  return code && previous ? { label: code.toUpperCase(), to: previous } : backTarget(previous, fallback)
+  const [, market, symbol] = previous?.match(/^\/ativo\/(b3|crypto)\/([A-Za-z0-9]+)/) ?? []
+  if (!previous || !market || !symbol) return backTarget(previous, fallback)
+  return { label: assetLabel({ market: market as Market, symbol: symbol.toUpperCase() }).code, to: previous }
 }
