@@ -7,7 +7,7 @@
 - Se imagem e texto divergirem, vale o texto. Os números das telas são **exemplos**.
 - A faixa "Protótipo com dados de exemplo" não faz parte do app.
 
-Sumário: [1 Princípios](#1-princípios) · [2 Início e próximo passo](#2-início-e-próximo-passo) · [3 Navegação](#3-navegação) · [4 Tokens](#4-tokens) · [5 Layout](#5-layout) · [6 Componentes](#6-componentes) · [7 Gráficos](#7-gráficos) · [8 Telas](#8-telas) · [9 Estados](#9-estados) · [10 Textos](#10-textos) · [11 Tarefas e passos](#11-tarefas-e-passos) · [12 Acessibilidade](#12-acessibilidade) · [13 Dados por tela](#13-dados-por-tela) · [14 Pesquisa](#14-pesquisa) · [15 Pronto quando](#15-pronto-quando)
+Sumário: [1 Princípios](#1-princípios) · [2 Início e próximo passo](#2-início-e-próximo-passo) · [3 Navegação](#3-navegação) · [4 Tokens](#4-tokens) · [5 Layout](#5-layout) · [6 Componentes](#6-componentes) · [7 Gráficos](#7-gráficos) · [8 Telas](#8-telas) · [9 Estados](#9-estados) · [10 Textos](#10-textos) · [11 Tarefas e passos](#11-tarefas-e-passos) · [12 Acessibilidade](#12-acessibilidade) · [13 Dados por tela](#13-dados-por-tela) · [14 Pesquisa](#14-pesquisa) · [15 Pronto quando](#15-pronto-quando) · [16 Ideias para depois](#16-ideias-para-depois)
 
 ## 1. Princípios
 
@@ -38,12 +38,14 @@ Mostrar **no máximo um**, o primeiro que for verdade:
 
 | # | Situação | Título | Ações |
 |---|---|---|---|
-| 1 | Sem carteira | Convite ocupa o topo da tela | Importar da B3 · Cadastrar à mão |
+| 1 | Sem carteira | Convite ocupa o topo da tela | Importar da B3 · Lançar à mão |
 | 2 | Ordem preparada sem resposta | Você já executou esta ordem? | Já executei · Ver ordem |
-| 3 | Importação com item não reconhecido | Um ativo precisa de você | Resolver |
-| 4 | Último lançamento importado há mais de 45 dias e nenhuma ordem executada depois | Sua carteira mudou desde novembro? | Atualizar carteira · Não mudou |
+| 3 | Ordem preparada que venceu, perguntada **uma única vez** | Esta ordem venceu. Você chegou a executar? | Já executei · Não executei |
+| 4 | Ativo não reconhecido deixado para depois | Um ativo precisa de você | Resolver |
+| 5 | Quantidade diferente da informada pela B3 | Uma quantidade não bate | Conferir |
+| 6 | Último lançamento há mais de 45 dias e nenhuma ordem executada depois | Sua carteira mudou desde novembro? | Atualizar carteira · Não mudou |
 
-"Não mudou" esconde o passo 4 por 45 dias. Dado atrasado **não** é próximo passo, porque a pessoa não pode resolver: aparece na linha de data (seção 9).
+"Não mudou" esconde o passo 6 por 45 dias. Dado atrasado **não** é próximo passo, porque a pessoa não pode resolver: aparece na linha de data (seção 9).
 
 ### O que mudou no seu dinheiro
 
@@ -78,7 +80,11 @@ Nenhum item: "Nada importante mudou no último pregão."
 | Moeda | R$ | US$, com "Preço em dólar" no título |
 | Variação | no último pregão | em 24 horas |
 | Comparação | Ibovespa | Bitcoin |
+| Prazos da faixa | 1 semana, 1 mês, 3 meses | 5, 21 e 63 dias, porque cripto negocia todos os dias |
 | Filtro por tipo e proventos | sim | não aparecem |
+| Ordem | simular ou preparar | só simular |
+
+**A Carteira reúne só investimentos da B3 por enquanto.** A tela de importação diz isso. Na página de um ativo de cripto não há "Na sua carteira" nem "Preparar ordem".
 
 **Lugares reservados**, sem nada visível até existirem:
 
@@ -199,7 +205,13 @@ Exemplos nos dois temas: [`componentes.html`](prototypes/v4/componentes.html).
 
 **Variação:** `▲ +1,12%`, `▼ −2,14%`, `0,00%` sem seta nem cor. Usar o sinal de menos `−` (U+2212). Sem dado: "Sem dado", nunca `0`.
 
-**Ocultar valores** (ícone de olho): troca valores em reais da carteira por `R$ ••••` e mantém porcentagens. Vale para todas as telas e fica salvo no aparelho.
+| | Ocultar valores (ícone de olho) |
+|---|---|
+| Esconde | total e variação em reais; quantidade, preço médio e valor de cada posição, também em "Na sua carteira"; proventos da pessoa, recebidos e futuros; valores dentro de frases ("−R$ 101,88 na sua carteira"); total e saldo no resumo e na lista de ordens; carteira simulada; quantidades em "Uma quantidade não bate"; gráficos em reais, trocados por uma frase |
+| Continua visível | porcentagens; preço de mercado; provento por ação ou cota; preço limite e quantidade que a pessoa acabou de digitar |
+| Resumo da ordem | o botão principal vira **Mostrar valores**; depois do toque, revela aquele resumo e volta a confirmar. Ninguém confirma sem ver o total |
+
+Texto oculto: `R$ ••••`, `US$ ••••` ou `••••`. Vale em todas as telas e fica salvo no aparelho. Exemplos: `inicio-oculto`, `carteira-oculto`, `ordem-nova-oculto`.
 
 ## 7. Gráficos
 
@@ -237,13 +249,15 @@ Validação com o script da skill `dataviz` (todos os pares, contra `surface`):
 
 Para quem nunca viu uma. Três camadas, nesta ordem:
 
-1. **Frase:** "Em 1 mês, o preço deve ficar entre R$ 35,90 e R$ 41,20".
-2. **Dez pontos:** 1 abaixo, 8 dentro, 1 acima. É a definição dos quantis 10 e 90. Os pontos são contagem e não indicam preços prováveis; por isso ficam igualmente espaçados.
+1. **Frase:** "Daqui a 1 mês, o preço deve estar entre R$ 35,90 e R$ 41,20". É o preço **no fim** do prazo, não o caminho até lá.
+2. **Dez pontos:** "1 termina abaixo", "Em 8 de cada 10 casos, termina na faixa", "1 termina acima". É a definição dos quantis 10 e 90. Os pontos são contagem e não indicam preços prováveis; por isso ficam igualmente espaçados.
 3. **Gráfico:** a mesma faixa saindo do último fechamento. A largura à direita da linha tracejada é fixa; o texto embaixo diz o prazo.
 
-A escolha de prazo (1 semana, 1 mês, 3 meses = 5, 21 e 63 sessões) muda a frase, os pontos **e** o gráfico. Padrão: 1 mês.
+Embaixo, o acerto **daquele prazo**, com link para o placar: "Nesse prazo, acertamos 77 de 100 vezes". Com menos de 100 previsões encerradas no prazo: "Ainda há poucas previsões encerradas para dizer quanto acertamos", sem link.
 
-Com `is_fallback = true`, o título vira **Faixa histórica**, a frase vira "Pelo histórico, em 1 mês o preço costuma ficar entre…" e não há link para o placar ([exemplo](mockups/v4/estado-faixa-historica-celular-claro.png)).
+A escolha de prazo (1 semana, 1 mês, 3 meses = 5, 21 e 63 sessões) muda a frase, os pontos, o acerto **e** o gráfico. Padrão: 1 mês, ou 21 dias em cripto.
+
+Com `is_fallback = true`, o título vira **Faixa histórica**, a frase vira "Pelo histórico, daqui a 1 mês o preço costuma terminar entre…" e não há acerto nem link ([exemplo](mockups/v4/estado-faixa-historica-celular-claro.png)).
 
 ## 8. Telas
 
@@ -252,21 +266,37 @@ Arquivos em `mockups/v4/{nome}-{desktop|celular}-{claro|escuro}.png`; protótipo
 | Tela · rota | Mockup | Pergunta | Regras próprias |
 |---|---|---|---|
 | Início `/` | `inicio` | Como está meu dinheiro? | Seção 2. Comparação em três barras do ano corrente. Carteira com menos de 30 dias: o título é "Desde 02/12", não "Em 2026" |
-| Início sem carteira | `inicio-sem-carteira` | Como começo? | `/carteira` sem carteira mostra o mesmo convite, sem as listas |
+| Início sem carteira | `inicio-sem-carteira` | Como começo? | Convite, três linhas do que a pessoa verá depois e o link "Olhar o mercado". `/carteira` sem carteira mostra a mesma tela |
 | Descobrir `/descobrir` | `descobrir`, `descobrir-cripto` | O que existe no mercado? | Listas: Mais negociados, Maiores altas, Maiores baixas. Estado na URL: `mercado`, `tipo`, `lista`, `q`. 20 por vez. Altas e baixas só com ativos que negociaram mais de R$ 1 milhão no dia |
-| Ativo `/ativo/{market}/{symbol}` | `ativo` | Quanto vale e o que pode acontecer? | "Na sua carteira" só aparece se a pessoa tem o ativo. FII: "por cota" no lugar de "por ação" |
+| Ativo `/ativo/{market}/{symbol}` | `ativo`, `ativo-cripto` | Quanto vale e o que pode acontecer? | "Na sua carteira" só aparece se a pessoa tem o ativo, com o link "Lançar compra ou venda" já com o ativo escolhido. Quem não tem vê no lugar só o link "Já tenho este ativo". FII: "por cota" no lugar de "por ação" |
 | Ativo, modo avançado | `ativo-avancado` | | Acrescenta velas, médias, IFR, indicadores e a previsão em números. A chave vale para todos os ativos e fica nas preferências. Nada do modo simples some |
-| Carteira `/carteira?aba=` | `carteira`, `-desempenho`, `-proventos`, `-raio-x` | O que tenho e como vai? | Valor sempre no topo. Posições ordenadas por valor. "Adicionar" abre a importação |
-| Importar `/carteira/importar` | `importar`, `importar-conferir`, `carteira-importada` | Como trago minha carteira? | Escolher o arquivo já o envia. O tipo de relatório é detectado. Ativo não reconhecido não impede importar o resto |
-| Cadastro manual `/carteira/lancar` | `cadastro-manual` | | "Já tenho" pede quantidade e preço médio, sem data. A mesma tela edita e exclui lançamento |
-| Ordens `/ordens?tipo=` | `ordens`, `ordens-simuladas` | O que está pendente? | Abre em "Na corretora" se houver pendência; senão, na última usada |
-| Nova ordem `/ordens/nova?market=&symbol=&modo=` | `ordem-nova`, `ordem-nova-preparar` | Quanto custa e o que muda? | Um formulário para os dois modos; trocar o modo mantém os dados. O resumo se atualiza a cada mudança e é a confirmação. Abre com um lote (100) ou, na venda, com o que a pessoa tem |
-| Ordem `/ordens/{id}` | `ordem-preparada`, `ordem-simulada`, `ordem-executada` | O que faço agora? | Botão copiar por dado. "Já executei" vem preenchido com o que foi preparado |
-| Placar `/placar` | `placar` | Dá para confiar? | Entrada pela Faixa provável. Menos de 100 previsões vencidas: mostrar "34 previsões vencidas, ainda é pouco para uma conclusão", sem os 100 pontos |
+| Carteira `/carteira?aba=` | `carteira`, `-desempenho`, `-proventos`, `-raio-x` | O que tenho e como vai? | Valor sempre no topo. Posições ordenadas por valor. "Adicionar" abre duas opções (`carteira-adicionar`): "Lançar compra ou venda" e "Atualizar pelo arquivo da B3". Menu no desktop, folha no celular. No celular, a frase "Resultado desde a compra, sem proventos" fica acima da lista |
+| Importar `/carteira/importar` | `importar`, `importar-conferir`, `carteira-importada` | Como trago minha carteira? | Escolher já envia. Aceita vários arquivos de uma vez, de Movimentação e de Posição; o tipo é detectado e a prévia é uma só. Ativo não reconhecido não impede importar o resto e volta como próximo passo. No celular, "Escolha o arquivo", sem falar em soltar |
+| Diferença `/carteira/conferir` | `importar-diferenca` | Por que não bate? | Aparece quando o arquivo de Posição informa quantidade diferente da calculada. Uma diferença por vez. "Usar 200" cria um lançamento de ajuste pelo preço médio atual, marcado como ajuste |
+| Lançar compra ou venda `/carteira/lancar?symbol=` | `cadastro-manual` | | Data começa em hoje. "Já tenho" pede quantidade e preço médio, sem data. A mesma tela edita e exclui lançamento |
+| Ordens `/ordens?tipo=` | `ordens`, `ordens-simuladas` | O que está pendente? | Abas "Para a corretora" e "Simulação". Abre em "Para a corretora" se houver pendência; senão, na última usada |
+| Nova ordem `/ordens/nova?market=&symbol=&modo=` | `ordem-nova`, `ordem-nova-preparar`, `ordem-nova-cripto` | Quanto custa e o que muda? | Um formulário para os dois modos; trocar o modo mantém os dados. O resumo se atualiza a cada mudança e é a confirmação. Abre com um lote (100) ou, na venda, com o que a pessoa tem. Na simulação, quem tem carteira vê também "Se fosse de verdade, ITUB4 iria de 19,8% para 27,0% da sua carteira" |
+| Ordem `/ordens/{id}` | `ordem-preparada`, `ordem-simulada`, `ordem-executada` | O que faço agora? | Copiar só em código, quantidade e preço. "Já executei" abre com a quantidade preparada, a data de hoje e o limite como preço, com o aviso "Este é o seu limite. Troque pelo preço da nota". Em ordem a preço do momento, o preço vem vazio |
+| Placar `/placar` | `placar` | Dá para confiar? | Entrada pela Faixa provável. Menos de 100 previsões encerradas: mostrar "34 previsões encerradas, ainda é pouco para uma conclusão", sem os 100 pontos |
 | Perfil `/perfil` | `perfil`, `perfil-apagar` | | Nome salva ao sair do campo; tema e chaves, na hora |
-| Entrada | `login`, `login-erro`, `criar-conta`, `confirmar-email`, `senha-esqueci`, `senha-nova` | | Rotas atuais mantidas. Sem vídeo. Nunca confirmar se um e-mail existe |
+| Entrada | `login`, `login-erro`, `criar-conta`, `confirmar-email`, `senha-esqueci`, `senha-nova` | | Rotas atuais mantidas. No celular, login e cadastro abrem com a frase que explica o app. Sem vídeo. Nunca confirmar se um e-mail existe |
 
-**Proventos** separam "Anunciado" de "Pago" em texto. O total "Você vai receber" soma só os anunciados para os próximos 30 dias.
+**Proventos.** Futuros antes dos recebidos. "Anunciado" e "Pago" sempre em texto. "Você vai receber" soma só os anunciados para os próximos 30 dias, já com o desconto estimado; cada linha traz "Ter até {data}". O valor grande é o líquido, com "R$ 35,50 antes do imposto" embaixo.
+
+| Tipo | Regra | O que mostrar |
+|---|---|---|
+| JCP | 17,5% na fonte para pagamentos desde 01/01/2026; 15% antes disso. Vale a data do pagamento ou crédito | líquido + "antes do imposto" |
+| Dividendo de empresa brasileira | sem retenção até R$ 50 mil no mês, da mesma empresa; acima disso, 10% sobre o total | valor cheio; se passar do limite, "antes do imposto" |
+| Rendimento de FII | isento para pessoa física nas condições da lei (cotas em bolsa, ao menos 100 cotistas, menos de 10% das cotas) | valor cheio |
+| BDR e qualquer outro | sem regra modelada | "antes do imposto" na linha **e** no total |
+
+Conferido em 30/12/2026 no texto do Planalto: [LC 224/2025, arts. 8º e 14](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp224.htm), [Lei 9.249/1995, art. 9º, § 2º](https://www.planalto.gov.br/ccivil_03/leis/l9249.htm), [Lei 15.270/2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm) e [Lei 11.033/2004, art. 3º](https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2004/lei/l11033.htm). A LC 224 não prevê outra alíquota de JCP para 2027, e não achamos mudança aprovada; repetir a conferência em janeiro. Alíquota e data de início ficam em configuração do servidor, nunca na tela.
+
+**Raio-X** abre com uma frase, sem julgamento: "Sua maior posição é ITUB4, com 1/5 da carteira. As 3 maiores somam 49%." Embaixo, a referência neutra: "Se os 7 ativos tivessem partes iguais, cada um teria 14,3%." Usar fração (1/2, 1/3, 1/4, 1/5, 1/10) só quando a diferença for de até 1 ponto; senão, porcentagem. Com até 3 ativos, omitir a segunda frase.
+
+**Ordem vencida** guarda "Já executei" no histórico, sem prazo.
+
+**Simulação em cripto** executa às 21h, quando começa o dia seguinte daquele mercado (00:00 UTC). Nunca falar em abertura às 10h.
 
 **Carteira só com relatório de Posição:** no lugar do gráfico de desempenho, até haver 5 pregões: "O rendimento começa a ser contado em 30/12/2026. Para ver o passado, importe também a Movimentação."
 
@@ -280,12 +310,12 @@ Arquivos em `mockups/v4/{nome}-{desktop|celular}-{claro|escuro}.png`; protótipo
 |---|---|---|
 | `draft` | Rascunho | `pencil` |
 | `confirmed`, `pending` | Aguardando + "Executa na abertura de 30/12, 10h" | `hourglass` |
-| `handed_off` | Esperando você | `clipboard-list` |
+| `handed_off` | Falta executar | `clipboard-list` |
 | `filled` | Executada | `check` |
 | `partially_filled` | Executada em parte + "30 de 50" | `check` |
 | `cancelled` | Cancelada | `x` |
 | `rejected` | Recusada + motivo | `x` |
-| `expired` | Venceu | `clock` |
+| `expired` | Venceu + "Já executei", se preparada | `clock` |
 | `unknown` | Conferindo com a corretora | `refresh-cw` |
 
 ## 9. Estados
@@ -296,7 +326,8 @@ Cada bloco carrega e falha sozinho. Uma falha em Proventos não derruba Posiçõ
 |---|---|---|---|
 | Carregando | até 5 s | esqueleto com o formato final; nada nos primeiros 300 ms | `estado-carregando` |
 | Atualizando | troca de período ou filtro | manter o anterior a 60% de opacidade | |
-| API acordando | requisição sem resposta há 5 s | "Ligando o servidor", barra de 0 a 60 s e contagem. Consultar `/health` a cada 3 s e abrir sozinho | `estado-acordando` |
+| Abrindo com cópia | há cópia no aparelho e a API ainda não respondeu | a tela inteira com os últimos valores e "Valores de 28/12, vistos ontem às 09:12. Atualizando…". Troca sozinha, sem mover a tela | `estado-atualizando` |
+| API acordando | sem cópia no aparelho e sem resposta há 5 s | "Ligando o servidor", barra de 0 a 60 s e contagem. Consultar `/health` a cada 3 s e abrir sozinho | `estado-acordando` |
 | Erro | 75 s sem resposta, sem rede ou 5xx | o que falhou, que os dados estão salvos e "Tentar de novo" | `estado-erro` |
 | Indisponível | 503 com `detail` em uma rota | "… ainda não estão disponíveis", só naquele bloco, sem repetir a tentativa | `estado-indisponivel` |
 | Dado atrasado | falta o fechamento de uma sessão já coletável (depois das 9h do dia seguinte) | linha de data com alerta e "no pregão de 23/12" no lugar de "no último pregão" | `estado-atrasado` |
@@ -305,6 +336,15 @@ Cada bloco carrega e falha sozinho. Uma falha em Proventos não derruba Posiçõ
 | Sem previsão | 404 ou ativo fora do universo | o bloco Faixa provável dá lugar a "Ainda não há histórico suficiente para uma faixa." Sinais sem itens somem | |
 | Sessão vencida | 401 após renovar | volta ao login com aviso e retorna à mesma página depois | |
 | Página inexistente | rota ou ativo | "Não encontramos esta página" + busca | |
+
+**Cópia no aparelho.** Vale para Início e Carteira:
+
+- Guarda a última resposta boa dessas telas, com data dos preços e hora em que foi vista. Nada de CPF, conta, token ou arquivo importado.
+- É separada por pessoa (`sub`). Só abre com sessão ativa da mesma pessoa.
+- Apagada ao sair, ao apagar a conta, quando a sessão vence e quando entra outra pessoa. Vence em 30 dias.
+- Com "Ocultar valores" ligado, a tela já abre oculta; os números nunca aparecem por um instante.
+- Falhou depois de 75 s: a cópia continua, e a linha vira "Não conseguimos atualizar. Tentar de novo".
+- Botão que grava ("Já executei", "Importar") mostra "Enviando…" até a API responder. Nada é gravado só no aparelho.
 
 A API pode estar acordando **e** a pessoa no login: a entrada usa o Supabase e não espera. O aviso só aparece depois, na tela que precisa da API.
 
@@ -317,19 +357,24 @@ Português do Brasil, frase curta, "você". Botão começa com verbo e diz o res
 | Termo técnico | Na tela | Ajuda (`?`) |
 |---|---|---|
 | Volatilidade | Oscilação: baixa, média, alta, muito alta | "Quanto o preço costuma variar. Baixa: menos de 25% ao ano. Média: até 40%. Alta: até 60%." |
-| Intervalo de previsão | Faixa provável | "Faixa onde o preço deve terminar em 8 de cada 10 casos, segundo nosso modelo." |
+| Intervalo de previsão | Faixa provável | "Onde o preço deve estar no fim do prazo, em 8 de cada 10 casos, segundo nosso modelo." |
 | Data-com | Para receber, ter até | "Quem tem o ativo no fim deste dia recebe o provento. É a data-com." |
 | Força relativa | Mais forte (ou mais fraco) que o Ibovespa | "Compara a variação dos dois no mesmo período." |
 | Drawdown | Maior queda | "Do ponto mais alto ao mais baixo no período." |
 | Beta | Se o Ibovespa cair 10% | "Estimativa pelos últimos 12 meses. Pode ser diferente na próxima queda." |
 | Ordem a mercado / limitada | Preço do momento / Definir um limite | |
 | Benchmark | o nome: CDI, Ibovespa | "CDI é a referência da renda fixa." |
+| JCP | JCP | "Juros sobre capital próprio: outra forma de a empresa dividir o lucro. Tem imposto de 17,5%, já descontado antes de cair na sua conta." |
 | Provento | Proventos | "Dinheiro que o ativo paga: dividendo, JCP ou rendimento de FII." |
 
 | Situação | Texto |
 |---|---|
 | Data em dia | Preços do fechamento de ontem, 29/12 |
 | Data, depois de fim de semana | Preços do fechamento de sexta, 08/01 |
+| Abrindo com cópia | Valores de 28/12, vistos ontem às 09:12. Atualizando… |
+| Provento sem imposto calculado | R$ 18,40 antes do imposto |
+| Diferença com a B3 | ITUB4: calculamos 180, a B3 informa 200. Pode faltar uma compra antiga, uma bonificação ou uma transferência entre corretoras. |
+| Ativo não reconhecido | Não reconhecemos o código ELET3. Se deixar para depois, importamos o resto e perguntamos de novo no Início. |
 | Data atrasada | Preços parados em 23/12, 2 pregões atrás. O valor pode ter mudado. |
 | Cripto | Atualizado hoje, 09:00 |
 | Previsão | É um cenário, não uma promessa. |
@@ -341,7 +386,7 @@ Português do Brasil, frase curta, "você". Botão começa com verbo e diz o res
 | Senha trocada | Senha atualizada. |
 | Arquivo não é Excel | Este arquivo não é da B3. "{nome}" não é Excel. Baixe o arquivo .xlsx de Movimentação e tente de novo. |
 | Excel de outro formato | Não reconhecemos as colunas de "{nome}". Baixe de novo em Extratos, Movimentação. |
-| Arquivo grande | "{nome}" passa de 5 MB. Baixe um período menor e importe em partes. |
+| Arquivo grande | "{nome}" passa de 5 MB. Baixe períodos menores e envie todos juntos. |
 | Nada novo no arquivo | Tudo deste arquivo já está na sua carteira. |
 | Importação pronta | Carteira atualizada. 34 lançamentos importados. |
 | Saldo simulado insuficiente | Faltam R$ 1.204,00 de saldo simulado. Diminua a quantidade. |
@@ -359,12 +404,15 @@ Passo é cada toque ou envio, a partir do Início, com a pessoa já dentro do ap
 |---|---|---:|
 | Saber como está a carteira | abrir | 0 |
 | Trazer a carteira, com o arquivo pronto | Importar da B3 → escolher arquivo → Importar 34 | 3 |
-| Atualizar a carteira depois | Carteira → Adicionar → escolher arquivo → Importar | 4 |
-| Lançar uma compra à mão, sem carteira ainda | Cadastrar à mão → ativo, quantidade, preço, data → Salvar | 6 |
+| Atualizar pelo arquivo | Carteira → Adicionar → Atualizar pelo arquivo → escolher → Importar | 5 |
+| Lançar uma compra à mão, primeira vez | Lançar à mão → ativo, quantidade, preço → Salvar | 5 |
+| Lançar uma compra, com carteira | Carteira → Adicionar → Lançar → ativo, quantidade, preço → Salvar | 7 |
+| Lançar uma compra de ativo que já tem | Carteira → ativo → Lançar compra ou venda → quantidade, preço → Salvar | 6 |
+| Corrigir uma diferença com a B3 | Conferir → Usar 200 | 2 |
 | Ver a faixa provável de um ativo | buscar → escolher | 2 |
 | Simular uma compra | buscar → escolher → Simular → quantidade → Confirmar simulação | 5 |
 | Preparar uma ordem | buscar → escolher → Preparar ordem → quantidade → limite → Preparar ordem | 6 |
-| Dizer que executou | Já executei → Atualizar carteira | 2 |
+| Dizer que executou | Já executei → conferir o preço → Atualizar carteira | 3 |
 | Ver quanto vai receber | abrir | 0 |
 | Comparar com CDI e Ibovespa | abrir; detalhe em Ver desempenho | 0 a 1 |
 | Ver se a previsão acerta | na página do ativo, link da faixa | 1 |
@@ -425,8 +473,8 @@ Também medidos: texto no convite petróleo, 8,0:1; botão âmbar sobre ele, 6,6
 
 ### Verificação dos protótipos (30/12/2026)
 
-- **axe-core**, regras A e AA: 40 páginas, dois temas, 1440 e 360 px. Nenhuma falha em 160 execuções.
-- **Teclado:** todo controle recebe foco visível, percorrido com Tab nas 40 páginas.
+- **axe-core**, regras A e AA: 45 páginas, dois temas, 1440 e 360 px. Nenhuma falha em 180 execuções.
+- **Teclado:** todo controle recebe foco visível, percorrido com Tab nas 45 páginas.
 - **Largura:** sem rolagem horizontal da página em 320, 360, 820 e 1440 px.
 - **Não testado:** leitor de tela, zoom de 200% e pessoas reais. O protótipo não implementa setas, `Esc` nem retorno de foco; isso se testa no app.
 
@@ -455,29 +503,93 @@ Também medidos: texto no convite petróleo, 8,0:1; botão âmbar sobre ele, 6,6
 
 ## 13. Dados por tela
 
-"**Falta**" marca o que o plano da fase ainda não prevê. **Resolver no plano antes do back-end.**
+### Mapa
 
-| Tela · rota | Rotas da API | Falta |
-|---|---|---|
-| Todas | `/health`, `/freshness`, `/preferences` | F2: em `/freshness`, para a B3, `last_session`, `expected_session` e `sessions_behind`. `theme`, `default_market` e `advanced_mode` já estão no plano |
-| Início | `/portfolios`, `/portfolios/{id}/summary`, `/income`, `/orders` | F3: `day_change`, `day_change_pct`, `session_date`; por posição, `day_contribution`; por período, `return_pct`, `cdi_pct`, `ibov_pct` e `start_date`. F3/F4: `GET /portfolios/{id}/signals`, para não consultar ativo por ativo. F3: data do último lançamento importado e itens não reconhecidos em aberto. F5: filtro `state` em `/orders` |
-| Início sem carteira | listas do Descobrir | |
-| Descobrir | `/assets?q=`, rota de listas da F2 | F2: cada linha com `symbol`, `name`, `asset_class`, `close`, `change_pct`, `financial_volume`, `volatility_level`, `trade_date`; paginação e `total`. Busca nos dois mercados em uma chamada |
-| Ativo | `/assets/{m}/{s}`, `/bars`, `/events`, `/forecast`, `/signals`, posição em `/summary` | F2: `change_pct` no detalhe (hoje só há `last_bar`). F1: soma dos proventos em 12 meses. F4: `forecast` com `horizon_sessions`, `lower`, `median`, `upper`, `reference_price`, `reference_date`, `is_fallback`, `volatility`, `model_version`; sinal com `kind`, `reason_values`, `date`, `horizon_sessions` |
-| Ativo avançado | acima | **F2: indicadores da B3.** `/features` só cobre cripto. Proposta: `GET /assets/{m}/{s}/indicators` com médias 20, 50 e 200, IFR 14, MACD, volatilidade anual, beta e maior queda. Enquanto não existir, mostrar só velas e a previsão em números |
-| Carteira, Posições | `/summary` | F3: `asset_class`, `name`, `weight`, `day_change_pct`, `result_pct` por posição |
-| Carteira, Desempenho | `/performance?period=` | F3: séries de carteira, CDI e IBOV já em % acumulada na mesma data inicial; `invested`, `market_value`, `income_received`, `total_result` |
-| Carteira, Proventos | `/income` | F3: total por mês e lista futura com `status`, `payment_date`, `amount` |
-| Carteira, Raio-X | `/risk` | F3: maior posição, pesos por setor, oscilação diária em % e em R$, maior queda com datas e quanto falta para o topo, queda estimada se o Ibovespa cair 10% |
-| Importar | `/imports/preview`, `/imports` | F3: na prévia, `report_type`, contagens `new`, `existing`, `unrecognized`, linhas, e por item não reconhecido `source_symbol`, `quantity`, `first_date`, `suggested_symbol`; no envio, `resolutions[]`; `DELETE /portfolios/{id}/imports/{batch}` para desfazer |
-| Cadastro manual | transações de `/portfolios/{id}` | F3: tipo "posição inicial" (quantidade e preço médio, sem data) |
-| Nova ordem | `POST /orders` | **F5: `POST /orders/preview`** com `reference_price`, `reference_date`, `estimated_costs`, `total`, `weight_before`, `weight_after`, `balance_after`, `broker_symbol`, `lot_kind`, `executes_at`. Evita repetir a regra no navegador |
-| Ordens | `/orders`, `/orders/{id}` | F5: `POST /orders/{id}/executed` com quantidade, preço e data, criando o lançamento; `reject_reason`; resumo da carteira simulada (livre, em ativos, resultado) |
-| Placar | `/forecasts/scorecard` | F4: `hits`, `total`, `from`, `to`, o mesmo por horizonte, e as últimas vencidas com faixa e preço final |
-| Perfil | `/preferences`, `/account/export`, `DELETE /account` | F3: contagem de ativos e ordens para a tela de apagar |
-| Entrada | Supabase Auth | |
+Prefixo `/api/v1`. **Negrito** é rota que nenhum plano prevê.
 
-**Ponto de atenção para as fases 3 e 5:** uma ordem marcada como executada cria um lançamento, e o próximo arquivo da B3 traz a mesma compra. A impressão digital da linha não coincide. A prévia precisa casar por ativo, data, operação e quantidade e mostrar como "já estava na carteira".
+| Tela · rota do site | Rotas da API |
+|---|---|
+| Todas | `/health`, `/freshness`, `/preferences` |
+| Início `/` | `/portfolios`, `/portfolios/{id}/summary`, `/income`, `/orders?state=`, **`/portfolios/{id}/signals`** |
+| Descobrir `/descobrir` | `/assets?q=`, `/assets/lists` |
+| Ativo `/ativo/{market}/{symbol}` | `/assets/{m}/{s}`, `/bars`, `/events`, `/forecast`, `/signals`, `/forecasts/scorecard`; posição em `/summary` |
+| Ativo, modo avançado | as acima e **`/assets/{m}/{s}/indicators`** |
+| Carteira `/carteira?aba=` | `/portfolios/{id}/summary`, `/performance`, `/income`, `/risk` |
+| Importar `/carteira/importar` | `/portfolios/{id}/imports/preview`, `/imports`, **`DELETE …/imports/{batch}`** |
+| Diferença `/carteira/conferir` | **`/portfolios/{id}/differences`** |
+| Lançar `/carteira/lancar` | `/portfolios/{id}/transactions` |
+| Nova ordem `/ordens/nova` | **`POST /orders/preview`**, `POST /orders` |
+| Ordens `/ordens`, `/ordens/{id}` | `/orders`, `/orders/{id}`, **`POST /orders/{id}/executed`** |
+| Placar `/placar` | `/forecasts/scorecard` |
+| Perfil `/perfil` | `/preferences`, `/account/export`, `DELETE /account` |
+| Entrada | Supabase Auth |
+
+### Lista final por fase
+
+O que cada back-end precisa entregar **além** do que o plano da fase já descreve. Nomes são sugestão; o conteúdo é o que importa. Valores em dinheiro saem como `numeric`, porcentagens em pontos (`11.8`), datas de pregão sem hora.
+
+#### Fase 1, segunda entrega (proventos)
+
+| Rota | Campos |
+|---|---|
+| `/assets/{m}/{s}/events` | `kind` (`dividend`, `jcp`, `fii_income`, `other`), `status` (`announced`, `paid`), `gross_per_unit`, `net_per_unit`, `tax_status`, `record_date` (data-com), `payment_date` |
+| idem, resumo | `gross_per_unit_12m`, `yield_12m_pct` |
+
+`tax_status`: `exempt`, `estimated` ou `unknown`. Com `unknown`, `net_per_unit` é nulo e a tela escreve "antes do imposto". Regras e fontes na seção 8. A alíquota é escolhida pela data de pagamento.
+
+#### Fase 2
+
+| Rota | Campos |
+|---|---|
+| `/preferences` | `theme`, `default_market`, `advanced_mode` (já no plano) |
+| `/freshness`, para a B3 | `last_session`, `expected_session`, `sessions_behind` |
+| `/assets/lists?market=&list=&class=&limit=&offset=` | `list`: `most_traded`, `gainers`, `losers`. Linha: `symbol`, `name`, `asset_class`, `close`, `change_pct`, `financial_volume`, `volatility_level` (`low`, `medium`, `high`, `very_high`), `trade_date`. Mais `total`. Altas e baixas só com volume acima de R$ 1 milhão |
+| `/assets?q=` | aceitar busca sem `market`, nos dois mercados |
+| `/assets/{m}/{s}` | `change_pct`, `volatility_level`. Hoje só há `last_bar` |
+| `/assets/{m}/{s}/indicators` | médias 20, 50 e 200, IFR 14, MACD, volatilidade anual, beta, maior queda em 12 meses, volume contra a média. `/features` só cobre cripto. Enquanto não existir, o modo avançado mostra velas e previsão em números |
+
+A cópia no aparelho é só do site e não pede rota.
+
+#### Fase 3
+
+| Rota | Campos |
+|---|---|
+| `/portfolios/{id}/summary` | `total`, `day_change`, `day_change_pct`, `session_date`, `invested`, `last_transaction_date`, `open_issues` (`unrecognized`, `differences`) |
+| idem, por posição | `symbol`, `name`, `asset_class`, `quantity`, `average_price`, `price`, `value`, `weight_pct`, `day_change_pct`, `day_contribution`, `result_pct` |
+| idem, ano corrente | `return_pct`, `cdi_pct`, `ibov_pct`, `start_date` |
+| `/portfolios/{id}/performance?period=` | séries de carteira, CDI e IBOV em % acumulada desde a mesma data; `invested`, `market_value`, `income_received`, `total_result` |
+| `/portfolios/{id}/income` | futuros e recebidos com `symbol`, `kind`, `status`, `quantity`, `gross_amount`, `net_amount`, `tax_status`, `record_date`, `payment_date`; `upcoming_30d` e total por mês, com `has_unknown_tax` |
+| `/portfolios/{id}/risk` | `top_position`, `top3_weight_pct`, `positions_count`, `equal_weight_pct`, `sector_weights`, `daily_move_pct`, `daily_move_amount`, `max_drawdown_pct` com início, fim e `to_recover_pct`, `drop_if_ibov_minus_10_pct` |
+| `POST …/imports/preview` | vários arquivos em uma chamada. Por arquivo: `file_name`, `report_type`, `error`. No conjunto: contagens `new`, `existing`, `unrecognized`, linhas; por não reconhecido, `source_symbol`, `quantity`, `first_date`, `suggested_symbol` |
+| `POST …/imports` | aceita `resolutions[]` (`source_symbol`, `symbol` ou `later`). Itens `later` ficam guardados e aparecem em `open_issues` |
+| `DELETE …/imports/{batch}` | desfaz a importação |
+| `/portfolios/{id}/differences` | `symbol`, `computed_quantity`, `reported_quantity`, `reported_date`. `POST …/differences/{symbol}/adjust` cria o ajuste pelo preço médio atual |
+| `/portfolios/{id}/transactions` | tipos `buy`, `sell`, `initial_position` (quantidade e preço médio, sem data) e `adjustment` |
+| `/account` | contagem de ativos e ordens, para a tela de apagar |
+
+A confirmar com o arquivo real: se o valor de JCP na Movimentação já vem líquido. Se vier, não descontar de novo.
+
+#### Fase 4
+
+| Rota | Campos |
+|---|---|
+| `/assets/{m}/{s}/forecast` | por prazo: `horizon_sessions`, `lower`, `median`, `upper`, `volatility`. No conjunto: `reference_price`, `reference_date`, `target_date`, `is_fallback`, `model_version` |
+| `/assets/{m}/{s}/signals` | `kind`, `values` usados na frase, `date`, `horizon_sessions` |
+| `/portfolios/{id}/signals` | os mesmos campos, só dos ativos da carteira, em uma chamada; `is_new` desde o último pregão. Depende da fase 3 |
+| `/forecasts/scorecard?market=` | `hits`, `total`, `from`, `to`; o mesmo **por prazo**, usado também na página do ativo; últimas encerradas com `symbol`, `lower`, `upper`, `final_price`, `horizon_sessions`, `hit` |
+
+#### Fase 5
+
+| Rota | Campos |
+|---|---|
+| `POST /orders/preview` | `reference_price`, `reference_date`, `estimated_costs`, `total`, `executes_at`, `broker_symbol`, `lot_kind`, `weight_before_pct`, `weight_after_pct`. Na simulação, também `balance_after`; os pesos são os da carteira **real**, nulos se não houver |
+| `POST /orders/{id}/executed` | recebe `quantity`, `price`, `date` e cria o lançamento. Vale para `handed_off` **e** para `expired` de ordem preparada |
+| `POST /orders/{id}/not_executed` | encerra a pergunta. Em `expired`, registra que já foi perguntado |
+| `/orders` | filtros `state` e `executor`; `reject_reason`, `needs_answer` |
+| Carteira simulada | `free_balance`, `invested_value`, `result_pct`, `start_date`. Cripto com saldo próprio em dólar |
+| Cripto | aceitar só `executor` simulado; `executes_at` na próxima virada do dia UTC |
+
+**Fases 3 e 5, compra repetida:** uma ordem marcada como executada cria um lançamento, e o próximo arquivo da B3 traz a mesma compra com outra impressão digital. A prévia precisa casar por ativo, data, operação e quantidade e contar como `existing`.
 
 ## 14. Pesquisa
 
@@ -506,3 +618,14 @@ Não achamos descrição confiável da tela inicial do Wealthfront. Os dez ponto
 - Nenhum termo técnico sem ajuda fora do modo avançado; nenhum texto recomenda operação.
 - Simulado e real nunca somam no mesmo total.
 - Três pessoas que não conhecem o app dizem, em poucos segundos, o que o Início mostra.
+
+## 16. Ideias para depois
+
+Registradas da avaliação de 30/12/2026, sem desenho e fora das fases atuais:
+
+- Aviso de concentração em "O que mudou".
+- Mostrar quando um ETF repete ações que a pessoa já tem.
+- Definir ou reiniciar o saldo fictício.
+- Segundo caminho para o Placar, no fim de Descobrir.
+- Busca que tolera erro de grafia.
+- Tela final depois de apagar a conta.

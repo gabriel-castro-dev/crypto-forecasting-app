@@ -30,7 +30,8 @@ Item de menu só aparece quando a tela existe. Nada de "em breve" na navegação
 Seguir `docs/design/2026-12-28-briefing-design-v4.md`. Entrega: `Design.md` v4 e telas novas. Até a aprovação, a v3 continua valendo.
 
 - [x] Primeira versão do pacote entregue em 30/12/2026: [Design.md v4](../design/Design.md), marca, protótipos e imagens.
-- [ ] Revisão de usabilidade e aprovação do mantenedor.
+- [x] Revisão de usabilidade aplicada em 30/12/2026.
+- [ ] Aprovação do mantenedor.
 - [ ] Levar para os planos das fases 2 a 5 os dados marcados como "Falta" na [seção 13](../design/Design.md#13-dados-por-tela).
 
 ## Etapa de back-end
