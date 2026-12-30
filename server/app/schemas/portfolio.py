@@ -26,7 +26,7 @@ class PortfolioIn(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)] = (
         "Minha carteira"
     )
-    kind: PortfolioKind = "real"
+    kind: Literal["real"] = "real"
 
 
 class PortfolioOut(BaseModel):

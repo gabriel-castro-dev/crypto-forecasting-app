@@ -50,6 +50,12 @@ def next_session(market: Market, moment: datetime) -> date:
     return opens.index[opens.searchsorted(pd.Timestamp(moment), side="right")].date()
 
 
+def session_open_or_next(now: datetime) -> date:
+    """B3 session in progress, or the next one: the first that has not closed yet."""
+    closes = _closes()
+    return closes.index[closes.searchsorted(pd.Timestamp(now), side="right")].date()
+
+
 def last_session(market: Market, until: date, opened_by: datetime | None = None) -> date | None:
     """Last session up to ``until`` and, when given, already open at ``opened_by``."""
     if market is Market.CRYPTO:

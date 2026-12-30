@@ -15,6 +15,7 @@ from math import prod
 from app.market_data.calendar import last_session, next_session, opening
 from app.market_data.models import Market, Split
 from app.orders.models import OrderState, PendingOrder, RejectReason, SessionBar, Side
+from app.orders.rules import cents, trade_costs
 from app.portfolio.ledger import QuantityTimeline, positions_at
 from app.portfolio.models import Transaction, TransactionKind, TransactionSource
 
@@ -149,10 +150,6 @@ def cash_balance(initial: Decimal, transactions: Iterable[Transaction]) -> Decim
     return balance
 
 
-def trade_costs(quantity: Decimal, price: Decimal, cost_pct: Decimal) -> Decimal:
-    return (quantity * price * cost_pct / 100).quantize(_CENT, ROUND_HALF_UP)
-
-
 def traded_bars(
     market: Market, rows: Iterable[dict], splits: Iterable[Split], now: datetime
 ) -> list[SessionBar]:
@@ -266,7 +263,7 @@ def _split(
     elif whole > held.quantity:
         entries.append(entry(TransactionKind.SPLIT, whole - held.quantity))
     if exact > whole:
-        amount = ((exact - whole) * bar.open).quantize(_CENT, ROUND_HALF_UP)
+        amount = cents((exact - whole) * bar.open)
         entries.append(entry(TransactionKind.REIMBURSEMENT, exact - whole, amount=amount))
     return entries
 
@@ -307,7 +304,7 @@ def _receive(
             quantity,
             f"payout|{kind}|{record_date}|{payment_date}",
             price=gross.quantize(Decimal("1e-8"), ROUND_HALF_UP),
-            amount=(quantity * net).quantize(_CENT, ROUND_HALF_UP),
+            amount=cents(quantity * net),
         )
     ]
 
