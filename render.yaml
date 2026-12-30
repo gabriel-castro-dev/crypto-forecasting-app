@@ -1,0 +1,28 @@
+# API no Render, plano grátis (ADR-0012). Referência: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: kindbull-api
+    runtime: docker
+    plan: free
+    region: virginia # não dá para mudar depois de criado
+    rootDir: server
+    dockerfilePath: ./Dockerfile.api
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PORT
+        value: "8000" # porta fixa no Dockerfile.api
+      - key: API_CORS_ORIGINS
+        value: https://crypto-forecasting-app.vercel.app
+      # Valores pedidos pelo painel na criação. A SUPABASE_KEY não entra aqui:
+      # ela ignora o RLS e só os jobs do GitHub Actions a usam.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: FIREBASE_CREDENTIALS_JSON
+        sync: false
+      - key: OPENCODE_ZEN_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
