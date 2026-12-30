@@ -200,7 +200,17 @@ def _run_b3_events() -> None:
     """Session calendar, registry data of new assets, then payouts."""
     started_at = datetime.now(timezone.utc)
     assets_repo, runs_repo = AssetsRepository(), IngestionRunsRepository()
-    MarketSessionsRepository().sync(Market.B3, session_closes())
+    try:
+        MarketSessionsRepository().sync(Market.B3, session_closes())
+    except APIError as error:
+        if not is_missing_table(error):
+            raise
+        logger.warning(
+            "Nenhum provento coletado: falta aplicar a migration "
+            "20261230090000_b3_corporate_events_and_sessions.sql (%s).",
+            error.message,
+        )
+        return
     last_success = runs_repo.last_success("b3-events")
     oldest = started_at - _MAX_EVENTS_PERIOD
     since = max(last_success or oldest, oldest).date()
@@ -292,6 +302,7 @@ def main() -> int:
     - 'b3-universe': choose which B3 assets are followed (quarterly).
     - 'b3-daily': bring B3 prices, CDI and Ibovespa up to the last session.
     - 'b3-events': bring B3 payouts, session calendar and registry data up to date.
+      Without its tables yet, warns and exits 0.
     - 'news': bring headlines and official documents up to date. Without its tables yet,
       warns and exits 0.
 

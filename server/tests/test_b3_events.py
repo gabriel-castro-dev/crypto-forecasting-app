@@ -580,24 +580,33 @@ class MarketSessionsRepositoryTests(unittest.TestCase):
 
 
 class MissingTableJobTests(unittest.TestCase):
-    def test_job_stops_with_a_clear_message_before_reading_any_source(self):
+    def _run(self, code):
         import jobs
 
-        missing = APIError({"code": "PGRST205", "message": "Could not find market_sessions"})
+        error = APIError({"code": code, "message": "Could not find market_sessions"})
         with (
             patch.object(sys, "argv", ["jobs.py", "b3-events"]),
             patch.object(jobs, "setup_logging"),
             patch.object(jobs, "AssetsRepository"),
-            patch.object(jobs, "IngestionRunsRepository"),
+            patch.object(jobs, "IngestionRunsRepository") as runs,
             patch.object(jobs, "MarketSessionsRepository") as sessions,
             patch.object(jobs, "build_http_client") as http,
-            self.assertLogs("jobs", "ERROR") as logs,
+            self.assertLogs("jobs", "WARNING") as logs,
         ):
-            sessions.return_value.sync.side_effect = missing
-            self.assertEqual(jobs.main(), 1)
-        self.assertIn("supabase/migrations", logs.output[0])
-        self.assertNotIn("Traceback", logs.output[0])
+            sessions.return_value.sync.side_effect = error
+            exit_code = jobs.main()
         http.assert_not_called()
+        runs.return_value.record.assert_not_called()
+        return exit_code, logs.output[0]
+
+    def test_before_the_migration_the_job_warns_and_ends_well(self):
+        exit_code, log = self._run("PGRST205")
+        self.assertEqual(exit_code, 0)
+        self.assertTrue(log.startswith("WARNING"))
+        self.assertIn("20261230090000_b3_corporate_events_and_sessions.sql", log)
+
+    def test_any_other_database_error_is_still_a_failure(self):
+        self.assertEqual(self._run("42501")[0], 1)
 
 
 if __name__ == "__main__":
