@@ -362,15 +362,18 @@ $$;
 
 -- 14. "Já executei": a ordem e o lançamento na carteira real mudam juntos.
 --     p_portfolio_id só vale para ordem criada antes de a pessoa ter carteira.
+--     p_imported_id: a linha importada da B3 que já descreve este negócio. O lançamento da
+--     ordem fica no lugar dela, com a impressão digital, para o arquivo não a trazer de volta.
 create function public.mark_order_executed(
     p_order_id uuid, p_quantity numeric, p_price numeric, p_costs numeric, p_date date,
-    p_portfolio_id uuid default null
+    p_portfolio_id uuid default null, p_imported_id uuid default null
 ) returns public.orders
 language plpgsql security definer set search_path = '' as $$
 declare
-    me     uuid := auth.uid();
-    target public.orders;
-    entry  uuid;
+    me       uuid := auth.uid();
+    target   public.orders;
+    entry    uuid;
+    imported text;
 begin
     select * into target from public.orders
     where id = p_order_id and user_id = me and executor = 'prepared' for update;
@@ -397,10 +400,15 @@ begin
     if not found then
         raise sqlstate 'PT404' using message = 'portfolio_not_found';
     end if;
+    delete from public.portfolio_transactions
+    where id = p_imported_id and user_id = me and portfolio_id = target.portfolio_id
+      and asset_id = target.asset_id and kind = target.side and source = 'b3_movements'
+    returning fingerprint into imported;
     insert into public.portfolio_transactions
-        (user_id, portfolio_id, asset_id, kind, trade_date, quantity, price, costs, source)
+        (user_id, portfolio_id, asset_id, kind, trade_date, quantity, price, costs, source,
+         matched_fingerprint)
     values (me, target.portfolio_id, target.asset_id, target.side, p_date, p_quantity, p_price,
-            p_costs, 'order')
+            p_costs, 'order', imported)
     returning id into entry;
     update public.orders
     set state = case when p_quantity < quantity then 'partially_filled' else 'filled' end,
@@ -557,7 +565,7 @@ revoke all on function public.check_order_transition(), public.log_order_event()
     public.configure_simulation(text, numeric, numeric),
     public.place_order(uuid, text, text, text, text, text, numeric, numeric, date, numeric, numeric, uuid),
     public.cancel_order(uuid), public.expire_prepared_orders(),
-    public.mark_order_executed(uuid, numeric, numeric, numeric, date, uuid),
+    public.mark_order_executed(uuid, numeric, numeric, numeric, date, uuid, uuid),
     public.mark_order_not_executed(uuid), public.simulated_books(text, uuid, integer),
     public.settle_simulated_order(uuid, text, text, timestamptz, date, numeric, numeric),
     public.record_simulated_event(uuid, integer, text, date, numeric, numeric, numeric, text)
@@ -565,7 +573,7 @@ revoke all on function public.check_order_transition(), public.log_order_event()
 grant execute on function public.configure_simulation(text, numeric, numeric),
     public.place_order(uuid, text, text, text, text, text, numeric, numeric, date, numeric, numeric, uuid),
     public.cancel_order(uuid), public.expire_prepared_orders(),
-    public.mark_order_executed(uuid, numeric, numeric, numeric, date, uuid),
+    public.mark_order_executed(uuid, numeric, numeric, numeric, date, uuid, uuid),
     public.mark_order_not_executed(uuid) to authenticated;
 grant execute on function public.simulated_books(text, uuid, integer),
     public.settle_simulated_order(uuid, text, text, timestamptz, date, numeric, numeric),

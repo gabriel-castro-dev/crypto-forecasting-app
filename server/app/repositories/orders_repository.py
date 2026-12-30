@@ -103,8 +103,12 @@ class OrdersRepository(BaseRepository):
         price: Decimal,
         costs: Decimal,
         day: date,
+        imported_id: str | None = None,
     ) -> None:
-        """Close a prepared order and write its entry in the real portfolio, together."""
+        """Close a prepared order and write its entry in the real portfolio, together.
+
+        The entry takes the place of ``imported_id``, the row that an import had brought.
+        """
         self._call(
             "mark_order_executed",
             p_order_id=order_id,
@@ -113,6 +117,7 @@ class OrdersRepository(BaseRepository):
             p_costs=str(costs),
             p_date=day.isoformat(),
             p_portfolio_id=portfolio_id,
+            p_imported_id=imported_id,
         )
 
     def mark_not_executed(self, order_id: str) -> None:

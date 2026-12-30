@@ -152,16 +152,17 @@ class FakeOrders:
     def cancel(self, order_id):
         self.find(order_id)["state"] = "cancelled"
 
-    def mark_executed(self, order_id, portfolio_id, quantity, price, costs, day):
-        self.executed.append((portfolio_id, quantity, price, costs, day))
+    def mark_executed(self, order_id, portfolio_id, quantity, price, costs, day, imported_id):
+        self.executed.append((portfolio_id, quantity, price, costs, day, imported_id))
 
 
 class FakePortfolioService:
-    refusal = None
+    refusal = imported = None
 
     def check_entry(self, *_arguments):
         if self.refusal:
             raise PortfolioError(self.refusal)
+        return self.imported
 
 
 class Flow:
@@ -346,9 +347,10 @@ def test_prepared_order_asks_until_it_is_answered():
 def test_marking_as_executed_creates_the_real_portfolio_when_there_is_none():
     flow = Flow()
     order = place(flow, executor="prepared", **LIMIT)
+    flow.portfolio_service.imported = "t1"
     flow.service.mark_executed(order.id, OrderExecutedIn(quantity=100, price="37.90"))
     assert flow.orders.executed == [
-        ("real", 100, D("37.90"), D("1.14"), date(2026, 12, 30)),
+        ("real", 100, D("37.90"), D("1.14"), date(2026, 12, 30), "t1"),
     ]
 
 

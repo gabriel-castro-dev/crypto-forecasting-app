@@ -15,7 +15,12 @@ from app.market_data.calendar import closed_sessions
 from app.market_data.models import Benchmark, Market
 from app.portfolio import risk
 from app.portfolio.b3_format import RENAMED
-from app.portfolio.importing import Difference, describe_unknown, find_differences
+from app.portfolio.importing import (
+    Difference,
+    describe_unknown,
+    find_differences,
+    find_imported,
+)
 from app.portfolio.income import Income, build_income
 from app.portfolio.ledger import Position, QuantityTimeline, positions_at, walk
 from app.portfolio.models import Transaction, TransactionKind, TransactionSource
@@ -390,13 +395,20 @@ class PortfolioService:
 
     # Lançamentos
 
-    def check_entry(self, portfolio_id: str, entry: Transaction, asset: dict) -> None:
+    def check_entry(self, portfolio_id: str, entry: Transaction, asset: dict) -> str | None:
         """Refuse a purchase or sale that the history of the portfolio contradicts.
+
+        Returns:
+            Id of the imported row that already describes this trade, which the entry must
+            replace.
 
         Raises:
             PortfolioError: With the reason, written for the person.
         """
-        self._check(entry, self._portfolios.transactions(portfolio_id), asset)
+        transactions = self._portfolios.transactions(portfolio_id)
+        imported = find_imported(entry, transactions)
+        self._check(entry, [t for t in transactions if t is not imported], asset)
+        return imported and imported.id
 
     def transactions(self, portfolio_id: str, symbol: str | None) -> list[out.TransactionOut]:
         book = self._open(portfolio_id)

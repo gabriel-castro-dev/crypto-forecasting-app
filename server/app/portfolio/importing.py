@@ -135,6 +135,28 @@ def find_equivalent(row: Transaction, typed: Iterable[Transaction]) -> list[Tran
     return []
 
 
+def find_imported(entry: Transaction, existing: Iterable[Transaction]) -> Transaction | None:
+    """The imported row that already describes ``entry``, a trade told only afterwards.
+
+    The rule is the one of the import, so the order in which the two arrive does not matter.
+    """
+    existing = list(existing)
+    typed = [
+        t
+        for t in existing
+        if t.source in _TYPED_SOURCES and t.kind in _TRADES and not t.matched_fingerprint
+    ]
+    return next(
+        (
+            row
+            for row in existing
+            if row.source is TransactionSource.MOVEMENTS
+            and entry in find_equivalent(row, [*typed, entry])
+        ),
+        None,
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class Difference:
     """An asset whose calculated quantity is not the one B3 informs."""

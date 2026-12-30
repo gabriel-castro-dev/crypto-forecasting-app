@@ -529,3 +529,37 @@ def test_portfolio_with_orders_stays_and_the_account_takes_everything(database, 
 def test_known_date_is_the_one_of_the_market(database):
     assert database.sql("select market_today('b3')") == str(datetime.now(BRASILIA).date())
     assert date.fromisoformat(database.sql("select market_today('crypto')"))
+
+
+def test_execution_replaces_the_row_that_the_import_had_brought(ana, bruno, assets):
+    """Importou o arquivo e só depois disse "já executei": um negócio, um lançamento."""
+    fingerprint = "a" * 64
+    for person in (ana, bruno):
+        person.client.table("portfolio_transactions").insert(
+            {
+                "portfolio_id": person.real,
+                "asset_id": assets["ABEV3"],
+                "source_symbol": "ABEV3",
+                "kind": "buy",
+                "trade_date": TODAY.isoformat(),
+                "quantity": 100,
+                "price": 10,
+                "source": "b3_movements",
+                "fingerprint": fingerprint,
+            }
+        ).execute()
+    (imported,) = ana.portfolios.transactions(ana.real)
+    (of_bruno,) = bruno.portfolios.transactions(bruno.real)
+    order, other = ana.prepare(), ana.prepare()
+    ana.orders.mark_executed(
+        order, ana.real, D(100), D("9.90"), D("0.30"), TODAY, imported_id=imported.id
+    )
+    (entry,) = ana.portfolios.transactions(ana.real)
+    assert (entry.source, entry.quantity, entry.price) == ("order", 100, D("9.90"))
+    assert entry.matched_fingerprint == fingerprint  # o mesmo arquivo não o traz de volta
+
+    # O lançamento de outra pessoa não sai.
+    ana.orders.mark_executed(
+        other, ana.real, D(100), D("9.90"), D("0.30"), TODAY, imported_id=of_bruno.id
+    )
+    assert bruno.portfolios.transactions(bruno.real) == [of_bruno]

@@ -497,3 +497,25 @@ def test_real_portfolio_refuses_crypto():
     with pytest.raises(PortfolioError, match="B3"):
         service(book).add("p", entry)
     assert book.rows == []
+
+
+def test_execution_already_imported_is_recognized():
+    """Importou primeiro e respondeu "já executei" depois: é o mesmo negócio."""
+    imported = buy(1, 28, "50", "41", kind="sell", source=TransactionSource.MOVEMENTS)
+    book = FakePortfolios(buy(1, 22, "50", "40"), imported)
+    executed = buy(1, 28, "50", "41", kind="sell", source=TransactionSource.ORDER)
+    # Sem reconhecer, a venda seria recusada: "Você tem 0 WEGE3".
+    assert service(book).check_entry("p", executed, REGISTRY[0]) == "t1"
+
+    another = replace(executed, quantity=D(20))
+    with pytest.raises(PortfolioError, match="não tinha"):
+        service(book).check_entry("p", another, REGISTRY[0])
+
+
+def test_two_executions_that_b3_summed_in_one_row():
+    book = FakePortfolios(
+        buy(1, 28, "150", "41", source=TransactionSource.MOVEMENTS),
+        buy(1, 28, "100", "41", source=TransactionSource.ORDER),
+    )
+    executed = buy(1, 28, "50", "41", source=TransactionSource.ORDER)
+    assert service(book).check_entry("p", executed, REGISTRY[0]) == "t0"
