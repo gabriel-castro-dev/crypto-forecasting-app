@@ -26,6 +26,13 @@ from app.portfolio.performance import (
     cdi_accumulated,
     index_accumulated,
 )
+from app.portfolio.sales_tax import (
+    LeftOut,
+    SalesMonth,
+    open_deadline,
+    sales_by_month,
+    stock_sales_limit,
+)
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
@@ -58,6 +65,7 @@ class _Book:
     """A portfolio loaded from the database."""
 
     id: str
+    is_simulated: bool
     transactions: list[Transaction]
     assets: dict[int, dict]
     imports: list[dict]
@@ -113,6 +121,8 @@ class PortfolioService:
         total = sum(values.values())
         day_change = sum(contributions.values()) if contributions else None
         curve = self._curve(book, history, sessions, year_start)
+        months = [] if book.is_simulated else self._sales_months(book)
+        due = open_deadline(months, self._today)
         rows = [
             _position_row(
                 book.assets[asset_id],
@@ -140,8 +150,12 @@ class PortfolioService:
                 cdi_pct=_percent(curve.cdi[-1]),
                 ibov_pct=_percent(curve.ibov[-1]),
             ),
+            has_sales=any(_has_sales(month) for month in months),
             open_issues=out.OpenIssuesOut(
-                unrecognized=self._unrecognized(book), differences=self._differences(book)
+                unrecognized=self._unrecognized(book),
+                differences=self._differences(book),
+                sales_deadline=due
+                and out.SalesDeadlineOut(month=due.month, deadline=due.payment_deadline),
             ),
         )
 
@@ -279,6 +293,36 @@ class PortfolioService:
             ),
         )
 
+    def sales_tax(self, portfolio_id: str, year: int | None = None) -> out.SalesTaxOut:
+        """Sales of ``year`` (the current one, by default) against the stock limit."""
+        book = self._open(portfolio_id)
+        if book.is_simulated:
+            raise PortfolioError("Vendas e imposto só existem na carteira real.")
+        year = year or self._today.year
+        months = self._sales_months(book)
+        due = open_deadline(months, self._today)
+        real = [p for p in self._portfolios.list_portfolios() if p["kind"] == "real"]
+        # O limite e o preço médio são da pessoa, somando todas as carteiras.
+        others = ["other_portfolios"] if len(real) > 1 else []
+        shown = [m for m in months if _year(m) == year]
+        return out.SalesTaxOut(
+            as_of=self._today,
+            year=year,
+            first_transaction_date=min((t.trade_date for t in book.transactions), default=None),
+            stock_sales_limit=stock_sales_limit(date(year, 12, 31)),
+            months=[_sales_month_row(m, book.assets) for m in shown],
+            years_with_sales=sorted({_year(m) for m in months if _has_sales(m)}),
+            reminder=due
+            and out.SalesReminderOut(
+                month=due.month,
+                deadline=due.payment_deadline,
+                groups=due.groups_with_gain,
+                has_gain_above_limit=due.has_gain_above_limit,
+            ),
+            warnings=[*others, *sorted({w for m in shown for w in m.warnings})],
+            is_complete=not others and all(m.is_complete and not m.warnings for m in months),
+        )
+
     def signals(self, portfolio_id: str) -> list[out.PortfolioSignalOut]:
         """Signals of what is held, new ones first."""
         book = self._open(portfolio_id)
@@ -295,6 +339,11 @@ class PortfolioService:
             for signal, is_new in signals
         ]
         return sorted(rows, key=lambda row: (not row.is_new, row.symbol))
+
+    def held_assets(self, portfolio_id: str) -> list[dict]:
+        """Registry of every asset with quantity today."""
+        book = self._open(portfolio_id)
+        return [book.assets[i] for i, p in positions_at(book.transactions).items() if p.quantity]
 
     # Diferenças com a B3 e códigos sem ativo
 
@@ -456,12 +505,13 @@ class PortfolioService:
             raise PortfolioError("A carteira simulada só muda com ordens simuladas.")
 
     def _open(self, portfolio_id: str) -> _Book:
-        self._require(portfolio_id)
+        portfolio = self._require(portfolio_id)
         transactions = self._portfolios.transactions(portfolio_id)
         imports = self._portfolios.imports(portfolio_id)
         ids = {t.asset_id for t in transactions if t.asset_id}
         assets = {row["id"]: row for row in self._assets.find_by_ids(ids)}
-        return _Book(portfolio_id, transactions, assets, imports)
+        is_simulated = portfolio.get("kind") == "simulated"
+        return _Book(portfolio_id, is_simulated, transactions, assets, imports)
 
     def _closes(self, book: _Book, start: date | None) -> dict[int, Prices]:
         """Closes from a little before ``start``, or before the first transaction."""
@@ -539,6 +589,9 @@ class PortfolioService:
             for start, end in batch["periods"]
         ]
         return build_income(book.transactions, book.assets, payouts, periods), available
+
+    def _sales_months(self, book: _Book) -> list[SalesMonth]:
+        return sales_by_month(book.transactions, book.assets, self._today)
 
     def _period_start(self, period: out.Period) -> date | None:
         if period == "ytd":
@@ -653,6 +706,54 @@ def _transaction_row(transaction: Transaction, assets: dict[int, dict]) -> out.T
         costs=transaction.costs,
         amount=transaction.amount,
         source=transaction.source,
+    )
+
+
+def _year(month: SalesMonth) -> int:
+    return int(month.month[:4])
+
+
+def _has_sales(month: SalesMonth) -> bool:
+    return any(g.sales_count for g in month.groups.values()) or bool(month.not_calculated)
+
+
+def _sales_month_row(month: SalesMonth, assets: dict[int, dict]) -> out.SalesMonthOut:
+    return out.SalesMonthOut(
+        month=month.month,
+        is_closed=month.is_closed,
+        stock_sales=month.stock_sales,
+        stock_sales_count=month.stock_sales_count,
+        stock_calculated_count=month.stock_calculated_count,
+        stock_result=month.stock_result,
+        is_within_limit=month.is_within_limit,
+        gain_within_limit=month.gain_within_limit,
+        groups=[
+            out.SalesGroupOut(
+                group=name,
+                sales=group.sales,
+                sales_count=group.sales_count,
+                calculated_count=group.calculated_count,
+                result=group.result,
+                losses_used=group.losses_used,
+                gain_after_losses=group.gain_after_losses,
+                loss_balance=group.loss_balance,
+            )
+            for name, group in month.groups.items()
+        ],
+        payment_deadline=month.payment_deadline,
+        not_calculated=[
+            out.SaleNotCalculatedOut(
+                symbol=sale.transaction.source_symbol
+                if sale.left_out is LeftOut.UNKNOWN_ASSET
+                else assets[sale.transaction.asset_id]["symbol"],
+                trade_date=sale.transaction.trade_date,
+                amount=sale.amount,
+                reason=sale.left_out,
+            )
+            for sale in month.not_calculated
+        ],
+        warnings=sorted(month.warnings),
+        is_complete=month.is_complete,
     )
 
 

@@ -182,6 +182,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/{market}/{symbol}/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Moves
+         * @description Variações fortes dos últimos 90 dias, da mais nova para a mais antiga.
+         *
+         *     Forte: o retorno menos o do Ibovespa (em cripto, o do Bitcoin) passa de 2 desvios-padrão
+         *     das 60 sessões anteriores e de 1 ponto percentual. `items` traz o que saiu entre os dois
+         *     fechamentos. Isso mostra proximidade no tempo, não causa.
+         */
+        get: operations["list_moves_api_v1_assets__market___symbol__moves_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{market}/{symbol}/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List News
+         * @description Manchetes e documentos oficiais ligados ao ativo, do mais novo ao mais antigo.
+         *
+         *     Só título, link, data e fonte, por 90 dias.
+         */
+        get: operations["list_news_api_v1_assets__market___symbol__news_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assets/{market}/{symbol}/signals": {
         parameters: {
             query?: never;
@@ -452,6 +498,26 @@ export interface paths {
          * @description Candles de um ativo, do mais recente para o mais antigo. Timeframes: 15m, 1h, 1d.
          */
         get: operations["list_klines_api_v1_klines__timeframe__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Headlines
+         * @description Manchetes do mercado, da mais nova para a mais antiga, sem documentos oficiais.
+         */
+        get: operations["list_headlines_api_v1_news_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -734,6 +800,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portfolios/{portfolio_id}/news-highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get News Highlights
+         * @description Variações fortes do último pregão e fatos relevantes dos ativos que a pessoa tem.
+         *
+         *     Nunca traz manchete de jornal.
+         */
+        get: operations["get_news_highlights_api_v1_portfolios__portfolio_id__news_highlights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portfolios/{portfolio_id}/performance": {
         parameters: {
             query?: never;
@@ -786,6 +874,28 @@ export interface paths {
          * @description Raio-X: concentração, oscilação, maior queda e sensibilidade ao Ibovespa.
          */
         get: operations["get_risk_api_v1_portfolios__portfolio_id__risk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/sales-tax": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sales Tax
+         * @description Vendas de cada mês contra o limite, resultado e prejuízo a compensar.
+         *
+         *     Mostra a regra geral com os números da pessoa. Nunca o valor a pagar.
+         */
+        get: operations["get_sales_tax_api_v1_portfolios__portfolio_id__sales_tax_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1517,6 +1627,12 @@ export interface components {
             volume_sma_20?: number | null;
         };
         /**
+         * FilingType
+         * @description What a filing is, as far as the source tells: its content is never read.
+         * @enum {string}
+         */
+        FilingType: "material_fact" | "notice" | "other";
+        /**
          * FirebaseTokenOut
          * @description A short-lived Firebase custom token for the signed-in user.
          *
@@ -1878,10 +1994,30 @@ export interface components {
             volume: number;
         };
         /**
+         * LeftOut
+         * @description Why the result of a sale is not calculated.
+         * @enum {string}
+         */
+        LeftOut: "possible_day_trade" | "unknown_cost" | "missing_history" | "unit" | "unknown_asset";
+        /**
          * Market
          * @enum {string}
          */
         Market: "b3" | "crypto";
+        /** MaterialFactOut */
+        MaterialFactOut: {
+            /** News Id */
+            news_id: number;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Symbol */
+            symbol: string;
+            /** Time Known */
+            time_known: boolean;
+        };
         /**
          * MonteCarloSeriesOut
          * @description ``MonteCarloSeries`` do front (camelCase): nuvem real simulada pelo job.
@@ -1905,6 +2041,104 @@ export interface components {
             stepSeconds: number;
             /** Symbol */
             symbol: string;
+        };
+        /** MoveHighlightOut */
+        MoveHighlightOut: {
+            /** Items Count */
+            items_count: number;
+            /**
+             * Session Date
+             * Format: date
+             */
+            session_date: string;
+            /** Symbol */
+            symbol: string;
+        };
+        /**
+         * MoveOut
+         * @description A session in which the asset moved away from its market.
+         *
+         *     ``items`` came out between the previous close and the close of this session, documents
+         *     first. It is closeness in time, never a cause. Bitcoin has no ``benchmark``.
+         */
+        MoveOut: {
+            /** Benchmark */
+            benchmark?: ("IBOV" | "BTC") | null;
+            /** Benchmark Return Pct */
+            benchmark_return_pct?: number | null;
+            /** Is Latest Session */
+            is_latest_session: boolean;
+            /** Items */
+            items: components["schemas"]["NewsItemOut"][];
+            /** Return Pct */
+            return_pct: number;
+            /**
+             * Session Date
+             * Format: date
+             */
+            session_date: string;
+        };
+        /**
+         * NewsHighlightsOut
+         * @description What the home screen needs to know about the assets of one portfolio.
+         *
+         *     ``moves``: only of the last session. ``material_facts``: published since the close before
+         *     it, newest first.
+         */
+        NewsHighlightsOut: {
+            /** Material Facts */
+            material_facts: components["schemas"]["MaterialFactOut"][];
+            /** Moves */
+            moves: components["schemas"]["MoveHighlightOut"][];
+        };
+        /**
+         * NewsItemOut
+         * @description A headline or an official document. ``title`` is plain text; the content is not kept.
+         *
+         *     ``time_known=false``: the source informs only the day (CVM), and ``published_at`` is the
+         *     midnight of that day in Brasília, so the screen shows the date without a time.
+         */
+        NewsItemOut: {
+            filing_type?: components["schemas"]["FilingType"] | null;
+            /** Id */
+            id: number;
+            kind: components["schemas"]["NewsKind"];
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Source Name */
+            source_name: string;
+            /** Time Known */
+            time_known: boolean;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * NewsKind
+         * @enum {string}
+         */
+        NewsKind: "news" | "filing";
+        /**
+         * NewsPageOut
+         * @description Newest first.
+         *
+         *     ``updated_at`` is the last time any of the ``sources`` answered (``null`` before the
+         *     first collection). ``next_before`` goes back in ``before`` as it came, and is ``null`` at
+         *     the end.
+         */
+        NewsPageOut: {
+            /** Items */
+            items: components["schemas"]["NewsItemOut"][];
+            /** Next Before */
+            next_before?: string | null;
+            /** Sources */
+            sources: string[];
+            /** Updated At */
+            updated_at?: string | null;
         };
         /**
          * NotificationSettings
@@ -1961,6 +2195,7 @@ export interface components {
         OpenIssuesOut: {
             /** Differences */
             differences: components["schemas"]["DifferenceOut"][];
+            sales_deadline?: components["schemas"]["SalesDeadlineOut"] | null;
             /** Unrecognized */
             unrecognized: components["schemas"]["UnrecognizedOut"][];
         };
@@ -2585,6 +2820,162 @@ export interface components {
             /** Top3 Weight Pct */
             top3_weight_pct?: number | null;
         };
+        /**
+         * SaleNotCalculatedOut
+         * @description A sale without a result. It counts as sold, except for ``unknown_asset``, whose type
+         *     is not known. ``unit``: no official source tells if the stock limit covers units.
+         */
+        SaleNotCalculatedOut: {
+            /** Amount */
+            amount: number;
+            reason: components["schemas"]["LeftOut"];
+            /** Symbol */
+            symbol: string;
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
+        };
+        /**
+         * SalesDeadlineOut
+         * @description A closed month had a gain with sales, and the payment deadline has not passed.
+         */
+        SalesDeadlineOut: {
+            /**
+             * Deadline
+             * Format: date
+             */
+            deadline: string;
+            /**
+             * Month
+             * @example 2026-03
+             */
+            month: string;
+        };
+        /**
+         * SalesGroupOut
+         * @description Assets whose losses offset each other: ``common`` is stocks, ETFs and BDRs.
+         *
+         *     ``sales`` and the counts cover every sale of the group. ``result`` leaves out the sales
+         *     of ``not_calculated`` and the ``gain_within_limit`` of the month, and is ``null`` when
+         *     nothing is left. ``gain_after_losses`` is not the tax. ``loss_balance`` is the loss to
+         *     offset at the end of the month.
+         */
+        SalesGroupOut: {
+            /** Calculated Count */
+            calculated_count: number;
+            /** Gain After Losses */
+            gain_after_losses: number;
+            group: components["schemas"]["TaxGroup"];
+            /** Loss Balance */
+            loss_balance: number;
+            /** Losses Used */
+            losses_used: number;
+            /** Result */
+            result?: number | null;
+            /** Sales */
+            sales: number;
+            /** Sales Count */
+            sales_count: number;
+        };
+        /**
+         * SalesMonthOut
+         * @description One month, with or without sales; ``groups`` always has both.
+         *
+         *     ``stock_result`` is ``null`` when no stock sale could be calculated.
+         *     ``gain_within_limit`` is the part of it under the limit rule, which enters no group.
+         *     ``is_complete`` is ``false`` when ``not_calculated`` has something.
+         */
+        SalesMonthOut: {
+            /** Gain Within Limit */
+            gain_within_limit: number;
+            /** Groups */
+            groups: components["schemas"]["SalesGroupOut"][];
+            /** Is Closed */
+            is_closed: boolean;
+            /** Is Complete */
+            is_complete: boolean;
+            /** Is Within Limit */
+            is_within_limit: boolean;
+            /**
+             * Month
+             * @example 2026-03
+             */
+            month: string;
+            /** Not Calculated */
+            not_calculated: components["schemas"]["SaleNotCalculatedOut"][];
+            /** Payment Deadline */
+            payment_deadline?: string | null;
+            /** Stock Calculated Count */
+            stock_calculated_count: number;
+            /** Stock Result */
+            stock_result?: number | null;
+            /** Stock Sales */
+            stock_sales: number;
+            /** Stock Sales Count */
+            stock_sales_count: number;
+            /** Warnings */
+            warnings: components["schemas"]["SalesWarning"][];
+        };
+        /**
+         * SalesReminderOut
+         * @description ``groups`` had a gain after losses. ``has_gain_above_limit``: stocks passed the limit
+         *     and had a gain; otherwise the gain of ``common`` came from ETFs or BDRs.
+         */
+        SalesReminderOut: {
+            /**
+             * Deadline
+             * Format: date
+             */
+            deadline: string;
+            /** Groups */
+            groups: components["schemas"]["TaxGroup"][];
+            /** Has Gain Above Limit */
+            has_gain_above_limit: boolean;
+            /**
+             * Month
+             * @example 2026-03
+             */
+            month: string;
+        };
+        /**
+         * SalesTaxOut
+         * @description Sales of a year, month by month. It never tells the tax to pay.
+         *
+         *     ``months`` goes from the first transaction to the current month, oldest first.
+         *     ``reminder`` does not depend on the year asked. ``is_complete`` is ``false`` when, in
+         *     any year, a sale was left out or a warning may change a result: losses are carried
+         *     from one year to the next.
+         */
+        SalesTaxOut: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** First Transaction Date */
+            first_transaction_date?: string | null;
+            /** Is Complete */
+            is_complete: boolean;
+            /** Months */
+            months: components["schemas"]["SalesMonthOut"][];
+            reminder?: components["schemas"]["SalesReminderOut"] | null;
+            /** Stock Sales Limit */
+            stock_sales_limit: number;
+            /** Warnings */
+            warnings: (components["schemas"]["SalesWarning"] | "other_portfolios")[];
+            /** Year */
+            year: number;
+            /** Years With Sales */
+            years_with_sales: number[];
+        };
+        /**
+         * SalesWarning
+         * @description What may change a result that was calculated.
+         * @enum {string}
+         */
+        SalesWarning: "bonus_without_cost" | "etf_type_unknown";
         /** ScorecardOut */
         ScorecardOut: {
             /** Expected Rate */
@@ -2748,12 +3139,17 @@ export interface components {
         /**
          * SummaryOut
          * @description ``total`` leaves out the positions without a price, counted in ``unpriced_count``.
+         *
+         *     ``has_sales`` tells that ``/sales-tax`` has something to show; always ``false`` in a
+         *     simulated portfolio.
          */
         SummaryOut: {
             /** Day Change */
             day_change?: number | null;
             /** Day Change Pct */
             day_change_pct?: number | null;
+            /** Has Sales */
+            has_sales: boolean;
             /** Invested */
             invested: number;
             /** Last Transaction Date */
@@ -2800,6 +3196,12 @@ export interface components {
             /** Tracked */
             tracked: boolean;
         };
+        /**
+         * TaxGroup
+         * @description Assets whose losses offset each other's gains.
+         * @enum {string}
+         */
+        TaxGroup: "common" | "fii";
         /**
          * TaxStatus
          * @enum {string}
@@ -3304,6 +3706,92 @@ export interface operations {
             };
         };
     };
+    list_moves_api_v1_assets__market___symbol__moves_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                market: components["schemas"]["Market"];
+                /** @description ex.: PETR4 */
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoveOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dados ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_news_api_v1_assets__market___symbol__news_get: {
+        parameters: {
+            query?: {
+                /** @description `next_before` da página anterior */
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                market: components["schemas"]["Market"];
+                /** @description ex.: PETR4 */
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dados ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_signals_api_v1_assets__market___symbol__signals_get: {
         parameters: {
             query?: never;
@@ -3699,6 +4187,47 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_headlines_api_v1_news_get: {
+        parameters: {
+            query?: {
+                /** @description `next_before` da página anterior */
+                before?: string | null;
+                limit?: number;
+                market?: components["schemas"]["Market"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Notícias ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -4518,6 +5047,51 @@ export interface operations {
             };
         };
     };
+    get_news_highlights_api_v1_portfolios__portfolio_id__news_highlights_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsHighlightsOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_performance_api_v1_portfolios__portfolio_id__performance_get: {
         parameters: {
             query?: {
@@ -4636,6 +5210,61 @@ export interface operations {
             };
             /** @description Carteira, ativo ou lançamento não encontrado. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_sales_tax_api_v1_portfolios__portfolio_id__sales_tax_get: {
+        parameters: {
+            query?: {
+                /** @description padrão: o ano atual */
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesTaxOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carteira simulada: não há imposto. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

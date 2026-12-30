@@ -17,6 +17,7 @@ const split = props.order.broker_lots.length > 1
 const showCosts = ref(false)
 const form = useTemplateRef('form')
 const saving = ref(false)
+const portfolioChanged = usePortfolioChanged()
 const problem = ref<{ title: string, text: string } | null>(null)
 
 const { busy, problem: refused, notExecuted } = useOrderActions(() => navigateTo('/ordens?tipo=corretora'))
@@ -28,6 +29,7 @@ async function save() {
   try {
     // A tela da ordem usa a mesma chave: sem isto, abriria com o estado de antes.
     cached.value = await api.post('/api/v1/orders/{order_id}/executed', { params: { path: { order_id: props.order.id } }, body: toExecuted(state) })
+    await portfolioChanged()
     await navigateTo(`/ordens/${props.order.id}?feito=1`, { replace: true })
   } catch (error) {
     const kind = unwrapApiError(error)?.kind

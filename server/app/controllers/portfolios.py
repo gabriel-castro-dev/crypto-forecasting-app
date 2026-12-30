@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
 
 from app.controllers.deps import (
+    NewsServiceDep,
     PortfolioImportServiceDep,
     PortfolioRepoDep,
     PortfolioServiceDep,
@@ -13,6 +14,7 @@ from app.controllers.deps import (
 )
 from app.controllers.uploads import IMPORT_BODY, ImportFormDep
 from app.schemas import portfolio as schemas
+from app.schemas.news import NewsHighlightsOut
 
 router = APIRouter(
     prefix="/api/v1/portfolios",
@@ -70,12 +72,41 @@ def get_risk(portfolio_id: UUID, service: PortfolioServiceDep) -> schemas.RiskOu
     return service.risk(str(portfolio_id))
 
 
+@router.get(
+    "/{portfolio_id}/sales-tax",
+    responses={409: {"description": "Carteira simulada: não há imposto."}},
+)
+def get_sales_tax(
+    portfolio_id: UUID,
+    service: PortfolioServiceDep,
+    year: Annotated[
+        Optional[int], Query(ge=1990, le=2100, description="padrão: o ano atual")
+    ] = None,
+) -> schemas.SalesTaxOut:
+    """Vendas de cada mês contra o limite, resultado e prejuízo a compensar.
+
+    Mostra a regra geral com os números da pessoa. Nunca o valor a pagar.
+    """
+    return service.sales_tax(str(portfolio_id), year)
+
+
 @router.get("/{portfolio_id}/signals")
 def list_portfolio_signals(
     portfolio_id: UUID, service: PortfolioServiceDep
 ) -> list[schemas.PortfolioSignalOut]:
     """Sinais dos ativos que a pessoa tem, os novos primeiro. Nunca diz o que fazer."""
     return service.signals(str(portfolio_id))
+
+
+@router.get("/{portfolio_id}/news-highlights")
+def get_news_highlights(
+    portfolio_id: UUID, service: PortfolioServiceDep, news: NewsServiceDep
+) -> NewsHighlightsOut:
+    """Variações fortes do último pregão e fatos relevantes dos ativos que a pessoa tem.
+
+    Nunca traz manchete de jornal.
+    """
+    return news.highlights(service.held_assets(str(portfolio_id)))
 
 
 @router.get("/{portfolio_id}/transactions")

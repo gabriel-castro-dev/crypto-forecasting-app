@@ -30,7 +30,6 @@ const account = useApiData('simulations', () => api.get('/api/v1/simulations'))
 const freeBalance = computed(() => (simulated.value ? account.data.value?.find(row => row.market === order.value?.market)?.free_balance : undefined))
 
 const justRecorded = computed(() => route.query.feito === '1' && executed.value && !simulated.value)
-const hasPortfolio = useRouteExists('/carteira')
 </script>
 
 <template>
@@ -61,10 +60,7 @@ const hasPortfolio = useRouteExists('/carteira')
             title="Carteira atualizada"
           >
             Lançamos {{ row.side === 'buy' ? 'a compra' : 'a venda' }} de <span translate="no">{{ row.symbol }}</span> na sua carteira.
-            <template
-              v-if="hasPortfolio"
-              #actions
-            >
+            <template #actions>
               <UButton
                 to="/carteira"
                 label="Ver carteira"

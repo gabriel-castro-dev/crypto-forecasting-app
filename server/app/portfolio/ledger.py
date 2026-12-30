@@ -61,6 +61,8 @@ class Step:
         sold: Money taken out by a sale, fees discounted.
         units_in_kind: Units that appeared or left without a trade (informed position,
             adjustment, sale of units without history).
+        realized: Result of this sale, fees discounted; ``None`` when any unit sold has no
+            known cost, and in anything that is not a sale.
     """
 
     transaction: Transaction
@@ -69,6 +71,7 @@ class Step:
     bought: Decimal = _ZERO
     sold: Decimal = _ZERO
     units_in_kind: Decimal = _ZERO
+    realized: Decimal | None = None
 
 
 def walk(transactions: Iterable[Transaction]) -> Iterator[Step]:
@@ -175,11 +178,13 @@ def _sell(held: Position, transaction: Transaction) -> Step:
     if not remaining:
         cost = _ZERO  # posição zerada: o que for comprado depois tem custo conhecido
     position = Position(remaining, cost, realized, held.has_missing_history or explained < units)
+    is_explained = held.average_price is not None and explained == units
     return Step(
         transaction,
         position,
         sold=units * price - transaction.costs,
         units_in_kind=units - explained,
+        realized=realized - held.realized if is_explained else None,
     )
 
 

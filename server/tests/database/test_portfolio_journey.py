@@ -110,9 +110,23 @@ def test_import_adjust_and_read_every_screen(database, api):
     assert client.post(f"{base}/transactions", json=sale).status_code == 409
     added = client.post(f"{base}/transactions", json=sale | {"quantity": 4}).json()
     entry = f"{base}/transactions/{added['id']}"
+    sales = client.get(f"{base}/sales-tax").json()
+    # A Posição da B3 não traz o preço pago: a venda aparece, sem resultado.
+    assert [(s["amount"], s["reason"]) for s in sales["months"][-1]["not_calculated"]] == [
+        (120, "unknown_cost")
+    ]
+    assert client.get(f"{base}/summary").json()["has_sales"]
     assert client.put(entry, json=sale | {"quantity": 3}).json()["quantity"] == 3
     assert client.delete(entry).status_code == 204
     assert client.delete(entry).status_code == 404
+
+    from app.controllers.deps import get_rls_supabase
+
+    own = client.app.dependency_overrides[get_rls_supabase]
+    _, stranger = database.new_person()
+    client.app.dependency_overrides[get_rls_supabase] = lambda: stranger
+    assert client.get(f"{base}/sales-tax").status_code == 404
+    client.app.dependency_overrides[get_rls_supabase] = own
 
     batches = client.get(f"{base}/imports").json()
     assert client.delete(f"{base}/imports/{imported.json()['batch_id']}").status_code == 204

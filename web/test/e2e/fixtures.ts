@@ -23,16 +23,6 @@ const ASSETS = [
   { market: 'crypto', symbol: 'BTCUSDT', name: 'Bitcoin', asset_class: 'crypto', currency: 'USDT', forecast_enabled: true },
 ]
 
-/** 200 velas em onda, da mais nova para a mais antiga, como a API responde. */
-function candles(seconds: number) {
-  const last = Date.parse('2026-12-29T00:00:00Z')
-  return Array.from({ length: 200 }, (_, i) => {
-    const open = 95_000 + Math.sin(i / 9) * 4_000
-    const close = open + Math.cos(i / 3) * 600
-    return { symbol: 'BTCUSDT', open_time: new Date(last - i * seconds * 1_000).toISOString(), open, close, high: Math.max(open, close) + 300, low: Math.min(open, close) - 300, volume: 900 + (i % 7) * 60 }
-  })
-}
-
 /**
  * API de mentira. Cada chave é `MÉTODO /caminho` sem `/api/v1`; o valor é o JSON da resposta ou uma
  * função que recebe a rota (para responder com outro status, demorar ou guardar o que foi enviado).
@@ -62,14 +52,6 @@ export class FakeApi {
     },
     'GET /assets/b3/PETR4': { ...ASSETS[0], change_pct: -2.14, volatility_level: 'medium', last_bar: { trade_date: '2026-12-29', open: 31.5, high: 31.9, low: 30.8, close: 31.06, adj_close: 31.06, volume: 41_000_000, source: 'teste' } },
     'GET /assets/crypto/BTCUSDT': { ...ASSETS[2], change_pct: 1.12, volatility_level: 'high', last_bar: { trade_date: '2026-12-29', open: 97_000, high: 99_000, low: 96_500, close: 98_123.4, adj_close: 98_123.4, volume: 1_000, source: 'teste' } },
-    'GET /symbols': [{ symbol: 'BTCUSDT', tracked: true, created_at: null }],
-    'GET /tickers/24h': [],
-    'GET /forecasts': [],
-    'GET /klines/1h': candles(3_600),
-    'GET /klines/1d': candles(86_400),
-    'GET /features/1h': [],
-    'GET /features/1d': [],
-    'GET /insights/daily-reading': { date: '2026-12-29', generated_at: '2026-12-30T00:10:00Z', model: 'teste', text: 'O Bitcoin subiu 1,1% no dia. O volume ficou perto da média da semana.', disclaimer: 'É um cenário, não uma promessa.' },
   }
 
   async attach(page: Page) {

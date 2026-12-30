@@ -1,21 +1,11 @@
 <script setup lang="ts">
-import type { Position } from '~/types/api'
 import { assetUnit } from '~/utils/asset-label'
 import { formatShare } from '~/utils/br-format'
 
 /** O que a pessoa tem deste ativo na carteira real. Só existe para a B3. */
 const props = defineProps<{ symbol: string }>()
 
-const api = useApi()
-const position = useApiData<Position>(
-  () => `asset-position:${props.symbol}`,
-  async () => {
-    const portfolio = (await api.get('/api/v1/portfolios')).find(item => item.kind === 'real')
-    if (!portfolio) return null
-    const summary = await api.get('/api/v1/portfolios/{portfolio_id}/summary', { params: { path: { portfolio_id: portfolio.id } } })
-    return summary.positions.find(item => item.market === 'b3' && item.symbol === props.symbol) ?? null
-  },
-)
+const position = usePortfolioPosition(() => props.symbol)
 
 const ENTRY = '/carteira/lancar'
 const canEnter = useRouteExists(ENTRY)

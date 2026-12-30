@@ -52,9 +52,13 @@ class FakePortfolios:
     def __init__(self, *transactions):
         self.rows = [replace(t, id=f"t{i}") for i, t in enumerate(transactions)]
         self.batches, self.reported = [], {}
+        self.portfolios = [{"id": "p", "kind": "real"}]
 
     def find(self, portfolio_id):
-        return {"id": portfolio_id} if portfolio_id == "p" else None
+        return next((p for p in self.portfolios if p["id"] == portfolio_id), None)
+
+    def list_portfolios(self):
+        return self.portfolios
 
     def transactions(self, _portfolio_id):
         return list(self.rows)
@@ -399,3 +403,75 @@ def test_trade_before_an_informed_position_is_explained():
 def test_unknown_portfolio():
     with pytest.raises(NotFoundError):
         service(FakePortfolios()).summary("outra")
+
+
+def november_sales():
+    """Ganho de 6.000 acima do limite, com prazo em 30/12, o dia de ``NOW``."""
+    return FakePortfolios(
+        replace(buy(1, 1, "1000", "20"), trade_date=date(2025, 3, 10)),
+        replace(buy(1, 1, "100", "26", "sell"), trade_date=date(2025, 12, 3)),  # +600, no limite
+        replace(buy(1, 1, "900", "26", "sell"), trade_date=date(2026, 11, 3)),  # 23.400; +5.400
+        buy(3, 22, "10", "30", "sell"),
+    )
+
+
+def test_sales_of_the_year_with_the_open_deadline():
+    result = service(november_sales()).sales_tax("p")
+    assert (result.year, result.stock_sales_limit) == (2026, 20000)
+    assert result.first_transaction_date == date(2025, 3, 10)
+    assert (len(result.months), result.years_with_sales) == (12, [2025, 2026])
+    november, december = result.months[-2:]
+    assert (november.month, november.stock_sales, november.stock_result) == (
+        "2026-11",
+        23400,
+        5400,
+    )
+    assert november.payment_deadline == date(2026, 12, 30)
+    assert [(s.symbol, s.amount, s.reason) for s in december.not_calculated] == [
+        ("AXIA3", 300, "missing_history")
+    ]
+    assert (december.stock_result, december.is_closed, result.is_complete) == (None, False, False)
+    reminder = result.reminder
+    assert (reminder.month, reminder.deadline) == ("2026-11", date(2026, 12, 30))
+    assert (reminder.groups, reminder.has_gain_above_limit) == (["common"], True)
+
+    before = service(november_sales()).sales_tax("p", 2025)
+    assert [m.month for m in before.months][:1] == ["2025-03"]
+    assert before.months[-1].gain_within_limit == 600
+    assert before.reminder == reminder
+
+
+def test_summary_tells_the_deadline_and_that_there_are_sales():
+    summary = service(november_sales()).summary("p")
+    assert summary.has_sales
+    due = summary.open_issues.sales_deadline
+    assert (due.month, due.deadline) == ("2026-11", date(2026, 12, 30))
+    without = service(FakePortfolios(buy(1, 22, "100", "40"))).summary("p")
+    assert (without.has_sales, without.open_issues.sales_deadline) == (False, None)
+
+
+def test_sales_with_another_real_portfolio_are_a_partial_account():
+    book = FakePortfolios(buy(1, 22, "100", "40"))
+    assert service(book).sales_tax("p").is_complete
+    book.portfolios.append({"id": "s", "kind": "simulated"})
+    assert service(book).sales_tax("p").warnings == []
+    book.portfolios.append({"id": "q", "kind": "real"})
+    result = service(book).sales_tax("p")
+    assert (result.warnings, result.is_complete) == (["other_portfolios"], False)
+
+
+def test_simulated_portfolio_has_no_sales_account():
+    book = november_sales()
+    book.portfolios = [{"id": "p", "kind": "simulated"}]
+    with pytest.raises(PortfolioError, match="carteira real"):
+        service(book).sales_tax("p")
+    summary = service(book).summary("p")
+    assert (summary.has_sales, summary.open_issues.sales_deadline) == (False, None)
+
+
+def test_sales_of_an_empty_portfolio():
+    result = service(FakePortfolios()).sales_tax("p")
+    assert (result.months, result.years_with_sales, result.reminder) == ([], [], None)
+    assert result.first_transaction_date is None
+    with pytest.raises(NotFoundError):
+        service(FakePortfolios()).sales_tax("outra")

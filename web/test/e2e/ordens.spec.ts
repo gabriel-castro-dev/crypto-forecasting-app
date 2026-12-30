@@ -4,6 +4,7 @@ import type { OrderIn } from '../../app/types/orders'
 import { expect, signedIn, test } from './fixtures'
 import { withMarketData } from './market-data'
 import { NOW, notReady, ORDERS, serveOrders } from './orders-data'
+import { PORTFOLIO, summary as portfolioSummary, withPortfolio } from './portfolio-data'
 
 const summary = (page: Page) => page.getByRole('region', { name: 'Resumo' })
 const simulatedTag = (page: Page) => page.getByRole('main').getByText('Simulado', { exact: true })
@@ -108,6 +109,29 @@ test('preparar 150: duas ordens para copiar, e só "Já executei" muda a carteir
   await expect(page.getByText('Carteira atualizada')).toBeVisible()
   expect(executed).toEqual([{ quantity: 150, price: 37.9, date: '2026-12-30' }])
   expect(info.errors).toEqual([])
+})
+
+test('do Início: ordem pendente, "Já executei" e a carteira atualizada', async ({ page, api }) => {
+  withPortfolio(api)
+  const { executed } = serveOrders(api)
+  api.answers[`GET ${PORTFOLIO}/summary`] = () => (executed.length ? { ...portfolioSummary, total: 98_765.43 } : portfolioSummary)
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Você já executou esta ordem?' })).toBeVisible()
+  await expect(page.getByRole('main')).not.toContainText(/simulad/i)
+
+  await page.getByRole('link', { name: 'Já executei' }).click()
+  await expect(page.getByRole('heading', { name: 'Como a ordem foi executada?' })).toBeAttached()
+  await page.getByLabel('Preço por unidade').fill('46,20')
+  await page.getByRole('button', { name: 'Atualizar carteira' }).click()
+  await expect(page.getByText('Carteira atualizada')).toBeVisible()
+  expect(executed).toEqual([{ quantity: 150, price: 46.2, date: '2026-12-30' }])
+
+  await page.getByRole('link', { name: 'Ver carteira' }).click()
+  await expect(page.getByText('R$ 98.765,43')).toBeVisible()
+  await expect(page.getByRole('main')).not.toContainText(/simulad/i)
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Início' }).click()
+  await expect(page.getByText('R$ 98.765,43')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Você já executou esta ordem?' })).toHaveCount(0)
 })
 
 test('sem resposta ao confirmar: trava o formulário e repete a mesma chave', async ({ page, api }) => {

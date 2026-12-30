@@ -19,6 +19,7 @@ from app.repositories.forecast_repository import ForecastRepository
 from app.repositories.freshness_repository import FreshnessRepository
 from app.repositories.klines_repository import KlinesRepository
 from app.repositories.market_sessions_repository import MarketSessionsRepository
+from app.repositories.news_repository import NewsRepository
 from app.repositories.orders_repository import OrdersRepository
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.repositories.preferences_repository import PreferencesRepository
@@ -29,6 +30,7 @@ from app.services.asset_catalog import AssetCatalog
 from app.services.asset_forecasts import AssetForecasts
 from app.services.asset_indicators import AssetIndicators
 from app.services.firebase_identity import FirebaseIdentityService
+from app.services.news_service import NewsService
 from app.services.orders_service import OrdersService
 from app.services.payouts_service import PayoutsService
 from app.services.portfolio_import_service import PortfolioImportService
@@ -145,6 +147,15 @@ def get_asset_indicators(supabase: SupabaseDep, catalog: AssetCatalogDep) -> Ass
     return AssetIndicators(catalog, BenchmarksRepository(supabase=supabase))
 
 
+def get_news_service(supabase: SupabaseDep, catalog: AssetCatalogDep) -> NewsService:
+    return NewsService(
+        news=NewsRepository(supabase=supabase),
+        catalog=catalog,
+        bars=DailyBarsRepository(supabase=supabase),
+        benchmarks=BenchmarksRepository(supabase=supabase),
+    )
+
+
 def get_firebase_identity(_claims: CurrentClaimsDep) -> FirebaseIdentityService:
     """Firebase identity operations, scoped by the caller's claims.sub."""
     return FirebaseIdentityService()
@@ -170,6 +181,7 @@ PayoutsServiceDep = Annotated[PayoutsService, Depends(get_payouts_service)]
 AssetForecastsDep = Annotated[AssetForecasts, Depends(get_asset_forecasts)]
 AssetIndicatorsDep = Annotated[AssetIndicators, Depends(get_asset_indicators)]
 AssetSummariesRepoDep = Annotated[AssetSummariesRepository, Depends(get_asset_summaries_repo)]
+NewsServiceDep = Annotated[NewsService, Depends(get_news_service)]
 BenchmarksRepoDep = Annotated[BenchmarksRepository, Depends(get_benchmarks_repo)]
 PreferencesRepoDep = Annotated[PreferencesRepository, Depends(get_preferences_repo)]
 FirebaseIdentityDep = Annotated[FirebaseIdentityService, Depends(get_firebase_identity)]

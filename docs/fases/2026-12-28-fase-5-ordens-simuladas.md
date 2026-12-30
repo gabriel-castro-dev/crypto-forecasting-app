@@ -114,7 +114,7 @@ Interface `OrderExecutor` em `app/orders/`, com `SimulatedExecutor` e `PreparedE
 - [x] Botão de confirmar bloqueado durante o envio.
 - [x] Ordem pronta com o que copiar, "Já executei" e "Não executei".
 - [x] Carteira simulada com saldo, posições e ajuste de saldo e custo.
-- [ ] Próximo passo do Início com a ordem que espera resposta: `needs_answer` em `GET /orders`. Links: `/ordens/{id}` e `/ordens/{id}/executada`.
+- [x] Próximo passo do Início com a ordem que espera resposta. "Já executei" abre `/ordens/{id}/executada`, e a carteira se atualiza ao salvar.
 
 ### Onde está
 

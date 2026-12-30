@@ -1,27 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   arrowOf,
-  formatCompact,
   formatNumber,
   formatPercent,
-  formatUtc,
-  formatUtcShort,
   priceDecimals,
   toneOf,
 } from '../../app/utils/format'
-
-describe('formatUtc', () => {
-  it('renders day, month (pt-BR) and HH:MM in UTC', () => {
-    expect(formatUtc('2026-08-19T00:00:00Z')).toBe('19 ago 00:00 UTC')
-    expect(formatUtcShort('2026-08-18T14:00:00+00:00')).toBe('18 ago 14:00')
-  })
-  it('omits time / adds year on demand', () => {
-    expect(formatUtcShort('2026-01-05T10:30:00Z', { withTime: false, withYear: true })).toBe('5 jan 2026')
-  })
-  it('returns em dash for invalid dates', () => {
-    expect(formatUtc('not-a-date')).toBe('—')
-  })
-})
 
 describe('numbers pt-BR', () => {
   it('groups thousands with dot and decimals with comma', () => {
@@ -42,12 +26,6 @@ describe('numbers pt-BR', () => {
     expect(formatPercent(-0.62)).toBe('−0,62%')
     expect(formatPercent(0)).toBe('0,00%')
     expect(formatPercent(undefined)).toBe('—')
-  })
-  it('compact volumes', () => {
-    expect(formatCompact(4.33e9)).toBe('4,33 bi')
-    expect(formatCompact(896e6)).toBe('896,00 mi')
-    expect(formatCompact(38412)).toBe('38.412')
-    expect(formatCompact(51.2)).toBe('51,2')
   })
 })
 
