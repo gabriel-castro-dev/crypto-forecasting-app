@@ -78,7 +78,7 @@ watch(phase, (now, _before, onCleanup) => {
       <EmptyState
         icon="i-lucide-hourglass"
         :title="props.unavailableTitle"
-        description="Estamos preparando esta parte. O resto do app funciona normalmente."
+        description="Estamos preparando esta parte."
       />
     </slot>
 

@@ -3,7 +3,7 @@ import type { AssetClass } from '~/types/api'
 import { assetUnit } from '~/utils/asset-label'
 import { JCP_HELP, RECORD_DATE_HELP, payoutView, payoutsSummary } from '~/utils/payouts'
 
-/** Proventos anunciados e pagos do ativo, do mais novo para o mais antigo. */
+/** Proventos anunciados e pagos do ativo, do mais novo para o mais antigo. Em 503, não aparece. */
 const props = defineProps<{ symbol: string, assetClass: AssetClass }>()
 
 const FIRST = 6
@@ -19,7 +19,7 @@ const rows = computed(() => (showAll.value ? all.value : all.value.slice(0, FIRS
 </script>
 
 <template>
-  <section v-if="payouts.phase.value !== 'missing'">
+  <section v-if="payouts.phase.value !== 'missing' && payouts.phase.value !== 'unavailable'">
     <h2 class="ic-h2 mb-3">
       Proventos
     </h2>

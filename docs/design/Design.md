@@ -476,7 +476,7 @@ Cada bloco carrega e falha sozinho. Uma falha em Proventos não derruba Posiçõ
 | Abrindo com cópia | há cópia no aparelho e a API ainda não respondeu | a tela inteira com os últimos valores e "Valores de 28/12, vistos ontem às 09:12. Atualizando…". Troca sozinha, sem mover a tela | `estado-atualizando` |
 | API acordando | sem cópia no aparelho e sem resposta há 5 s | "Ligando o servidor", barra de 0 a 60 s e contagem. Consultar `/health` a cada 3 s e abrir sozinho | `estado-acordando` |
 | Erro | 75 s sem resposta, sem rede ou 5xx | o que falhou, que os dados estão salvos e "Tentar de novo" | `estado-erro` |
-| Indisponível | 503 com `detail` em uma rota | "… ainda não estão disponíveis", só naquele bloco, sem repetir a tentativa | `estado-indisponivel` |
+| Indisponível | 503 com `detail` em uma rota | "… ainda não estão disponíveis", só naquele bloco, sem repetir a tentativa nem falar do resto do app. Na página do ativo, "Na sua carteira", Proventos e Notícias somem | `estado-indisponivel` |
 | Listas indisponíveis | 503 nas listas de Descobrir | "As listas ainda não estão prontas. Busque pelo nome ou código, ou abra um destes ativos." e 10 ativos do catálogo, sem preço. O filtro por tipo continua; "Mostrar" some | |
 | Dado atrasado | falta o fechamento de uma sessão já coletável (depois das 9h do dia seguinte) | linha de data com alerta e "no pregão de 23/12" no lugar de "no último pregão" | `estado-atrasado` |
 | Vazio | sem ordens, sem resultado | o que é, por que está vazio, uma ação | `estado-vazio-ordens`, `estado-busca-vazia` |

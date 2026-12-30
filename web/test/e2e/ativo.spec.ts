@@ -113,7 +113,7 @@ test('tabela que ainda não existe não derruba o resto da página', async ({ pa
   }
   await page.goto('/ativo/b3/ITUB4')
   await expect(page.getByRole('heading', { name: 'A faixa de preço ainda não está disponível' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Os proventos ainda não estão disponíveis' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Proventos|Na sua carteira|não estão disponíveis/i })).toHaveCount(0)
   await expect(page.getByText('R$ 38,42', { exact: true })).toBeVisible()
   await expect(page.getByRole('group', { name: /^ITUB4: preço de/ })).toBeVisible()
   await page.goto('/placar')
