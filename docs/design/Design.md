@@ -90,7 +90,7 @@ Ela ocupa a terceira vaga, à frente do fato relevante e do sinal novo, porque a
 - **Desktop:** barra lateral de 232 px. No rodapé dela, tema e Perfil (com o nome da pessoa). De 768 a 1099 px, só ícones, com 72 px e dica no foco e no ponteiro.
 - **Celular (até 767 px):** barra inferior com os cinco itens. No topo, logo e busca; em tela interna, voltar e título.
 - Item só aparece quando a tela existe. Nada de "em breve".
-- **Voltar** leva à origem (Carteira, Descobrir ou Início). Aberta por link direto, a página do ativo volta para Descobrir.
+- **Voltar** leva à origem (Carteira, Descobrir ou Início). Ir a Simular, Preparar ordem ou Placar e voltar ao ativo não muda a origem dele. Aberta por link direto, a página do ativo volta para Descobrir.
 - **Busca** no topo do Início e do ativo; tecla `/` no desktop. Procura nos dois mercados e mostra o tipo ao lado do nome.
 
 **Seletor Ações/Cripto.** Fica só em Descobrir, onde muda o conteúdo. A escolha é lembrada; o Perfil define a que abre primeiro. Na página do ativo, vale a URL. Mudam apenas:

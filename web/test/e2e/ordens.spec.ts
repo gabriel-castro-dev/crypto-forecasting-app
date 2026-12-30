@@ -64,6 +64,23 @@ test('da página do ativo até a ordem confirmada, simulada e preparada', async 
   expect(sent.map(body => body.executor)).toEqual(['simulated', 'prepared'])
 })
 
+test('Simular e o Placar não apagam de onde a pessoa veio', async ({ page, api }) => {
+  withMarketData(api)
+  withPortfolio(api)
+  serveOrders(api)
+  const back = (name: string) => page.getByRole('main').getByRole('link', { name: new RegExp(`^(Voltar para )?${name}$`) }).filter({ visible: true })
+  await page.goto('/carteira')
+  await page.getByRole('main').getByRole('link', { name: /ITUB4/ }).filter({ visible: true }).click()
+  await expect(back('Carteira')).toBeVisible()
+  await page.getByRole('link', { name: 'Simular' }).click()
+  await back('ITUB4').click()
+  await expect(back('Carteira')).toBeVisible()
+  await page.getByRole('link', { name: /placar|acertamos/ }).click()
+  await back('ITUB4').click()
+  await back('Carteira').click()
+  await expect(page).toHaveURL(/\/carteira$/)
+})
+
 test('informar em reais confirma a quantidade que o servidor devolveu', async ({ page, api }) => {
   const { sent } = serveOrders(api)
   await page.goto('/ordens/nova?symbol=ITUB4')

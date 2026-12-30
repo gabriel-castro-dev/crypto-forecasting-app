@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AssetIndicators, Market } from '~/types/api'
 import { assetLabel } from '~/utils/asset-label'
-import { backTarget } from '~/utils/nav'
+import { assetPath } from '~/utils/assets'
 import { pickRange } from '~/utils/price-range'
 
 /** Página do ativo: quanto vale e o que pode acontecer (Design.md, seções 7 e 8). */
@@ -14,7 +14,7 @@ const market = params.market
 const symbol = params.symbol.toUpperCase()
 const currency = market === 'b3' ? 'BRL' : 'USD'
 const { code } = assetLabel({ market, symbol })
-const back = backTarget(window.history.state?.back, '/descobrir')
+const back = useAssetBack(assetPath(market, symbol))
 
 useHead({ title: code })
 

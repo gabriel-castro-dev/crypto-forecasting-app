@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { legacyTarget } from '../../app/utils/legacy-routes'
-import { backTarget, isNavActive, MAIN_NAV, sidebarNav } from '../../app/utils/nav'
+import { assetOrigin, backTarget, isNavActive, MAIN_NAV, sidebarNav } from '../../app/utils/nav'
 
 describe('endereços antigos', () => {
   it('gráficos e previsões abrem o ativo e preservam tf', () => {
@@ -32,5 +32,13 @@ describe('menu', () => {
     expect(backTarget('/descobrir?mercado=crypto', '/descobrir')).toEqual({ label: 'Descobrir', to: '/descobrir?mercado=crypto' })
     expect(backTarget('/ativo/b3/VALE3', '/descobrir')).toEqual({ label: 'Descobrir', to: '/descobrir' })
     expect(backTarget(null, '/descobrir').to).toBe('/descobrir')
+  })
+  it('ida a Simular ou ao Placar não muda a origem do ativo', () => {
+    expect(assetOrigin('/carteira?aba=proventos', null)).toBe('/carteira?aba=proventos')
+    expect(assetOrigin('/ordens/nova?symbol=ITUB4', '/carteira')).toBe('/carteira')
+    expect(assetOrigin('/placar', '/')).toBe('/')
+    expect(assetOrigin('/placar', undefined)).toBeNull()
+    expect(assetOrigin('/descobrir', '/carteira')).toBe('/descobrir')
+    expect(assetOrigin(null, '/carteira')).toBeNull()
   })
 })

@@ -44,6 +44,15 @@ export function backTarget(previous: string | null | undefined, fallback: string
   return { label: MAIN_NAV.find(item => item.to === fallback)?.label ?? 'Voltar', to: fallback }
 }
 
+/** Telas abertas pela página do ativo, e que voltam para ela. */
+const OPENED_FROM_ASSET = ['/ordens/nova', '/placar']
+
+/** De onde a página do ativo foi aberta. Voltando de Simular ou do Placar, vale a origem de antes. */
+export function assetOrigin(previous: string | null | undefined, remembered: string | null | undefined): string | null {
+  const path = previous?.split(/[?#]/)[0]
+  return (path && OPENED_FROM_ASSET.includes(path) ? remembered : previous) ?? null
+}
+
 /** Placar e Nova ordem são abertos pela página de um ativo, então "Voltar" leva a ela. */
 export function assetBackTarget(previous: string | null | undefined, fallback = '/descobrir'): { label: string, to: string } {
   const code = previous?.match(/^\/ativo\/(?:b3|crypto)\/([A-Za-z0-9]+)/)?.[1]
