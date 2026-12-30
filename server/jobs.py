@@ -4,22 +4,33 @@ import logging
 import sys
 from collections.abc import Callable
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+from postgrest.exceptions import APIError
 
 from app.ingestion.b3_daily import ingest_bars, ingest_benchmark
+from app.ingestion.b3_events import ingest_events
+from app.ingestion.b3_registry import refresh_registry
 from app.ingestion.b3_universe import refresh_universe
 from app.ingestion.klines import ingest_klines
 from app.ingestion.tickers import ingest_orderbook_tickers, ingest_ticker_24hr
+from app.market_data.calendar import session_closes
 from app.market_data.http import build_http_client
-from app.market_data.models import Benchmark
+from app.market_data.models import Benchmark, Market
+from app.market_data.providers.b3 import B3Registry
 from app.market_data.providers.bcb import BcbCdi
 from app.market_data.providers.brapi import BrapiCatalog
+from app.market_data.providers.cvm import CvmPayoutNotices
+from app.market_data.providers.fnet import FnetPayoutNotices
 from app.market_data.providers.yahoo import YahooDailyBars, YahooIbovespa
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
+from app.repositories.corporate_events_repository import CorporateEventsRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
+from app.repositories.errors import is_missing_table
 from app.repositories.ingestion_runs_repository import IngestionRunsRepository
 from app.repositories.klines_repository import KlinesRepository
+from app.repositories.market_sessions_repository import MarketSessionsRepository
 from app.repositories.tickers_repository import TickersRepository
 from app.services.binance_market_data_service import BinanceMarketService
 from config import setup_logging
@@ -28,6 +39,8 @@ logger = logging.getLogger(__name__)
 
 # 1d primeiro: klines_1d é permanente e guarda o target do ML.
 _DAILY_INTERVALS = ("1d", "1h", "15m")
+# Avisos lidos na primeira coleta de proventos; o que veio antes já está na lista da B3.
+_FIRST_EVENTS_PERIOD = timedelta(days=45)
 
 
 class IncompleteJobError(Exception):
@@ -58,9 +71,14 @@ def _run_daily() -> None:
 
 def _run_b3_universe() -> None:
     started_at = datetime.now(timezone.utc)
+    assets_repo = AssetsRepository()
     with build_http_client() as client:
         details = refresh_universe(
-            BrapiCatalog(client), YahooDailyBars(client), AssetsRepository(), started_at.date()
+            BrapiCatalog(client), YahooDailyBars(client), assets_repo, started_at.date()
+        )
+        # Setor e ISIN mudam raramente: uma vez por trimestre basta. Falha não desfaz o universo.
+        details["registry_failed"] = refresh_registry(
+            B3Registry(client), assets_repo, assets_repo.list_active(Market.B3)
         )
     IngestionRunsRepository().record(
         "b3-universe", started_at, datetime.now(timezone.utc), details=details
@@ -100,12 +118,47 @@ def _run_b3_daily() -> None:
         raise IncompleteJobError("; ".join(problems))
 
 
+def _run_b3_events() -> None:
+    """Session calendar, registry data of new assets, then payouts."""
+    started_at = datetime.now(timezone.utc)
+    assets_repo, runs_repo = AssetsRepository(), IngestionRunsRepository()
+    MarketSessionsRepository().sync(Market.B3, session_closes())
+    last_success = runs_repo.last_success("b3-events")
+    since = (last_success or started_at - _FIRST_EVENTS_PERIOD).date()
+    with build_http_client() as client:
+        registry = B3Registry(client)
+        new_assets = [a for a in assets_repo.list_active(Market.B3) if a["isin"] is None]
+        registry_failed = refresh_registry(registry, assets_repo, new_assets)
+        report = ingest_events(
+            registry,
+            [
+                CvmPayoutNotices(client, assets_repo.list_issuers(Market.B3)),
+                FnetPayoutNotices(client),
+            ],
+            assets_repo,
+            CorporateEventsRepository(),
+            since,
+            started_at.date(),
+        )
+    runs_repo.record(
+        "b3-events",
+        started_at,
+        datetime.now(timezone.utc),
+        rows_written=report.written,
+        details=asdict(report) | {"registry_failed": registry_failed},
+        error="; ".join(report.problems) or None,
+    )
+    if report.problems:
+        raise IncompleteJobError("; ".join(report.problems))
+
+
 _JOBS: dict[str, Callable[[], None]] = {
     "five-minutes": _run_five_minutes,
     "hourly": _run_hourly,
     "daily": _run_daily,
     "b3-universe": _run_b3_universe,
     "b3-daily": _run_b3_daily,
+    "b3-events": _run_b3_events,
 }
 
 
@@ -119,6 +172,7 @@ def main() -> int:
       timeframe does not stop the others, but still yields exit code 1.
     - 'b3-universe': choose which B3 assets are followed (quarterly).
     - 'b3-daily': bring B3 prices, CDI and Ibovespa up to the last session.
+    - 'b3-events': bring B3 payouts, session calendar and registry data up to date.
 
     Returns:
         Process exit code: 0 on success, 1 on failure, 2 on unknown job.
@@ -132,6 +186,17 @@ def main() -> int:
         _JOBS[job_type]()
     except IncompleteJobError as error:
         logger.error("Job %s incompleto: %s.", job_type, error)
+        return 1
+    except APIError as error:
+        if is_missing_table(error):
+            logger.error(
+                "Job %s parou: falta uma tabela no banco (%s). Aplique as migrations de "
+                "supabase/migrations/ e rode de novo.",
+                job_type,
+                error.message,
+            )
+        else:
+            logger.exception("Job %s falhou.", job_type)
         return 1
     except Exception:
         logger.exception("Job %s falhou.", job_type)

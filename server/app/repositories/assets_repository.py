@@ -1,6 +1,8 @@
 """Reads and writes for the assets reference table."""
 
-from app.market_data.models import ListedAsset, Market
+from dataclasses import asdict
+
+from app.market_data.models import AssetProfile, ListedAsset, Market
 from app.repositories.base import BaseRepository
 
 
@@ -12,12 +14,32 @@ class AssetsRepository(BaseRepository):
         return self._fetch_all(
             lambda: (
                 self.supabase.table(self._TABLE)
-                .select("id,symbol")
+                .select("id,symbol,asset_class,isin")
                 .eq("market", market)
                 .eq("is_active", True)
                 .order("symbol")
             )
         )
+
+    def list_issuers(self, market: Market) -> list[str]:
+        """CNPJ of every company with an asset that receives a price."""
+        rows = self._fetch_all(
+            lambda: (
+                self.supabase.table(self._TABLE)
+                .select("cnpj")
+                .eq("market", market)
+                .eq("is_active", True)
+                .not_.is_("cnpj", "null")
+                .order("id")
+            )
+        )
+        return sorted({row["cnpj"] for row in rows})
+
+    def save_profile(self, asset_id: int, profile: AssetProfile) -> None:
+        """Store what the source informed; what it did not inform stays as it was."""
+        known = {name: value for name, value in asdict(profile).items() if value is not None}
+        if known:
+            self.supabase.table(self._TABLE).update(known).eq("id", asset_id).execute()
 
     def search(
         self, market: Market, asset_class: str | None, text: str | None, limit: int
