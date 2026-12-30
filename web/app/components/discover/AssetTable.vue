@@ -3,8 +3,7 @@ import type { AssetListItem, Market } from '~/types/api'
 import { assetLabel } from '~/utils/asset-label'
 import { ASSET_CLASS_LABEL, assetPath } from '~/utils/assets'
 import { NO_DATA, currencyOf } from '~/utils/br-format'
-import { VOLATILITY_HELP, VOLATILITY_LABEL } from '~/utils/discover'
-import { formatCompact } from '~/utils/format'
+import { compactVolume, VOLATILITY_HELP, VOLATILITY_LABEL } from '~/utils/discover'
 
 /** Lista do Descobrir: tabela no desktop, duas linhas por ativo no celular. */
 const props = defineProps<{ market: Market, items: readonly AssetListItem[], caption: string }>()
@@ -84,7 +83,7 @@ const rows = computed(() => props.items.map(item => ({ item, label: assetLabel(i
           >
             {{ item.volatility_level ? VOLATILITY_LABEL[item.volatility_level] : NO_DATA }}
           </td>
-          <td>{{ item.financial_volume == null ? NO_DATA : `${symbolOf} ${formatCompact(item.financial_volume)}` }}</td>
+          <td>{{ item.financial_volume == null ? NO_DATA : `${symbolOf} ${compactVolume(item.financial_volume)}` }}</td>
         </tr>
       </tbody>
     </table>

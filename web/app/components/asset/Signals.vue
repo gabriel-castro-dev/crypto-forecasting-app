@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { signalView } from '~/utils/signals'
 
-/** Fatos que se destacam no ativo. Sem nenhum, a seção some. */
+/** Fatos que se destacam no ativo. Sem nenhum, a seção some; sem a tabela no banco, a Faixa provável já avisa. */
 const props = defineProps<{ symbol: string }>()
 
 const api = useApi()
@@ -16,7 +16,7 @@ const signals = useApiData(
 </script>
 
 <template>
-  <section v-if="signals.phase.value !== 'missing' && signals.phase.value !== 'loading'">
+  <section v-if="['ready', 'error'].includes(signals.phase.value)">
     <h2 class="ic-h2 mb-3">
       Sinais
     </h2>
@@ -27,13 +27,16 @@ const signals = useApiData(
       unavailable-title="Os sinais ainda não estão disponíveis"
     >
       <template #default="{ data }">
-        <ul class="ic-panel">
-          <FactRow
+        <div class="ic-panel">
+          <InfoRow
             v-for="(signal, i) in data"
             :key="i"
-            v-bind="signal"
-          />
-        </ul>
+            :icon="signal.icon"
+            :title="signal.title"
+          >
+            {{ signal.text }}
+          </InfoRow>
+        </div>
       </template>
     </DataState>
   </section>

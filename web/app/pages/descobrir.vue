@@ -69,6 +69,7 @@ const assets = useApiData<{ total: number, items: AssetListItem[] }>(
 )
 const listLabel = computed(() => LIST_OPTIONS.find(option => option.value === list.value)!.label)
 const tradeDate = computed(() => assets.data.value?.items.reduce((latest, item) => (item.trade_date > latest ? item.trade_date : latest), ''))
+const behind = useMarketDelay()
 // Enquanto o mercado troca, a tabela ainda é do anterior.
 const shownMarket = computed(() => assets.data.value?.items[0]?.market ?? marketChoice.value)
 
@@ -100,7 +101,7 @@ const EMPTY_TEXT = {
         aria-label="Buscar ativo por nome ou código"
         autocomplete="off"
         maxlength="40"
-        :ui="{ base: 'min-h-13 [&::-webkit-search-cancel-button]:hidden', trailing: 'pe-1' }"
+        :ui="{ base: 'min-h-13 text-base [&::-webkit-search-cancel-button]:hidden', trailing: 'pe-1' }"
       >
         <template
           v-if="term"
@@ -136,7 +137,7 @@ const EMPTY_TEXT = {
               v-model="list"
               :items="LIST_OPTIONS"
               class="min-w-44"
-              :ui="{ base: 'min-h-11 bg-surface text-default ring-strong' }"
+              :ui="{ base: 'min-h-11 text-base bg-surface text-default ring-strong' }"
             />
           </label>
         </div>
@@ -172,7 +173,11 @@ const EMPTY_TEXT = {
                 :caption="listLabel"
               />
               <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-                <DataDate :trade-date="tradeDate" />
+                <DataDate
+                  :trade-date="tradeDate"
+                  :stale="shownMarket === 'b3' && behind > 0"
+                  :sessions-behind="behind"
+                />
                 <p class="ic-meta">
                   {{ data.items.length }} de {{ data.total }} ativos
                 </p>

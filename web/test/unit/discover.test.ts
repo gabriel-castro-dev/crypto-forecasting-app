@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { assetLabel, assetUnit } from '~/utils/asset-label'
-import { parseRemembered, readDiscoverQuery, resolveMarket, writeDiscoverQuery } from '~/utils/discover'
+import { compactVolume, parseRemembered, readDiscoverQuery, resolveMarket, writeDiscoverQuery } from '~/utils/discover'
 
 describe('Descobrir', () => {
   it('endereço guarda só o que saiu do padrão e volta igual', () => {
@@ -20,6 +20,10 @@ describe('Descobrir', () => {
     expect(resolveMarket({ fromUrl: null, remembered: null, preferred: null })).toBeNull()
     // O padrão mudou no Perfil depois da última escolha: ele volta a valer.
     expect(resolveMarket({ fromUrl: null, remembered: { market: 'b3', preferred: 'b3' }, preferred: 'crypto' })).toBe('crypto')
+  })
+
+  it('volume com três algarismos', () => {
+    expect([1.42e9, 864e6, 18.6e6, 9.05e6, 12_345].map(compactVolume)).toEqual(['1,42 bi', '864 mi', '18,6 mi', '9,05 mi', '12.345'])
   })
 
   it('escolha guardada estragada é ignorada', () => {

@@ -86,7 +86,7 @@ const scorecard = useScorecard()
                           >{{ hitsPer100(row) }} de 100</b>
                           <span
                             v-else
-                            class="text-toned"
+                            class="whitespace-normal text-toned"
                           >{{ row.total ? 'Ainda é pouco' : 'Nenhuma ainda' }}</span>
                         </td>
                         <td>{{ formatNumber(row.total, 0) }}</td>
@@ -101,15 +101,16 @@ const scorecard = useScorecard()
               <h2 class="ic-h2 mb-3">
                 Últimas que terminaram
               </h2>
-              <ul class="ic-panel">
-                <FactRow
+              <div class="ic-panel">
+                <InfoRow
                   v-for="row in data.latest"
                   :key="`${row.symbol}:${row.horizon_sessions}:${row.target_date}`"
                   :icon="row.hit ? 'i-lucide-check' : 'i-lucide-x'"
                   :title="`${row.symbol}: ${row.hit ? 'dentro' : 'fora'} da faixa`"
-                  :text="endedText(row)"
-                />
-              </ul>
+                >
+                  {{ endedText(row) }}
+                </InfoRow>
+              </div>
             </section>
           </div>
         </template>

@@ -143,10 +143,16 @@ function draw() {
   if (rsi.value) {
     const series = addLine(rsi.value, 1, {
       lineWidth: 1,
-      priceFormat: { type: 'custom', formatter: (value: number) => formatNumber(value, 0), minMove: 1 },
+      // Só 30 e 70 importam no eixo.
+      priceFormat: { type: 'custom', formatter: (value: number) => ([30, 70].includes(value) ? String(value) : ''), minMove: 1 },
       autoscaleInfoProvider: () => ({ priceRange: { minValue: 10, maxValue: 90 } }),
     })
-    for (const price of [30, 70]) series.createPriceLine({ price, color: colors.value.border, lineWidth: 1, lineStyle: LineStyle.Solid, axisLabelVisible: false, title: '' })
+    for (const price of [30, 70]) {
+      series.createPriceLine({
+        price, color: colors.value.border, lineWidth: 1, lineStyle: LineStyle.Solid, title: '',
+        axisLabelVisible: true, axisLabelColor: colors.value.surface, axisLabelTextColor: colors.value.axis,
+      })
+    }
     chart.panes()[0]?.setStretchFactor(0.76)
     chart.panes()[1]?.setStretchFactor(0.24)
   }
@@ -183,10 +189,10 @@ function recolor() {
 /** Nome do prazo embaixo da faixa, na linha do eixo. */
 const axisLabelLeft = ref<number | null>(null)
 function placeAxisLabel() {
-  const scale = chart?.timeScale()
-  const from = scale?.timeToCoordinate(lastTime.value as UTCTimestamp) ?? null
-  const to = scale?.timeToCoordinate(futureTime(slots.value)) ?? null
-  axisLabelLeft.value = props.range && from !== null && to !== null ? (from + to) / 2 : null
+  // Pela conta, não por coordenada: logo depois de trocar os dados, a escala ainda é a anterior.
+  const width = chart?.timeScale().width() ?? 0
+  const points = props.candles.length + slots.value
+  axisLabelLeft.value = props.range && width ? (width * (props.candles.length - 0.5 + slots.value / 2)) / points : null
 }
 
 // ---------- Balão ----------
@@ -274,7 +280,11 @@ watch(() => [props.candles, props.range, props.lines, props.advanced, props.holl
   hide()
   draw()
 })
-watch(colors, recolor)
+watch(colors, () => {
+  // As linhas de 30 e 70 guardam a cor de quando nasceram.
+  if (rsi.value) draw()
+  recolor()
+})
 </script>
 
 <template>
@@ -298,7 +308,7 @@ watch(colors, recolor)
     />
     <span
       v-if="axisLabelLeft !== null && props.range"
-      class="pointer-events-none absolute bottom-[5px] -translate-x-1/2 text-xs whitespace-nowrap text-dimmed"
+      class="pointer-events-none absolute bottom-[7px] -translate-x-1/2 text-xs whitespace-nowrap text-dimmed"
       :style="{ left: `${axisLabelLeft}px` }"
       aria-hidden="true"
     >{{ props.range.text }}</span>

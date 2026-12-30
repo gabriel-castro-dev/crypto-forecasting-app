@@ -19,7 +19,7 @@ const facts = computed(() => {
   if (!data) return []
   return [
     ['Volatilidade anual', orNone(data.volatility_pct, value => formatShare(value))],
-    [`Beta contra ${data.beta_reference === 'IBOV' ? 'Ibovespa' : 'Bitcoin'}`, orNone(data.beta, priceNumber)],
+    [`Beta contra ${data.beta_reference === 'IBOV' ? 'Ibovespa' : 'Bitcoin'}`, orNone(data.beta, value => formatNumber(value, 2))],
     ['Maior queda em 12 meses', orNone(data.max_drawdown_12m_pct, value => formatPercent(value, 1))],
     ['MACD', orNone(data.macd, priceNumber)],
     ['Sinal do MACD', orNone(data.macd_signal, priceNumber)],

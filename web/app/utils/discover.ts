@@ -1,5 +1,6 @@
 import type { LocationQuery } from 'vue-router'
 import type { AssetClass, AssetList, Market, VolatilityLevel } from '~/types/api'
+import { formatNumber } from './format'
 
 export const PAGE_SIZE = 20
 
@@ -27,6 +28,13 @@ export const VOLATILITY_LABEL: Record<VolatilityLevel, string> = {
 }
 
 export const VOLATILITY_HELP = 'Quanto o preço costuma variar. Baixa: menos de 25% ao ano. Média: até 40%. Alta: até 60%.'
+
+/** `1,42 bi`, `864 mi`, `18,6 mi`: três algarismos bastam para comparar volume. */
+export function compactVolume(value: number): string {
+  const scaled = value >= 1e9 ? value / 1e9 : value >= 1e6 ? value / 1e6 : null
+  if (scaled === null) return formatNumber(value, 0)
+  return `${formatNumber(scaled, scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2)} ${value >= 1e9 ? 'bi' : 'mi'}`
+}
 
 /** Endereço em português → valores da API. */
 const LIST_QUERY: Record<string, AssetList> = { negociados: 'most_traded', altas: 'gainers', baixas: 'losers' }

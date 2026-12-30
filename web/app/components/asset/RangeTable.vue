@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { Market } from '~/types/api'
-import { formatDay, formatMoney, formatShare, type Currency } from '~/utils/br-format'
+import { formatDay, formatShare } from '~/utils/br-format'
+import { priceNumber } from '~/utils/price-chart'
 import type { PriceRange } from '~/utils/price-range'
 
 /** Previsão em números, no modo avançado. */
-const props = defineProps<{ ranges: readonly PriceRange[], market: Market, currency: Currency }>()
+const props = defineProps<{ ranges: readonly PriceRange[], market: Market }>()
 
 const hasVolatility = computed(() => props.ranges.some(range => range.volatility !== null))
 const term = (sessions: number) => (props.market === 'crypto' ? `${sessions} ${sessions === 1 ? 'dia' : 'dias'}` : `${sessions} pregões`)
@@ -31,7 +32,10 @@ const first = computed(() => props.ranges[0])
             <th>10%</th>
             <th>Mediana</th>
             <th>90%</th>
-            <th v-if="hasVolatility">
+            <th
+              v-if="hasVolatility"
+              class="max-md:hidden"
+            >
               Volatilidade
             </th>
           </tr>
@@ -44,10 +48,13 @@ const first = computed(() => props.ranges[0])
             <td data-left>
               {{ term(range.sessions) }}
             </td>
-            <td>{{ formatMoney(range.lower, { currency: props.currency }) }}</td>
-            <td>{{ formatMoney(range.median, { currency: props.currency }) }}</td>
-            <td>{{ formatMoney(range.upper, { currency: props.currency }) }}</td>
-            <td v-if="hasVolatility">
+            <td>{{ priceNumber(range.lower) }}</td>
+            <td>{{ priceNumber(range.median) }}</td>
+            <td>{{ priceNumber(range.upper) }}</td>
+            <td
+              v-if="hasVolatility"
+              class="max-md:hidden"
+            >
               {{ formatShare(range.volatility) }}
             </td>
           </tr>

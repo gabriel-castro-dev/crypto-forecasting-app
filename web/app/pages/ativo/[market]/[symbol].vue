@@ -108,12 +108,16 @@ const indicators = useApiData<AssetIndicators>(
               v-if="ranges.data.value"
               :ranges="ranges.data.value"
               :market="market"
-              :currency="currency"
             />
           </template>
           <AssetSignals
             v-if="market === 'b3'"
             :symbol="symbol"
+          />
+          <AssetPayouts
+            v-if="market === 'b3'"
+            :symbol="symbol"
+            :asset-class="asset.data.value?.asset_class ?? 'stock'"
           />
         </div>
       </div>

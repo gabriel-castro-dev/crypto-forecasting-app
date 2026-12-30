@@ -2,12 +2,14 @@
 import type { AssetDetail } from '~/types/api'
 import { assetLabel } from '~/utils/asset-label'
 import { ASSET_CLASS_LABEL } from '~/utils/assets'
-import { currencyOf } from '~/utils/br-format'
+import { currencyOf, formatDay } from '~/utils/br-format'
 
 /** Topo da página do ativo: quem é, quanto vale e de quando é o preço. */
 const props = defineProps<{ asset: AssetDetail }>()
 
 const label = computed(() => assetLabel(props.asset))
+// O atraso só é medido na B3.
+const behind = props.asset.market === 'b3' ? useMarketDelay() : ref(0)
 </script>
 
 <template>
@@ -39,7 +41,7 @@ const label = computed(() => assetLabel(props.asset))
           <span
             v-if="props.asset.market === 'b3'"
             class="text-toned"
-          >no último pregão</span>
+          >{{ behind ? `no pregão de ${formatDay(props.asset.last_bar.trade_date)}` : 'no último pregão' }}</span>
           <span
             v-else
             class="text-toned"
@@ -53,6 +55,8 @@ const label = computed(() => assetLabel(props.asset))
         <DataDate
           class="mt-2"
           :trade-date="props.asset.last_bar.trade_date"
+          :stale="behind > 0"
+          :sessions-behind="behind"
         />
       </template>
       <p
