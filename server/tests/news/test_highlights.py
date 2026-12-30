@@ -96,3 +96,38 @@ def test_an_old_story_told_again_and_what_came_before_the_purchase_are_left_out(
     assert shown(old, again) == []
     assert shown(again) == [2]
     assert shown(again, since=SINCE | {"TERC3": date(2027, 1, 13)}) == []
+
+
+def test_opinion_of_analysts_never_enters():
+    rows = [
+        row(1, "Banco Exemplo vê Exemplo SA dobrando de valor", "EXEM3") | {"topic": "analysts"},
+        row(2, "Exemplo SA vai dobrar, vê Banco Exemplo", "EXEM3", source="valor")
+        | {"topic": "analysts"},
+    ]
+    assert shown(*rows) == []
+
+
+def test_payout_of_a_held_company_needs_one_newspaper():
+    payout = row(1, "Outra SA aprova JCP de R$ 0,10", "OUTR3") | {"topic": "payouts"}
+    assert shown(payout) == [1]
+    # A agenda da semana cita várias e não é o anúncio de nenhuma.
+    agenda = row(2, "Outra SA e Alheia SA pagam nesta semana", "OUTR3", "ALHE3")
+    assert shown(agenda | {"topic": "payouts"}) == []
+
+
+def test_war_oil_and_inflation_need_two_newspapers():
+    war = {"topic": "world", "label": "war"}
+    pairs = {
+        "war": ("País A ataca porto do País B", "Ataque do País A ao porto do País B"),
+        "oil": ("Petróleo sobe 8% no dia", "Petróleo sobe 8% e assusta"),
+        "inflation": ("Inflação de maio fica em 0,2%", "Inflação fica em 0,2% em maio"),
+    }
+    for label, (first, second) in pairs.items():
+        fields = war if label == "war" else {}
+        one = row(1, first, source="agencia-brasil") | fields
+        same_newsroom = row(2, second, source="agencia-brasil-mundo") | fields
+        assert shown(one, same_newsroom) == []
+        assert shown(one, row(3, second, source="valor") | fields) == [1]
+    # "Ataque" de outro assunto não é guerra.
+    hackers = [row(n, "Ataque a sites de banco", source=s) for n, s in enumerate(("valor", "x"))]
+    assert shown(*hackers) == []

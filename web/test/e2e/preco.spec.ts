@@ -40,7 +40,7 @@ test('ativo: sem cotação, vale o último fechamento', async ({ page, api }) =>
   api.answers['GET /quotes'] = { ...quote(0), quotes: [{ symbol: 'ITUB4', kind: 'close', price: 38.42, trade_date: '2026-12-29', source: 'stored' }] }
   await page.goto('/ativo/b3/ITUB4')
   await expect(page.getByText('R$ 38,42').first()).toBeVisible()
-  await expect(page.getByText('Preços do fechamento de ontem, 29/12')).toBeVisible()
+  await expect(page.getByText('Fechamento de ontem, 29/12.')).toBeVisible()
   await expect(page.getByText(/com atraso/)).toBeHidden()
 })
 

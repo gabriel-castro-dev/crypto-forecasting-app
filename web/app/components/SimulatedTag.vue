@@ -6,8 +6,7 @@
   <UBadge
     color="neutral"
     variant="outline"
-    icon="i-ph-flask-bold"
     label="Simulado"
-    class="shrink-0 border border-dashed border-(--ic-text) text-default ring-0"
+    class="shrink-0 border-[1.5px] border-dashed border-(--ic-text) bg-transparent! px-[9px] text-default ring-0"
   />
 </template>

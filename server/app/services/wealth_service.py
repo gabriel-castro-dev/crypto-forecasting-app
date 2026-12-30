@@ -400,6 +400,11 @@ def _with_missing(
     ]
 
 
+def exchange_day(reading: PortfolioReading) -> out.DayChangeOut | None:
+    """What moved the last session, compared only with what is held on the exchange."""
+    return _last_session(reading, sum(item.value for item in _exchange_items(reading)))
+
+
 def _last_session(reading: PortfolioReading, total: float) -> out.DayChangeOut | None:
     if len(reading.sessions) < 2:
         return None

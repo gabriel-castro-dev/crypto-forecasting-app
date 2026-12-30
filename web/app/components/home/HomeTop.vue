@@ -76,6 +76,8 @@ const unavailable = computed(() => unavailableNotice(props.wealth.unavailable_cl
       :text="dates"
       :source="props.source"
     />
+    <!-- Linha do mercado (Ibovespa e dólar), logo abaixo da data dos valores. -->
+    <slot />
     <p
       v-if="missing"
       class="ic-meta"

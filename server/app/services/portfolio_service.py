@@ -434,6 +434,12 @@ class PortfolioService:
         book = self._open(portfolio_id)
         return [book.assets[i] for i, p in positions_at(book.transactions).items() if p.quantity]
 
+    def expected_income(self, portfolio_id: str) -> tuple[set[int], list[Income]]:
+        """Assets held today and what each announced payout should bring."""
+        book = self._open(portfolio_id)
+        income, _ = self._income(book)
+        return set(_held(book)), [entry for entry in income if entry.status == "announced"]
+
     def reading(self, portfolio_id: str, start: date) -> PortfolioReading:
         """Prices since a little before ``start`` and everything built from them."""
         book = self._open(portfolio_id)

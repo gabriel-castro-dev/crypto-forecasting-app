@@ -332,6 +332,7 @@ def test_prepared_order_asks_until_it_is_answered():
     flow = Flow()
     order = place(flow, executor="prepared", quantity=150, **LIMIT)
     assert (order.state, order.needs_answer, order.executes_at) == ("handed_off", True, None)
+    assert order.asset_class == "stock"
     assert [(lot.symbol, lot.quantity) for lot in order.broker_lots] == [
         ("ITUB4", 100),
         ("ITUB4F", 50),

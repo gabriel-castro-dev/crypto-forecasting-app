@@ -39,6 +39,8 @@ Em 30/12/2026, das 10h06 às 10h38 de Brasília, com PETR4 (ação), BOVA11 (ETF
 
 **Ativo recém-importado não fica sem preço.** Enquanto a coleta da manhã não o traz, a API busca na fonte os fechamentos de até dois anos, sem gravar: até 20 ativos por chamada, memória comum a todos por 1 hora, uma tentativa de até 4 s. Como vem a série, os meses do patrimônio e o rendimento do ano também saem certos desde a importação. O dia em andamento é descartado na leitura, para um preço parcial não virar "fechamento de ontem" depois da meia-noite. Se a fonte falhar, o ativo aparece sem preço, como antes.
 
+**O resumo do pregão segue a mesma regra** (`GET /api/v1/market/session`). Ibovespa, altas e baixas são preços do dia: na noite do pregão a resposta vem com `status=headlines_only` e só as manchetes de fechamento dos jornais; na manhã seguinte, com `status=complete` e os números. Buscar o fechamento à noite em outra fonte grátis não muda isso, porque o limite é o contrato, não a fonte. O dólar é a PTAX do Banco Central, dado aberto.
+
 Cripto continua em tempo real nos dois casos: a Binance é aberta e não passa pela API.
 
 Os itens abaixo descrevem o preço do dia, quando ligado. O 4 vale sempre.

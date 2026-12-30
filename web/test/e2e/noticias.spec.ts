@@ -24,10 +24,9 @@ test.describe('página do ativo', () => {
     await expect(link).toHaveAttribute('target', '_blank')
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
 
-    await expect(news(page).getByRole('heading')).toHaveText('Outras notícias e documentos')
+    await expect(news(page).getByRole('heading', { level: 2 })).toHaveText('Outras notícias e documentos')
     await expect(news(page).getByRole('listitem')).toHaveCount(3)
-    await expect(news(page)).toContainText('CVM · 22/12')
-    await expect(news(page)).not.toContainText('22/12,')
+    await expect(news(page)).toContainText('Documento oficial, CVM')
     // Manchete é texto puro, e endereço sem https não vira link.
     await expect(news(page)).toContainText('<b>conselho</b>')
     await expect(news(page).getByRole('link')).toHaveCount(2)
@@ -71,7 +70,7 @@ test.describe('página do ativo', () => {
     api.answers['GET /assets/b3/ITUB4/moves'] = [{ ...move, is_latest_session: false }]
     api.answers['GET /assets/b3/ITUB4/news'] = newsPage
     await page.reload()
-    await expect(news(page).getByRole('heading')).toHaveText('Notícias e documentos')
+    await expect(news(page).getByRole('heading', { level: 2 })).toHaveText('Notícias e documentos')
     await expect(why(page)).toBeHidden()
 
     for (const route of ['moves', 'news']) api.answers[`GET /assets/b3/ITUB4/${route}`] = reply(503, { detail: 'Notícias ainda não disponíveis.' })

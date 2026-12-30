@@ -34,6 +34,9 @@ const day = computed(() => (props.date ? tileDate(props.date) : null))
       class="font-bold"
       :class="SIZE[props.size].day"
     >{{ day.day }}</b> {{ day.month }}</template>
-    <template v-else>{{ props.code }}</template>
+    <span
+      v-else
+      class="px-1 text-center"
+    >{{ props.code }}</span>
   </span>
 </template>

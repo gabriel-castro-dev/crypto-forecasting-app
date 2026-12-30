@@ -3,7 +3,7 @@ import { useLocalStorage } from '@vueuse/core'
 import type { Market } from '~/types/api'
 import { MARKET_OPTIONS } from '~/utils/assets'
 import { currencyOf, formatDay } from '~/utils/br-format'
-import { defaultTab, isOrderTab, limitText, ofExecutor, orderAction, type OrderTab } from '~/utils/orders'
+import { defaultTab, isOrderTab, ofExecutor, orderAction, priceLine, type OrderTab } from '~/utils/orders'
 
 /** Ordens: o que está pendente? Real e simulado em abas separadas, nunca na mesma lista. */
 useHead({ title: 'Ordens' })
@@ -49,13 +49,15 @@ const { busy, problem, notExecuted } = useOrderActions(() => orders.refresh())
   <div>
     <ScreenHeader title="Ordens">
       <template #actions>
-        <HideValuesButton />
+        <!-- No celular, só o ícone. -->
         <UButton
           v-if="orders.phase.value !== 'unavailable'"
           :to="newOrder"
           icon="i-ph-plus-bold"
-          label="Nova ordem"
-        />
+          class="max-md:size-12 max-md:p-0"
+        >
+          <span class="max-md:sr-only">Nova ordem</span>
+        </UButton>
       </template>
     </ScreenHeader>
 
@@ -67,13 +69,14 @@ const { busy, problem, notExecuted } = useOrderActions(() => orders.refresh())
     >
       <SegmentedControl
         v-model="tab"
+        class="max-md:flex max-md:*:flex-1"
         :options="TABS"
         label="Tipo de ordem"
       />
 
       <div
         v-if="tab === 'corretora'"
-        class="mt-7 grid grid-cols-[minmax(0,1fr)] gap-7 md:gap-9"
+        class="mt-8 grid grid-cols-[minmax(0,1fr)] gap-9 md:mt-10 md:gap-10"
       >
         <AppNotice
           v-if="problem"
@@ -82,29 +85,29 @@ const { busy, problem, notExecuted } = useOrderActions(() => orders.refresh())
           :description="problem"
         />
         <section v-if="waiting.length">
-          <h2 class="ic-h2 mb-3">
-            Falta sua resposta
+          <h2 class="ic-h2 mb-1.5">
+            {{ waiting.every(order => order.state === 'handed_off') ? 'Falta digitar na corretora' : 'Falta sua resposta' }}
           </h2>
-          <ul class="ic-panel">
+          <ul>
             <li
               v-for="order in waiting"
               :key="order.id"
-              class="flex flex-wrap items-center justify-between gap-4 border-t border-line p-4 first:border-t-0 md:px-5"
+              class="grid grid-cols-[62px_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2.5 border-t border-line py-[11px] first:border-t-0 wide:grid-cols-[62px_minmax(0,1fr)_auto]"
             >
-              <div class="min-w-0 flex-[1_1_260px]">
-                <h3 class="font-semibold">
+              <ClassTile
+                :asset-class="order.asset_class"
+                :code="order.symbol"
+              />
+              <div class="min-w-0">
+                <h3 class="ic-h3">
                   {{ orderAction(order) }} <span translate="no">{{ order.symbol }}</span>
                 </h3>
-                <p class="text-[0.9375rem] text-toned">
+                <p class="leading-[1.35] text-toned">
                   <template v-if="order.state === 'expired'">
                     Venceu em {{ formatDay(order.valid_until) }}. Você chegou a executar?
                   </template>
                   <template v-else>
-                    <template v-if="order.limit_price != null">
-                      <span class="inline-block first-letter:uppercase">{{ limitText(order) }}</span> cada, total
-                    </template><template v-else>
-                      A preço do momento, total aproximado
-                    </template> de <MoneyValue
+                    {{ priceLine(order) }}, {{ order.limit_price == null ? 'total aproximado' : 'total' }} de <MoneyValue
                       :value="order.total"
                       :currency="currencyOf(order.currency)"
                       :decimals="2"
@@ -113,7 +116,7 @@ const { busy, problem, notExecuted } = useOrderActions(() => orders.refresh())
                   </template>
                 </p>
               </div>
-              <div class="flex gap-2 max-md:w-full max-md:*:flex-1">
+              <div class="flex flex-wrap gap-2 max-wide:col-start-2">
                 <UButton
                   :to="`/ordens/${order.id}/executada`"
                   label="Já executei"
@@ -134,35 +137,31 @@ const { busy, problem, notExecuted } = useOrderActions(() => orders.refresh())
                   :to="`/ordens/${order.id}`"
                   color="neutral"
                   variant="outline"
-                  label="Ver ordem"
-                  :aria-label="`Ver ordem: ${orderAction(order)} ${order.symbol}`"
+                  label="Ver dados"
+                  :aria-label="`Ver dados: ${orderAction(order)} ${order.symbol}`"
                 />
               </div>
             </li>
           </ul>
         </section>
         <section v-if="history.length">
-          <h2 class="ic-h2 mb-3">
+          <h2 class="ic-h2 mb-1.5">
             Histórico
           </h2>
           <OrderList :orders="history" />
         </section>
-        <div
+        <EmptyState
           v-if="!prepared.length"
-          class="ic-panel"
-        >
-          <EmptyState
-            icon="i-ph-receipt-bold"
-            title="Nenhuma ordem para a corretora"
-            description="Escolha um ativo e montamos os dados para você digitar no app da sua corretora."
-            :actions="[{ label: 'Escolher um ativo', to: '/descobrir' }]"
-          />
-        </div>
+          icon="i-ph-receipt-bold"
+          title="Nenhuma ordem para a corretora"
+          description="Escolha um ativo e montamos os dados para você digitar no app da sua corretora."
+          :actions="[{ label: 'Escolher um ativo', to: '/descobrir' }]"
+        />
       </div>
 
       <div
         v-else
-        class="mt-7 grid grid-cols-[minmax(0,1fr)] gap-7 md:gap-9"
+        class="mt-8 grid grid-cols-[minmax(0,1fr)] gap-9 md:mt-10 md:gap-10"
       >
         <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
           <SegmentedControl
@@ -201,17 +200,14 @@ const { busy, problem, notExecuted } = useOrderActions(() => orders.refresh())
             :orders="simulatedHere"
             simulated
           />
-          <div
+          <EmptyState
             v-else
-            class="ic-sim"
-          >
-            <EmptyState
-              icon="i-ph-flask-bold"
-              title="Nenhuma simulação ainda"
-              description="Escolha um ativo e treine com dinheiro fictício. Nada é enviado à corretora."
-              :actions="[{ label: 'Escolher um ativo', to: { path: '/descobrir', query: { mercado: market } } }]"
-            />
-          </div>
+            class="ic-sim bg-transparent"
+            icon="i-ph-flask-bold"
+            title="Nenhuma simulação ainda"
+            description="Escolha um ativo e treine com dinheiro fictício. Nada é enviado à corretora."
+            :actions="[{ label: 'Escolher um ativo', to: { path: '/descobrir', query: { mercado: market } } }]"
+          />
         </section>
       </div>
     </DataState>

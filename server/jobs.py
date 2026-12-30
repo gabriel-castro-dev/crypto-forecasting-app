@@ -30,12 +30,12 @@ from app.market_data.providers.yahoo import YahooDailyBars, YahooIbovespa
 from app.news.collect import collect_news
 from app.news.matching import AssetMatcher
 from app.news.models import AssetKey
-from app.news.sources import all_sources, company_names
+from app.news.sources import all_sources, company_names, topic_rules
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.corporate_events_repository import CorporateEventsRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
-from app.repositories.errors import is_missing_table
+from app.repositories.errors import is_missing_column, is_missing_table
 from app.repositories.fund_quotes_repository import FundQuotesRepository
 from app.repositories.ingestion_runs_repository import IngestionRunsRepository
 from app.repositories.klines_repository import KlinesRepository
@@ -56,7 +56,6 @@ _DAILY_INTERVALS = ("1d", "1h", "15m")
 # Avisos lidos na primeira coleta de proventos, ou depois de muito tempo sem uma coleta
 # completa; o que veio antes já está na lista da B3.
 _MAX_EVENTS_PERIOD = timedelta(days=45)
-_UNDEFINED_COLUMN = "42703"
 
 # Desdobramentos vistos nas últimas coletas; o que já entrou na simulação não entra de novo.
 _SPLITS_WINDOW = timedelta(days=30)
@@ -258,14 +257,14 @@ def _run_news() -> None:
     """Headlines and official documents of the followed assets, from every enabled source."""
     started_at = datetime.now(timezone.utc)
     try:
-        matcher = AssetMatcher(_followed_assets(), company_names())
+        matcher = AssetMatcher(_followed_assets(), company_names(), topic_rules())
         with build_http_client() as client:
             # Nenhuma fonte redireciona: seguir levaria o job a um endereço fora da lista.
             client.follow_redirects = False
             providers = [source.build(client) for source in all_sources() if source.enabled]
             report = collect_news(providers, matcher, NewsRepository(), started_at)
     except APIError as error:
-        if not (is_missing_table(error) or error.code == _UNDEFINED_COLUMN):
+        if not (is_missing_table(error) or is_missing_column(error)):
             raise
         logger.warning(
             "Nenhuma notícia coletada: falta aplicar as migrations de supabase/migrations/ até "

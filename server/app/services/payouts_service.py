@@ -5,12 +5,14 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from math import prod
 
-from app.market_data.models import AnnouncedSplit
+from app.market_data.models import AnnouncedSplit, Market
 from app.repositories.corporate_events_repository import CorporateEventsRepository
 from app.services.payout_tax import net_amount, payout_kind
 
 _BRASILIA = timezone(timedelta(hours=-3))
 _YEAR = timedelta(days=365)
+# Empresa que aprova sem marcar o pagamento costuma marcar dentro do ano.
+_UNDATED_FOR = timedelta(days=365)
 
 
 class PayoutsService:
@@ -30,6 +32,24 @@ class PayoutsService:
         for row in self._events.list_for(classes):
             payouts[row["asset_id"]].append(_describe(row, classes[row["asset_id"]], today))
         return payouts
+
+    def upcoming(self) -> list[dict]:
+        """Payouts of every followed B3 asset still to be paid, newest announcement first.
+
+        The fields of ``list_for`` plus ``asset_id``, ``symbol``, ``name``, ``asset_class`` and
+        ``announced_on``. Funds do not tell when they decided: theirs is the day we learned of
+        it, or the record date when it is earlier.
+        """
+        today = _today()
+        found = []
+        for row in self._events.list_upcoming(Market.B3, today, today - _UNDATED_FOR):
+            payout = _describe(row, row["asset"]["asset_class"], today)
+            learned_on = datetime.fromisoformat(row["created_at"]).astimezone(_BRASILIA).date()
+            announced_on = payout["approved_on"] or min(payout["record_date"], learned_on)
+            found.append(
+                payout | row["asset"] | {"asset_id": row["asset_id"], "announced_on": announced_on}
+            )
+        return sorted(found, key=lambda p: (-p["announced_on"].toordinal(), p["symbol"]))
 
 
 def paid_last_12_months(
