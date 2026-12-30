@@ -107,6 +107,28 @@ A conferir com o arquivo real: nomes das colunas e das abas; JCP líquido; `Grup
 
 Início com resumo real, tela Carteira, importação em três passos com ajuda para baixar o arquivo e calendário de proventos.
 
+Entregue em 30/12/2026:
+
+- [x] Início com e sem carteira, aberto na hora com a cópia do aparelho.
+- [x] Carteira: Posições, Desempenho, Proventos e Raio-X. "Adicionar" com as duas opções.
+- [x] Importar, conferir diferença ou código não reconhecido, lançar, corrigir e excluir.
+- [x] Perfil: exportar e apagar conta.
+- [ ] Conferir no site da B3 o caminho dos menus descrito na ajuda; ele veio de um guia de 2022.
+
+| Decisão | Motivo |
+|---|---|
+| "Desde 10/06" sempre que a carteira começou no meio do ano, não só nos primeiros 30 dias | "Em 2026" diria um período que o número não cobre |
+| "O que mudou" mostra só provento **pago**; o anunciado fica em "Você vai receber" | a API não informa a data do anúncio, então não dá para saber se é novo |
+| Arquivo recusado sai da lista e os outros seguem | a API recusa tudo por um arquivo ruim, e a pessoa teria de recomeçar |
+| `/carteira/conferir` resolve também os códigos deixados para depois | o design pede "Resolver", sem tela própria |
+| Lançamentos de um ativo aparecem embaixo do formulário, para corrigir ou excluir | o design diz que a mesma tela edita, sem dizer por onde se chega |
+| Gráficos em SVG, com as medidas em função pura (`utils/line-chart.ts`) | o nome na ponta da linha, o teclado e a rolagem com o dedo do design pediriam contornar o Lightweight Charts |
+| Com a carteira indisponível (503), o Início mostra os mais negociados e o caminho para Descobrir | a tela precisa servir antes de as tabelas existirem |
+
+Para a **fase 5**: `nextStep()` (`web/app/utils/next-step.ts`) já recebe `orders` e devolve `order` ou `expired-order`. Falta passar as ordens em `pages/index.vue` e escrever o texto e os botões desses dois casos em `PortfolioNextStep.vue`. Depois de "Já executei", chamar `usePortfolioChanged()`.
+
+Limites: código que nunca terá ativo (uma empresa que saiu da bolsa, por exemplo) continua como próximo passo, porque ainda não há como descartá-lo; e a tela não foi usada com a API real nem com um arquivo real da B3.
+
 ## Critérios de aceite
 
 - [ ] Posição calculada bate com a B3 nos arquivos de exemplo; toda diferença é mostrada, não escondida.

@@ -63,7 +63,7 @@ Seguir `docs/design/2026-12-28-briefing-design-v4.md`. Entrega: `Design.md` v4 e
 - [x] Redirecionar `/graficos`, `/previsoes`, `/mercado` e `/preferencias`, preservando `symbol` e `tf`.
 - [x] Nome novo na interface e nos títulos.
 - [ ] Colar no painel do Supabase os [e-mails de login](../emails-de-login.md) (mantenedor).
-- [x] Telas de entrada e Perfil. Exportar e apagar conta chegam na fase 3.
+- [x] Telas de entrada e Perfil, com exportar e apagar conta.
 - [ ] Telas novas de Início, Descobrir e Ativo. Até lá, o conteúdo da v3 funciona nas rotas novas.
 - [x] Espera da API adormecida (até cerca de 1 minuto) com mensagem clara.
 
@@ -87,11 +87,14 @@ O que já existe em `web/app` para montar as telas. Só tokens: nenhuma cor escr
 | Botões | principal: `UButton`; secundário: `color="neutral" variant="outline"`; texto: `variant="ghost"`; apagar: `color="error" variant="outline"` |
 | Classes | `ic-h1`, `ic-h2`, `ic-value`, `ic-meta`, `ic-panel`, `ic-link`, `num`; cores `bg-surface`, `bg-surface-2`, `text-toned`, `text-dimmed`, `border-line`, `text-link`, `bg-c1`…`c4`; ponto de 1100 px: `wide:` |
 | Cor em gráfico | `useChartColors()` e `watch` com `applyOptions`; em SVG ou legenda, `chartColorVar('c1')` |
+| Carteira da pessoa | `usePortfolioSummary()` e as outras leituras de `composables/usePortfolio.ts`; depois de gravar, `usePortfolioChanged()` |
+| Frase com valor da pessoa no meio | `<PersonalText :parts>` |
+| Linha com ícone, título e explicação | `<InfoRow>` dentro de `ic-panel` |
+| Escolher ativo em formulário | `<AssetPicker v-model>`, só B3 |
 | Preferências | `usePreferences()`: `preferences` e `update({ advanced_mode: true })`, que grava sozinho |
 
 - **Item de menu:** acrescentar em `MAIN_NAV`, em `utils/nav.ts`, no mesmo PR da rota.
 - **Telas da v3:** ficam em `components/legacy/`, com `assets/css/legacy.css`. Quem substituir a última apaga os dois, os componentes que só elas usam e `useDashboardQuery`.
-- **Exportar e apagar conta (fase 3):** o lugar está marcado em `pages/perfil.vue`. Depois de apagar, chamar `signOut()`.
 - **Testes de ponta a ponta:** `pnpm test:e2e` (na primeira vez, `pnpm exec playwright install chromium`). Importe `test` de `test/e2e/fixtures.ts`: a API falsa já vem ligada e nada sai para a internet. `await signedIn(page)` abre com sessão; `api.answers['GET /assets/lists'] = { … }` define a resposta, e `reply(503, { detail })` simula erro. Rota sem resposta definida devolve 404.
 
 Decisões (30/12/2026):
