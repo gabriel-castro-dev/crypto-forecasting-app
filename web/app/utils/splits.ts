@@ -1,4 +1,4 @@
-import type { MissingSplit, NewTransactionIn } from '~/types/portfolio'
+import type { MissingSplit, TransactionIn } from '~/types/portfolio'
 
 /** "Já está certo" no aviso de desdobramento: de quem e quais, só neste aparelho. */
 export const SPLITS_SETTLED_KEY = 'ic:splits-settled'
@@ -11,7 +11,7 @@ export const SPLIT_NOUN: Record<MissingSplit['kind'], string> = {
 }
 
 /** O lançamento que falta. Grupamento que não deixou unidade inteira vira um ajuste que zera o ativo. */
-export function splitEntry(split: MissingSplit): Omit<NewTransactionIn, 'idempotency_key'> {
+export function splitEntry(split: MissingSplit): TransactionIn {
   const leftNothing = split.entry_quantity === 0
   return {
     market: 'b3',

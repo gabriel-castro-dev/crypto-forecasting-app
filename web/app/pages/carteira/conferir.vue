@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MissingSplit, NewTransactionIn } from '~/types/portfolio'
+import type { MissingSplit, TransactionIn } from '~/types/portfolio'
 import { messageOf } from '~/utils/api-errors'
 import { formatDay } from '~/utils/br-format'
 import { formatUnits } from '~/utils/br-number'
@@ -58,7 +58,7 @@ const useReported = (symbol: string) => act(
 )
 
 // Tocar de novo repete a chave, e o mesmo ajuste nunca entra duas vezes.
-const { unsure, refusal, confirm: sendEntry } = useSafeSend(({ portfolioId, ...body }: Omit<NewTransactionIn, 'idempotency_key'> & { idempotency_key: string, portfolioId: string }) =>
+const { unsure, refusal, confirm: sendEntry } = useSafeSend(({ portfolioId, ...body }: TransactionIn & { portfolioId: string } & { idempotency_key: string }) =>
   api.post('/api/v1/portfolios/{portfolio_id}/transactions', { params: { path: { portfolio_id: portfolioId } }, body }))
 
 async function enterSplit(missing: MissingSplit) {

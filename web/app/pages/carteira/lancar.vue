@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FormSubmitEvent } from '@nuxt/ui'
-import type { NewTransactionIn, Transaction } from '~/types/portfolio'
+import type { Transaction, TransactionIn } from '~/types/portfolio'
 import { messageOf } from '~/utils/api-errors'
 import { dayOf, formatDay } from '~/utils/br-format'
 import { parseBrNumber, toInputNumber } from '~/utils/br-number'
@@ -32,7 +32,7 @@ const showCosts = ref(false)
 
 const form = useTemplateRef('form')
 const saving = ref<'one' | 'another' | 'remove' | null>(null)
-const { unsure, refusal, confirm, retry, startOver } = useSafeSend(async ({ idempotency_key, ...body }: Omit<NewTransactionIn, 'idempotency_key'> & { idempotency_key: string }) => {
+const { unsure, refusal, confirm, retry, startOver } = useSafeSend(async ({ idempotency_key, ...body }: TransactionIn & { idempotency_key: string }) => {
   const id = await ensure()
   // Corrigir de novo com os mesmos dados não muda nada, então só o lançamento novo leva a chave.
   return editing.value
