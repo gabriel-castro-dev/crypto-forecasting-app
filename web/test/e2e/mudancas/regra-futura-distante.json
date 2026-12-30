@@ -12,7 +12,13 @@
   "what_to_do": "Frase de teste para ocupar o espaço de um aviso comum, com duas ou três linhas no celular e uma ou duas no computador.",
   "affects": {
     "asset_classes": [],
-    "crypto_mode": false
+    "crypto_mode": false,
+    "papers": {
+      "kinds": [
+        "lci"
+      ],
+      "issued_from": "2099-06-01"
+    }
   },
   "sources": [
     {

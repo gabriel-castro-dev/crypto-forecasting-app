@@ -5,6 +5,7 @@ import type { Page } from '@playwright/test'
 import { NOTICES_PORT } from '../../playwright.config'
 import { readRuleChanges } from '../../config/rule-changes'
 import { expect, signedIn, test } from './fixtures'
+import { withHoldings } from './holdings-data'
 import { NOW } from './orders-data'
 import { withPortfolio } from './portfolio-data'
 
@@ -100,6 +101,18 @@ test.describe('com avisos fictícios', () => {
     await expect(page.getByRole('heading', { name: 'O que mudou no seu dinheiro' })).toBeVisible()
     await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0)
     await expect(row).toHaveCount(0)
+  })
+
+  test('regra de renda fixa: na lista e no detalhe, só o título do tipo afetado', async ({ page, api }) => {
+    withHoldings(api)
+    await signedIn(page)
+    await page.goto('/noticias?assunto=regras')
+    const row = page.locator('main a[href="/mudancas/regra-futura-distante"]')
+    await expect(row).toContainText('Pode afetar LCI Banco Litoral.')
+    await row.click()
+    await expect(page.getByRole('heading', { name: 'Pode afetar sua carteira' })).toBeVisible()
+    await expect(page.getByText('Você tem LCI Banco Litoral.')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'LCI Banco Litoral' })).toHaveCount(0)
   })
 
   test('aviso corrigido diz o que mudou; rascunho e endereço errado não abrem', async ({ page }) => {

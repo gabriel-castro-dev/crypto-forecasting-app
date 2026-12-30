@@ -10,8 +10,11 @@ const title = change?.title ?? 'Não encontramos este aviso'
 
 // A carteira é só apoio: o aviso abre sem esperar por ela, e sem ela o bloco não aparece.
 const portfolio = usePortfolioSummary()
-const symbols = computed(() => (change ? ruleChangeImpact(change, { positions: portfolio.data.value?.summary?.positions ?? [] }).symbols : []))
-const sections = computed(() => (change ? ruleChangeSections(change, { withNote: !symbols.value.length }) : []))
+const fixedIncome = usePortfolioFixedIncome()
+const impact = computed(() => (change
+  ? ruleChangeImpact(change, { positions: portfolio.data.value?.summary?.positions ?? [], papers: fixedIncome.data.value?.papers })
+  : null))
+const sections = computed(() => (change ? ruleChangeSections(change, { withNote: !impact.value?.mayAffect }) : []))
 
 const opened = useDeviceList(CHANGES_OPENED_KEY)
 onMounted(() => {
@@ -44,8 +47,9 @@ useHead({ title })
       </div>
 
       <ChangesChangeImpact
-        v-if="symbols.length"
-        :symbols="symbols"
+        v-if="impact?.mayAffect"
+        :symbols="impact.symbols"
+        :papers="impact.papers"
         :note="change.affects.note"
       />
 
