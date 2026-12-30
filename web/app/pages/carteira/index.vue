@@ -1,10 +1,7 @@
 <script setup lang="ts">
-import { messageOf } from '~/utils/api-errors'
 import { countOf } from '~/utils/import-files'
-import { nextStep } from '~/utils/next-step'
-import { SPLITS_SETTLED_KEY } from '~/utils/splits'
 
-/** Carteira: o que tenho e como vai? O valor fica sempre no topo; cada aba carrega sozinha. */
+/** Carteira: o que eu tenho e quanto vale cada parte? O total fica no topo; cada aba carrega sozinha. */
 useHead({ title: 'Carteira' })
 
 const TABS = [
@@ -12,68 +9,45 @@ const TABS = [
   { key: 'desempenho', label: 'Desempenho' },
   { key: 'proventos', label: 'Proventos' },
   { key: 'risco', label: 'Risco' },
+  { key: 'imposto', label: 'Vendas e imposto' },
 ] as const
 
 const route = useRoute()
 const tab = computed(() => TABS.find(item => item.key === (route.query.aba === 'raio-x' ? 'risco' : route.query.aba))?.key ?? 'posicoes')
-const tabs = computed(() => [
-  ...TABS.map(item => ({
-    label: item.label,
-    to: { path: '/carteira', query: item.key === 'posicoes' ? {} : { aba: item.key } },
-    active: item.key === tab.value,
-  })),
-  { label: 'Vendas e imposto', to: '/carteira/imposto', active: false },
-])
+const tabs = computed(() => TABS.map(item => ({
+  label: item.label,
+  to: { path: '/carteira', query: item.key === 'posicoes' ? {} : { aba: item.key } },
+  active: item.key === tab.value,
+})))
 
-const portfolio = usePortfolioSummary()
-const summary = computed(() => portfolio.data.value?.summary ?? null)
-const live = useLivePortfolio(summary)
-const doubtful = computed(() => portfolio.copy.value !== null && !summary.value)
-const { items: splitsSettled } = useDeviceList(SPLITS_SETTLED_KEY)
-/** Aqui só o que se resolve na própria carteira; ordens e lembretes ficam no Início. */
-const step = computed(() => {
-  // Sem tirar o lembrete de vendas da fila, ele esconderia o que se resolve aqui.
-  const found = nextStep({ summary: summary.value, salesResolved: summary.value?.open_issues.sales_deadline?.month, splitsSettled: splitsSettled.value })
-  return found?.kind === 'unrecognized' || found?.kind === 'split' || found?.kind === 'difference' ? found : null
+const holdings = useHoldings()
+const { source, rows, groups, summary, isEmpty } = holdings
+
+/** Papel com a ficha aberta. Pode vir no endereço: `/carteira?papel=ITUB4`. */
+const opened = ref(typeof route.query.papel === 'string' ? route.query.papel : null)
+watch(() => route.query.papel, (key) => {
+  if (typeof key === 'string') opened.value = key
 })
+watch(tab, () => {
+  opened.value = null
+})
+async function openFromNotice(key: string) {
+  if (tab.value !== 'posicoes') await navigateTo('/carteira')
+  opened.value = key
+}
 
 const lastImport = useLastImport()
 onBeforeRouteLeave(() => {
   lastImport.value = null
 })
-
-const api = useApi()
-const portfolioChanged = usePortfolioChanged()
-const undoing = ref(false)
-const undone = ref(false)
-const undoError = ref<string | null>(null)
+const { undo, undoing, undone, problem: undoError } = useUndoImport()
 
 const importedText = computed(() => {
   if (!lastImport.value) return ''
   const { imported } = lastImport.value
-  const held = summary.value && !portfolio.updating.value ? ` Você tem ${countOf(summary.value.positions.length, 'ativo', 'ativos')}.` : ''
-  if (!imported) return `As quantidades foram comparadas com as da B3.${held}`
-  return `${countOf(imported, 'lançamento importado', 'lançamentos importados')}.${held}`
+  const held = source.updating.value ? '' : ` Você tem ${countOf(rows.value.length, 'papel', 'papéis')}.`
+  return `${imported ? `${countOf(imported, 'lançamento importado', 'lançamentos importados')}.` : 'Valores e quantidades conferidos com os arquivos.'}${held}`
 })
-
-async function undo() {
-  const done = lastImport.value
-  if (!done?.batchId) return
-  undoing.value = true
-  undoError.value = null
-  try {
-    await api.delete('/api/v1/portfolios/{portfolio_id}/imports/{batch_id}', {
-      params: { path: { portfolio_id: done.portfolioId, batch_id: done.batchId } },
-    })
-    lastImport.value = null
-    undone.value = true
-    await portfolioChanged()
-  } catch (error) {
-    undoError.value = messageOf(error)
-  } finally {
-    undoing.value = false
-  }
-}
 </script>
 
 <template>
@@ -81,22 +55,33 @@ async function undo() {
     <ScreenHeader
       title="Carteira"
       portfolio
+      class="mb-2! md:mb-1.5!"
     >
       <template #actions>
-        <PortfolioAddMenu v-if="summary" />
+        <template v-if="source.phase.value === 'ready' && !isEmpty">
+          <UButton
+            v-if="tab === 'posicoes'"
+            to="/carteira/importar"
+            color="neutral"
+            variant="outline"
+            label="Enviar arquivos"
+            class="max-md:hidden"
+          />
+          <PortfolioAddMenu />
+        </template>
       </template>
     </ScreenHeader>
 
     <AppNotice
       v-if="undoError"
-      class="mb-6"
+      class="mb-5"
       kind="error"
-      title="Não conseguimos desfazer a importação"
+      title="Não conseguimos desfazer o envio"
       :description="undoError"
     />
     <AppNotice
       v-if="lastImport"
-      class="mb-6"
+      class="mb-5"
       kind="done"
       title="Carteira atualizada"
       :description="importedText"
@@ -109,64 +94,78 @@ async function undo() {
           variant="ghost"
           class="-ml-2.5"
           :loading="undoing"
-          :label="undoing ? 'Desfazendo…' : 'Desfazer importação'"
+          :label="undoing ? 'Desfazendo…' : 'Desfazer envio'"
           @click="undo"
         />
       </template>
     </AppNotice>
     <AppNotice
       v-else-if="undone"
-      class="mb-6"
+      class="mb-5"
       kind="done"
-      title="Importação desfeita"
-      description="Sua carteira voltou ao que era antes do arquivo."
+      title="Envio desfeito"
+      description="Sua carteira voltou ao que era antes dos arquivos."
     />
 
     <DataState
-      :source="portfolio"
+      :source="source"
       loading-label="Carregando sua carteira…"
       error-title="Não conseguimos carregar sua carteira"
       unavailable-title="Sua carteira ainda não está disponível"
     >
       <template #skeleton>
-        <PortfolioHomeSkeleton />
+        <HoldingsSkeleton />
       </template>
       <template #unavailable>
         <PortfolioUnavailable />
       </template>
       <template #default>
-        <PortfolioHomeSkeleton v-if="doubtful" />
         <PortfolioInvite
-          v-else-if="!summary"
+          v-if="isEmpty"
           heading-level="h2"
         />
         <template v-else>
-          <PortfolioValue
-            class="mb-5"
-            label="Valor total"
-            :summary="live.summary.value ?? summary"
-            :live-note="live.note.value"
-            :source="portfolio"
+          <HoldingsTotal
+            v-if="rows.length"
+            :holdings="holdings"
           />
-          <PortfolioNextStep
-            v-if="step"
-            class="mb-5"
-            :step="step"
+          <HoldingsNotices
+            :holdings="holdings"
+            @open="openFromNotice"
           />
           <LinkTabs
             label="Partes da carteira"
             :items="tabs"
           />
-          <PortfolioPositions
-            v-if="tab === 'posicoes'"
-            :summary="live.summary.value ?? summary"
+          <template v-if="tab === 'posicoes'">
+            <HoldingsList
+              v-if="rows.length || holdings.problems.value.length"
+              v-model:opened="opened"
+              :holdings="holdings"
+            />
+            <EmptyState
+              v-else
+              icon="i-ph-wallet-bold"
+              title="Você não tem nenhum papel agora"
+              description="Suas vendas e seus proventos continuam nas outras abas."
+              :actions="[{ label: 'Lançar uma compra', to: '/carteira/lancar' }]"
+            />
+          </template>
+          <HoldingsPerformance
+            v-else-if="tab === 'desempenho'"
+            :groups="groups"
           />
-          <PortfolioPerformance v-else-if="tab === 'desempenho'" />
-          <PortfolioIncome v-else-if="tab === 'proventos'" />
-          <PortfolioRisk
-            v-else
+          <HoldingsIncome
+            v-else-if="tab === 'proventos'"
+            :rows="rows"
+          />
+          <HoldingsRisk
+            v-else-if="tab === 'risco'"
+            :rows="rows"
+            :groups="groups"
             :summary="summary"
           />
+          <HoldingsSales v-else />
         </template>
       </template>
     </DataState>

@@ -1,12 +1,13 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { WealthClass } from './asset-class'
+import type { TextPart } from './text-parts'
 
 export interface GroupedRow {
   /** Única na tabela. */
   key: string
   title: string
   /** Segunda linha: "Itaú Unibanco, 200 × 38,42". */
-  detail?: string
+  detail?: string | readonly TextPart[]
   /** Sem endereço, a linha é botão e emite `select`. */
   to?: RouteLocationRaw
 }
@@ -28,6 +29,17 @@ export interface RowGroup<Row> {
   result?: number | null
   weight?: number | null
   rows: readonly Row[]
+}
+
+/** Uma parte que não veio: bloco cinza no lugar da classe, com o motivo ao lado. */
+export interface GroupProblem {
+  key: string
+  /** "Fundos" */
+  label: string
+  /** "Não carregou" */
+  status: string
+  text: string
+  canRetry: boolean
 }
 
 /** Grades de cada largura, para as variáveis de CSS de `<GroupedTable>`. */

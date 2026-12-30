@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="Row extends GroupedRow">
 import { NuxtLink } from '#components'
 import type { WealthClass } from '~/utils/asset-class'
-import { columnTemplates, type GroupedColumn, type GroupedRow, type RowGroup } from '~/utils/grouped-table'
+import { columnTemplates, type GroupedColumn, type GroupedRow, type GroupProblem, type RowGroup } from '~/utils/grouped-table'
 
 /**
  * Lista de papéis ao lado do bloco da classe, que é o subtotal. Tocar no bloco mostra só ela. Em
@@ -20,9 +20,11 @@ const props = withDefaults(defineProps<{
   selected?: string | null
   /** Detalhe aberto ao lado. */
   compact?: boolean
-}>(), { nameLabel: 'Papel', selected: null, compact: false })
+  /** Partes que não carregaram, depois das que carregaram. */
+  problems?: readonly GroupProblem[]
+}>(), { nameLabel: 'Papel', selected: null, compact: false, problems: () => [] })
 
-const emit = defineEmits<{ select: [row: Row] }>()
+const emit = defineEmits<{ select: [row: Row], retry: [problem: GroupProblem] }>()
 const filter = defineModel<WealthClass | null>('filter', { default: null })
 
 defineSlots<{
@@ -92,7 +94,13 @@ const shown = computed(() => props.groups.filter(group => filter.value === null 
                 <span
                   v-if="row.detail"
                   class="block text-sm leading-[1.25] text-toned"
-                >{{ row.detail }}</span>
+                >
+                  <PersonalText
+                    v-if="typeof row.detail !== 'string'"
+                    :parts="row.detail"
+                  />
+                  <template v-else>{{ row.detail }}</template>
+                </span>
               </span>
               <span
                 v-for="column in props.columns"
@@ -120,6 +128,34 @@ const shown = computed(() => props.groups.filter(group => filter.value === null 
           </li>
         </ul>
       </section>
+      <template v-if="filter === null">
+        <section
+          v-for="problem in props.problems"
+          :key="problem.key"
+          class="line group"
+        >
+          <div class="flex flex-col justify-between gap-1 rounded-panel bg-class-none px-[18px] py-3 text-on-class-none md:min-h-28">
+            <h2 class="text-xl leading-[1.2] font-bold">
+              {{ problem.label }}
+            </h2>
+            <p class="text-sm">
+              {{ problem.status }}
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3 px-1 py-3 md:px-3.5">
+            <p>{{ problem.text }}</p>
+            <UButton
+              v-if="problem.canRetry"
+              color="neutral"
+              variant="outline"
+              icon="i-ph-arrows-clockwise-bold"
+              label="Tentar de novo"
+              :aria-label="`Tentar de novo: ${problem.label}`"
+              @click="emit('retry', problem)"
+            />
+          </div>
+        </section>
+      </template>
     </div>
 
     <!-- Com filtro, o total de tudo não é a soma do que está na lista. -->

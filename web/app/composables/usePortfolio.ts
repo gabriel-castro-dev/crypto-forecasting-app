@@ -79,6 +79,48 @@ export function usePortfolioSummary() {
   }, { copy: ({ summary }) => summary?.session_date ?? null })
 }
 
+/** Renda fixa, papel a papel. `null` para quem ainda não tem carteira. */
+export function usePortfolioFixedIncome() {
+  const api = useApi()
+  const { find } = useRealPortfolio()
+  return useApiData(`${KEY}fixed-income`, async () => {
+    const id = await find()
+    return id ? api.get('/api/v1/portfolios/{portfolio_id}/fixed-income', { params: { path: { portfolio_id: id } } }) : null
+  }, { copy: () => null })
+}
+
+/** Aplicações e resgates de renda fixa, do mais novo para o mais antigo. */
+export function usePortfolioPaperMovements() {
+  const api = useApi()
+  const { find } = useRealPortfolio()
+  return useApiData(`${KEY}paper-movements`, async () => {
+    const id = await find()
+    return id ? api.get('/api/v1/portfolios/{portfolio_id}/fixed-income/movements', { params: { path: { portfolio_id: id } } }) : null
+  })
+}
+
+/** Fundos de investimento, com os lançamentos de cada um. */
+export function usePortfolioFunds() {
+  const api = useApi()
+  const { find } = useRealPortfolio()
+  return useApiData(`${KEY}funds`, async () => {
+    const id = await find()
+    return id ? api.get('/api/v1/portfolios/{portfolio_id}/funds', { params: { path: { portfolio_id: id } } }) : null
+  }, { copy: () => null })
+}
+
+/** O que está para cair na conta: a ficha usa o valor no vencimento. */
+export function usePortfolioComing() {
+  const api = useApi()
+  const { find } = useRealPortfolio()
+  return useApiData(`${KEY}coming`, async () => {
+    const id = await find()
+    if (!id) return null
+    const wealth = await api.get('/api/v1/portfolios/{portfolio_id}/wealth', { params: { path: { portfolio_id: id }, query: { months: 1 } } })
+    return wealth.upcoming
+  })
+}
+
 export function usePortfolioIncome() {
   const api = useApi()
   const { find } = useRealPortfolio()

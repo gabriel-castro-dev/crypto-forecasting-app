@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SalesMonth } from '~/types/portfolio'
-import { countText, resultRows, WARNING_TEXT } from '~/utils/sales'
+import { countText, resultRows, ROW_TILE, WARNING_TEXT } from '~/utils/sales'
 
 /** Resultado do mês, uma linha por conta que teve venda, e o que pode mudar esse número. */
 const props = defineProps<{ month: SalesMonth }>()
@@ -21,13 +21,15 @@ const rows = computed(() => resultRows(props.month))
         label="Conta parcial"
       />
     </div>
-    <div class="ic-panel">
+    <ul>
       <template
         v-for="row in rows"
         :key="row.key"
       >
         <SalesRow
           :title="row.label"
+          :code="ROW_TILE[row.key].code"
+          :asset-class="ROW_TILE[row.key].assetClass"
           :value="row.result"
           signed
         >
@@ -36,19 +38,21 @@ const rows = computed(() => resultRows(props.month))
         <template v-if="row.lossesUsed > 0">
           <SalesRow
             title="Prejuízo anterior usado"
+            code="Abate"
             :value="-row.lossesUsed"
           >
             De meses passados, no mesmo grupo
           </SalesRow>
           <SalesRow
             title="Ganho depois do prejuízo"
+            code="Ganho"
             :value="row.gainAfterLosses"
           >
             Não é o valor do imposto
           </SalesRow>
         </template>
       </template>
-    </div>
+    </ul>
     <p
       v-for="warning in props.month.warnings"
       :key="warning"

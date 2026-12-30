@@ -3,11 +3,9 @@ import type { SalesMonth } from '~/types/portfolio'
 import { monthsAround, monthTitle, otherMonths, parseMonth, pickMonth, REVAR_URL } from '~/utils/sales'
 
 /**
- * Vendas e imposto: quanto vendi no mês? Compara com a regra geral e mostra o resultado. O imposto
+ * Aba Vendas e imposto: quanto vendi no mês? Compara com a regra geral e mostra o resultado. O imposto
  * em si não aparece: quem calcula é o ReVar, da Receita.
  */
-useHead({ title: 'Vendas e imposto' })
-
 const route = useRoute()
 const router = useRouter()
 
@@ -55,15 +53,12 @@ async function resolveReminder() {
   heading.value?.focus({ preventScroll: true })
 }
 
-const ARROW = 'grid size-11 place-items-center rounded-control hover:bg-surface-2 aria-disabled:cursor-default! aria-disabled:opacity-35 aria-disabled:hover:bg-transparent'
+/** Continua focável, para o foco não sumir ao chegar na ponta. */
+const OFF = 'cursor-default! opacity-50'
 </script>
 
 <template>
   <div>
-    <ScreenHeader
-      title="Vendas e imposto"
-      :back="{ label: 'Carteira', to: '/carteira' }"
-    />
     <DataState
       :source="sales"
       loading-label="Carregando suas vendas…"
@@ -96,93 +91,90 @@ const ARROW = 'grid size-11 place-items-center rounded-control hover:bg-surface-
         />
         <div
           v-else
-          class="grid max-w-[760px] grid-cols-[minmax(0,1fr)] gap-7 md:gap-9"
+          class="grid grid-cols-[minmax(0,1fr)] items-start gap-9 wide:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] wide:gap-16"
         >
-          <SalesReminder
-            v-if="reminder"
-            :reminder="reminder"
-            @resolved="resolveReminder"
-          />
-
-          <section>
-            <div class="-ml-3 flex items-center gap-1">
-              <button
-                type="button"
-                :class="ARROW"
-                aria-label="Mês anterior"
-                :aria-disabled="!around.previous"
-                @click="choose(around.previous)"
-              >
-                <UIcon
-                  name="i-ph-arrow-left-bold"
-                  class="size-5"
-                  aria-hidden="true"
-                />
-              </button>
-              <h2
-                ref="heading"
-                tabindex="-1"
-                class="text-[1.0625rem] font-semibold tracking-normal outline-none"
-                aria-live="polite"
-              >
-                {{ monthTitle(month.month) }}
-              </h2>
-              <button
-                type="button"
-                :class="ARROW"
-                aria-label="Próximo mês"
-                :aria-disabled="!around.next"
-                @click="choose(around.next)"
-              >
-                <UIcon
-                  name="i-ph-arrow-right-bold"
-                  class="size-5"
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
-            <SalesLimit
-              :month="month"
-              :limit="data.stock_sales_limit"
-              :other-portfolios="data.warnings.includes('other_portfolios')"
+          <div class="grid grid-cols-[minmax(0,1fr)] gap-9">
+            <SalesReminder
+              v-if="reminder"
+              :reminder="reminder"
+              @resolved="resolveReminder"
             />
-          </section>
+            <section>
+              <div class="flex items-center gap-3">
+                <UButton
+                  color="neutral"
+                  variant="outline"
+                  size="xl"
+                  icon="i-ph-arrow-left-bold"
+                  aria-label="Mês anterior"
+                  :aria-disabled="!around.previous"
+                  :class="around.previous ? '' : OFF"
+                  @click="choose(around.previous)"
+                />
+                <h2
+                  ref="heading"
+                  tabindex="-1"
+                  class="ic-h2 outline-none"
+                  aria-live="polite"
+                >
+                  {{ monthTitle(month.month) }}
+                </h2>
+                <UButton
+                  color="neutral"
+                  variant="outline"
+                  size="xl"
+                  icon="i-ph-arrow-right-bold"
+                  aria-label="Próximo mês"
+                  :aria-disabled="!around.next"
+                  :class="around.next ? '' : OFF"
+                  @click="choose(around.next)"
+                />
+              </div>
+              <SalesLimit
+                class="mt-3"
+                :month="month"
+                :limit="data.stock_sales_limit"
+                :other-portfolios="data.warnings.includes('other_portfolios')"
+              />
+            </section>
+            <SalesResult :month="month" />
+            <SalesLeftOut
+              v-if="month.not_calculated.length"
+              :sales="month.not_calculated"
+            />
+          </div>
 
-          <SalesResult :month="month" />
-          <SalesLeftOut
-            v-if="month.not_calculated.length"
-            :sales="month.not_calculated"
-          />
-          <SalesLosses
-            :month="month"
-            :since="data.first_transaction_date"
-            :may-change="!data.is_complete"
-          />
-          <SalesOtherMonths
-            v-if="others.length"
-            :year="data.year"
-            :months="others"
-            @choose="chooseFromList"
-          />
-
-          <section v-if="!reminder">
-            <h2 class="ic-h2 mb-3">
-              Para calcular e pagar
-            </h2>
-            <p class="mb-3 max-w-[62ch] text-toned">
-              O Investclaro não calcula o imposto. O ReVar, da Receita, é gratuito, faz a conta e emite a guia de pagamento (DARF).
-            </p>
-            <UButton
-              :to="REVAR_URL"
-              target="_blank"
-              rel="noopener noreferrer"
-              color="neutral"
-              variant="outline"
-              trailing-icon="i-ph-arrow-square-out-bold"
-            >
-              Conhecer o ReVar<span class="sr-only">, abre em outra aba</span>
-            </UButton>
+          <div class="grid grid-cols-[minmax(0,1fr)] gap-9">
+            <SalesLosses
+              :month="month"
+              :since="data.first_transaction_date"
+              :may-change="!data.is_complete"
+            />
+            <SalesOtherMonths
+              v-if="others.length"
+              :year="data.year"
+              :months="others"
+              @choose="chooseFromList"
+            />
+            <section v-if="!reminder">
+              <h2 class="ic-h2 mb-3">
+                Para calcular e pagar
+              </h2>
+              <p class="mb-3 max-w-[62ch] text-toned">
+                O Investclaro não calcula o imposto. O ReVar, da Receita, é gratuito, faz a conta e emite a guia de pagamento (DARF).
+              </p>
+              <UButton
+                :to="REVAR_URL"
+                target="_blank"
+                rel="noopener noreferrer"
+                color="neutral"
+                variant="outline"
+                trailing-icon="i-ph-arrow-square-out-bold"
+              >
+                Conhecer o ReVar<span class="sr-only">, abre em outra aba</span>
+              </UButton>
           </section>
+          </div>
         </div>
       </template>
     </DataState>

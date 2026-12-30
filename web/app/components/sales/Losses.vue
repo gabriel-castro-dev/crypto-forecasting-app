@@ -12,8 +12,8 @@ const props = defineProps<{
 }>()
 
 const LABEL = {
-  common: { title: 'Ações, ETFs e BDRs', text: 'Só abate ganho entre eles' },
-  fii: { title: 'FIIs', text: 'Só abate ganho em FII' },
+  common: { code: 'Bolsa', title: 'Ações, ETFs e BDRs', text: 'Só abate ganho entre eles' },
+  fii: { code: 'FIIs', title: 'FIIs', text: 'Só abate ganho em FII' },
 } as const
 </script>
 
@@ -26,16 +26,18 @@ const LABEL = {
         text="Perda de vendas passadas que pode abater ganho futuro do mesmo grupo. Precisa ter sido informada na declaração."
       />
     </h2>
-    <div class="ic-panel">
+    <ul>
       <SalesRow
         v-for="group in props.month.groups"
         :key="group.group"
         :title="LABEL[group.group].title"
+        :code="LABEL[group.group].code"
+        :asset-class="group.group === 'fii' ? 'fii' : 'stock'"
         :value="group.loss_balance"
       >
         {{ LABEL[group.group].text }}
       </SalesRow>
-    </div>
+    </ul>
     <p class="ic-meta mt-2">
       <template v-if="props.month.is_closed">
         Saldo no fim de {{ monthName(props.month.month) }}.

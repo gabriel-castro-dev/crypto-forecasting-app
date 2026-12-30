@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SalesMonth } from '~/types/portfolio'
+import { MONTHS_SHORT } from '~/utils/portfolio'
 import { limitLabel, monthTitle, resultRows } from '~/utils/sales'
 
 /** Os outros meses do ano com venda. Tocar troca o mês da tela. */
@@ -8,7 +9,8 @@ const emit = defineEmits<{ choose: [month: string] }>()
 
 const items = computed(() => props.months.map(month => ({
   key: month.month,
-  title: monthTitle(month.month).split(' ')[0],
+  title: monthTitle(month.month).split(' ')[0] ?? '',
+  tile: MONTHS_SHORT[Number(month.month.slice(5, 7)) - 1] ?? '',
   // Cada conta com o próprio resultado: somar esconderia que uma não abate a outra.
   rows: resultRows(month).map(row => ({
     ...row,
@@ -25,31 +27,28 @@ const tone = (result: number | null) => (hidden.value || !result ? '' : result >
     <h2 class="ic-h2 mb-3">
       Outros meses de {{ props.year }}
     </h2>
-    <div class="ic-panel">
-      <button
+    <ul>
+      <TileRow
         v-for="item in items"
         :key="item.key"
-        type="button"
-        class="block w-full border-t border-line px-4 py-3.5 text-left -outline-offset-2! first:rounded-t-[13px] first:border-t-0 last:rounded-b-[13px] hover:bg-surface-2 md:px-5"
-        @click="emit('choose', item.key)"
+        :title="item.title"
+        :code="item.tile"
+        button
+        @select="emit('choose', item.key)"
       >
-        <span class="block font-semibold">{{ item.title }}</span>
         <span
           v-for="row in item.rows"
           :key="row.key"
-          class="flex items-baseline justify-between gap-3"
+          class="flex flex-wrap items-baseline justify-between gap-x-3"
         >
-          <span class="text-sm text-toned">
+          <span>
             {{ row.label }}: <MoneyValue
               :value="row.sales"
               :decimals="2"
               personal
-            /><template v-if="row.limit"> · {{ row.limit }}</template>
+            />{{ row.limit ? `. ${row.limit}` : '' }}
           </span>
-          <span
-            v-if="row.result === null"
-            class="text-sm whitespace-nowrap text-toned"
-          >Não calculado</span>
+          <span v-if="row.result === null">Não calculado</span>
           <MoneyValue
             v-else
             class="font-semibold"
@@ -62,9 +61,9 @@ const tone = (result: number | null) => (hidden.value || !result ? '' : result >
         </span>
         <span
           v-if="item.partial"
-          class="block text-sm text-toned"
+          class="block text-sm"
         >Conta parcial</span>
-      </button>
-    </div>
+      </TileRow>
+    </ul>
   </section>
 </template>
