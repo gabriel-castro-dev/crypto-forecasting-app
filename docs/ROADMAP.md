@@ -16,8 +16,8 @@ Decisões em `docs/adr/` (0005 a 0013 são desta virada). Modo de trabalho em `d
 | 3 | Carteira: Excel da B3, CDI/Ibovespa, proventos e raio-X de risco | pronta; **falta validar com um arquivo real da B3** | [fase 3](fases/2026-12-28-fase-3-carteira.md) |
 | 4 | Previsão nova, sinais e placar do modelo | pronta para a B3 com faixa histórica: nenhum modelo passou no gate; falta cripto | [fase 4](fases/2026-12-28-fase-4-previsao.md) |
 | 5 | Ordem simulada e ordem preparada | pronta | [fase 5](fases/2026-12-28-fase-5-ordens-simuladas.md) |
-| 6 | Tela de mudanças e ajuda de imposto | tela e cálculo prontos; **avisos aguardam aprovação**; faltam o elo com a carteira e a coleta semanal | [fase 6](fases/2026-12-30-fase-6-mudancas-e-imposto.md) |
-| 7 | Cripto: carteira e ordens na Binance | a planejar; depende da 5 | resumo abaixo |
+| 6 | Tela de mudanças e ajuda de imposto | telas de mudanças e de vendas do mês prontas; **avisos aguardam aprovação**; faltam o elo com a carteira e a coleta semanal | [fase 6](fases/2026-12-30-fase-6-mudancas-e-imposto.md) |
+| 7 | Cripto: carteira (7A) e ordens na Binance (7B) | plano pronto, **aguarda decisões do mantenedor**; a 7A não depende da VPS | [fase 7](fases/2026-12-30-fase-7-cripto-binance.md) |
 | 8 | Ordens reais na B3 pelo conector local | a planejar; depende da 5 e do teste do MT5 | resumo abaixo |
 | 9 | Notícias, "por que mexeu?", sentimento, alertas e diário | notícias prontas; sentimento depende de 300 textos rotulados; alertas e diário a planejar | [fase 9](fases/2026-12-30-fase-9-sentimento.md) |
 | 10 | MCP, renda fixa e outras corretoras | a planejar; depende da 7 | resumo abaixo |
@@ -29,13 +29,6 @@ Em paralelo com a Fase 1: [teste técnico do MT5](fases/2026-12-28-teste-mt5.md)
 ## Fases sem plano detalhado, em resumo
 
 Cada uma ganha plano detalhado quando chegar perto.
-
-### 7. Cripto: carteira e ordens na Binance
-
-- Chave de API da pessoa, conforme o ADR-0010. Leitura primeiro, ordem depois, começando pelo ambiente de testes da Binance.
-- Contratação da KVM 1 pelo IP fixo (ADR-0012).
-- Avaliar depósito em reais por Pix pela API da Binance. A documentação só mostra um `orderId` na resposta, então precisa de teste antes de virar promessa.
-- Revisão de segurança obrigatória antes de liberar ordens reais.
 
 ### 8. Ordens reais na B3
 
