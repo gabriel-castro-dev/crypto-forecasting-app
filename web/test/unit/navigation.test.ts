@@ -19,6 +19,7 @@ describe('menu', () => {
   it('marca o item da tela aberta', () => {
     expect(active('/')).toEqual(['Início'])
     expect(active('/ativo/b3/PETR4')).toEqual(['Descobrir'])
+    expect(active('/ordens/nova')).toEqual(['Ordens'])
     expect(active('/carteira/importar')).toEqual(['Carteira'])
     expect(active('/perfil')).toEqual([])
   })

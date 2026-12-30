@@ -28,7 +28,6 @@ const orderText = computed(() => {
 </script>
 
 <template>
-  <!-- `executei` abre a tela da ordem já no formulário de execução. -->
   <AppNotice
     v-if="order"
     kind="next"
@@ -42,7 +41,7 @@ const orderText = computed(() => {
     >{{ props.problem }}</span>
     <template #actions>
       <UButton
-        :to="{ path: `/ordens/${order.id}`, query: { executei: '1' } }"
+        :to="`/ordens/${order.id}/executada`"
         label="Já executei"
       />
       <UButton

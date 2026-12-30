@@ -108,15 +108,39 @@ Interface `OrderExecutor` em `app/orders/`, com `SimulatedExecutor` e `PreparedE
 
 ## Front-end
 
-- Botões **Simular** e **Preparar ordem** na página do ativo.
-- Tela Ordens com histórico e estado em linguagem simples.
-- Selo "Simulado" sempre visível, com texto e não só cor.
-- Botão de confirmar bloqueado durante o envio.
+- [x] Botões **Simular** e **Preparar ordem** na página do ativo.
+- [x] Tela Ordens com histórico e estado em linguagem simples.
+- [x] Selo "Simulado" sempre visível, com texto e não só cor.
+- [x] Botão de confirmar bloqueado durante o envio.
+- [x] Ordem pronta com o que copiar, "Já executei" e "Não executei".
+- [x] Carteira simulada com saldo, posições e ajuste de saldo e custo.
+- [x] Próximo passo do Início com a ordem que espera resposta. "Já executei" abre `/ordens/{id}/executada`, e a carteira se atualiza ao salvar.
+
+### Onde está
+
+| Parte | Arquivo em `web/app` |
+|---|---|
+| Telas | `pages/ordens/` (`index`, `nova`, `[id]/index`, `[id]/executada`) |
+| Blocos | `components/order/`, `components/SimulatedTag.vue`, classe `ic-sim` |
+| Textos e estados | `utils/orders.ts` |
+| Leitura do formulário | `utils/order-form.ts`, `utils/executed-form.ts` |
+| Resumo ao vivo e envio único | `composables/useOrderPreview.ts`, `composables/useOrderConfirm.ts` |
+
+### Decisões do site (30/12/2026)
+
+| Decisão | Motivo |
+|---|---|
+| Só dá para confirmar o resumo que está na tela: enquanto o novo não chega, o botão fica desligado | a pessoa confirma o que leu |
+| Sem resposta ao confirmar, o formulário trava até reenviar o mesmo pedido | mudar a quantidade criaria outra chave e, talvez, uma segunda ordem |
+| Ao confirmar, a tela da ordem troca a do formulário no histórico do navegador | "voltar" não reabre um resumo já confirmado |
+| Compra em cripto abre em dólar | ninguém pensa em 0,0011 BTC |
+| "Definir um limite" abre com o último preço | menos digitação; é um fato, não uma sugestão |
+| Real e simulado em abas, com a lista simulada também tracejada | o mockup só marcava a carteira simulada, e uma linha "Executada" podia parecer real |
 
 ## Critérios de aceite
 
 - [x] Dois envios com a mesma chave criam **uma** ordem (`test_same_key_makes_one_order_even_at_the_same_time`).
 - [x] Teste prova que a simulação não usa preço passado (`tests/orders/test_simulation.py` e `test_the_database_refuses_a_price_known_before_the_confirmation`).
-- [ ] Carteira simulada nunca se mistura com a real em totais ou gráficos. API pronta; falta conferir as telas.
+- [x] Carteira simulada nunca se mistura com a real em totais ou gráficos: a API só devolve as reais em `GET /portfolios`, e as telas de ordens separam as duas (`test/e2e/ordens.spec.ts`). O Início e a Carteira só leem `/portfolios`.
 - [x] Ordem preparada não altera a carteira real sem a pessoa confirmar que executou.
 - [x] `threat-modeling` do fluxo pronto, já pensando nas Fases 7 e 8.
