@@ -1,0 +1,64 @@
+<script setup lang="ts">
+import { ASSET_CLASS_LABEL, type PickedAsset } from '~/utils/assets'
+
+/** Campo "Escolher ativo", por nome ou código. Só B3: a Carteira ainda não reúne cripto. */
+const props = withDefaults(defineProps<{ placeholder?: string, disabled?: boolean, label?: string }>(), {
+  placeholder: 'Nome ou código, como PETR4',
+  disabled: false,
+  label: undefined,
+})
+const model = defineModel<PickedAsset | null>({ required: true })
+
+const term = ref('')
+const { results, status, query } = useAssetSearch(term, 8, 'b3')
+
+const toItem = (asset: PickedAsset) => ({
+  label: `${asset.symbol} · ${asset.name}`,
+  symbol: asset.symbol,
+  name: asset.name,
+  kind: ASSET_CLASS_LABEL[asset.asset_class],
+  asset,
+})
+type Item = ReturnType<typeof toItem>
+const items = computed(() => results.value.map(toItem))
+const selected = computed(() => (model.value ? toItem(model.value) : undefined))
+
+const emptyText = computed(() => {
+  if (!query.value) return 'Digite o nome ou o código.'
+  if (status.value === 'error') return 'A busca não respondeu. Tente de novo.'
+  if (status.value === 'success') return `Nada encontrado para “${query.value}”. Busque pelo código, como PETR4.`
+  return 'Buscando…'
+})
+</script>
+
+<template>
+  <UInputMenu
+    v-model:search-term="term"
+    :model-value="selected"
+    by="symbol"
+    :items="items"
+    ignore-filter
+    open-on-focus
+    :placeholder="props.placeholder"
+    :disabled="props.disabled"
+    :loading="status === 'pending'"
+    :aria-label="props.label"
+    autocapitalize="characters"
+    class="w-full"
+    @update:model-value="model = ($event as Item | undefined)?.asset ?? null"
+  >
+    <template #item-label="{ item }">
+      <span
+        class="font-semibold"
+        translate="no"
+      >{{ (item as Item).symbol }}</span>
+      <span class="ml-2 text-toned">{{ (item as Item).name }}</span>
+    </template>
+    <template #item-trailing="{ item }">
+      <span class="text-[0.8125rem] text-dimmed">{{ (item as Item).kind }}</span>
+    </template>
+    <template #empty>
+      {{ emptyText }}
+    </template>
+  </UInputMenu>
+</template>

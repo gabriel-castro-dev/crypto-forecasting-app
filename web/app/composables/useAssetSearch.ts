@@ -1,9 +1,9 @@
 import { refDebounced } from '@vueuse/core'
-import type { Asset } from '~/types/api'
+import type { Asset, Market } from '~/types/api'
 import { unwrapApiError } from '~/utils/api-errors'
 
-/** Busca nos dois mercados (`/assets?q=`), com espera curta e cancelamento da anterior. */
-export function useAssetSearch(term: Ref<string>, limit = 8) {
+/** Busca nos dois mercados (`/assets?q=`), ou só em `market`, com espera curta e cancelamento da anterior. */
+export function useAssetSearch(term: Ref<string>, limit = 8, market?: Market) {
   const api = useApi()
   // A API recusa estes caracteres.
   const query = computed(() => term.value.replace(/["\\%*]/g, '').trim().slice(0, 40))
@@ -22,7 +22,7 @@ export function useAssetSearch(term: Ref<string>, limit = 8) {
     const controller = new AbortController()
     onCleanup(() => controller.abort())
     try {
-      const found = await api.get('/api/v1/assets', { params: { query: { q, limit } }, signal: controller.signal })
+      const found = await api.get('/api/v1/assets', { params: { query: { q, limit, market } }, signal: controller.signal })
       if (controller.signal.aborted) return
       results.value = found
       status.value = 'success'

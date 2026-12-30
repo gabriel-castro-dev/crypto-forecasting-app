@@ -1,35 +1,6 @@
-/** Formatação pt-BR (números) e UTC (horários). Tudo determinístico e testável em Node. */
-
-const MONTHS_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+/** Formatação de números em pt-BR. Tudo determinístico e testável em Node. */
 
 export const EM_DASH = '—'
-
-export function toDate(value: string | number | Date): Date {
-  return value instanceof Date ? value : new Date(value)
-}
-
-function pad2(n: number): string {
-  return n < 10 ? `0${n}` : String(n)
-}
-
-/** `19 ago 00:00` (UTC, sem sufixo) — usado em eixos/legenda. */
-export function formatUtcShort(value: string | number | Date, opts: { withTime?: boolean, withYear?: boolean } = {}): string {
-  const d = toDate(value)
-  if (Number.isNaN(d.getTime())) return EM_DASH
-  const { withTime = true, withYear = false } = opts
-  const day = d.getUTCDate()
-  const month = MONTHS_PT[d.getUTCMonth()]
-  let out = `${day} ${month}`
-  if (withYear) out += ` ${d.getUTCFullYear()}`
-  if (withTime) out += ` ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`
-  return out
-}
-
-/** `19 ago 00:00 UTC` — selo de snapshot, cabeçalhos. */
-export function formatUtc(value: string | number | Date, opts: { withTime?: boolean, withYear?: boolean } = {}): string {
-  const s = formatUtcShort(value, opts)
-  return s === EM_DASH ? s : `${s} UTC`
-}
 
 /** Casas decimais adequadas à magnitude de um preço (113.512,3 · 0,2310 · 0,00001234). */
 export function priceDecimals(value: number): number {
@@ -57,16 +28,6 @@ export function formatNumber(value: number | null | undefined, decimals = 2, opt
 export function formatPercent(value: number | null | undefined, decimals = 2): string {
   if (value === null || value === undefined || Number.isNaN(value)) return EM_DASH
   return `${formatNumber(value, decimals, { sign: true })}%`
-}
-
-/** `4,33 bi` · `896 mi` · `38.412` — volumes grandes com sufixo pt-BR. */
-export function formatCompact(value: number | null | undefined, decimals = 2): string {
-  if (value === null || value === undefined || Number.isNaN(value)) return EM_DASH
-  const abs = Math.abs(value)
-  if (abs >= 1e9) return `${formatNumber(value / 1e9, decimals)} bi`
-  if (abs >= 1e6) return `${formatNumber(value / 1e6, decimals)} mi`
-  if (abs >= 1e4) return formatNumber(value, 0)
-  return formatNumber(value, abs >= 100 ? 0 : 1)
 }
 
 export type Tone = 'up' | 'down' | 'flat'

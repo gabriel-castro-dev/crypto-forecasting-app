@@ -14,6 +14,7 @@ export interface NavItem {
 
 export const MAIN_NAV: readonly NavItem[] = [
   { label: 'Início', to: '/', icon: 'i-lucide-house' },
+  { label: 'Carteira', to: '/carteira', icon: 'i-lucide-wallet' },
   { label: 'Descobrir', to: '/descobrir', icon: 'i-lucide-compass', also: ['/ativo', '/placar'] },
 ]
 

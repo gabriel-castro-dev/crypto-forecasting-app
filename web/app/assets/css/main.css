@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 @import "./tokens.css";
-@import "./legacy.css";
 
 /* Investclaro v4. Regras de uso: docs/design/Design.md. Valores: tokens.css. */
 

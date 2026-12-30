@@ -10,6 +10,7 @@ const { preferences, status, refresh, update, saving, saveFailed } = usePreferen
 const { email } = useAccountIdentity()
 const { preference: theme, setTheme } = useTheme()
 const { signOut } = useAuthActions()
+const { exporting, exportError, exportData } = useAccountActions()
 
 const THEME_OPTIONS: { value: ThemePreference, label: string }[] = [
   { value: 'system', label: 'Do aparelho' },
@@ -143,12 +144,37 @@ async function leave() {
         </div>
       </ProfileSection>
 
-      <!--
-        Encaixe da fase 3: "Exportar meus dados" e "Apagar conta" entram aqui, antes de Sair, cada
-        um em um <SettingRow>, quando /account/export e DELETE /account existirem. Depois de
-        apagar, chame signOut(): ele limpa as cópias do aparelho.
-      -->
       <ProfileSection title="Sua conta">
+        <SettingRow
+          title="Exportar meus dados"
+          description="Carteira, ordens e preferências em um arquivo."
+        >
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-download"
+            :loading="exporting"
+            :label="exporting ? 'Baixando…' : 'Baixar arquivo'"
+            @click="exportData"
+          />
+        </SettingRow>
+        <AppNotice
+          v-if="exportError"
+          kind="error"
+          title="Não conseguimos baixar seus dados"
+          :description="exportError"
+        />
+        <SettingRow
+          title="Apagar conta"
+          description="Remove tudo, sem volta. Exporte antes se quiser guardar."
+        >
+          <UButton
+            to="/perfil/apagar"
+            color="error"
+            variant="outline"
+            label="Apagar conta"
+          />
+        </SettingRow>
         <div>
           <UButton
             variant="ghost"
