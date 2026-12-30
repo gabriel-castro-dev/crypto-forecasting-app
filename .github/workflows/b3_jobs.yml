@@ -4,11 +4,11 @@ name: Coleta de Dados da B3 (Docker)
 
 on:
   schedule:
-    # O pregão fecha às 18h de Brasília (21h UTC). O GitHub costuma atrasar o cron,
-    # às vezes em horas; a segunda rodada cobre atraso e falha da primeira. Rodar
-    # duas vezes não duplica nem altera linhas.
-    - cron: '40 21 * * 1-5'
-    - cron: '30 23 * * 1-5'
+    # De terça a sábado, com o pregão da véspera: o Yahoo só publica o fechamento das
+    # ações de madrugada. A segunda rodada cobre atraso do GitHub e falha da primeira.
+    # Rodar duas vezes não duplica nem altera linhas.
+    - cron: '0 10 * * 2-6'
+    - cron: '30 13 * * 2-6'
     - cron: '0 12 1 1,4,7,10 *'   # início do trimestre: universo dos 150 ativos
 
   workflow_dispatch:
