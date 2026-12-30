@@ -140,7 +140,7 @@ Se uma parte não tem preço, o total diz "sem contar 2 moedas sem preço". Se a
 | `import_batches` | relatório `binance_transactions` (A2) |
 | `import_into_portfolio` | passa a ler custos, grupo e câmbio (A2) |
 | `assets` | função que cria a moeda só se o par existir em `symbols`; USDT entra como `USDTBRL`, com moeda `BRL` |
-| `activate_held_assets` | limite próprio para cripto (100 moedas), sem disputar vaga com a B3 |
+| `activate_held_assets` | hoje só olha a B3; passa a incluir cripto, com limite próprio de 100 moedas |
 
 - **Preço diário em `daily_bars`**, para as moedas de carteira e para `USDTBRL`. **Não usar `klines_1d`:** ter linha ali torna o ativo "rastreado" e o coloca nas previsões. Assim, `asset_closes` serve aos dois mercados.
 - RLS, grants por coluna e limites da fase 3 valem para as colunas novas.
@@ -191,7 +191,7 @@ Todas em claro e escuro, desktop e celular. O `Design.md` diz hoje que a Carteir
 - [ ] Com o site atual em produção e a API nova, a carteira aberta continua sendo a da B3.
 - [ ] Moeda sem preço ou câmbio aparece fora do total, com aviso.
 - [ ] Moeda de menos de um centavo não perde o custo por arredondamento.
-- [ ] Comprar na sexta e olhar no domingo, com câmbio parado, dá resultado zero antes das taxas.
+- [ ] Compra em dólar pelo preço de fechamento, vista no mesmo dia (inclusive sábado ou domingo), dá resultado zero antes das taxas.
 - [ ] Moeda em carteira fora das previsões não passa a ser rastreada.
 - [ ] Pessoa não lê nem altera a carteira cripto de outra; apagar a conta não deixa linha.
 - [ ] A2: importar o mesmo arquivo duas vezes, ou arquivos de períodos sobrepostos, não duplica.
