@@ -2,11 +2,14 @@
 import { ruleChanges } from '#build/mudancas'
 import type { Market } from '~/types/api'
 import { MARKET_OPTIONS } from '~/utils/assets'
-import { CHANGES_NAV } from '~/utils/nav'
+import { backTarget, CHANGES_NAV } from '~/utils/nav'
 import type { ThemePreference } from '~/composables/useTheme'
 
 /** Perfil: o nome salva ao sair do campo; tema, mercado e modo avançado, na hora. */
 useHead({ title: 'Perfil' })
+
+// No celular, o Perfil não está na barra de baixo: abre por um botão no topo de qualquer tela.
+const back = backTarget(window.history.state?.back, '/')
 
 const { preferences, status, refresh, update, saving, saveFailed } = usePreferences()
 const { email } = useAccountIdentity()
@@ -15,7 +18,7 @@ const { signOut } = useAuthActions()
 const { exporting, exportError, exportData } = useAccountActions()
 
 const THEME_OPTIONS: { value: ThemePreference, label: string }[] = [
-  { value: 'system', label: 'Do aparelho' },
+  { value: 'system', label: 'Do sistema' },
   { value: 'light', label: 'Claro' },
   { value: 'dark', label: 'Escuro' },
 ]
@@ -42,7 +45,10 @@ async function leave() {
 
 <template>
   <div>
-    <ScreenHeader title="Perfil" />
+    <ScreenHeader
+      title="Perfil"
+      :back="back"
+    />
 
     <div class="max-w-[860px]">
       <AppNotice
@@ -54,19 +60,23 @@ async function leave() {
       />
 
       <!-- No desktop, a entrada é o item da barra lateral. -->
-      <div
+      <NuxtLink
         v-if="ruleChanges.length"
-        class="ic-panel mb-7 md:hidden"
+        :to="CHANGES_NAV.to"
+        class="ic-block mb-7 flex min-h-14 items-center gap-3 px-4 py-3 font-semibold transition-colors duration-160 hover:bg-surface-2-hover md:hidden"
       >
-        <InfoRow
-          :to="CHANGES_NAV.to"
-          :icon="CHANGES_NAV.icon"
-          title="Mudanças nas regras"
-          arrow
-        >
-          Impostos e regras para quem investe
-        </InfoRow>
-      </div>
+        <UIcon
+          :name="CHANGES_NAV.icon"
+          class="size-[22px] shrink-0"
+          aria-hidden="true"
+        />
+        <span class="mr-auto">Mudanças nas regras</span>
+        <UIcon
+          name="i-ph-caret-right-bold"
+          class="size-[18px] shrink-0"
+          aria-hidden="true"
+        />
+      </NuxtLink>
 
       <ProfileSection title="Seus dados">
         <UFormField
@@ -91,7 +101,7 @@ async function leave() {
             :model-value="email"
             readonly
             class="w-full"
-            :ui="{ base: 'bg-surface-2 text-toned ring-line' }"
+            :ui="{ base: 'bg-surface-2 text-toned ring-0' }"
           />
         </UFormField>
         <div>
@@ -106,7 +116,7 @@ async function leave() {
 
       <ProfileSection title="Aparência">
         <div class="grid gap-1.5">
-          <p class="text-[0.9375rem] font-semibold">
+          <p class="font-semibold">
             Tema
           </p>
           <SegmentedControl
@@ -120,7 +130,7 @@ async function leave() {
 
         <template v-if="preferences">
           <div class="grid gap-1.5">
-            <p class="text-[0.9375rem] font-semibold">
+            <p class="font-semibold">
               Mercado que abre primeiro
             </p>
             <SegmentedControl

@@ -52,7 +52,7 @@ useHead({ title })
         v-for="section in sections"
         :key="section.title"
       >
-        <h2 class="mb-1.5 text-[1.0625rem]">
+        <h2 class="ic-h2-2 mb-1.5">
           {{ section.title }}
         </h2>
         <p class="max-w-[62ch]">
@@ -67,7 +67,7 @@ useHead({ title })
       </section>
 
       <section>
-        <h2 class="mb-1.5 text-[1.0625rem]">
+        <h2 class="ic-h2-2 mb-1.5">
           Fonte oficial
         </h2>
         <ul class="grid justify-items-start">
