@@ -30,7 +30,7 @@ env:
 
 jobs:
   front:
-    name: Lint · typecheck · tests · generate
+    name: Lint · typecheck · tests · generate · e2e
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -51,6 +51,11 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm generate
+      # Navegador com Supabase e API simulados; usa o site estático gerado acima.
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm test:e2e
+        env:
+          E2E_SKIP_BUILD: "1"
       - uses: actions/upload-artifact@v7
         with:
           name: web-static

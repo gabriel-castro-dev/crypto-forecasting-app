@@ -17,3 +17,8 @@ export type NotificationChannel = NonNullable<PreferencesIn['notifications']>['c
 
 /** Chaves numéricas (indicadores) de uma linha de features — todas nullable (warm-up). */
 export type FeatureKey = Exclude<keyof FeatureRow, 'symbol' | 'timestamp'>
+
+export type Market = components['schemas']['Market']
+export type Asset = components['schemas']['AssetOut']
+export type AssetClass = components['schemas']['AssetClass']
+export type AssetDetail = components['schemas']['AssetDetailOut']

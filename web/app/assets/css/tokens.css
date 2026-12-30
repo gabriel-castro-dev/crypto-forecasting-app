@@ -1,0 +1,102 @@
+/* Investclaro v4: cópia de docs/design/prototypes/v4/tokens.css com .dark no lugar de [data-theme="dark"].
+   Mudou um valor? Mude nos dois. O uso está em docs/design/Design.md, seção 4. */
+:root {
+  color-scheme: light;
+  /* marca: não mudam com o tema */
+  --ic-petrol: #0F3D4C;
+  --ic-amber: #F5B83D;
+  --ic-paper: #FAF8F3;
+
+  /* superfícies */
+  --ic-bg: #FAF8F3;
+  --ic-bg-nav: #F2EEE4;
+  --ic-surface: #FFFEFB;
+  --ic-surface-2: #F4F0E7;      /* cabeçalho de tabela, trilho, hover de linha */
+  --ic-border: #E1DBCD;         /* divisória, decorativa */
+  --ic-border-strong: #7C8D92;  /* contorno de campo e botão, >= 3:1 */
+
+  /* texto */
+  --ic-text: #12303B;
+  --ic-text-2: #475F68;         /* apoio */
+  --ic-text-3: #5C7179;         /* data, eixo, dica */
+
+  /* ação */
+  --ic-primary: #0F3D4C;
+  --ic-primary-hover: #17546A;
+  --ic-on-primary: #FAF8F3;
+  --ic-link: #0C5F7C;
+  --ic-selected: #E3EBEA;       /* item ativo do menu, aba, opção */
+  --ic-focus: #0C5F7C;
+
+  /* atenção: próximo passo e dado atrasado */
+  --ic-notice-bg: #FDF1D6;
+  --ic-notice-border: #E8C77A;
+  --ic-notice-text: #6B4700;
+
+  /* resultado: só alta, baixa e erro; sempre com sinal ou ícone */
+  --ic-up: #1A7547;
+  --ic-down: #B5362C;
+  --ic-down-bg: #FBE9E5;
+  --ic-down-border: #E3A79F;
+
+  /* gráficos: ordem fixa, validada para daltonismo */
+  --ic-c1: #2691BF;  /* sua carteira · ações */
+  --ic-c2: #B28016;  /* CDI · FIIs */
+  --ic-c3: #533EB6;  /* Ibovespa ou Bitcoin · ETFs */
+  --ic-c4: #B13D73;  /* BDRs */
+  --ic-line: #0F3D4C;        /* preço observado */
+  --ic-band: rgba(38, 145, 191, .16); /* faixa provável */
+  --ic-band-edge: #2691BF;
+  --ic-grid: #E9E4D8;
+
+  --ic-shadow: 0 8px 28px rgba(15, 61, 76, .14); /* só menu, dica e folha */
+
+  /* forma, iguais nos dois temas */
+  --ic-r-s: 8px;
+  --ic-r-m: 10px;   /* botão, campo */
+  --ic-r-l: 16px;   /* painel */
+  --ic-font: 'Geist', system-ui, sans-serif;
+  --ic-ease: cubic-bezier(.2, .8, .2, 1);
+  --ic-fast: 160ms;
+}
+
+.dark {
+  color-scheme: dark;
+  --ic-bg: #0B1D25;
+  --ic-bg-nav: #08171E;
+  --ic-surface: #10272F;
+  --ic-surface-2: #17323C;
+  --ic-border: #23414C;
+  --ic-border-strong: #6E8A94;
+
+  --ic-text: #F3F0E8;
+  --ic-text-2: #B4C4C9;
+  --ic-text-3: #97ABB2;
+
+  --ic-primary: #F5B83D;
+  --ic-primary-hover: #FFCB61;
+  --ic-on-primary: #0F2F3A;
+  --ic-link: #7CC8DF;
+  --ic-selected: #1D3D48;
+  --ic-focus: #F5B83D;
+
+  --ic-notice-bg: #2C2A1B;
+  --ic-notice-border: #6E5820;
+  --ic-notice-text: #F7D183;
+
+  --ic-up: #5CC893;
+  --ic-down: #FF9184;
+  --ic-down-bg: #35211F;
+  --ic-down-border: #7D4640;
+
+  --ic-c1: #3AACC4;
+  --ic-c2: #D38914;
+  --ic-c3: #7364DE;
+  --ic-c4: #BF4A7F;
+  --ic-line: #F3F0E8;
+  --ic-band: rgba(58, 172, 196, .20);
+  --ic-band-edge: #3AACC4;
+  --ic-grid: #1C3843;
+
+  --ic-shadow: 0 10px 32px rgba(3, 12, 16, .5);
+}

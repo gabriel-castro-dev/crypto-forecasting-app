@@ -10,7 +10,6 @@ import type {
   Time,
   UTCTimestamp,
 } from 'lightweight-charts'
-import { BOLLINGER_BAND_FILL } from '~/utils/constants'
 
 export interface BandPoint {
   time: UTCTimestamp
@@ -34,6 +33,7 @@ class BandRenderer implements IPrimitivePaneRenderer {
     private readonly points: readonly BandPoint[],
     private readonly chart: IChartApi | null,
     private readonly series: ISeriesApi<'Candlestick'> | null,
+    private readonly fill: string,
   ) {}
 
   draw(target: CanvasRenderingTarget2D): void {
@@ -61,7 +61,7 @@ class BandRenderer implements IPrimitivePaneRenderer {
 
     target.useMediaCoordinateSpace(({ context }) => {
       context.save()
-      context.fillStyle = BOLLINGER_BAND_FILL
+      context.fillStyle = this.fill
       for (const segment of segments) {
         context.beginPath()
         const first = segment[0]
@@ -84,6 +84,8 @@ class BandRenderer implements IPrimitivePaneRenderer {
 }
 
 export class BollingerBandPrimitive implements ISeriesPrimitive<Time> {
+  constructor(private readonly fill: string) {}
+
   private points: readonly BandPoint[] = []
   private chart: IChartApi | null = null
   private series: ISeriesApi<'Candlestick'> | null = null
@@ -92,7 +94,7 @@ export class BollingerBandPrimitive implements ISeriesPrimitive<Time> {
   private readonly view: IPrimitivePaneView = {
     // Atrás das linhas e das velas: é iluminação de fundo, não moldura.
     zOrder: (): PrimitivePaneViewZOrder => 'bottom',
-    renderer: () => new BandRenderer(this.points, this.chart, this.series),
+    renderer: () => new BandRenderer(this.points, this.chart, this.series, this.fill),
   }
 
   attached(param: SeriesAttachedParameter<Time>): void {

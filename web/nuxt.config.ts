@@ -20,25 +20,29 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'CRYPTO FORECASTING',
+      title: 'Investclaro',
       htmlAttrs: { lang: 'pt-BR' },
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-        { name: 'description', content: 'Forecasting, analytics e inteligencia de mercado sobre snapshots diarios da Binance. Horarios em UTC.' },
-        { name: 'color-scheme', content: 'dark' },
-        { name: 'theme-color', content: '#050811' },
+        { name: 'description', content: 'Copiloto de carteira para quem investe no longo prazo. Veja o que você tem, o que mudou e o que pode acontecer. Gratuito e de código aberto.' },
+        { name: 'color-scheme', content: 'light dark' },
       ],
-      link: [{ rel: 'icon', href: '/favicon.ico' }],
+      link: [
+        { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+        { rel: 'icon', href: '/favicon-32.png', type: 'image/png', sizes: '32x32' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/manifest.webmanifest' },
+      ],
     },
-    // Mudanca de rota: opacity/translate discretos (Design.md §7.1) — nunca width/height/top/left.
-    pageTransition: { name: 'cf-page', mode: 'out-in' },
   },
 
   css: ['~/assets/css/main.css'],
 
-  // Dark-only (Design.md §6.1): sem alternancia de tema, sem @nuxtjs/color-mode.
-  ui: {
-    colorMode: false,
+  // O script do módulo aplica o tema salvo antes da primeira pintura.
+  colorMode: {
+    preference: 'system',
+    fallback: 'light',
+    storageKey: 'ic-theme',
   },
 
   runtimeConfig: {
@@ -60,6 +64,13 @@ export default defineNuxtConfig({
         commaDangle: 'always-multiline',
         braceStyle: '1tbs',
       },
+    },
+  },
+
+  // Ícones vão no pacote: sem isto, o site estático os busca em api.iconify.design a cada visita.
+  icon: {
+    clientBundle: {
+      scan: { globInclude: ['app/**/*.{vue,ts}'], globExclude: ['node_modules', '.nuxt', '.output'] },
     },
   },
 

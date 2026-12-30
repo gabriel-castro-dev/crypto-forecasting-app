@@ -1,19 +1,36 @@
-/** Navegação principal — a mesma ordem no header desktop e na barra inferior mobile (Design.md §6). */
+/**
+ * Menu do app: esta é a única lista. A barra lateral e a barra inferior leem daqui.
+ *
+ * Tela nova entra aqui no mesmo PR que cria a rota, nesta ordem (Design.md, seção 3):
+ * Início, Carteira, Descobrir, Ordens. Nada de "em breve".
+ */
 export interface NavItem {
   label: string
   to: string
   icon: string
-  /** `/` casa exato; as demais casam por prefixo. */
-  exact?: boolean
+  /** Outras rotas que mantêm o item marcado. */
+  also?: readonly string[]
 }
 
 export const MAIN_NAV: readonly NavItem[] = [
-  { label: 'INÍCIO', to: '/', icon: 'i-lucide-house', exact: true },
-  { label: 'GRÁFICOS', to: '/graficos', icon: 'i-lucide-chart-candlestick' },
-  { label: 'PREVISÕES', to: '/previsoes', icon: 'i-lucide-git-fork' },
-  { label: 'MERCADO', to: '/mercado', icon: 'i-lucide-table-2' },
-] as const
+  { label: 'Início', to: '/', icon: 'i-lucide-house' },
+  { label: 'Descobrir', to: '/descobrir', icon: 'i-lucide-compass', also: ['/ativo'] },
+]
+
+/** Fica no rodapé da barra lateral, com o nome da pessoa, e no fim da barra inferior. */
+export const PROFILE_NAV: NavItem = { label: 'Perfil', to: '/perfil', icon: 'i-lucide-user-round' }
+
+const isUnder = (path: string, base: string) => path === base || path.startsWith(`${base}/`)
 
 export function isNavActive(item: NavItem, path: string): boolean {
-  return item.exact ? path === item.to : path.startsWith(item.to)
+  if (item.to === '/') return path === '/'
+  return [item.to, ...(item.also ?? [])].some(base => isUnder(path, base))
+}
+
+/** Para onde o "Voltar" leva: a tela do menu de onde a pessoa veio ou, sem ela, `fallback`. */
+export function backTarget(previous: string | null | undefined, fallback: string): { label: string, to: string } {
+  const path = previous?.split(/[?#]/)[0]
+  const origin = path ? MAIN_NAV.find(item => item.to === path) : undefined
+  if (origin && previous) return { label: origin.label, to: previous }
+  return { label: MAIN_NAV.find(item => item.to === fallback)?.label ?? 'Voltar', to: fallback }
 }

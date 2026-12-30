@@ -84,12 +84,10 @@ export function formatChange(change: number | null | undefined, referencePrice: 
   return formatNumber(change, priceDecimals(ref === 0 ? 1 : ref), { sign: true })
 }
 
-/** `+1,84 %` · `−0,62 %` · `+0,00 %`. */
+/** Variação: `+1,84%` · `−0,62%` · `0,00%` (sem sinal quando não mudou). */
 export function formatPercent(value: number | null | undefined, decimals = 2): string {
   if (value === null || value === undefined || Number.isNaN(value)) return EM_DASH
-  const body = formatNumber(value, decimals, { sign: true })
-  // "+0,00 %" (sem seta) é o estado "sem variação"; "—" fica reservado a campo nulo.
-  return `${value === 0 ? `+${body}` : body} %`
+  return `${formatNumber(value, decimals, { sign: true })}%`
 }
 
 /** `4,33 bi` · `896 mi` · `38.412` — volumes grandes com sufixo pt-BR. */

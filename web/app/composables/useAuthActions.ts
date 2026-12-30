@@ -1,5 +1,5 @@
 /**
- * Ações de auth contra o Supabase com as mensagens exatas da ux-spec §3.
+ * Ações de auth contra o Supabase com os textos do Design.md, seção 10.
  * Regra: nunca revelar se um e-mail existe; erros de credencial são sempre genéricos.
  */
 
@@ -12,19 +12,19 @@ export interface AuthResult {
 }
 
 export const AUTH_COPY = {
-  invalidCredentials: 'E-mail ou senha inválidos.',
+  invalidCredentials: 'E-mail ou senha inválidos',
+  invalidCredentialsHint: 'Confira os dois e tente de novo.',
   unconfirmedHint: 'Se você acabou de se cadastrar, confirme o e-mail pelo link que enviamos.',
-  loginNetwork: 'Não foi possível entrar agora. Tente novamente em alguns segundos.',
-  signupNetwork: 'Não foi possível criar a conta agora. Tente novamente.',
-  signupSent: (email: string) => `Se este e-mail for novo, enviamos um link de confirmação para ${email}. O link vale por 24 horas.`,
+  loginNetwork: 'Não foi possível entrar agora. Tente de novo em alguns segundos.',
+  signupFailed: 'Não foi possível criar a conta agora. Tente de novo.',
   resendSent: 'Se este e-mail for novo, enviamos outro link.',
-  forgotSent: 'Se existir uma conta com este e-mail, você receberá um link em instantes.',
-  forgotNetwork: 'Não foi possível enviar o link agora. Tente novamente.',
-  passwordUpdated: 'Senha atualizada. Você já está conectado.',
-  passwordUpdateFailed: 'Não foi possível salvar a nova senha. O link pode ter expirado — peça um novo.',
-  sessionExpired: 'Sua sessão expirou. Entre de novo para continuar — você voltará para onde estava.',
-  confirmFailed: 'Não foi possível confirmar o link. Ele pode ter expirado — entre ou peça um novo.',
-  emailConfirmed: 'E-mail confirmado. Bem-vindo.',
+  forgotSent: 'Se existir uma conta com este e-mail, o link chega em instantes.',
+  forgotNetwork: 'Não foi possível enviar o link agora. Tente de novo.',
+  passwordUpdated: 'Senha atualizada.',
+  passwordUpdateFailed: 'Não foi possível salvar a senha nova. O link pode ter vencido: peça um novo.',
+  sessionExpired: 'Sua sessão terminou. Entre de novo para voltar aonde estava.',
+  linkExpired: 'Este link não vale mais. Peça um novo.',
+  emailConfirmed: 'E-mail confirmado.',
 } as const
 
 function isNetworkError(error: { status?: number, message?: string } | null | undefined): boolean {
@@ -43,7 +43,7 @@ export function useAuthActions() {
     if (!error) return { ok: true }
     if (isNetworkError(error)) return { ok: false, message: AUTH_COPY.loginNetwork }
     const unconfirmed = /not confirmed/i.test(error.message ?? '')
-    return { ok: false, message: AUTH_COPY.invalidCredentials, hint: unconfirmed ? AUTH_COPY.unconfirmedHint : undefined }
+    return { ok: false, message: AUTH_COPY.invalidCredentials, hint: unconfirmed ? AUTH_COPY.unconfirmedHint : AUTH_COPY.invalidCredentialsHint }
   }
 
   async function signUp(email: string, password: string): Promise<AuthResult> {
@@ -53,10 +53,9 @@ export function useAuthActions() {
       options: { emailRedirectTo: `${origin()}/confirm` },
     })
     // E-mail já existente: o Supabase devolve um usuário "fake" sem erro → mesma mensagem genérica.
-    if (!error) return { ok: true, message: AUTH_COPY.signupSent(email.trim()) }
-    if (isNetworkError(error)) return { ok: false, message: AUTH_COPY.signupNetwork }
-    // Erros de validação (senha fraca etc.) são os únicos que mostramos literalmente? Não: genérico + hint.
-    return { ok: false, message: AUTH_COPY.signupNetwork, hint: error.message }
+    if (!error) return { ok: true }
+    if (isNetworkError(error)) return { ok: false, message: AUTH_COPY.signupFailed }
+    return { ok: false, message: AUTH_COPY.signupFailed, hint: error.message }
   }
 
   async function resendConfirmation(email: string): Promise<AuthResult> {
@@ -78,8 +77,8 @@ export function useAuthActions() {
   }
 
   async function signOut(): Promise<void> {
+    // A sessão some e o plugin account-guard apaga os dados da pessoa.
     await supabase.auth.signOut()
-    clearNuxtData()
     await navigateTo('/login')
   }
 
