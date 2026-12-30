@@ -18,7 +18,7 @@ const props = defineProps<{
       v-for="item in props.items"
       :key="item.label"
       :to="item.to"
-      class="flex h-11 shrink-0 items-center rounded-control px-[13px] font-semibold whitespace-nowrap transition-colors duration-160 md:px-4"
+      class="flex h-11 shrink-0 items-center rounded-control px-[13px] font-semibold whitespace-nowrap md:px-4"
       :class="item.active ? 'bg-sun text-on-sun' : 'hover:bg-surface-2'"
       :aria-current="item.active ? 'page' : undefined"
     >

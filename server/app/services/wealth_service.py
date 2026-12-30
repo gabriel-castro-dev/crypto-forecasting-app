@@ -414,7 +414,8 @@ def _last_session(reading: PortfolioReading, total: float) -> out.DayChangeOut |
         {
             asset_id: amount
             for asset_id, amount in reading.history.day_contributions(previous, last).items()
-            if last in closes[asset_id] and asset_id in moved
+            # Comprado e vendido no mesmo pregão também conta.
+            if last in closes[asset_id] and (asset_id in moved or round(amount, 2))
         }
     )
     change = _money(sum(changes.values()))
