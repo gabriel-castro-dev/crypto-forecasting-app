@@ -5,7 +5,7 @@ import { formatDay, formatMoney, formatShare } from './br-format'
 export const JCP_HELP = 'Juros sobre capital próprio: outra forma de a empresa dividir o lucro. Tem imposto de 17,5%, já descontado antes de cair na sua conta.'
 export const RECORD_DATE_HELP = 'Quem tem o ativo no fim deste dia recebe o provento. É a data-com.'
 
-const KIND: Record<AssetEvent['kind'], string> = { dividend: 'Dividendo', jcp: 'JCP', fii_income: 'Rendimento', other: 'Provento' }
+export const PAYOUT_KIND: Record<AssetEvent['kind'], string> = { dividend: 'Dividendo', jcp: 'JCP', fii_income: 'Rendimento', other: 'Provento' }
 
 /** Valor por ação ou cota: até 4 casas quando os centavos não bastam. */
 export function unitMoney(value: number): string {
@@ -33,7 +33,7 @@ export function payoutView(event: AssetEvent, now = new Date()): PayoutView {
   const paid = event.status === 'paid'
   const [record, payment] = [formatDay(event.record_date, now), event.payment_date ? formatDay(event.payment_date, now) : null]
   return {
-    kind: KIND[event.kind],
+    kind: PAYOUT_KIND[event.kind],
     isJcp: event.kind === 'jcp',
     amount: unitMoney(net ?? event.gross_per_unit),
     beforeTax: net == null ? 'antes do imposto' : net < event.gross_per_unit ? `${unitMoney(event.gross_per_unit)} antes do imposto` : null,
