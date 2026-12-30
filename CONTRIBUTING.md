@@ -128,4 +128,4 @@ Pode. Você responde pelo que envia: leia tudo, entenda, rode os testes e corte 
 
 ## Encontrou uma falha de segurança?
 
-Não descreva a falha em uma issue, em um PR nem em um comentário. O projeto **ainda não tem um canal privado**. Por enquanto, abra uma issue que diga só "quero relatar uma falha de segurança", sem nenhum detalhe, e espere o mantenedor indicar por onde enviar.
+Não descreva a falha em uma issue, em um PR nem em um comentário. Relate em particular, como explica o [SECURITY.md](SECURITY.md).
