@@ -137,6 +137,9 @@ _PAPER_KINDS = {k.value: k for k in set(PaperKind) - {PaperKind.TREASURY, PaperK
 _PAPER_CODE = re.compile(r"[A-Z0-9]{5,20}")
 _TREASURY = "tesouro "
 # Quem guarda o papel, e não quem o emitiu.
+# A B3 escreve "BANCO EXEMPLO S/A"; na tela, "Banco Exemplo".
+_COMPANY_ENDING = re.compile(r"[ ,-]+s\.?/?a\.?$", re.IGNORECASE)
+_LINKING_WORDS = {"de", "da", "do", "das", "dos", "e"}
 _BROKER = re.compile(r"corretora|distribuidora|valores mobiliarios|\b(ctvm|dtvm|cctvm)\b")
 
 # "PETR4 - PETROLEO BRASILEIRO S.A."; o fracionário traz um F no fim (PETR4F).
@@ -210,9 +213,18 @@ def paper_of(product: object, code: object = None) -> Paper | None:
 
 
 def issuer_of(cell: object) -> str | None:
-    """Name of the bank; ``None`` for the broker that only keeps the paper."""
+    """Name of the bank as people write it; ``None`` for the broker that only keeps the paper."""
     name = " ".join(str(cell or "").split())[:120]
-    return None if not name or _BROKER.search(normalize(name)) else name
+    if not name or _BROKER.search(normalize(name)):
+        return None
+    return " ".join(_bank_word(word) for word in _COMPANY_ENDING.sub("", name).split())
+
+
+def _bank_word(word: str) -> str:
+    """ "BANCO" becomes "Banco"; "DE" becomes "de"; short names such as "BTG" stay."""
+    if word.lower() in _LINKING_WORDS:
+        return word.lower()
+    return word.capitalize() if word.isupper() and len(word) > 3 else word
 
 
 def indexer_of(cell: object) -> Indexer | None:
