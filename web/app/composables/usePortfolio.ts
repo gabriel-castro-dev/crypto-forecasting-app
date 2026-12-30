@@ -48,6 +48,12 @@ export function useRealPortfolio() {
     return created.id
   }
 
+  async function rename(id: string, name: string) {
+    await api.patch('/api/v1/portfolios/{portfolio_id}', { params: { path: { portfolio_id: id } }, body: { name } })
+    listing = null
+    await refreshNuxtData(`${KEY}list`)
+  }
+
   /** Cria a carteira na primeira importação ou no primeiro lançamento. */
   const ensure = async () => await find() ?? await create('Minha carteira')
 
@@ -58,7 +64,7 @@ export function useRealPortfolio() {
     window.location.assign('/carteira')
   }
 
-  return { all, current, find, ensure, create, open }
+  return { all, current, find, ensure, create, rename, open }
 }
 
 /** Nome da carteira aberta e as outras, para o topo do Início e da Carteira. */
