@@ -194,18 +194,20 @@ const rateLink = (row: Holding) => ({ path: '/carteira/taxas', query: { papel: r
             />
           </template>
         </template>
-      </GroupedTable>
 
-      <p class="ic-meta mt-3.5 max-w-[75ch] max-md:hidden md:pl-[230px]">
-        Resultado: valor de hoje menos o que você aplicou, sem contar proventos nem imposto.
-        <template v-if="summary?.session_date">
-          Em “{{ dayLabel }}”, só o que tem preço de bolsa.
+        <template #note>
+          <p class="ic-meta mt-3.5 max-w-[45em] max-md:hidden">
+            Resultado: valor de hoje menos o que você aplicou, sem contar proventos nem imposto.
+            <template v-if="summary?.session_date">
+              Em “{{ dayLabel }}”, só o que tem preço de bolsa.
+            </template>
+            Papel sem taxa conta pelo valor aplicado. Toque em um bloco para ver só aquele tipo.
+          </p>
+          <p class="ic-meta mt-5 md:hidden">
+            Embaixo de cada valor, o resultado em reais desde a compra, sem contar proventos nem imposto.
+          </p>
         </template>
-        Papel sem taxa conta pelo valor aplicado. Toque em um bloco para ver só aquele tipo.
-      </p>
-      <p class="ic-meta mt-5 md:hidden">
-        Embaixo de cada valor, o resultado em reais desde a compra, sem contar proventos nem imposto.
-      </p>
+      </GroupedTable>
     </div>
 
     <HoldingDetail

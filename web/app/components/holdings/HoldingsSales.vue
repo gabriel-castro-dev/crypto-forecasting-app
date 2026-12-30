@@ -54,7 +54,7 @@ async function resolveReminder() {
 }
 
 /** Continua focável, para o foco não sumir ao chegar na ponta. */
-const OFF = 'cursor-default! opacity-50'
+const OFF = 'cursor-default! bg-surface-2! opacity-50'
 </script>
 
 <template>

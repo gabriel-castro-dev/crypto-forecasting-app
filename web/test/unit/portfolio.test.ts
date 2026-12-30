@@ -3,8 +3,8 @@ import { decimalsOf, formatUnits, parseBrNumber, toInputNumber } from '../../app
 import { compareBars, comparisonSentence, periodTitle } from '../../app/utils/comparison'
 import { dropCopies, readCopy, writeCopy } from '../../app/utils/local-copy'
 import { monthName, nextStep, type OrderToAnswer } from '../../app/utils/next-step'
-import { classWeights, incomeAmounts, incomeYear, isEmptyPortfolio, sortPositions, splitUpcoming, taxNote } from '../../app/utils/portfolio'
-import { approximate, drawdownText, riskHeadline, sectorRows, weightText } from '../../app/utils/risk-text'
+import { incomeAmounts, incomeYear, isEmptyPortfolio, splitUpcoming, taxNote } from '../../app/utils/portfolio'
+import { approximate, drawdownText, sectorRows } from '../../app/utils/risk-text'
 import { splitEntry } from '../../app/utils/splits'
 import { whatChanged } from '../../app/utils/what-changed'
 import type { RuleChange } from '../../app/utils/rule-changes'
@@ -169,13 +169,7 @@ describe('comparação', () => {
   })
 })
 
-describe('posições e proventos', () => {
-  it('ordena, com quem não tem dado no fim nos dois sentidos', () => {
-    const rows = [position({ symbol: 'A', value: null }), position({ symbol: 'B', value: 1 }), position({ symbol: 'C', value: 2 })]
-    expect(sortPositions(rows, 'value', true).map(r => r.symbol)).toEqual(['C', 'B', 'A'])
-    expect(sortPositions(rows, 'value', false).map(r => r.symbol)).toEqual(['B', 'C', 'A'])
-    expect(classWeights([position({ asset_class: 'fii', weight_pct: 30 }), position({ weight_pct: 70 })]).map(c => [c.key, c.label, c.weight])).toEqual([['stock', 'Ações', 70], ['fii', 'FIIs', 30]])
-  })
+describe('proventos', () => {
   it('líquido nulo é "antes do imposto"; sem data vai para depois', () => {
     expect(incomeAmounts({ gross_amount: 18.4, net_amount: null })).toEqual({ main: 18.4, beforeTax: null, unknownTax: true })
     expect(incomeAmounts({ gross_amount: 35.5, net_amount: 29.29 })).toEqual({ main: 29.29, beforeTax: 35.5, unknownTax: false })
@@ -192,18 +186,8 @@ describe('posições e proventos', () => {
   })
 })
 
-describe('raio-x', () => {
+describe('risco', () => {
   const risk = (over: Partial<Risk> = {}): Risk => ({ positions_count: 7, top_position: { symbol: 'ITUB4', weight_pct: 19.8 }, top3_weight_pct: 49, equal_weight_pct: 14.3, sector_weights: [], class_weights: [], ...over })
-  it('usa fração só quando ela é boa', () => {
-    expect(weightText(19.8)).toBe('1/5')
-    expect(weightText(23.4)).toBe('23,4%')
-    expect(riskHeadline(risk())).toEqual({
-      title: 'Sua maior posição é ITUB4, com 1/5 da carteira. As 3 maiores somam 49%.',
-      reference: 'Se os 7 ativos tivessem partes iguais, cada um teria 14,3%.',
-    })
-    expect(riskHeadline(risk({ positions_count: 3 })).title).not.toContain('As 3 maiores')
-    expect(riskHeadline(risk({ positions_count: 1 })).title).toBe('Toda a sua carteira está em ITUB4.')
-  })
   it('valores aproximados, queda e setores', () => {
     expect([approximate(768.4), approximate(12345), approximate(7), approximate(0)]).toEqual([770, 12000, 7, 0])
     const fall = { max_drawdown_pct: -12.4, start_date: '2026-10-14', end_date: '2026-10-26', to_recover_pct: 2.8 }

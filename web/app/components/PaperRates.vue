@@ -20,7 +20,7 @@ const link = (paper: Paper) => ({ path: '/carteira/taxas', query: { papel: paper
         : 'O arquivo da B3 não traz a taxa. Até você informar, o papel conta pelo valor aplicado.' }}
     </p>
     <ul>
-      <TileRow
+      <HoldingsRow
         v-for="paper in props.papers"
         :key="paper.id"
         :title="paper.name"
@@ -46,7 +46,7 @@ const link = (paper: Paper) => ({ path: '/carteira/taxas', query: { papel: paper
             >Corrigir</NuxtLink></span>
           </template>
         </template>
-      </TileRow>
+      </HoldingsRow>
     </ul>
   </section>
 </template>

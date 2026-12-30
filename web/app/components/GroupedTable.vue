@@ -31,6 +31,8 @@ defineSlots<{
   cell: (props: { row: Row, column: GroupedColumn<Row>, compact: boolean }) => unknown
   total?: (props: { column: GroupedColumn<Row> }) => unknown
   mobile: (props: { row: Row }) => unknown
+  /** Observação alinhada com os papéis. */
+  note?: () => unknown
 }>()
 
 const templates = computed(() => columnTemplates(props.columns))
@@ -178,6 +180,12 @@ const shown = computed(() => props.groups.filter(group => filter.value === null 
         </span>
       </div>
     </div>
+    <div
+      v-if="$slots.note"
+      class="line note"
+    >
+      <slot name="note" />
+    </div>
   </div>
 </template>
 
@@ -250,7 +258,8 @@ li + li > .row::before {
     margin: 0 0 8px;
   }
 
-  .line > .cells {
+  .line > .cells,
+  .note > :deep(*) {
     grid-column: 2;
   }
 

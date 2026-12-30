@@ -28,7 +28,7 @@ const tone = (result: number | null) => (hidden.value || !result ? '' : result >
       Outros meses de {{ props.year }}
     </h2>
     <ul>
-      <TileRow
+      <HoldingsRow
         v-for="item in items"
         :key="item.key"
         :title="item.title"
@@ -63,7 +63,7 @@ const tone = (result: number | null) => (hidden.value || !result ? '' : result >
           v-if="item.partial"
           class="block text-sm"
         >Conta parcial</span>
-      </TileRow>
+      </HoldingsRow>
     </ul>
   </section>
 </template>

@@ -37,7 +37,7 @@ const dates = computed(() => {
 <template>
   <section aria-label="Valor total">
     <div class="flex items-center gap-2">
-      <p class="ic-value">
+      <p class="ic-value [&_.num]:[font-variant-numeric:normal]">
         <template v-if="waitingPrices">
           Sem preço ainda
         </template>

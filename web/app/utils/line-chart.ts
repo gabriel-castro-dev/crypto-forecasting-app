@@ -89,7 +89,7 @@ export function performanceChart(points: readonly PerformancePoint[], width: num
     const value = points[last]?.[style.key] ?? 0
     return { ...style, path, end: { x: x(last), y: y(value), value } }
   })
-  const labelY = spreadLabels(lines.map(line => line.end.y), 34, area.bottom - 8)
+  const labelY = spreadLabels(lines.map(line => line.end.y), 42, area.bottom - 8)
 
   return {
     area,

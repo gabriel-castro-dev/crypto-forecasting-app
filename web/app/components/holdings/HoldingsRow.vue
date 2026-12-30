@@ -30,8 +30,8 @@ const isAction = computed(() => props.button || !!props.to)
       :is="props.to ? NuxtLink : props.button ? 'button' : 'div'"
       :to="props.to"
       :type="props.button ? 'button' : undefined"
-      class="grid w-full grid-cols-[62px_minmax(0,1fr)_auto] items-center gap-3.5 py-[11px] text-left"
-      :class="isAction ? 'rounded-control transition-colors duration-160 hover:bg-surface-2' : ''"
+      class="grid w-full items-center gap-3.5 py-[11px] text-left"
+      :class="[$slots.value ? 'grid-cols-[62px_minmax(0,1fr)_auto]' : 'grid-cols-[62px_minmax(0,1fr)]', isAction ? 'rounded-control transition-colors duration-160 hover:bg-surface-2' : '']"
       @click="isAction && emit('select')"
     >
       <ClassTile

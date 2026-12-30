@@ -98,7 +98,7 @@ function postponeFund(name: string) {
           {{ countOf(funds.length, 'fundo no extrato', 'fundos no extrato') }}
         </h2>
         <ul>
-          <TileRow
+          <HoldingsRow
             v-for="fund in funds"
             :key="fund.fund_name"
             :title="fund.fund_name"
@@ -133,7 +133,7 @@ function postponeFund(name: string) {
                 >em {{ formatDay(fund.balance_date) }}</span>
               </template>
             </template>
-          </TileRow>
+          </HoldingsRow>
         </ul>
       </section>
 

@@ -23,6 +23,8 @@ const view = (data: PortfolioIncome) => {
   return { soon, later, year, yearNote: taxNote(data.received.filter(row => row.payment_date?.startsWith(String(year.year)))) }
 }
 const recordText = (row: Income) => (row.record_date ? ` Ter até ${formatDay(row.record_date)}` : '')
+/** Até 30 dias à frente, o ano só atrapalha. */
+const dayMonth = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`
 const HELP = {
   jcp: 'Juros sobre capital próprio: outra forma de a empresa dividir o lucro. Já sem o imposto.',
   until: 'Quem tem o ativo no fim deste dia recebe o provento.',
@@ -60,10 +62,10 @@ const HELP = {
                   personal
                   :decimals="2"
                 />
-                até {{ formatDay(data.upcoming_30d_until) }}. {{ taxNote(soon) }}
+                até {{ dayMonth(data.upcoming_30d_until) }}. {{ taxNote(soon) }}
               </p>
               <ul>
-                <TileRow
+                <HoldingsRow
                   v-for="(row, i) in soon"
                   :key="i"
                   :title="row.symbol"
@@ -92,7 +94,7 @@ const HELP = {
                       :decimals="2"
                     /> antes do imposto</span>
                   </template>
-                </TileRow>
+                </HoldingsRow>
               </ul>
             </template>
             <p
@@ -110,7 +112,7 @@ const HELP = {
               Mais adiante
             </h2>
             <ul>
-              <TileRow
+              <HoldingsRow
                 v-for="(row, i) in later"
                 :key="i"
                 :title="row.symbol"
@@ -132,7 +134,7 @@ const HELP = {
                     class="block text-sm font-normal text-toned"
                   >antes do imposto</span>
                 </template>
-              </TileRow>
+              </HoldingsRow>
             </ul>
           </section>
           <p
@@ -185,7 +187,7 @@ const HELP = {
               Últimos pagamentos
             </h3>
             <ul>
-              <TileRow
+              <HoldingsRow
                 v-for="(row, i) in all ? data.received : data.received.slice(0, START)"
                 :key="i"
                 :title="row.symbol"
@@ -203,7 +205,7 @@ const HELP = {
                     :decimals="2"
                   />
                 </template>
-              </TileRow>
+              </HoldingsRow>
             </ul>
             <UButton
               v-if="data.received.length > START"

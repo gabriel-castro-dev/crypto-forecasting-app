@@ -21,7 +21,7 @@ const tone = computed(() => {
 </script>
 
 <template>
-  <TileRow
+  <HoldingsRow
     :title="props.title"
     :code="props.code"
     :asset-class="props.assetClass"
@@ -41,5 +41,5 @@ const tone = computed(() => {
         personal
       />
     </template>
-  </TileRow>
+  </HoldingsRow>
 </template>
