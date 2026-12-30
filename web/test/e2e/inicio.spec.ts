@@ -258,7 +258,8 @@ test('sem nada para ver agora, "Vai cair na conta" sobe; sem avisos, a tela segu
 test('sino no Início: três grupos, e o jornal abre em outra aba', async ({ page, api }) => {
   withHome(api)
   await open(page, api)
-  await page.getByRole('button', { name: 'Avisos, 5 novos' }).click()
+  // Cinco da API e, enquanto houver uma recente que afete a carteira, a mudança de regra aprovada.
+  await page.getByRole('button', { name: /^Avisos, [56] novos$/ }).click()
   const panel = page.getByRole('dialog', { name: 'Avisos' })
   await expect(panel.getByRole('list', { name: 'Para ver agora' }).getByRole('listitem')).toHaveCount(3)
   await expect(panel.getByRole('list', { name: 'Novidades da sua carteira' })).toContainText('Você deve receber R$ 63,00 em 14/01.')
