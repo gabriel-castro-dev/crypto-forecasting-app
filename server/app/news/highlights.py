@@ -2,7 +2,8 @@
 
 A story is a group of headlines on the same subject, by any newspaper. It is worth telling
 when it is about something the person has and either two newspapers told it or the asset is a
-large part of what they have, or it is a payout; or when it is about the whole market and two newspapers told it.
+large part of what they have, or it is a payout; or when it is about the whole market and two
+newspapers told it. Opinion and what only the AI model kept never enter.
 In each day the most told ones come first, then the ones about the heaviest asset.
 """
 
@@ -14,6 +15,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from enum import StrEnum
 
+from app.news.sources import topic_rules
 from app.news.topics import NewsTopic
 
 MAX_PER_DAY = 2
@@ -146,8 +148,7 @@ def _stories(
         if not held and topic is None:
             continue
         companies = {symbol[:4] for symbol in symbols}
-        is_advice = row.get("topic") == NewsTopic.ANALYSTS or _ADVICE.search(title)
-        if is_advice or len(companies) > _MAX_COMPANIES:
+        if _is_opinion(row) or len(companies) > _MAX_COMPANIES:
             continue
         published_at, words = datetime.fromisoformat(row["published_at"]), _words(title)
         story = next(
@@ -169,6 +170,21 @@ def _stories(
             story.is_payout = True
         story.publishers.add(_PUBLISHER.get(row["source"], row["source"]))
     return stories
+
+
+def _is_opinion(row: dict) -> bool:
+    """Whether it is, or may be, somebody's opinion.
+
+    The rules look at the title again: what they do not recognize was kept only by the AI
+    model, which may take an opinion for a fact.
+    """
+    topic, title = row.get("topic"), row["title"]
+    if topic == NewsTopic.ANALYSTS or _ADVICE.search(title):
+        return True
+    return topic is not None and topic_rules().topic_of(title, bool(row["symbols"])) in (
+        None,
+        NewsTopic.ANALYSTS,
+    )
 
 
 def _matters(story: Story, weights: Mapping[str, float], since: Mapping[str, date]) -> bool:

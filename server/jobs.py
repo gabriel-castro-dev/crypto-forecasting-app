@@ -30,6 +30,7 @@ from app.market_data.providers.yahoo import YahooDailyBars, YahooIbovespa
 from app.news.collect import collect_news
 from app.news.matching import AssetMatcher
 from app.news.models import AssetKey
+from app.news.rescue import HeadlineRescue
 from app.news.sources import all_sources, company_names, topic_rules
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
@@ -47,7 +48,7 @@ from app.repositories.symbols_repository import SymbolsRepository
 from app.repositories.tickers_repository import TickersRepository
 from app.services.binance_market_data_service import BinanceMarketService
 from app.services.payouts_service import PayoutsService
-from config import setup_logging
+from config import get_settings, setup_logging
 
 logger = logging.getLogger(__name__)
 
@@ -65,12 +66,21 @@ class IncompleteJobError(Exception):
     """The job ran to the end, but part of it failed."""
 
 
-def _run_five_minutes() -> None:
-    ingest_orderbook_tickers(BinanceMarketService(), TickersRepository())
-
-
 def _run_hourly() -> None:
-    ingest_ticker_24hr(BinanceMarketService(), TickersRepository())
+    """Ingest the 24-hour summaries and the order book, isolating failures."""
+    market_service, tickers_repo = BinanceMarketService(), TickersRepository()
+    failed: list[str] = []
+    for name, ingest in (
+        ("ticker 24h", ingest_ticker_24hr),
+        ("livro de ofertas", ingest_orderbook_tickers),
+    ):
+        try:
+            ingest(market_service, tickers_repo)
+        except Exception:
+            logger.exception("Ingestão de %s falhou.", name)
+            failed.append(name)
+    if failed:
+        raise IncompleteJobError(", ".join(failed))
 
 
 def _settle_simulations(
@@ -253,6 +263,20 @@ def _followed_assets() -> list[tuple[AssetKey, str | None]]:
     ]
 
 
+def _headline_rescue() -> HeadlineRescue:
+    """The AI model that looks again at what the rules leave out, when turned on."""
+    settings = get_settings()
+    if not settings.NEWS_AI_RESCUE:
+        return HeadlineRescue()
+    if not settings.ANTHROPIC_API_KEY:
+        logger.warning("NEWS_AI_RESCUE ligado sem ANTHROPIC_API_KEY: valem só as regras.")
+        return HeadlineRescue()
+    # Só aqui: os outros jobs não precisam da biblioteca.
+    from app.clients.claude_client import ClaudeClient
+
+    return HeadlineRescue(ClaudeClient(settings.ANTHROPIC_API_KEY, settings.NEWS_AI_MODEL))
+
+
 def _run_news() -> None:
     """Headlines and official documents of the followed assets, from every enabled source."""
     started_at = datetime.now(timezone.utc)
@@ -262,7 +286,9 @@ def _run_news() -> None:
             # Nenhuma fonte redireciona: seguir levaria o job a um endereço fora da lista.
             client.follow_redirects = False
             providers = [source.build(client) for source in all_sources() if source.enabled]
-            report = collect_news(providers, matcher, NewsRepository(), started_at)
+            report = collect_news(
+                providers, matcher, NewsRepository(), started_at, _headline_rescue()
+            )
     except APIError as error:
         if not (is_missing_table(error) or is_missing_column(error)):
             raise
@@ -319,7 +345,6 @@ def _run_funds() -> None:
 
 
 _JOBS: dict[str, Callable[[], None]] = {
-    "five-minutes": _run_five_minutes,
     "hourly": _run_hourly,
     "daily": _run_daily,
     "b3-universe": _run_b3_universe,
@@ -334,8 +359,8 @@ def main() -> int:
     """Run the scheduled ingestion job named by the CLI argument.
 
     Supported job types:
-    - 'five-minutes': persist order book tickers.
-    - 'hourly': persist 24-hour ticker summaries.
+    - 'hourly': persist 24-hour ticker summaries and order book tickers. One failing
+      does not stop the other, but still yields exit code 1.
     - 'daily': persist klines for the 1d, 1h, and 15m timeframes. One failing
       timeframe does not stop the others, but still yields exit code 1.
     - 'b3-universe': choose which B3 assets are followed (quarterly).

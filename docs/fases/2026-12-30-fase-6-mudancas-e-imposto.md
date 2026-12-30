@@ -359,8 +359,9 @@ Entrega 5, em 30/12/2026.
 ## O mantenedor decide
 
 - [ ] Avisos em arquivos, com merge como aprovação (recomendado).
-- [x] Quais dos nove rascunhos publicar: aprovados em 30/12/2026; sete no ar.
-- [ ] Aprovar os textos corrigidos dos avisos 4 e 5 ([proposta](2026-12-30-fase-6-avisos.md#conferência-de-30122026)).
+- [x] Quais dos nove rascunhos publicar: aprovados em 30/12/2026; oito publicados e um retido.
+- [x] Aprovar o texto corrigido do aviso 5: aprovado em 30/12/2026.
+- [ ] Liberar o aviso 4, retido até confirmar a situação no STF ([proposta](2026-12-30-fase-6-avisos.md#conferência-de-30122026)).
 - [ ] Não mostrar o valor do imposto (recomendado).
 - [ ] Criar conta no INLABS para cobrir a Receita, ou manter a conferência mensal.
 

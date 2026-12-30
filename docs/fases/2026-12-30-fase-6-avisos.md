@@ -1,6 +1,6 @@
 # Fase 6 — Avisos
 
-O mantenedor aprovou os nove textos em 30/12/2026. Na conferência final com as fontes oficiais, **sete foram publicados e dois ficaram retidos**, porque o texto aprovado precisa de correção de sentido. Plano: [fase 6](2026-12-30-fase-6-mudancas-e-imposto.md).
+O mantenedor aprovou os nove textos em 30/12/2026. Na conferência final com as fontes oficiais, sete foram publicados e dois ficaram retidos, porque o texto precisava de correção de sentido. O aviso 5 foi corrigido e aprovado no mesmo dia: **oito publicados e um retido**. Plano: [fase 6](2026-12-30-fase-6-mudancas-e-imposto.md).
 
 Os textos que valem são os arquivos em `web/app/content/mudancas/`: [como aprovar](2026-12-30-fase-6-mudancas-e-imposto.md#como-aprovar-um-aviso). As seções numeradas abaixo são o registro da pesquisa, com os rascunhos como foram aprovados.
 
@@ -9,8 +9,8 @@ Os textos que valem são os arquivos em `web/app/content/mudancas/`: [como aprov
 | [x] | 1. LCI, LCA, CRI, CRA e LIG novos | 01/01/2027 | publicado |
 | [x] | 2. FII e Fiagro que investem nesses títulos | 01/01/2027 | publicado |
 | [x] | 3. JCP com 17,5% | 01/01/2026 | publicado |
-| [ ] | 4. Dividendos acima de R$ 50 mil no mês | 01/01/2026 | **retido**: falta a decisão do STF |
-| [ ] | 5. Imposto mínimo para renda acima de R$ 600 mil | declaração de 2027 | **retido**: falta a exceção dos dividendos de lucros até 2025 |
+| [ ] | 4. Dividendos acima de R$ 50 mil no mês | 01/01/2026 | **retido** por decisão do mantenedor, até confirmar a situação no STF |
+| [x] | 5. Imposto mínimo para renda acima de R$ 600 mil | declaração de 2027 | publicado, com o texto corrigido |
 | [x] | 6. DeCripto | 01/07/2026 | publicado |
 | [x] | 7. Espera de 24 horas para enviar cripto | 01/01/2027 | publicado |
 | [x] | 8. Empresas de cripto sem autorização | 06/11/2026 | publicado |
@@ -18,7 +18,7 @@ Os textos que valem são os arquivos em `web/app/content/mudancas/`: [como aprov
 
 ## Conferência de 30/12/2026
 
-**Retidos, com o texto proposto para nova aprovação**
+**Corrigidos depois da primeira aprovação** (o 4 segue retido; o 5 foi aprovado com o texto proposto)
 
 - **Aviso 4, campo `when`.** O STF, em [decisão provisória de 26/12/2025](https://noticias.stf.jus.br/postsnoticias/stf-prorroga-prazo-para-aprovacao-de-lucros-e-dividendos-ate-janeiro-de-2026/) (ADIs 7912 e 7914), levou para 31/01/2026 o prazo de aprovação dos lucros de 2025. O julgamento no plenário foi interrompido em fevereiro de 2026. O portal de processos do STF recusou a consulta: **conferir o andamento antes de publicar**. Proposta: "1º de janeiro de 2026. Ficam fora os lucros apurados até 2025 com distribuição aprovada até 31/12/2025, se forem pagos como previsto na aprovação. Uma decisão provisória do STF estendeu esse prazo até 31/01/2026 e ainda depende do plenário." Para citar o STF como fonte, `stf.jus.br` precisa entrar na lista de domínios de `web/config/rule-changes.ts`.
 - **Aviso 5, campo `who`.** O art. 16-A, § 1º, XII, tira da base os dividendos de lucros apurados até 2025 e aprovados no prazo; o texto diz, sem ressalva, que dividendos entram na soma. A lista de exclusões também parecia completa sem ser. Proposta: "Quem somou mais de R$ 600 mil de renda no ano. Dividendos e ganhos em bolsa entram na conta. Ficam fora da base do cálculo, entre outros: dividendos de lucros apurados até 2025 e aprovados no prazo da lei; rendimentos de poupança, LCI, LCA, LIG, CRI e CRA; e rendimentos de FII que cumprem as condições da lei." A mesma decisão do STF mexe nesse prazo.

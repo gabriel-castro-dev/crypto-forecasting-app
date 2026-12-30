@@ -15,7 +15,11 @@ A Fase 9 quer mostrar notícias, tom dos textos e o que saiu perto de uma varia�
 5. **Job neste repositório**, em `server/app/news/`, com workflow próprio. Conversa com o resto só pelas tabelas.
 6. **O tom é informativo.** Não alimenta previsão, sinal nem ordem.
 
-7. **Assunto por regras no título** (30/12/2026), numa lista versionada, e não por IA: a mesma manchete dá sempre a mesma resposta, e dá para explicar cada escolha. O que não cai em nenhum assunto não é guardado.
+7. **Assunto por regras no título, com resgate opcional por IA** (30/12/2026). A lista versionada decide primeiro, e nada muda o que ela guardou: a mesma manchete dá sempre a mesma resposta, e dá para explicar a escolha. Só o que ela deixaria de fora pode ir ao Claude Haiku 5.5, que responde um rótulo de economia ou de mundo, ou nada. O resto não é guardado.
+   - **Medido** em 541 manchetes: a IA sozinha perdeu para as regras (80,2% contra 84,3% de assunto certo, com 23,4% de lixo contra 7,1%). A mistura fez 87,1%, com cobertura de 94,7% contra 79,5% e lixo de 13,5%.
+   - **Desligado** até se confirmar em manchetes novas, porque a mistura foi escolhida depois de ver as respostas. Critério e números no [plano da fase](../fases/2026-12-30-fase-9-sentimento.md).
+   - Sem chave, com erro, no limite de gasto ou com resposta inválida, valem só as regras, e a coleta termina bem.
+   - O que só a IA guardou nunca entra no sino, porque pode ser opinião que ela tomou por fato.
 8. **Opinião de analista tem assunto próprio**, sempre com o nome do jornal, e nunca entra no sino.
 9. **"Pode mexer com" vem de uma tabela fixa** de rótulo para classe, setor ou índice, nunca da leitura da manchete.
 
@@ -24,6 +28,7 @@ A Fase 9 quer mostrar notícias, tom dos textos e o que saiu perto de uma varia�
 - Google News RSS: maior volume, mas o feed só permite leitor pessoal.
 - X pela API oficial: pago por leitura. Por biblioteca não oficial: viola os termos e pode bloquear a conta.
 - Serper: cota gratuita de uso único.
+- IA gratuita para o assunto: o OpenCode Zen só aceita os modelos grátis dentro do OpenCode, e os termos de teste da NVIDIA proíbem produção (consultados em 30/12/2026).
 - IA gratuita como padrão: os modelos saem do ar sem aviso, o que já ocorreu com dois configurados no projeto.
 - Repositório separado: duplicaria cadastro de ativos, chave de escrita e agendamento sem isolar mais do que o workflow já isola. Reavaliar se a coleta virar contínua ou servir a outro produto.
 

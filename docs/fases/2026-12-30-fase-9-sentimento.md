@@ -262,6 +262,7 @@ Cada entrega é um PR pequeno e útil sozinho.
 - [x] **2. Notícias no app:** rotas de notícias e bloco na página do ativo.
 - [x] **3. "Por que mexeu?"**: rotas `moves` e `news-highlights` e telas.
 - [x] **Notícias por assunto**, resumo do pregão e proventos do mercado (30/12/2026, seção própria).
+- [x] **Resgate de manchetes por IA**, desligado (30/12/2026, em "Notícias por assunto"). Falta confirmar em manchetes novas para ligar.
 - [ ] **4. Sentimento:** quatro semanas de coleta, 300 rótulos, comparação e, **só se passar**, tabelas, job, rotas e tela.
 
 ## Back-end entregue (30/12/2026)
@@ -365,6 +366,37 @@ Resultado em C, sem ajuste depois de ver:
 - São poucas por assunto: um erro muda muitos pontos. Quem rotulou também escreveu as regras, e a semana é de festas. Falta uma pessoa conferir 100.
 - O rótulo fino só foi conferido por leitura, sem medida.
 - Fica de fora: notícia de guerra sem palavra conhecida, opinião escrita sem dizer de quem. O ataque a Cuba dominou a semana: a mesma história aparece por vários jornais.
+
+### IA contra as regras (30/12/2026)
+
+Pergunta: um modelo de IA escolhe melhor que a lista de palavras? O critério e os rótulos foram escritos antes das respostas. Além de A, B e C entrou o conjunto D, com 136 manchetes que nem as regras tinham visto. O rótulo fino foi marcado nos quatro. O Haiku respondeu a grupos de 40, com lista fechada e esforço baixo.
+
+Resultado em B, C e D juntos, 541 manchetes sem as de cripto:
+
+| Opção | Assunto certo | Cobertura | Lixo entre as guardadas | Rótulo fino certo |
+|---|---|---|---|---|
+| Regras | 84,3% | 79,5% | 7,1% | 63,8% |
+| Haiku 5.5 sozinho | 80,2% | 98,1% | 23,4% | 87,0% |
+| Regras e, no que elas perdem, tudo da IA | 80,8% | 99,6% | 23,8% | 89,9% |
+| **Regras e, no que elas perdem, só economia e mundo da IA** | **87,1%** | **94,7%** | **13,5%** | **89,9%** |
+
+Só em D, a mistura escolhida fez 84,6% de assunto certo contra 82,4%, cobertura de 89,5% contra 73,7% e lixo de 10,5% contra 2,3%.
+
+- **A IA sozinha perdeu.** Ela guarda quase tudo o que interessa, mas deixa passar três vezes mais lixo. A diferença de assunto certo foi de 4,1 pontos a menos, com intervalo de 95% entre 8,5 a menos e 0,2 a mais. Repetindo, deu a mesma resposta em 94,1% dos títulos, abaixo dos 95% pedidos. Nenhuma das chamadas falhou.
+- **A mistura ainda não está provada.** Ela foi escolhida depois de ver as respostas, o ganho de assunto certo foi de 2,8 pontos, com intervalo entre 0 e 5,5, e quem rotulou foi um agente Claude, o que pode favorecer o Haiku.
+- **O pedido em produção é outro:** só recebe o que as regras largam e só pode responder economia, mundo ou nada. Foi ajustado olhando o conjunto A, e **nunca foi medido**.
+- **Não testados:** os modelos grátis. O [OpenCode Zen](https://opencode.ai/docs/zen/) só os aceita dentro do OpenCode, e os [termos de teste da NVIDIA](https://assets.ngc.nvidia.com/products/api-catalog/legal/NVIDIA%20API%20Trial%20Terms%20of%20Service.pdf) proíbem produção. O DeepSeek pago também não foi testado.
+- **Custo:** o teste gastou US$ 0,02. Em produção, a estimativa é de cerca de US$ 0,20 por mês, com 440 manchetes por dia, número tirado de poucas horas de uma semana de festas.
+
+**Como funciona** (`server/app/news/rescue.py`):
+
+- Só vai ao modelo a manchete nova que as regras deixariam de fora, sem as de cripto. "Nova" é a publicada desde a última coleta boa daquela fonte, com uma hora de sobra. O que foi largado não fica gravado, e sem isso cada título seria pago várias vezes.
+- Grupos de 40, no máximo 10 chamadas por rodada, as mais recentes primeiro. O que passar do teto fica só com as regras e não volta na rodada seguinte.
+- Resposta fora da lista, com item faltando ou repetido é recusada inteira. Erro da API encerra as chamadas da rodada.
+- Só o título sai do servidor, em JSON e tratado como dado. O pior que um título malicioso consegue é uma manchete a mais em economia ou mundo.
+- O log e `ingestion_runs.details` trazem modelo, versão do pedido, conferidas, resgatadas, sem conferência, chamadas e tokens.
+
+**Para ligar:** segredo `ANTHROPIC_API_KEY` e variável `NEWS_AI_RESCUE` igual a `true` no GitHub. Antes, a mistura precisa passar em 300 manchetes novas, de 3 dias ou mais, rotuladas antes da resposta: cobertura 5 pontos acima da das regras, com intervalo acima de zero; lixo até 15%; assunto certo não pior.
 
 ### Contrato
 

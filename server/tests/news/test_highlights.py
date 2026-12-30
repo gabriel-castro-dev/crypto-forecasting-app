@@ -107,6 +107,14 @@ def test_opinion_of_analysts_never_enters():
     assert shown(*rows) == []
 
 
+def test_what_only_the_ai_model_kept_never_enters():
+    # As regras não reconhecem estes títulos: podem ser opinião que a IA tomou por fato.
+    kept = {"topic": "economy", "label": "rates"}
+    titles = ("Fulano diz que CDI cai em 2028", "CDI cai em 2028, diz Fulano")
+    rows = [row(1, titles[0]) | kept, row(2, titles[1], source="valor") | kept]
+    assert shown(*rows) == []
+
+
 def test_payout_of_a_held_company_needs_one_newspaper():
     payout = row(1, "Outra SA aprova JCP de R$ 0,10", "OUTR3") | {"topic": "payouts"}
     assert shown(payout) == [1]
@@ -118,7 +126,7 @@ def test_payout_of_a_held_company_needs_one_newspaper():
 def test_war_oil_and_inflation_need_two_newspapers():
     war = {"topic": "world", "label": "war"}
     pairs = {
-        "war": ("País A ataca porto do País B", "Ataque do País A ao porto do País B"),
+        "war": ("Rússia ataca porto da Ucrânia", "Ataque da Rússia ao porto da Ucrânia"),
         "oil": ("Petróleo sobe 8% no dia", "Petróleo sobe 8% e assusta"),
         "inflation": ("Inflação de maio fica em 0,2%", "Inflação fica em 0,2% em maio"),
     }

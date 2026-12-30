@@ -12,6 +12,7 @@ from app.market_data.models import Market, MarketDataError
 from app.news.collect import collect_news
 from app.news.matching import AssetMatcher
 from app.news.models import AssetKey, FilingType, NewsItem, NewsKind
+from app.news.rescue import HeadlineRescue
 from app.news.sources import company_names, topic_rules
 from app.repositories.news_repository import SourceState
 
@@ -85,9 +86,9 @@ class FakeRepo:
         self.cutoff = cutoff
 
 
-def _collect(repo, *sources):
+def _collect(repo, *sources, rescue=None):
     matcher = AssetMatcher([(_PETR, None)], company_names(), topic_rules())
-    return collect_news(sources, matcher, repo, _NOW)
+    return collect_news(sources, matcher, repo, _NOW, rescue)
 
 
 def _titles(repo):
@@ -168,6 +169,32 @@ def test_period_covers_what_was_missed(last_success, expected):
     assert source.since == _NOW - expected
 
 
+class SpyRescue(HeadlineRescue):
+    def __init__(self):
+        super().__init__()
+        self.titles = []
+
+    def rescue(self, items):
+        self.titles += [item.title for item in items]
+        return super().rescue(items)
+
+
+def test_only_new_headlines_the_rules_leave_out_get_a_second_look():
+    repo = FakeRepo({"valor": SourceState(_NOW - timedelta(hours=8))})
+    rescue = SpyRescue()
+    answer = [
+        _news("Dólar sobe", hours=2),
+        _news("Bitcoin sobe", hours=2),
+        _news("Petrobras muda sede", hours=2),
+        _news("Teto do Simples aumenta", hours=2),
+        _news("Vista na rodada anterior", hours=10),
+        _filing("valor", 1, _NOW - timedelta(hours=2)),
+    ]
+    report = _collect(repo, FakeSource("valor", answer), rescue=rescue)
+    assert rescue.titles == ["Teto do Simples aumenta"]
+    assert report.rescue.unchecked == 1
+
+
 def test_retention_is_90_days():
     repo = FakeRepo()
     _collect(repo, FakeSource("valor", []))
@@ -205,8 +232,28 @@ def _run_job(collected, runs):
         patch.object(jobs, "NewsRepository"),
         patch.object(jobs, "IngestionRunsRepository", return_value=runs),
         patch.object(jobs, "collect_news", **collected),
+        patch.object(jobs, "_headline_rescue"),
     ):
         return jobs.main()
+
+
+@pytest.mark.parametrize(
+    ("env", "model"),
+    [
+        ({"ANTHROPIC_API_KEY": "chave"}, None),
+        ({"NEWS_AI_RESCUE": "true"}, None),
+        ({"NEWS_AI_RESCUE": "true", "ANTHROPIC_API_KEY": ""}, None),
+        ({"NEWS_AI_RESCUE": "true", "ANTHROPIC_API_KEY": "chave"}, "claude-haiku-5-5"),
+    ],
+)
+def test_ai_only_enters_when_turned_on_and_with_a_key(env, model):
+    import jobs
+    from config import Settings
+
+    with patch.dict("os.environ", {"SUPABASE_URL": "https://x.test"} | env, clear=True):
+        settings = Settings(_env_file=None)
+        with patch.object(jobs, "get_settings", return_value=settings):
+            assert jobs._headline_rescue().report.model == model
 
 
 def test_job_records_a_partial_failure_and_succeeds():
