@@ -33,6 +33,10 @@ def create_app() -> FastAPI:
                 "description": "Ativos da B3 e de cripto no mesmo formato, com barras diárias "
                 "e proventos.",
             },
+            {
+                "name": "quotes",
+                "description": "Preço atual da B3, com cerca de 15 minutos de atraso. Nada é gravado.",
+            },
             {"name": "benchmarks", "description": "CDI e Ibovespa, para comparação."},
             {
                 "name": "news",

@@ -1,6 +1,7 @@
 """Shared FastAPI dependencies: auth, RLS-scoped Supabase client, repositories."""
 
 import logging
+from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
@@ -8,6 +9,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from supabase import Client, ClientOptions, create_client
 
 from app.auth.verifier import TokenError, UserClaims, get_verifier
+from app.market_data.http import build_http_client
+from app.market_data.providers.yahoo import YahooLiveQuotes
 from app.repositories.asset_forecasts_repository import AssetForecastsRepository
 from app.repositories.asset_summaries_repository import AssetSummariesRepository
 from app.repositories.assets_repository import AssetsRepository
@@ -30,7 +33,9 @@ from app.services.account_service import AccountService
 from app.services.asset_catalog import AssetCatalog
 from app.services.asset_forecasts import AssetForecasts
 from app.services.asset_indicators import AssetIndicators
+from app.services.current_quotes import CurrentQuotes
 from app.services.firebase_identity import FirebaseIdentityService
+from app.services.live_quotes import LiveQuotes
 from app.services.news_service import NewsService
 from app.services.orders_service import OrdersService
 from app.services.payouts_service import PayoutsService
@@ -193,6 +198,29 @@ PreferencesRepoDep = Annotated[PreferencesRepository, Depends(get_preferences_re
 FirebaseIdentityDep = Annotated[FirebaseIdentityService, Depends(get_firebase_identity)]
 
 
+@lru_cache(maxsize=1)
+def get_live_quotes() -> LiveQuotes:
+    """One cache for the whole process: quotes are the same for everyone."""
+    return LiveQuotes(YahooLiveQuotes(build_http_client(timeout=4)))
+
+
+LiveQuotesDep = Annotated[LiveQuotes, Depends(get_live_quotes)]
+
+
+def get_current_quotes(
+    credentials: _BearerDep, claims: CurrentClaimsDep, live: LiveQuotesDep
+) -> CurrentQuotes:
+    def open_database() -> tuple[AssetsRepository, Quotes]:
+        # Criar o client custa mais que toda a resposta em memória: só quando faz falta.
+        supabase = get_rls_supabase(credentials, claims)
+        return AssetsRepository(supabase=supabase), get_quotes(supabase, get_tickers_repo(supabase))
+
+    return CurrentQuotes(live, open_database)
+
+
+CurrentQuotesDep = Annotated[CurrentQuotes, Depends(get_current_quotes)]
+
+
 def get_portfolio_repo(supabase: SupabaseDep) -> PortfolioRepository:
     return PortfolioRepository(supabase=supabase)
 
@@ -207,6 +235,7 @@ def get_portfolio_service(
     forecasts: AssetForecastsDep,
     payouts: PayoutsServiceDep,
     splits: SplitsRepoDep,
+    live: LiveQuotesDep,
 ) -> PortfolioService:
     return PortfolioService(
         portfolios=portfolios,
@@ -216,6 +245,7 @@ def get_portfolio_service(
         forecasts=forecasts,
         payouts=payouts,
         splits=splits,
+        live=live,
     )
 
 
