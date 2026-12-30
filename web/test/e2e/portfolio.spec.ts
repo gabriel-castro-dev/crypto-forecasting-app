@@ -86,6 +86,22 @@ test('importar: deixar para depois não impede o resto; arquivo ruim diz o motiv
   await expect(page.getByRole('button', { name: 'Importar 34' })).toBeEnabled()
 })
 
+test('importar: linha parecida com uma ordem executada aparece logo e diz a data', async ({ page, api }) => {
+  withPortfolio(api)
+  const lines = preview.lines.map((line, i) => (i === 20 ? { ...line, symbol: 'BBAS3', possible_duplicate_of: '2020-12-28' } : line))
+  api.answers[`POST ${PORTFOLIO}/imports/preview`] = { ...preview, lines, unrecognized: 0, unrecognized_symbols: [] }
+  await signedIn(page)
+  await page.goto('/carteira/importar')
+  await pickFiles(page, [xlsx('movimentacao.xlsx')])
+  await expect(page.getByText(/Há linha parecida com uma ordem/)).toBeVisible()
+  await expect(page.getByText('Parece a ordem que você executou em 28/12/2020.').filter({ visible: true })).toHaveCount(1)
+  await expect(page.getByRole('link', { name: 'Corrigir a data dela' }).filter({ visible: true })).toHaveAttribute('href', /lancar\?market=b3&symbol=BBAS3/)
+  await expect(page.getByRole('button', { name: 'Importar 34' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Mostrar os 34' }).click()
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+  expect(violations.map(v => v.id)).toEqual([])
+})
+
 test('importação indisponível não culpa o arquivo', async ({ page, api }) => {
   api.answers['GET /portfolios'] = reply(503, { detail: 'Carteira ainda não disponível.' })
   await signedIn(page)

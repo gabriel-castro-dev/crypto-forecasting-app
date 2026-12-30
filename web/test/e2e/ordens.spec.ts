@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page, Route } from '@playwright/test'
 import type { OrderIn } from '../../app/types/orders'
-import { expect, signedIn, test } from './fixtures'
+import { expect, reply, signedIn, test } from './fixtures'
 import { withMarketData } from './market-data'
 import { NOW, notReady, ORDERS, serveOrders } from './orders-data'
 import { PORTFOLIO, summary as portfolioSummary, withPortfolio } from './portfolio-data'
@@ -149,6 +149,33 @@ test('do Início: ordem pendente, "Já executei" e a carteira atualizada', async
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Início' }).click()
   await expect(page.getByText('R$ 98.765,43')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Você já executou esta ordem?' })).toHaveCount(0)
+})
+
+test('já executei: negócio igual ao da B3 vira pergunta, e as duas respostas funcionam', async ({ page, api }) => {
+  withPortfolio(api)
+  const id = ORDERS[0]!.id
+  const sent: Record<string, unknown>[] = []
+  function serveWithDoubt() {
+    serveOrders(api)
+    const save = api.answers[`POST /orders/${id}/executed`] as (route: Route) => unknown
+    api.answers[`POST /orders/${id}/executed`] = async (route: Route) => {
+      const body = route.request().postDataJSON()
+      sent.push(body)
+      if (body.date === '2026-12-29' || body.is_another_trade) return save(route)
+      await reply(409, { detail: 'Você já importou.', code: 'possible_duplicate', trade_date: '2026-12-29' })(route)
+    }
+  }
+  for (const [answer, expected] of [['Sim, é o mesmo', { date: '2026-12-29' }], ['Foi outro negócio', { date: '2026-12-30', is_another_trade: true }]] as const) {
+    serveWithDoubt()
+    await page.goto(`/ordens/${id}/executada`)
+    await page.getByRole('button', { name: 'Atualizar carteira' }).click()
+    await expect(page.getByRole('heading', { name: 'É o mesmo negócio de 29/12?' })).toBeVisible()
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+    expect(violations.map(v => v.id)).toEqual([])
+    await page.getByRole('button', { name: answer }).click()
+    await expect(page.getByText('Carteira atualizada')).toBeVisible()
+    expect(sent.at(-1)).toMatchObject(expected)
+  }
 })
 
 test('sem resposta ao confirmar: trava o formulário e repete a mesma chave', async ({ page, api }) => {

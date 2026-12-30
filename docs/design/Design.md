@@ -537,6 +537,8 @@ Português do Brasil, frase curta, "você". Botão começa com verbo e diz o res
 | Abrindo com cópia | Valores de 28/12, vistos ontem às 09:12. Atualizando… |
 | Provento sem imposto calculado | R$ 18,40 antes do imposto |
 | Diferença com a B3 | ITUB4: calculamos 180, a B3 informa 200. Pode faltar uma compra antiga, uma bonificação ou uma transferência entre corretoras. |
+| Execução parecida com a da B3 | É o mesmo negócio de 29/12? Você já importou da B3 uma compra igual de WEGE3. Se for o mesmo, ele não entra de novo. Sim, é o mesmo · Foi outro negócio |
+| Linha da importação parecida com ordem executada | Parece a ordem que você executou em 28/12. Corrigir a data dela |
 | Ativo não reconhecido | Não reconhecemos o código ELET3. Se deixar para depois, importamos o resto e perguntamos de novo no Início. |
 | Desdobramento não lançado | MGLU3 teve um desdobramento em 10/12 que não está na sua carteira. O valor pode estar errado até você importar o arquivo da B3 de novo ou lançar o ajuste. |
 | Data atrasada | Preços parados em 23/12, 2 pregões atrás. O valor pode ter mudado. |

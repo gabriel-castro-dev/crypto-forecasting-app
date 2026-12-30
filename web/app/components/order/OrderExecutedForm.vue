@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { OrderDetail } from '~/types/orders'
 import { messageOf, unwrapApiError } from '~/utils/api-errors'
-import { dayOf } from '~/utils/br-format'
-import { executedFrom, executedSchema, toExecuted } from '~/utils/executed-form'
+import { dayOf, formatDay } from '~/utils/br-format'
+import { executedFrom, executedSchema, possibleDuplicate, toExecuted } from '~/utils/executed-form'
 import { orderNoun } from '~/utils/orders'
 
 /** Como a ordem foi executada na corretora. Só daqui a carteira real muda. */
@@ -22,16 +22,30 @@ const problem = ref<{ title: string, text: string } | null>(null)
 
 const { busy, problem: refused, notExecuted } = useOrderActions(() => navigateTo('/ordens?tipo=corretora'))
 
-async function save() {
+/** Data do negócio igual que a B3 já trouxe: só a pessoa sabe se é o mesmo. */
+const similar = ref<string | null>(null)
+const question = useTemplateRef<HTMLElement>('question')
+function sameTrade() {
+  state.date = similar.value!
+  void save()
+}
+
+async function save(isAnotherTrade = false) {
   if (saving.value) return
   saving.value = true
   problem.value = null
   try {
     // A tela da ordem usa a mesma chave: sem isto, abriria com o estado de antes.
-    cached.value = await api.post('/api/v1/orders/{order_id}/executed', { params: { path: { order_id: props.order.id } }, body: toExecuted(state) })
+    cached.value = await api.post('/api/v1/orders/{order_id}/executed', { params: { path: { order_id: props.order.id } }, body: { ...toExecuted(state), ...(isAnotherTrade ? { is_another_trade: true } : {}) } })
     await portfolioChanged()
     await navigateTo(`/ordens/${props.order.id}?feito=1`, { replace: true })
   } catch (error) {
+    similar.value = possibleDuplicate(error)
+    if (similar.value) {
+      await nextTick()
+      question.value?.focus()
+      return
+    }
     const kind = unwrapApiError(error)?.kind
     problem.value = kind === 'network' || kind === 'server'
       ? { title: 'Não sabemos se foi salvo', text: 'Toque de novo em Atualizar carteira, sem mudar os dados. A mesma ordem nunca é lançada duas vezes.' }
@@ -50,8 +64,8 @@ async function save() {
     class="grid max-w-[560px] grid-cols-[minmax(0,1fr)] gap-5"
     novalidate
     :validate-on="[]"
-    @input="clearFieldError(form, $event)"
-    @submit="save"
+    @input="similar = null; clearFieldError(form, $event)"
+    @submit="save()"
     @error="focusFirstError"
   >
     <p class="text-toned">
@@ -148,7 +162,38 @@ async function save() {
       </p>
     </div>
 
-    <div class="flex flex-wrap gap-3 max-md:*:flex-auto">
+    <div
+      v-if="similar"
+      ref="question"
+      role="alert"
+      tabindex="-1"
+      class="outline-none"
+    >
+      <AppNotice
+        kind="next"
+        icon="i-lucide-circle-question-mark"
+        :title="`É o mesmo negócio de ${formatDay(similar)}?`"
+      >
+        Você já importou da B3 {{ props.order.side === 'buy' ? 'uma compra igual' : 'uma venda igual' }} de <span translate="no">{{ props.order.symbol }}</span>. Se for o mesmo, ele não entra de novo.
+        <template #actions>
+          <UButton
+            :loading="saving"
+            label="Sim, é o mesmo"
+            @click="sameTrade"
+          />
+          <UButton
+            variant="ghost"
+            :disabled="saving"
+            label="Foi outro negócio"
+            @click="save(true)"
+          />
+        </template>
+      </AppNotice>
+    </div>
+    <div
+      v-else
+      class="flex flex-wrap gap-3 max-md:*:flex-auto"
+    >
       <UButton
         type="submit"
         :loading="saving"

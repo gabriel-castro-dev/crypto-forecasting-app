@@ -32,6 +32,7 @@ const asking = computed(() => waiting.value.filter(item => !postponed.value.incl
 const left = computed(() => waiting.value.filter(item => postponed.value.includes(item.source_symbol)))
 const rejected = computed(() => preview.value?.files.flatMap(file => (file.rejected ?? []).map(row => ({ ...row, file: file.file_name }))) ?? [])
 const ignored = computed(() => preview.value?.files.reduce((sum, file) => sum + (file.ignored ?? 0), 0) ?? 0)
+const similar = computed(() => preview.value?.lines.some(line => line.possible_duplicate_of) ?? false)
 const action = computed(() => (preview.value ? importAction(preview.value) : 'nothing'))
 const actionLabel = computed(() => ({
   import: `Importar ${preview.value?.new}`,
@@ -236,6 +237,12 @@ function restart() {
               {{ preview.existing === 1 ? '1 já estava na carteira e não será repetido' : `${preview.existing} já estavam na carteira e não serão repetidos` }}
             </p>
           </div>
+          <p
+            v-if="similar"
+            class="mb-3 max-w-[65ch] text-toned"
+          >
+            Há linha parecida com uma ordem que você já marcou como executada. Se for o mesmo negócio, corrija a data da ordem antes de importar, para ele não entrar duas vezes. Se for outro, pode importar.
+          </p>
           <ImportLines
             v-if="preview.new"
             :lines="preview.lines"

@@ -1,5 +1,6 @@
 import * as z from 'zod'
 import type { Order } from '~/types/orders'
+import { unwrapApiError } from './api-errors'
 import { dayOf } from './br-format'
 import { parseBrNumber, toInputNumber } from './br-number'
 
@@ -46,4 +47,10 @@ export function toExecuted(state: ExecutedState) {
     // Sem taxas, o servidor estima.
     ...(costs === null ? {} : { costs: Number(costs.toFixed(2)) }),
   }
+}
+
+/** A data do negócio igual que a B3 já trouxe, quando a recusa é essa dúvida. */
+export function possibleDuplicate(error: unknown): string | null {
+  const body = unwrapApiError(error)?.details as { code?: string | null, trade_date?: string | null } | undefined
+  return body?.code === 'possible_duplicate' ? body.trade_date ?? null : null
 }

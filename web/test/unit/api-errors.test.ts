@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, describeError, isApiError, messageOf, networkError, normalizeApiError, unwrapApiError } from '../../app/utils/api-errors'
+import { possibleDuplicate } from '../../app/utils/executed-form'
 
 describe('normalizeApiError', () => {
   it('401 → unauthorized with generic message (string detail)', () => {
@@ -29,6 +30,13 @@ describe('normalizeApiError', () => {
     expect(err.kind).toBe('client')
     expect(err.message).toBe('Not Found')
     expect(describeError(err)).toBe('HTTP 404')
+  })
+  it('recusa com code chega inteira à tela', () => {
+    const body = { detail: 'Você já importou.', code: 'possible_duplicate', trade_date: '2026-12-29' }
+    expect(normalizeApiError(409, body)).toMatchObject({ kind: 'client', message: 'Você já importou.', details: body })
+    expect(possibleDuplicate(normalizeApiError(409, body))).toBe('2026-12-29')
+    expect(possibleDuplicate(normalizeApiError(409, { detail: 'Outra recusa.' }))).toBeNull()
+    expect(possibleDuplicate(networkError())).toBeNull()
   })
 })
 
