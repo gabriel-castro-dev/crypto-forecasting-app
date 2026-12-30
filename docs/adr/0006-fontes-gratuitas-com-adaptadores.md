@@ -23,6 +23,8 @@ O projeto não gera receita, então custo recorrente precisa ficar perto de zero
 - A API do produto nunca consulta a fonte externa durante uma requisição do usuário; lê só o que os jobs gravaram.
 - Nenhum dado de mercado entra no repositório git.
 
+**Atualização de 30/12/2026:** o JSON da B3 virou a referência dos proventos, e não só a confirmação: é a única fonte com o tipo e já traz as retificações. CVM e FNET continuam necessários porque avisam antes. Como as três se juntam está no plano da fase 1.
+
 ## Alternativas descartadas
 
 - brapi Pro (R$ 139,99/mês): resolve quase tudo, mas o custo não se justifica agora. O plano grátis (1.000 consultas/mês, 3 meses de histórico) não cobre o histórico.

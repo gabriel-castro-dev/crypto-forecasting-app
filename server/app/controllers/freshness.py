@@ -1,12 +1,15 @@
 """Read endpoint telling how recent each data source is."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import NamedTuple
 
 from fastapi import APIRouter, Depends
+from postgrest.exceptions import APIError
 from pydantic import TypeAdapter
 
-from app.controllers.deps import FreshnessRepoDep, get_claims
+from app.controllers.deps import FreshnessRepoDep, MarketSessionsRepoDep, get_claims
+from app.market_data.models import Market
+from app.repositories.errors import is_missing_table
 from app.schemas.freshness import SourceFreshnessOut
 
 router = APIRouter(
@@ -32,21 +35,59 @@ _SOURCES = (
     _Source("forecasts", "predictions", "run_at", 26),
 )
 
+# A coleta da B3 roda na manhã seguinte ao pregão, com a segunda tentativa às 13h30 UTC.
+_B3_SOURCE = "b3_daily_bars"
+_B3_STALE_AFTER_HOURS = 20
+
 _datetime = TypeAdapter(datetime)
 
 
 @router.get("")
-def list_freshness(repo: FreshnessRepoDep) -> list[SourceFreshnessOut]:
+def list_freshness(
+    repo: FreshnessRepoDep, sessions: MarketSessionsRepoDep
+) -> list[SourceFreshnessOut]:
     """Data do último dado de cada fonte e se ela está atrasada.
 
     `stale` indica coleta parada ou atrasada; os dados antigos continuam
-    disponíveis nas demais rotas.
+    disponíveis nas demais rotas. Na B3 a idade conta desde o fechamento do primeiro
+    pregão que falta, então fim de semana e feriado não contam como atraso.
     """
     now = _now()
-    return [
+    described = [
         _describe(source, repo.last_timestamp(source.table, source.column), now)
         for source in _SOURCES
     ]
+    b3 = _describe_b3(repo, sessions, now)
+    return described + [b3] if b3 else described
+
+
+def _describe_b3(
+    repo: FreshnessRepoDep, sessions: MarketSessionsRepoDep, now: datetime
+) -> SourceFreshnessOut | None:
+    """``None`` while the calendar is not in the database: the other sources still answer."""
+    b3 = {"source": _B3_SOURCE, "stale_after_hours": _B3_STALE_AFTER_HOURS}
+    try:
+        last_bar = repo.last_timestamp("daily_bars", "trade_date")
+        if last_bar is None:
+            return SourceFreshnessOut(**b3, status="empty")
+        closed = sessions.closed_since(Market.B3, date.fromisoformat(last_bar), now)
+    except APIError as error:
+        if is_missing_table(error):
+            return None
+        raise
+    if not closed:
+        return None
+    last, *missing = closed
+    overdue_limit = now - timedelta(hours=_B3_STALE_AFTER_HOURS)
+    overdue = [s for s in missing if _datetime.validate_python(s["closes_at"]) <= overdue_limit]
+    return SourceFreshnessOut(
+        **b3,
+        last_data_at=last["closes_at"],
+        status="stale" if overdue else "fresh",
+        last_session=last["session_date"],
+        expected_session=(overdue or [last])[-1]["session_date"],
+        sessions_behind=len(overdue),
+    )
 
 
 def _describe(source: _Source, raw: str | None, now: datetime) -> SourceFreshnessOut:
