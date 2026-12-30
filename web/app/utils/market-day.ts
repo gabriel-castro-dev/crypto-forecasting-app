@@ -3,6 +3,7 @@
  * frases são fixas. "Hoje" é o dia que a API informa, e não o do aparelho.
  */
 import type { MarketSession, NewsItem, SessionNumbers } from '~/types/news'
+import { assetName } from './asset-name'
 import { dayOf, formatNearDay, formatTime, relativeDay } from './br-format'
 import { formatNumber, formatPercent } from './format'
 import { dayPull } from './home'
@@ -161,13 +162,15 @@ export function heaviestOfMine(day: PortfolioDay | null | undefined) {
     .slice(0, MINE)
 }
 
+const named = (asset: { symbol: string, name: string }) => assetName(asset.symbol, asset.name) ?? asset.symbol
+
 /** A nota embaixo da linha. */
 export function dayLineNote(numbers: SessionNumbers): string {
   const [up] = numbers.gainers
   const [down] = numbers.losers
   const both = up && down
-    ? `${up.name} teve a maior alta e ${down.name}, a maior queda.`
-    : up ? `${up.name} teve a maior alta.` : down ? `${down.name} teve a maior queda.` : ''
+    ? `${named(up)} teve a maior alta e ${named(down)}, a maior queda.`
+    : up ? `${named(up)} teve a maior alta.` : down ? `${named(down)} teve a maior queda.` : ''
   const mine = numbers.portfolio?.items.length ?? 0
   return [
     both && `Entre as ações mais negociadas, ${both}`,
