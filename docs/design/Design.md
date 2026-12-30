@@ -130,9 +130,9 @@ Arquivos em [`brand/`](brand/). Na barra lateral e na inferior, só o símbolo d
 
 | Esconde | Continua visível |
 |---|---|
-| total e variação em reais; quantidade, valor, preço médio e resultado de cada papel; proventos da pessoa; valores dentro de frases; ordens, carteira simulada, vendas e prejuízo; barras e linhas em reais, trocadas por uma frase | porcentagens; preço de mercado; provento por ação ou cota; o que a pessoa acabou de digitar |
+| total e variação em reais; quantidade, valor, preço médio e resultado de cada papel; proventos da pessoa; valores dentro de frases; ordens, carteira simulada, vendas e prejuízo; os números do eixo | porcentagens; preço de mercado; provento por ação ou cota; o que a pessoa acabou de digitar |
 
-No resumo da ordem, o botão principal vira **Mostrar valores**: ninguém confirma sem ver o total.
+Os gráficos continuam: as barras do mês passam a porcentagem, e "Para onde pode ir" fica sem eixo e só com porcentagens. No resumo da ordem, o botão principal vira **Mostrar valores**: ninguém confirma sem ver o total.
 
 ## 5. Gráficos
 
@@ -240,6 +240,7 @@ Abas: **O que tenho** · Desempenho · Proventos · Risco · Vendas e imposto. C
 - O título da coluna do dia é a data do pregão ("29/12"), ou "Hoje" com preço do dia. Renda fixa e fundo ficam em branco nela.
 - O peso é sobre o total de tudo, não só da bolsa.
 - **Segunda linha do papel:** renda fixa, "Banco Serrano, vence 14/06/2027"; fundo, "3.812,407 cotas × 1,7483 em 29/12"; bolsa, "Itaú Unibanco, 200 × 38,42".
+- **Taxa calculada** aparece na ficha do papel ("94% do CDI, calculada pelo app"), com "Corrigir a taxa". Na lista, não.
 - **Sem taxa** (`basis: cost`): vale o aplicado, com "valor aplicado" embaixo, e "Informar taxa" no lugar do resultado.
 - **Fundo sem história completa:** resultado "Sem dado", com ajuda.
 - **Adicionar:** "Enviar arquivos", "Lançar compra ou venda" e "Lançar renda fixa ou fundo".
@@ -253,7 +254,7 @@ Abas: **O que tenho** · Desempenho · Proventos · Risco · Vendas e imposto. C
 | Ativo `/ativo/{market}/{symbol}` | [computador](mockups/v5/final/ativo.png) · [celular](mockups/v5/final/ativo-celular.png) | mesma estrutura da v4. Celular: preço e ações, Por que mexeu?, Faixa provável, Na sua carteira, gráfico, Sinais, Notícias, Proventos. "Na sua carteira" só para quem tem |
 | Ordens `/ordens` | [computador](mockups/v5/final/ordens.png) · [celular](mockups/v5/final/ordens-celular.png) | abas "Para a corretora" e "Simulação" |
 | Nova ordem `/ordens/nova` | [computador](mockups/v5/final/ordem-nova.png) · [celular](mockups/v5/final/ordem-nova-celular.png) | um formulário para simular e preparar; trocar mantém os dados; o resumo é a confirmação |
-| Enviar arquivos `/carteira/importar` | [computador](mockups/v5/final/importar.png) · [celular](mockups/v5/final/importar-celular.png) | Excel da B3 e PDF do Inter juntos. Escolher já envia |
+| Enviar arquivos `/carteira/importar` | [computador](mockups/v5/final/importar.png) · [celular](mockups/v5/final/importar-celular.png) | três cartões, um por arquivo, com o caminho para baixar. [Com parte enviada](mockups/v5/final/importar-enviados.png), o cartão troca o caminho pelo nome do arquivo e o selo "Enviado" |
 | Conferir envio | [computador](mockups/v5/final/importar-conferir.png) · [celular](mockups/v5/final/importar-conferir-celular.png) | tudo em uma tela: o que entra, por classe; perguntas; o que ficou de fora |
 | Informar taxa | [computador](mockups/v5/final/informar-taxa.png) · [celular](mockups/v5/final/informar-taxa-celular.png) | vários papéis de uma vez; "Não sei" é resposta válida |
 | Entrar e criar conta | [entrar](mockups/v5/final/entrar.png) · [celular](mockups/v5/final/entrar-celular.png) · [criar conta](mockups/v5/final/criar-conta.png) · [celular](mockups/v5/final/criar-conta-celular.png) | nunca confirmar se um e-mail existe |
@@ -261,10 +262,17 @@ Abas: **O que tenho** · Desempenho · Proventos · Risco · Vendas e imposto. C
 
 ### Enviar e conferir arquivos
 
-- Aceita `.xlsx` de Movimentação e Posição da B3 (até 5 MB) e `.pdf` do extrato de fundos do Inter (até 2 MB), vários de uma vez. O tipo é detectado.
-- "A B3 não mostra fundos" explica por que são dois arquivos.
+Recomendar sempre **todos juntos**: um completa o outro. Falta algum: a pessoa segue assim mesmo.
+
+| Arquivo | O que traz | Caminho, conferido com a pessoa em 30/12/2026 |
+|---|---|---|
+| **Movimentação**, B3, `.xlsx` | a história: compras, vendas, proventos | Área do Investidor → Extratos → Movimentação → Filtrar o maior período → Excel |
+| **Posição**, B3, `.xlsx` | valor e vencimento da renda fixa | Área do Investidor → Minha carteira → Visão geral → **Ir para posição**, no fim da página → Excel |
+| **Extrato de fundos**, banco, `.pdf` | os fundos, que a B3 não mostra | extrato de movimentação de fundos do banco, em PDF. Por enquanto, só o do Inter |
+
+- Até 5 MB por planilha e 2 MB por PDF. O tipo é detectado. Escolher já lê; nada é salvo antes de "Conferir".
 - **Qual destes é o seu fundo?** Nome do extrato, até cinco opções com CNPJ e tipo, e "Nenhum destes". Sem resposta, o fundo entra com o valor do extrato e a pergunta volta em Para ver agora.
-- **Taxa de CDB, LCI, LCA e LIG:** o arquivo da B3 não traz. A pessoa pode informar ali ou depois. Nunca impede o envio.
+- **Taxa da renda fixa:** a B3 não informa. Com Movimentação e Posição, o app costuma deduzir e mostra **"calculada"**, com "Corrigir" ao lado. A corrigida vale sempre mais que a calculada. "Informar taxa" aparece só quando não deu para calcular, e nunca impede o envio.
 - Uma pendência não trava o resto. Linha recusada aparece com o motivo. Planilha e PDF enviados juntos desfazem juntos.
 - **Informar taxa:** como rende (% do CDI, CDI +, prefixado, IPCA +, Selic +) e o número. Em % do CDI, menos de 20 é recusado: "110 quer dizer 110% do CDI".
 
@@ -333,10 +341,10 @@ Cada bloco carrega e falha sozinho. Falha em Proventos não derruba o total.
 | Carregando, até 5 s | blocos cinza com o formato final, sem brilho passando; nada nos primeiros 300 ms | [Início](mockups/v5/final/inicio-carregando.png) · [Carteira](mockups/v5/final/carteira-carregando.png) |
 | Abrindo com cópia | a tela com os últimos valores e "Valores de 28/12, vistos ontem às 09:12. Atualizando…" | |
 | Servidor acordando, sem cópia há 5 s | "Ligando o servidor", barra de 0 a 60 s; abre sozinho | |
-| Erro: 75 s, sem rede ou 5xx | o que falhou, que os dados estão salvos e "Tentar de novo" | [Início](mockups/v5/final/inicio-erro.png) · [Carteira](mockups/v5/final/carteira-erro.png) |
-| Uma parte indisponível (503) | faixa junto do total: "Fundos ainda não estão disponíveis. O total não conta com eles." O bloco da classe fica cinza | |
-| Papel sem preço | o papel aparece com o aplicado e "Sem preço ainda"; o total diz o que ficou fora | [Início](mockups/v5/final/inicio-sem-preco.png) · [Carteira](mockups/v5/final/carteira-sem-preco.png) |
-| Valores ocultos | `R$ ••••`; gráficos em reais viram frase com porcentagem | [Início](mockups/v5/final/inicio-oculto.png) · [Carteira](mockups/v5/final/carteira-oculto.png) |
+| Erro: 75 s, sem rede ou 5xx | o que falhou, que os dados estão salvos e "Tentar de novo" | [tela inteira](mockups/v5/final/inicio-erro.png) |
+| Uma parte falhou | o resto continua. Faixa junto do total: "O total não conta com os seus fundos, que não carregaram agora." O bloco da classe fica cinza, com "Tentar de novo" ao lado. Com 503: "Fundos ainda não estão disponíveis", sem o botão | [Carteira](mockups/v5/final/carteira-erro.png) |
+| Papel sem preço | o papel aparece com o aplicado e "Sem preço", "fora do total"; uma faixa diz quanto ficou de fora | [Início](mockups/v5/final/inicio-sem-preco.png) · [Carteira](mockups/v5/final/carteira-sem-preco.png) |
+| Valores ocultos | `R$ ••••`; gráficos em porcentagem | [Início](mockups/v5/final/inicio-oculto.png) · [Carteira](mockups/v5/final/carteira-oculto.png) |
 | Dado atrasado | faixa de atenção: "Preços parados em 23/12, 2 pregões atrás. O valor pode ter mudado." | |
 | Sem previsão do ativo | "A faixa deste ativo ainda não foi calculada." | |
 | Vazio | o que é, por que está vazio e uma ação | |
@@ -388,7 +396,7 @@ Nunca "ao vivo" nem "tempo real". Horário de Brasília, sem escrever o fuso. "H
 | Situação | Texto |
 |---|---|
 | Papel sem taxa | Conta pelo valor aplicado até você informar a taxa. |
-| Papel sem preço | BOVA11 ainda não tem preço. Os R$ 3.183,20 que você aplicou estão fora do total. |
+| Papel sem preço | BOVA11 ainda não tem preço. Os R$ 2.635,60 que você aplicou estão fora do total. |
 | Fundo sem projeção | Os fundos não têm projeção e entram com o valor de hoje. |
 | Ativo não reconhecido | Não reconhecemos o código ELET3. Se deixar para depois, importamos o resto e perguntamos de novo no Início. |
 | Diferença com a B3 | ITUB4: calculamos 180, a B3 informa 200. Pode faltar uma compra antiga, uma bonificação ou uma transferência entre corretoras. |
@@ -426,7 +434,7 @@ Alvo: WCAG 2.2 AA.
 - **Leitor de tela:** "alta de 1,12%"; "valor oculto"; o gráfico tem frase com começo, hoje e faixa; códigos com `translate="no"`.
 - `role="status"` para carregando e salvo; `role="alert"` só para erro. Erro de campo ligado por `aria-describedby`, com foco no primeiro.
 
-**Não testado:** leitor de tela, zoom de 200% e pessoas reais.
+**Verificado nos protótipos em 30/12/2026:** axe-core, regras A e AA, nas 58 telas e nos dois temas, sem falhas. **Não testado:** leitor de tela, zoom de 200% e pessoas reais.
 
 ## 12. Dados
 
@@ -436,13 +444,14 @@ Contratos: [patrimônio e avisos](../fases/2026-12-30-patrimonio-e-avisos.md), r
 |---|---|
 | Início | `/wealth`, `/summary`, `/income`, `/fixed-income`, `/notifications`, `/orders`, `/quotes` só fora do site público |
 | Carteira | `/wealth` (blocos), `/summary` (bolsa), `/fixed-income`, `/funds` (linhas) |
-| Abas | `/performance`, `/income`, `/risk`, `/sales-tax` |
+| Abas | `/performance`, `/income`, `/risk`, `/sales-tax`. Desempenho e Risco medem só a bolsa: enquanto for assim, o título diz "Sua bolsa em 2026" e "Risco da sua bolsa" |
 | Enviar | `/imports/preview`, `/imports`, resposta do fundo, correção do papel |
 
 O site calcula: peso no total, `rendeu = result + income`, "o que você colocou" mês a mês (aplicado de hoje menos os aportes posteriores) e a porcentagem do dia sobre o total.
 
 | Falta na API | Sem isso |
 |---|---|
+| Se a taxa é calculada ou informada, em cada papel | não dizer "calculada" |
 | `asset_class`, `symbol` e data do evento em `/notifications` | quadradinho neutro com o tipo |
 | Rendimento dos mesmos depósitos a 100% do CDI, em reais | a frase do CDI some |
 | Valor estimado no vencimento | mostrar o valor atual, com a data |
