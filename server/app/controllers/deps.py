@@ -23,6 +23,7 @@ from app.repositories.news_repository import NewsRepository
 from app.repositories.orders_repository import OrdersRepository
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.repositories.preferences_repository import PreferencesRepository
+from app.repositories.splits_repository import SplitsRepository
 from app.repositories.symbols_repository import SymbolsRepository
 from app.repositories.tickers_repository import TickersRepository
 from app.services.account_service import AccountService
@@ -124,6 +125,10 @@ def get_asset_catalog(supabase: SupabaseDep) -> AssetCatalog:
     )
 
 
+def get_splits_repo(supabase: SupabaseDep) -> SplitsRepository:
+    return SplitsRepository(supabase=supabase)
+
+
 def get_payouts_service(supabase: SupabaseDep) -> PayoutsService:
     return PayoutsService(CorporateEventsRepository(supabase=supabase))
 
@@ -178,6 +183,7 @@ ForecastRepoDep = Annotated[ForecastRepository, Depends(get_forecast_repo)]
 FreshnessRepoDep = Annotated[FreshnessRepository, Depends(get_freshness_repo)]
 MarketSessionsRepoDep = Annotated[MarketSessionsRepository, Depends(get_market_sessions_repo)]
 PayoutsServiceDep = Annotated[PayoutsService, Depends(get_payouts_service)]
+SplitsRepoDep = Annotated[SplitsRepository, Depends(get_splits_repo)]
 AssetForecastsDep = Annotated[AssetForecasts, Depends(get_asset_forecasts)]
 AssetIndicatorsDep = Annotated[AssetIndicators, Depends(get_asset_indicators)]
 AssetSummariesRepoDep = Annotated[AssetSummariesRepository, Depends(get_asset_summaries_repo)]

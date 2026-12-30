@@ -202,10 +202,11 @@ class AssetEndpointTests(ApiTestBase):
             "source_ref": None,
         }
 
-    def _events(self, *rows, query="", bars=(_BAR,), asset_class="stock"):
+    def _events(self, *rows, query="", bars=(_BAR,), asset_class="stock", splits=()):
         client = self._client(
             assets=[_ASSET | {"asset_class": asset_class}],
             corporate_events=list(rows),
+            asset_splits=[{"asset_id": 1, "kind": "split"} | split for split in splits],
             daily_bars=list(bars),
         )
         with patch("app.services.payouts_service._today", return_value=date(2026, 12, 30)):
@@ -251,6 +252,22 @@ class AssetEndpointTests(ApiTestBase):
         self.assertEqual((body["gross_per_unit_12m"], body["yield_12m_pct"]), (0.3, 3.0))
         self.assertEqual(len(body["events"]), 1)
         self.assertIsNone(self._events(*rows, bars=[])["yield_12m_pct"])
+
+    def test_summary_uses_the_units_of_the_last_price(self):
+        """R$ 1,60 por cota antes de cada uma virar oito são R$ 0,20 por cota de hoje."""
+        rows = [
+            self._payout("2026-06-01", "1.60") | {"record_date": "2026-01-21"},
+            self._payout("2026-06-01", "0.10") | {"record_date": "2026-01-22"},
+        ]
+        splits = [
+            {"ex_date": "2026-01-22", "ratio": "8.000000000000"},
+            # Só muda a quantidade depois do último preço coletado.
+            {"ex_date": "2026-12-30", "ratio": "2.000000000000"},
+        ]
+        bar = _BAR | {"close": 10.0, "trade_date": "2026-12-29"}
+        body = self._events(*rows, bars=[bar], splits=splits)
+        self.assertEqual((body["gross_per_unit_12m"], body["yield_12m_pct"]), (0.3, 3.0))
+        self.assertEqual(body["events"][0]["gross_per_unit"], 1.6)  # como foi anunciado
 
     def test_many_assets_in_one_reading(self):
         repo = MagicMock()

@@ -3,7 +3,9 @@
 from collections.abc import Collection
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
+from math import prod
 
+from app.market_data.models import AnnouncedSplit
 from app.repositories.corporate_events_repository import CorporateEventsRepository
 from app.services.payout_tax import net_amount, payout_kind
 
@@ -30,12 +32,24 @@ class PayoutsService:
         return payouts
 
 
-def paid_last_12_months(payouts: list[dict]) -> Decimal:
-    """Gross sum per share or quota of what was paid in the last twelve months."""
-    start = _today() - _YEAR
+def paid_last_12_months(
+    payouts: list[dict], splits: Collection[AnnouncedSplit] = (), day: date | None = None
+) -> Decimal:
+    """Gross sum per share or quota of what was paid in the last twelve months.
+
+    What was declared before a split is converted to the units of ``day`` (today, by
+    default), so that the sum can be divided by the price of that day.
+    """
+    today = _today()
+    start, day = today - _YEAR, day or today
+
+    def units_since(record_date: date) -> Decimal:
+        ratios = (split.ratio for split in splits if record_date < split.ex_date <= day)
+        return prod(ratios, start=Decimal(1))
+
     return sum(
         (
-            payout["gross_per_unit"]
+            payout["gross_per_unit"] / units_since(payout["record_date"])
             for payout in payouts
             if payout["status"] == "paid" and payout["payment_date"] > start
         ),

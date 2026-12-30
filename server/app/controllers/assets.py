@@ -12,6 +12,7 @@ from app.controllers.deps import (
     AssetSummariesRepoDep,
     NewsServiceDep,
     PayoutsServiceDep,
+    SplitsRepoDep,
     get_claims,
 )
 from app.controllers.news import NewsCursor, NewsLimit
@@ -134,6 +135,7 @@ def list_events(
     symbol: _Symbol,
     catalog: AssetCatalogDep,
     payouts: PayoutsServiceDep,
+    splits: SplitsRepoDep,
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ) -> AssetEventsOut:
     """Proventos anunciados e pagos, da data-com mais recente para a mais antiga.
@@ -144,8 +146,10 @@ def list_events(
     if market is not Market.B3:
         return AssetEventsOut(gross_per_unit_12m=0, events=[])
     events = payouts.list_for([asset])[asset["id"]]
-    paid = float(paid_last_12_months(events))
     latest = catalog.bars(asset, limit=1)
+    price_date = date.fromisoformat(str(latest[0]["trade_date"])) if latest else None
+    asset_splits = splits.list_for([asset["id"]]).get(asset["id"], [])
+    paid = float(paid_last_12_months(events, asset_splits, price_date))
     return AssetEventsOut(
         gross_per_unit_12m=paid,
         yield_12m_pct=round(100 * paid / latest[0]["close"], 2) if latest else None,
