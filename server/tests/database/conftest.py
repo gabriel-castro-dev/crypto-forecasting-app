@@ -30,6 +30,7 @@ _NEEDED = (
     "portfolios",
     "_news",
     "orders",
+    "_funds",
 )
 
 
