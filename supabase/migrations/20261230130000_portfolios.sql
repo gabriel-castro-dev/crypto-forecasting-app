@@ -22,9 +22,9 @@ create table public.import_batches (
     reports       text[] not null check (reports <@ array['movements', 'position']),
     accepted      integer not null check (accepted >= 0),
     rejected      integer not null check (rejected >= 0),
-    -- Período coberto pela Movimentação e data da Posição, quando houver.
-    period_start  date,
-    period_end    date check (period_end >= period_start),
+    -- Períodos cobertos pela Movimentação, [["início", "fim"], ...], e data da Posição.
+    periods       jsonb not null default '[]'
+        check (jsonb_typeof(periods) = 'array' and pg_column_size(periods) < 1000),
     snapshot_date date,
     created_at    timestamptz not null default now(),
     unique (id, portfolio_id, user_id),
@@ -111,7 +111,7 @@ revoke all on public.portfolios, public.import_batches, public.portfolio_transac
 
 grant select, delete, insert (name, kind), update (name) on public.portfolios to authenticated;
 grant select, delete,
-    insert (portfolio_id, reports, accepted, rejected, period_start, period_end, snapshot_date)
+    insert (portfolio_id, reports, accepted, rejected, periods, snapshot_date)
     on public.import_batches to authenticated;
 grant select, delete,
     insert (portfolio_id, asset_id, source_symbol, kind, trade_date, quantity, price, costs,
@@ -164,12 +164,10 @@ begin
     perform pg_advisory_xact_lock(hashtextextended(p_portfolio_id::text, 0));
 
     insert into public.import_batches
-        (portfolio_id, reports, accepted, rejected, period_start, period_end, snapshot_date)
-    select p_portfolio_id, b.reports, b.accepted, b.rejected, b.period_start, b.period_end,
-           b.snapshot_date
+        (portfolio_id, reports, accepted, rejected, periods, snapshot_date)
+    select p_portfolio_id, b.reports, b.accepted, b.rejected, b.periods, b.snapshot_date
     from jsonb_to_record(p_batch) as b (
-        reports text[], accepted integer, rejected integer,
-        period_start date, period_end date, snapshot_date date
+        reports text[], accepted integer, rejected integer, periods jsonb, snapshot_date date
     )
     returning id into batch;
 
