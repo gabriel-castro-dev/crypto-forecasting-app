@@ -124,8 +124,8 @@ async function save(event: FormSubmitEvent<unknown>) {
     if (another) {
       saved.value = `${what} salva. Pode lançar o próximo.`
       Object.assign(state, { asset: null, quantity: '', price: '', costs: '' })
-      await nextTick()
-      document.querySelector<HTMLElement>('#lancar-ativo input')?.focus()
+      // Os campos ficam bloqueados até o UForm terminar o envio.
+      setTimeout(() => document.querySelector<HTMLElement>('#lancar-ativo input')?.focus())
       return
     }
     toast.add({ title: `${what} salva`, duration: 6000 })
@@ -315,7 +315,7 @@ async function remove() {
           </b>
         </p>
 
-        <div class="grid gap-3 min-[400px]:grid-cols-2 md:flex">
+        <div class="flex flex-wrap gap-3 max-md:*:flex-auto max-md:*:px-3">
           <UButton
             type="submit"
             :loading="saving === 'one'"

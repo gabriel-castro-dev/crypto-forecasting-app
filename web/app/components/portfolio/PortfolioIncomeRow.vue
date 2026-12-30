@@ -2,7 +2,7 @@
 import type { Income } from '~/types/portfolio'
 import { assetPath } from '~/utils/assets'
 import { formatDay } from '~/utils/br-format'
-import { incomeAmounts, INCOME_LABEL } from '~/utils/portfolio'
+import { dayAndMonth, incomeAmounts, INCOME_LABEL } from '~/utils/portfolio'
 
 /** Um pagamento anunciado: quando, quanto e até quando é preciso ter o ativo. */
 const props = defineProps<{ row: Income }>()
@@ -13,8 +13,8 @@ const HELP = {
 </script>
 
 <template>
-  <li class="grid grid-cols-[52px_minmax(0,1fr)_auto] gap-x-3 border-t border-line px-4 py-3.5 first:border-t-0 md:px-5">
-    <span class="ic-meta leading-6!">{{ props.row.payment_date ? formatDay(props.row.payment_date) : 'Sem data' }}</span>
+  <li class="grid grid-cols-[60px_minmax(0,1fr)_auto] gap-x-3 border-t border-line px-4 py-3.5 first:border-t-0 md:px-5">
+    <span class="ic-meta leading-6! whitespace-nowrap">{{ props.row.payment_date ? dayAndMonth(props.row.payment_date) : 'Sem data' }}</span>
     <NuxtLink
       :to="assetPath('b3', props.row.symbol)"
       class="justify-self-start font-semibold hover:underline"

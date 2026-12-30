@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ImportLine } from '~/types/portfolio'
 import { formatDay } from '~/utils/br-format'
-import { formatUnits } from '~/utils/br-number'
+import { decimalsOf, formatUnits } from '~/utils/br-number'
 import { transactionLabel } from '~/utils/portfolio'
 
 /** O que vai entrar, do mais novo para o mais antigo. Começa com 5 linhas. */
@@ -10,6 +10,8 @@ const START = 5
 const all = ref(false)
 const shown = computed(() => (all.value ? props.lines : props.lines.slice(0, START)))
 const unitPrice = (line: ImportLine) => line.price ?? (line.amount != null ? line.amount / line.quantity : null)
+/** Provento por unidade costuma ter mais de duas casas; preço de compra, não. */
+const unitPriceDecimals = (line: ImportLine) => Math.min(4, decimalsOf(unitPrice(line) ?? 0, 2))
 </script>
 
 <template>
@@ -61,7 +63,10 @@ const unitPrice = (line: ImportLine) => line.price ?? (line.amount != null ? lin
               {{ formatUnits(line.quantity) }}
             </td>
             <td class="text-right">
-              <MoneyValue :value="unitPrice(line)" />
+              <MoneyValue
+                :value="unitPrice(line)"
+                :decimals="unitPriceDecimals(line)"
+              />
             </td>
           </tr>
         </tbody>
@@ -77,7 +82,10 @@ const unitPrice = (line: ImportLine) => line.price ?? (line.amount != null ? lin
           <span class="block font-[550]">{{ transactionLabel(line.kind) }} · {{ line.symbol }}</span>
           <span class="text-sm text-toned">{{ formatDay(line.trade_date) }}</span>
         </span>
-        <span class="num text-right text-[0.9375rem]">{{ formatUnits(line.quantity) }} × <MoneyValue :value="unitPrice(line)" /></span>
+        <span class="num text-right text-[0.9375rem]">{{ formatUnits(line.quantity) }} × <MoneyValue
+          :value="unitPrice(line)"
+          :decimals="unitPriceDecimals(line)"
+        /></span>
       </li>
     </ul>
     <UButton

@@ -33,7 +33,7 @@ const tipX = computed(() => {
     tabindex="0"
     role="img"
     :aria-label="props.label"
-    class="relative w-full touch-pan-y rounded-option"
+    class="relative w-full touch-pan-y overflow-hidden rounded-option"
     :style="{ height: `${height}px` }"
     v-on="listeners"
   >
@@ -41,7 +41,7 @@ const tipX = computed(() => {
       v-if="chart"
       :width="width"
       :height="height"
-      class="block overflow-visible text-xs"
+      class="block text-xs"
       aria-hidden="true"
     >
       <g

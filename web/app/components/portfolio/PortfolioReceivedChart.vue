@@ -21,7 +21,7 @@ const reading = computed(() => (column.value ? `${column.value.month}: ${formatM
     tabindex="0"
     role="img"
     :aria-label="props.label"
-    class="relative w-full touch-pan-y rounded-option"
+    class="relative w-full touch-pan-y overflow-hidden rounded-option"
     :style="{ height: `${HEIGHT}px` }"
     v-on="listeners"
   >
@@ -66,7 +66,7 @@ const reading = computed(() => (column.value ? `${column.value.month}: ${formatM
           :x="item.center"
           :y="item.top - 6"
           text-anchor="middle"
-          class="fill-(--ic-text) font-semibold"
+          class="fill-(--ic-text) stroke-(--ic-surface) stroke-4 font-semibold [paint-order:stroke]"
         >{{ formatNumber(item.value, 0) }}</text>
         <text
           :x="item.center"

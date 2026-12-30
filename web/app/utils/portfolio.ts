@@ -3,6 +3,8 @@ import type { Income, Position, Summary } from '~/types/portfolio'
 import type { ChartColorName } from './chart-colors'
 import { formatDay } from './br-format'
 
+export const MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
 /** Carteira criada e ainda sem nada dentro mostra o mesmo convite de quem não tem carteira. */
 export function isEmptyPortfolio(summary: Summary): boolean {
   return !summary.positions.length && !summary.last_transaction_date && !summary.open_issues.unrecognized.length
@@ -53,6 +55,12 @@ export const INCOME_LABEL: Record<Income['kind'], string> = {
 export function incomeAmounts(row: Pick<Income, 'gross_amount' | 'net_amount'>): { main: number, beforeTax: number | null, unknownTax: boolean } {
   if (row.net_amount == null) return { main: row.gross_amount, beforeTax: null, unknownTax: true }
   return { main: row.net_amount, beforeTax: row.gross_amount - row.net_amount >= 0.01 ? row.gross_amount : null, unknownTax: false }
+}
+
+/** `14 jan`, para a coluna estreita da lista de proventos. */
+export function dayAndMonth(day: string): string {
+  const [, month, date] = day.split('-')
+  return `${date} ${MONTHS_SHORT[Number(month) - 1] ?? ''}`
 }
 
 /** Pagamentos que entram em "Você vai receber" e os que ficam para depois ou ainda sem data. */

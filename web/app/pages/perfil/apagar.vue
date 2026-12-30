@@ -77,7 +77,7 @@ async function remove() {
           class="w-full"
         />
       </UFormField>
-      <div class="grid gap-3 md:flex">
+      <div class="flex flex-wrap gap-3 max-md:*:flex-auto max-md:*:px-3">
         <UButton
           color="error"
           variant="outline"

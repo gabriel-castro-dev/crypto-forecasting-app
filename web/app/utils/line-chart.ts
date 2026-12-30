@@ -1,10 +1,9 @@
 import type { PerformancePoint } from '~/types/portfolio'
 import type { ChartColorName } from './chart-colors'
 import { formatPercent } from './format'
+import { MONTHS_SHORT } from './portfolio'
 
 /** Medidas do gráfico de desempenho. Tudo puro: o componente só desenha o que sai daqui. */
-const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
-
 export interface SeriesStyle {
   key: 'portfolio_pct' | 'cdi_pct' | 'ibov_pct'
   label: string
@@ -57,7 +56,7 @@ export function dateLabels(dates: readonly string[], xOf: (index: number) => num
   })
   const labels = groups.map(({ key, first, last }) => ({
     x: (xOf(first) + xOf(last)) / 2,
-    text: size === 4 ? key : MONTHS[Number(key.slice(5)) - 1] ?? '',
+    text: size === 4 ? key : MONTHS_SHORT[Number(key.slice(5)) - 1] ?? '',
   }))
   const shown: typeof labels = []
   for (const label of labels) {
@@ -123,7 +122,7 @@ export function monthColumns(amounts: readonly number[], width: number, height: 
     ticks: niceTicks(0, high, 3).map(value => ({ value, y: y(value) })),
     columns: amounts.map((value, i) => ({
       value,
-      month: MONTHS[i] ?? '',
+      month: MONTHS_SHORT[i] ?? '',
       center: area.left + slot * (i + 0.5),
       top: y(value),
       left: area.left + slot * (i + 0.5) - bar / 2,

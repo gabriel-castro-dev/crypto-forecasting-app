@@ -26,7 +26,7 @@ function facts(data: Risk): Fact[] {
     list.push({
       title: 'Se o Ibovespa cair 10%',
       value: formatPercent(data.drop_if_ibov_minus_10_pct, 0),
-      detail: ['É quanto sua carteira costuma mudar junto, pelos últimos 12 meses.'],
+      detail: [`É quanto sua carteira costuma ${data.drop_if_ibov_minus_10_pct < 0 ? 'cair' : 'subir'} nessa hora, pelos últimos 12 meses.`],
       help: 'Estimativa pelos últimos 12 meses. Pode ser diferente na próxima queda.',
     })
   }
@@ -125,7 +125,9 @@ const isShort = (data: Risk) => data.drop_if_ibov_minus_10_pct == null || data.d
                 :key="row.label"
                 class="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1.6fr)_52px] items-center gap-3.5"
               >
-                <dt>{{ row.label }}</dt>
+                <dt class="min-w-0 hyphens-auto">
+                  {{ row.label }}
+                </dt>
                 <dd aria-hidden="true">
                   <span
                     class="block h-3.5 min-w-0.5 rounded-r-[4px]"

@@ -263,7 +263,7 @@ function restart() {
               </button>
             </li>
             <li v-if="ignored">
-              {{ ignored === 1 ? '1 linha ficou de fora porque a Carteira não reúne' : `${ignored} linhas ficaram de fora porque a Carteira não reúne` }} esse tipo de registro, como renda fixa, Tesouro e opções.
+              {{ ignored === 1 ? '1 linha ficou de fora porque não muda' : `${ignored} linhas ficaram de fora porque não mudam` }} esta carteira, como renda fixa, Tesouro, opções e transferências.
             </li>
           </ul>
 
