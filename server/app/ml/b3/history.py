@@ -7,6 +7,7 @@ it from Yahoo with a local cache, so no experiment touches production.
 
 import logging
 import time
+from collections.abc import Collection
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -35,6 +36,9 @@ class _ChosenUniverse:
 
     def __init__(self) -> None:
         self.assets: list[ListedAsset] = []
+
+    def register_listed(self, market: Market, listed: Collection[ListedAsset]) -> None:
+        """Nothing to register: research only needs the choice."""
 
     def replace_forecast_universe(self, market: Market, universe: list[ListedAsset]) -> list[str]:
         self.assets = universe
