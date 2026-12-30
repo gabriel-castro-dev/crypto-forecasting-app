@@ -1,15 +1,14 @@
-/** Nomes das variáveis do tema usadas em gráfico (Design.md, seção 7). */
+/** Nomes das variáveis do tema usadas em gráfico (Design.md, seção 5). */
 const VARIABLES = {
-  c1: '--ic-c1',
-  c2: '--ic-c2',
-  c3: '--ic-c3',
-  c4: '--ic-c4',
   line: '--ic-line',
-  band: '--ic-band',
-  bandEdge: '--ic-band-edge',
+  line2: '--ic-line-2',
+  line3: '--ic-line-3',
+  line4: '--ic-line-4',
+  band: '--ic-range-to',
+  bandEdge: '--ic-range-edge',
   grid: '--ic-grid',
   text: '--ic-text',
-  axis: '--ic-text-3',
+  axis: '--ic-text-2',
   surface: '--ic-surface',
   border: '--ic-border',
   up: '--ic-up',

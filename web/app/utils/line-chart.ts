@@ -12,11 +12,11 @@ export interface SeriesStyle {
   dash: string
 }
 
-/** A cor e o traço acompanham a série (Design.md, seção 7). */
+/** A cor e o traço acompanham a série (Design.md, seção 5). */
 export const PERFORMANCE_SERIES: readonly SeriesStyle[] = [
-  { key: 'portfolio_pct', label: 'Sua carteira', color: 'c1', width: 3, dash: '' },
-  { key: 'cdi_pct', label: 'CDI', color: 'c2', width: 2, dash: '7 4' },
-  { key: 'ibov_pct', label: 'Ibovespa', color: 'c3', width: 2, dash: '2 4' },
+  { key: 'portfolio_pct', label: 'Sua carteira', color: 'line', width: 3, dash: '' },
+  { key: 'cdi_pct', label: 'CDI', color: 'line2', width: 2, dash: '' },
+  { key: 'ibov_pct', label: 'Ibovespa', color: 'line3', width: 2, dash: '7 4' },
 ]
 
 /** Valores redondos entre `low` e `high`. */
