@@ -191,7 +191,8 @@ Mockups: [computador](mockups/v5/final/inicio.png) · [escuro](mockups/v5/final/
 - **Porquê do dia:** até três papéis, os que mais pesaram. "ITUB4 puxou para cima; PETR4 e WEGE3 seguraram."
 - **Carteira pequena:** sem "O que mexeu", "Vai cair na conta" sobe para o lado do gráfico, as barras crescem e "Para onde pode ir" usa a largura toda. Meses antes do começo ficam vazios, com "Sua carteira começou em março."
 - **2026 em uma conta:** valor em 31/12 + o que colocou + o que rendeu − proventos que foram para a conta = hoje. Começo zero e proventos zero somem. Meses e conta usam o mesmo "rendeu". A frase do CDI só aparece com o valor em reais.
-- **Vai cair na conta:** proventos anunciados e vencimentos, os quatro mais próximos. Valor de vencimento leva "estimado".
+- Quando o ano conta papéis que já saíram, o texto diz "Conta também o que você já vendeu ou resgatou."
+- **Vai cair na conta:** proventos anunciados e vencimentos, os quatro mais próximos. Com mais de 10 meses pela frente, a linha diz o ano. Valor de vencimento leva "estimado".
 
 ### Para ver agora
 
@@ -240,7 +241,8 @@ Abas: **O que tenho** · Desempenho · Proventos · Risco · Vendas e imposto. C
 - O título da coluna do dia é a data do pregão ("29/12"), ou "Hoje" com preço do dia. Renda fixa e fundo ficam em branco nela.
 - O peso é sobre o total de tudo, não só da bolsa.
 - **Segunda linha do papel:** renda fixa, "Banco Serrano, vence 14/06/2027"; fundo, "3.812,407 cotas × 1,7483 em 29/12"; bolsa, "Itaú Unibanco, 200 × 38,42".
-- **Taxa calculada** aparece na ficha do papel ("94% do CDI, calculada pelo app"), com "Corrigir a taxa". Na lista, não.
+- **Só bolsa:** sem renda fixa nem fundo, uma linha junto da data diz "Este total é só da bolsa" e leva a Enviar arquivos.
+- **Taxa calculada** (arredondada, porque é uma conta aproximada) aparece na ficha do papel ("94% do CDI, calculada pelo app"), com "Corrigir a taxa". Na lista, não.
 - **Sem taxa** (`basis: cost`): vale o aplicado, com "valor aplicado" embaixo, e "Informar taxa" no lugar do resultado.
 - **Fundo sem história completa:** resultado "Sem dado", com ajuda.
 - **Adicionar:** "Enviar arquivos", "Lançar compra ou venda" e "Lançar renda fixa ou fundo".
@@ -381,6 +383,7 @@ O resto fica no assunto, de 10 em 10, com "Mostrar mais". Os outros assuntos abr
 
 - Quadradinho com o dia do **pagamento**; sem data, "Sem data". "Para você" primeiro, com o valor por ação e o total, já sem o imposto. Depois, outras empresas, com o valor antes do imposto.
 - "Ter até" é informação, não convite: sem contagem de dias, sem destaque de cor, sem ordenar por quem paga mais. A nota diz que o preço costuma cair no dia seguinte.
+- Conta anúncios dos últimos 15 dias, e não 7: a B3 costuma publicar dias depois da decisão da empresa.
 - O assunto Dividendos abre a tabela com tipo, valor, ter até, pagamento e o que a pessoa recebe; "Todas" ou "Só o que tenho". No celular, cada linha vira a do bloco. Embaixo, "Nos jornais": a manchete de um dividendo costuma sair dias antes do valor oficial.
 
 **Início:** uma linha embaixo da data dos valores: "Ibovespa +0,21%, dólar −0,35%. Ver o dia". Ocupa cerca de 30 px. Sem altas, baixas ou manchetes, que ficam em Notícias. Com dado de outro dia que não o dos valores, a linha some.

@@ -134,7 +134,7 @@ onBeforeRouteLeave((to) => {
           <h2 class="ic-h2-2 mb-3">
             {{ missingTitle(sent) }}
           </h2>
-          <ul class="grid items-start gap-3 wide:grid-cols-3">
+          <ul class="grid items-start gap-3 wide:grid-cols-3 wide:items-stretch">
             <ImportCard
               v-for="type in REPORTS"
               :key="type"

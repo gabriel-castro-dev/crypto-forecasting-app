@@ -4,7 +4,7 @@ import { upcomingRow } from '~/utils/home'
 
 /** Vai cair na conta: os quatro proventos e vencimentos mais próximos. */
 const props = defineProps<{ items: readonly Upcoming[] }>()
-const rows = computed(() => props.items.slice(0, 4).map(upcomingRow))
+const rows = computed(() => props.items.slice(0, 4).map(item => upcomingRow(item)))
 </script>
 
 <template>

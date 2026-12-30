@@ -12,7 +12,7 @@ const label = computed(() => (props.isMeasured
 
 <template>
   <div
-    class="grid text-center text-xs leading-[1.2]"
+    class="grid gap-x-1.5 text-center text-xs leading-[1.2]"
     :class="props.isMeasured ? 'grid-cols-[minmax(0,1fr)_76px]' : 'grid-cols-[62px_minmax(0,1fr)_62px]'"
     role="img"
     :aria-label="label"

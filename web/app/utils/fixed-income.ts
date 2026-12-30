@@ -38,11 +38,17 @@ export function rateText(indexer: Indexer, rate: number): string {
 
 type Rated = Pick<Paper, 'indexer' | 'rate' | 'inferred_rate' | 'rate_source'>
 
+/** Conta aproximada: 103,18% do CDI é um CDB de 103%. As casas a mais só confundiriam. */
+function roundRate(rate: number): number {
+  const whole = Math.round(rate)
+  return Math.abs(rate - whole) <= 0.25 ? whole : Math.round(rate * 10) / 10
+}
+
 /** A taxa em uso e de onde ela veio. `null` quando ninguém sabe. */
 export function paperRate(paper: Rated): { indexer: Indexer, rate: number, calculated: boolean } | null {
   if (paper.rate != null && paper.indexer) return { indexer: paper.indexer, rate: paper.rate, calculated: false }
   // A dedução é em % do CDI, menos no prefixado (contrato de `inferred_rate`).
-  if (paper.inferred_rate != null) return { indexer: paper.indexer === 'prefixed' ? 'prefixed' : 'cdi', rate: paper.inferred_rate, calculated: true }
+  if (paper.inferred_rate != null) return { indexer: paper.indexer === 'prefixed' ? 'prefixed' : 'cdi', rate: paper.indexer === 'prefixed' ? Math.round(paper.inferred_rate * 10) / 10 : roundRate(paper.inferred_rate), calculated: true }
   return null
 }
 

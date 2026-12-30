@@ -21,6 +21,7 @@ const anySale = computed(() => props.month.groups.some(group => group.sales_coun
     <p class="mt-2 text-[1.375rem] leading-[1.25] font-bold md:text-[1.625rem]">
       <PersonalText :parts="salesHeadline(props.month)" />
     </p>
+    <slot />
     <template v-if="props.month.stock_sales_count">
       <div
         v-if="!hidden"

@@ -214,7 +214,7 @@ def test_payouts_of_the_same_day_come_together():
     announced, paid = sorted(bell(*HELD, payouts=payouts).current().items, key=lambda i: i.date)
     assert (paid.title, text(paid)) == (
         "WEGE3 pagou proventos",
-        "Valor calculado para a sua posição: <136.88>, em 28/12, já sem o imposto.",
+        "Você deve ter recebido <136.88>, em 28/12, já sem o imposto.",
     )
     assert (announced.title, text(announced)) == (
         "WEGE3 anunciou JCP",

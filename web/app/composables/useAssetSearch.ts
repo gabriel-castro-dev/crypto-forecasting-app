@@ -1,5 +1,6 @@
 import { refDebounced } from '@vueuse/core'
 import type { Asset, Market } from '~/types/api'
+import { searchTerms } from '~/utils/asset-name'
 import { unwrapApiError } from '~/utils/api-errors'
 
 /** Busca nos dois mercados (`/assets?q=`), ou só em `market`, com espera curta e cancelamento da anterior. */
@@ -22,9 +23,11 @@ export function useAssetSearch(term: Ref<string>, limit = 8, market?: Market) {
     const controller = new AbortController()
     onCleanup(() => controller.abort())
     try {
-      const found = await api.get('/api/v1/assets', { params: { query: { q, limit, market } }, signal: controller.signal })
+      const answers = await Promise.all(searchTerms(q).map(term =>
+        api.get('/api/v1/assets', { params: { query: { q: term, limit, market } }, signal: controller.signal })))
       if (controller.signal.aborted) return
-      results.value = found
+      const found = new Map(answers.flat().map(asset => [`${asset.market}:${asset.symbol}`, asset]))
+      results.value = [...found.values()].slice(0, limit)
       status.value = 'success'
     } catch (error) {
       if (controller.signal.aborted) return

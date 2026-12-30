@@ -1,6 +1,6 @@
 import type { Summary, Upcoming, Wealth, WealthDay, WealthMonth, WealthYear } from '~/types/portfolio'
 import type { MonthBar } from './bars'
-import { dayOf, formatDay, formatMoney, relativeDay } from './br-format'
+import { dayOf, farYear, formatDay, formatMoney, relativeDay } from './br-format'
 import { formatNumber } from './format'
 import { monthName } from './next-step'
 import type { TextPart } from './text-parts'
@@ -125,6 +125,9 @@ export function valueDates(wealth: Pick<Wealth, 'classes' | 'incomplete'>, opts:
   const off = wealth.classes.filter(row => isOffExchange(row.asset_class))
   // Papel que vale pelo aplicado tem a data da aplicação: ele não diz de quando são os outros.
   const byCost = new Set(wealth.incomplete.filter(item => item.reason !== 'no_price').map(item => item.asset_class))
+  // Nenhum papel tem valor de hoje: a data da aplicação não diz nada a quem lê.
+  const allAtCost = off.length === 1 && off[0]!.asset_class === 'fixed_income'
+    && wealth.incomplete.filter(item => item.asset_class === 'fixed_income' && item.reason !== 'no_price').length === off[0]!.items_count
   const offDays = daysText(off.flatMap(row => (byCost.has(row.asset_class) ? [row.value_date] : [row.oldest_value_date, row.value_date])), now)
 
   const parts: string[] = []
@@ -134,11 +137,18 @@ export function valueDates(wealth: Pick<Wealth, 'classes' | 'incomplete'>, opts:
     const relative = short ? '' : relativeDay(close, now)
     parts.push(`Bolsa no fechamento de ${relative ? `${relative}, ` : ''}${formatDay(close, now)}.`)
   }
-  if (off.length) {
+  if (allAtCost) parts.push('Renda fixa pelo valor aplicado.')
+  else if (off.length) {
     const names = off.map(row => (row.asset_class === 'fund' ? 'fundos' : 'renda fixa')).sort().reverse()
     parts.push(short && parts.length ? `Resto: ${offDays}.` : `${capitalize(names.join(' e '))}: valores de ${offDays}.`)
   }
   return parts.join(' ')
+}
+
+/** Só papéis de bolsa: quem também tem CDB ou fundo precisa saber que eles não estão no total. */
+export function onlyExchange(wealth: Pick<Wealth, 'classes' | 'incomplete' | 'unavailable_classes'>): boolean {
+  return wealth.classes.length > 0 && !wealth.unavailable_classes.length
+    && ![...wealth.classes, ...wealth.incomplete].some(row => isOffExchange(row.asset_class))
 }
 
 /** Pode faltar um fechamento? Só então vale perguntar à API: há dia útil inteiro depois do pregão. */
@@ -196,11 +206,13 @@ export function startNote(wealth: Pick<Wealth, 'months' | 'started_on'>, now = n
 }
 
 /** A nota embaixo das barras. `shown` é quantos meses estão na tela. */
-export function monthsNote(wealth: Pick<Wealth, 'months' | 'history_left_out'>, opts: { hidden: boolean, shown: number, now?: Date }): string {
+export function monthsNote(wealth: Pick<Wealth, 'months' | 'history_left_out' | 'started_on'>, opts: { hidden: boolean, shown: number, now?: Date }): string {
   const { hidden, shown, now = new Date() } = opts
   const months = existing(wealth.months.slice(-shown))
   const last = months.at(-1)
-  const notes = ['Com os proventos recebidos.', hidden ? 'Em porcentagem, porque os valores estão ocultos.' : 'Embaixo de cada mês, o valor da carteira em mil reais.']
+  // Um mês vazio só não tem largura para a frase: ela cobriria o número da barra vizinha.
+  const start = shown - months.length === 1 ? startNote(wealth, now) : ''
+  const notes = [...(start ? [start] : []), 'Com os proventos recebidos.', hidden ? 'Em porcentagem, porque os valores estão ocultos.' : 'Embaixo de cada mês, o valor da carteira em mil reais.']
   if (last?.is_partial) notes.push(`${capitalize(monthName(last.month, now))} vai até ${last.until === dayOf(now) ? 'hoje' : formatDay(last.until, now)}.`)
   const estimated = months.filter(month => month.is_estimated)
   if (estimated.length) notes.push(`Preço aproximado em ${joinNames(estimated.map(month => monthName(month.month, now)))}.`)
@@ -234,6 +246,13 @@ export function yearTerms(year: WealthYear): YearTerm[] {
   return terms.filter(term => term.key === 'earned' || term.value > 0)
 }
 
+/** O ano inclui o que já saiu da carteira, e o resultado da Carteira não: sem dizer, os dois parecem brigar. */
+export function soldSentence(wealth: Pick<Wealth, 'year' | 'result'>): string {
+  if (!wealth.year || wealth.result == null || wealth.year.previous_value) return ''
+  const { earned, income } = wealth.year
+  return Math.abs(earned - income - wealth.result) >= 1 ? 'Conta também o que você já vendeu ou resgatou.' : ''
+}
+
 /** Reais inteiros, menos quando a conta é tão pequena que o arredondamento apareceria. */
 export const yearDecimals = (year: Pick<WealthYear, 'value'>) => (Math.abs(year.value) < 1000 ? 2 : 0)
 
@@ -254,7 +273,7 @@ const UPCOMING_LABEL: Record<Upcoming['kind'], string> = {
   dividend: 'dividendo', jcp: 'JCP', fii_income: 'rendimento', other: 'provento', maturity: 'vencimento',
 }
 
-export function upcomingRow(item: Upcoming) {
+export function upcomingRow(item: Upcoming, now = new Date()) {
   const isMaturity = item.kind === 'maturity'
   const notes = [UPCOMING_LABEL[item.kind]]
   const isWorthToday = item.basis === 'current_value'
@@ -263,6 +282,8 @@ export function upcomingRow(item: Upcoming) {
     if (item.tax === 'deducted') notes.push('sem o imposto')
     if (item.tax === 'unknown') notes.push('antes do imposto')
   }
+  const year = farYear(item.date, now)
+  if (year) notes.push(year)
   return {
     id: `${item.key}:${item.kind}:${item.date ?? ''}`,
     title: isMaturity ? item.name : item.key,

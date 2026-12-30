@@ -1,7 +1,7 @@
 /** Dividendos anunciados pelas empresas, em Notícias. */
 import type { MarketPayout } from '~/types/news'
 import { assetUnit } from './asset-label'
-import { dayOf, formatNearDay } from './br-format'
+import { dayOf, farYear, formatNearDay } from './br-format'
 import { monthName } from './next-step'
 import { PAYOUT_KIND, unitMoney } from './payouts'
 import type { TextPart } from './text-parts'
@@ -28,7 +28,8 @@ export interface PayoutLine {
 /** Linha do bloco "Dividendos anunciados" e do celular. */
 export function payoutLine(payout: MarketPayout, now = new Date()): PayoutLine {
   const unit = perUnit(payout)
-  const until = holdUntil(payout, now)
+  const year = farYear(payout.payment_date, now)
+  const until = `${holdUntil(payout, now)}${year && `, paga ${year}`}`
   const gross = unitMoney(payout.gross_per_unit)
   const receives = payout.you_receive ?? null
   if (receives === null) return { detail: `${PAYOUT_KIND[payout.kind]}, ${until}`, receives, perUnit: gross, unit }

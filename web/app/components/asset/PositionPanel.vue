@@ -10,6 +10,13 @@ const props = defineProps<{ symbol: string, livePrice?: LivePrice | null }>()
 
 const position = usePortfolioPosition(() => props.symbol)
 
+/** Peso em tudo que a pessoa tem, como na Carteira; o do `/summary` é só dentro da bolsa. */
+const wealth = usePortfolioWealth()
+const weight = (value: number | null | undefined) => {
+  const total = wealth.data.value?.wealth?.total
+  return total && value != null ? value / total * 100 : null
+}
+
 const live = (position: Position) => applyToPosition(position, props.livePrice ?? undefined)
 const tone = (position: Position) => toneOf(live(position).result_pct)
 
@@ -75,10 +82,12 @@ const entry = computed(() => ({ path: ENTRY, query: { market: 'b3', symbol: prop
               :decimals="1"
             />
           </dd>
-          <dt>Peso na carteira</dt>
-          <dd class="num">
-            {{ formatShare(data.weight_pct) }}
-          </dd>
+          <template v-if="weight(data.value) !== null">
+            <dt>Peso na carteira</dt>
+            <dd class="num">
+              {{ formatShare(weight(data.value)) }}
+            </dd>
+          </template>
         </dl>
         <UButton
           v-if="canEnter"

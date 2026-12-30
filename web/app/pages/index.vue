@@ -112,6 +112,7 @@ const hasSide = computed(() => !seeNow.ready.value || seeNowItems.value.length >
           <HomeYear
             v-if="wealth.year"
             :year="wealth.year"
+            :wealth="wealth"
           />
 
           <div

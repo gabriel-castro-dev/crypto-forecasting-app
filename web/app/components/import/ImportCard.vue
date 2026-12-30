@@ -45,7 +45,7 @@ const card = computed(() => CARDS[props.type])
         </p>
       </div>
       <span
-        v-if="props.started"
+        v-if="props.started && (props.sent.length || !props.busy)"
         class="flex items-center gap-1.5 rounded-option bg-surface px-2.5 py-0.5 text-sm leading-6 font-semibold text-default"
       >
         <UIcon

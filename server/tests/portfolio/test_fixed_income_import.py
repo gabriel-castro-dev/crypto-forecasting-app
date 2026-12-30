@@ -49,7 +49,7 @@ def test_movements_of_papers():
     ]
     papers = statement.papers
     # O emissor só aparece no resgate; a corretora nunca é o emissor.
-    assert papers["CDB0000TEST"].issuer == "BANCO FICTICIO S/A"
+    assert papers["CDB0000TEST"].issuer == "Banco Ficticio"
     assert papers["CRA000TEST"].issuer is None
     treasury = papers["TESOURO IPCA+ 2035"]
     assert (treasury.kind, treasury.indexer) == (PaperKind.TREASURY, Indexer.IPCA)
@@ -61,7 +61,7 @@ def test_bank_of_the_application_is_the_issuer_until_a_redemption_tells_it():
               "Preço unitário", "Valor da Operação"]  # fmt: skip
     row = ["Credito", "01/12/2026", "APLICAÇÃO", CDB, "BANCO FICTICIO S/A", 1, 1, 1]
     statement = read(workbook({"Movimentação": [header, row]}))
-    assert statement.papers["CDB0000TEST"].issuer == "BANCO FICTICIO S/A"
+    assert statement.papers["CDB0000TEST"].issuer == "Banco Ficticio"
 
 
 def test_nothing_of_fixed_income_disappears_in_silence():
@@ -105,7 +105,7 @@ def test_position_of_papers():
     statement = position_file()
     assert statement.rejected == [] and statement.report == "position"
     cdb = statement.papers["CDB0000TEST"]
-    assert (cdb.issuer, cdb.indexer, cdb.rate) == ("BANCO FICTICIO S/A", Indexer.CDI, None)
+    assert (cdb.issuer, cdb.indexer, cdb.rate) == ("Banco Ficticio", Indexer.CDI, None)
     assert (cdb.issued_on, cdb.maturity_date) == (date(2026, 12, 1), date(2028, 12, 1))
     held = statement.paper_holdings
     assert (held["CDB0000TEST"].quantity, held["CDB0000TEST"].value) == (8000, 8400)
@@ -146,3 +146,16 @@ def test_position_opens_only_papers_without_history(has_history):
         "TESOURO SELIC 2029": 7120,
     }
     assert plan.papers["CDB0000TEST"].maturity_date == date(2028, 12, 1)
+
+
+@pytest.mark.parametrize(
+    ("cell", "name"),
+    [
+        ("BANCO DO LITORAL S.A.", "Banco do Litoral"),
+        ("BANCO XYZ SERRANO S/A", "Banco XYZ Serrano"),
+        ("Banco Vale Verde", "Banco Vale Verde"),
+        ("", None),
+    ],
+)
+def test_the_bank_is_shown_as_people_write_it(cell, name):
+    assert b3_format.issuer_of(cell) == name

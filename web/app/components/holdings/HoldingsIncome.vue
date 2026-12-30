@@ -3,7 +3,7 @@ import type { Income, PortfolioIncome } from '~/types/portfolio'
 import type { Holding } from '~/utils/holdings'
 import type { WealthClass } from '~/utils/asset-class'
 import { assetPath } from '~/utils/assets'
-import { formatDay } from '~/utils/br-format'
+import { dayOf, farYear, formatDay } from '~/utils/br-format'
 import { incomeAmounts, INCOME_LABEL, incomeYear, splitUpcoming, taxNote } from '~/utils/portfolio'
 
 /** Aba Proventos: o que vem pela frente e o que já entrou. */
@@ -15,14 +15,21 @@ const all = ref(false)
 
 /** A API não diz a classe: vale a do papel na carteira; quem já saiu dela, pelo tipo do provento. */
 function classOf(row: Income): WealthClass | null {
-  return props.rows.find(item => item.key === row.symbol)?.assetClass ?? ({ fii_income: 'fii', jcp: 'stock' } as Record<string, WealthClass>)[row.kind] ?? null
+  // Quatro letras e um número só: ação. FII, ETF, unit e BDR têm dois.
+  return props.rows.find(item => item.key === row.symbol)?.assetClass
+    ?? ({ fii_income: 'fii', jcp: 'stock' } as Record<string, WealthClass>)[row.kind]
+    ?? (/^[A-Z0-9]{4}[3-8]$/.test(row.symbol) ? 'stock' : null)
 }
 const view = (data: PortfolioIncome) => {
   const { soon, later } = splitUpcoming(data.upcoming, data.upcoming_30d_until)
   const year = incomeYear(data.received_by_month, new Date().getFullYear())
   return { soon, later, year, yearNote: taxNote(data.received.filter(row => row.payment_date?.startsWith(String(year.year)))) }
 }
-const recordText = (row: Income) => (row.record_date ? `. Ter até ${formatDay(row.record_date)}` : '')
+/** Passado o dia, o direito já é da pessoa, mesmo que ela tenha vendido depois. */
+function recordText(row: Income): string {
+  if (!row.record_date) return ''
+  return row.record_date < dayOf(new Date()) ? `. Seu, porque você tinha em ${formatDay(row.record_date)}` : `. Ter até ${formatDay(row.record_date)}`
+}
 /** Até 30 dias à frente, o ano só atrapalha. */
 const dayMonth = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`
 const HELP = {
@@ -128,7 +135,7 @@ const HELP = {
                 <template #title>
                   <span translate="no">{{ row.symbol }}</span>
                 </template>
-                {{ INCOME_LABEL[row.kind] }}{{ recordText(row) }}
+                {{ [INCOME_LABEL[row.kind], farYear(row.payment_date)].filter(Boolean).join(' ') }}{{ recordText(row) }}
                 <template #end>
                   <div class="text-[1.0625rem] font-semibold max-md:max-w-[36vw]">
                     <MoneyValue

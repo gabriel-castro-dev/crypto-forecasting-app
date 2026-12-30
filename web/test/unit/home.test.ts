@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Summary, Upcoming, WealthYear } from '../../app/types/portfolio'
 import {
-  cdiSentence, dayReason, daysText, isEmptyWealth, joinNames, mayBeLate, monthPercent, monthsNote, movers, noPriceNotice, roundPercent, startNote, unavailableNotice, upcomingRow, valueDates,
+  cdiSentence, dayReason, daysText, isEmptyWealth, joinNames, mayBeLate, monthPercent, monthsNote, movers, noPriceNotice, onlyExchange, roundPercent, soldSentence, startNote, unavailableNotice, upcomingRow, valueDates,
   withLivePrices, withoutCloseText, yearDecimals, yearTerms,
 } from '../../app/utils/home'
 import { emptyWealth, smallWealth, wealth } from '../e2e/home-data'
@@ -114,6 +114,9 @@ describe('meses', () => {
     expect(monthsNote({ ...wealth, history_left_out: ['XPTO3'] }, { hidden: false, shown: 6, now })).toContain('Sem o histórico de XPTO3.')
     expect(startNote(smallWealth, now)).toBe('Sua carteira começou em março.')
     expect(startNote(wealth, now)).toBe('')
+    // Com um mês vazio só, a frase não cabe ao lado das barras e vai para a nota.
+    const late = { ...wealth, started_on: '2026-02-19', months: [{ exists: false as const, month: '2026-01', until: '2026-01-31' }, ...wealth.months.slice(1)] }
+    expect(monthsNote(late, { hidden: false, shown: late.months.length, now })).toMatch(/^Sua carteira começou em fevereiro\. Com os/)
   })
 })
 
@@ -145,6 +148,23 @@ it('vai cair na conta: o que é estimado, o imposto e o que só vale hoje', () =
   expect(upcomingRow(kncr)).toMatchObject({ title: 'KNCR11', note: 'rendimento', decimals: 2 })
   expect(upcomingRow(lci)).toMatchObject({ title: 'LCI Banco Litoral', note: 'vencimento, estimado', decimals: 0 })
   expect(upcomingRow(itub).note).toBe('JCP, sem o imposto')
+  const now = new Date('2026-12-30T12:00:00Z')
+  expect(upcomingRow({ ...kncr, date: '2027-06-30' }, now).note).toBe('rendimento')
+  expect(upcomingRow({ ...kncr, date: '2027-12-30' }, now).note).toBe('rendimento, em 2027')
   expect(upcomingRow({ ...kncr, kind: 'other', tax: 'unknown' }).note).toBe('provento, antes do imposto')
   expect(upcomingRow({ ...lci, basis: 'current_value', tax: 'unknown' })).toMatchObject({ note: 'vencimento', isWorthToday: true })
+})
+
+it('diz quando o ano conta mais do que está na Carteira', () => {
+  const year = { ...wealth.year!, previous_value: 0, earned: 420, income: 35 }
+  expect(soldSentence({ year, result: 300 })).toBe('Conta também o que você já vendeu ou resgatou.')
+  expect(soldSentence({ year, result: 385 })).toBe('')
+  expect(soldSentence({ year: { ...year, previous_value: 500 }, result: 300 })).toBe('')
+})
+
+it('avisa que o total é só da bolsa', () => {
+  const stocks = wealth.classes.filter(row => row.asset_class === 'stock')
+  expect(onlyExchange({ classes: stocks, incomplete: [], unavailable_classes: [] })).toBe(true)
+  expect(onlyExchange({ classes: stocks, incomplete: [], unavailable_classes: ['fund'] })).toBe(false)
+  expect(onlyExchange(wealth)).toBe(false)
 })

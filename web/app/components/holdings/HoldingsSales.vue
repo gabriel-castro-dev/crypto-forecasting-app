@@ -32,6 +32,8 @@ watch([sales.data, wanted, sales.dimmed], () => {
 const around = computed(() => (sales.data.value && month.value ? monthsAround(sales.data.value, month.value.month) : { previous: null, next: null }))
 const others = computed(() => (sales.data.value && month.value ? otherMonths(sales.data.value, month.value.month) : []))
 
+const noSales = computed(() => !!month.value && !month.value.not_calculated.length && month.value.groups.every(group => !group.sales_count))
+
 const heading = useTemplateRef<HTMLElement>('heading')
 function choose(next: string | null) {
   if (!next || sales.dimmed.value) return
@@ -135,7 +137,21 @@ const OFF = 'cursor-default! bg-surface-2! opacity-50'
                 :month="month"
                 :limit="data.stock_sales_limit"
                 :other-portfolios="data.warnings.includes('other_portfolios')"
-              />
+              >
+                <p
+                  v-if="noSales && others[0]"
+                  class="mt-1.5 text-toned"
+                >
+                  A venda mais recente deste ano foi em {{ monthTitle(others[0].month).split(' ')[0]!.toLowerCase() }}.
+                  <button
+                    type="button"
+                    class="ic-link min-h-6"
+                    @click="chooseFromList(others[0].month)"
+                  >
+                    Ver esse mês
+                  </button>
+                </p>
+              </SalesLimit>
             </section>
             <SalesResult :month="month" />
             <SalesLeftOut
