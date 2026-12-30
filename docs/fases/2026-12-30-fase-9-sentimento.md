@@ -462,6 +462,22 @@ O pregão fecha às 18h. As coletas de notícias são às 17h23 e às 20h23 de B
 
 Em 29/12, as três manchetes de fechamento saíram entre 18h35 e 18h55. **O resumo por manchetes aparece na mesma noite com o atraso de hoje**, e por isso o agendamento não mudou. Se faltar em mais de uma noite, o caminho é mais uma rodada às 18h53 (`53 21 * * 1-5`). Os números chegam de manhã, com o `b3-daily`.
 
+### Tela Notícias (30/12/2026)
+
+Regras no [Design.md](../design/Design.md), "Notícias". Decisões ao programar:
+
+| Decisão | Por quê |
+|---|---|
+| Na noite do pregão, só as manchetes; os números do pregão anterior não aparecem | misturar os dois faria a pessoa ler o número de ontem como o de hoje |
+| Opinião de analista sobre um papel da pessoa sai de "Da sua carteira" | ela tem grupo próprio, com o aviso |
+| Em "Tudo", uma manchete de cada assunto antes de repetir | uma história só ocupa vários jornais no mesmo dia |
+| "Economia e mundo" em "Tudo" não traz as manchetes do pregão; o assunto inteiro traz | o topo já conta o pregão |
+| Dividendos tem "Nos jornais" embaixo da tabela | a manchete sai dias antes do valor oficial |
+| Com menos de duas mudanças aprovadas, as manchetes de imposto completam "Regras e impostos" | hoje nenhuma está aprovada, e a seção ficaria vazia |
+| `/mudancas` redireciona; `/mudancas/{id}` continua | avisos do sino e links já enviados não quebram |
+
+**Fora da tela:** manchetes de `companies` sobre empresas que a pessoa não tem. O desenho não prevê lugar para elas.
+
 ## Critérios de aceite
 
 - Rodar `news` duas vezes seguidas não cria linha nova na segunda, salvo notícia publicada no intervalo.
