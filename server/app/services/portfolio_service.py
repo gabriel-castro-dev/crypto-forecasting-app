@@ -221,7 +221,7 @@ class PortfolioService:
             day_change=_money(day_change),
             day_change_pct=_day_percent(day_change, closed_total),
             session_date=sessions[-1] if sessions else None,
-            last_transaction_date=max((t.trade_date for t in book.transactions), default=None),
+            last_transaction_date=_last_transaction_date(book),
             unpriced_count=len(held) - len(values),
             positions=sorted(rows, key=lambda row: (-(row.value or 0), row.symbol)),
             year=curve
@@ -913,6 +913,19 @@ def unrecognized_rows(unknown: list) -> list[out.UnrecognizedOut]:
 def _history(book: _Book, prices: dict[int, Prices], income: list[Income]) -> PortfolioHistory:
     return PortfolioHistory(
         book.transactions, prices, [(i.accrual_date, float(i.known_amount)) for i in income]
+    )
+
+
+def _last_transaction_date(book: _Book) -> date | None:
+    """The Posição of B3 does not count when the other transactions already explain it."""
+    applied = {step.transaction.id for step in walk(book.transactions)}
+    return max(
+        (
+            t.trade_date
+            for t in book.transactions
+            if t.source is not TransactionSource.POSITION or t.id in applied
+        ),
+        default=None,
     )
 
 

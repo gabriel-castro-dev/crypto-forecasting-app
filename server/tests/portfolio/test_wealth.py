@@ -1,5 +1,6 @@
 """The answer of ``/wealth``, with in-memory repositories and invented numbers."""
 
+from dataclasses import replace
 from datetime import date, datetime, timezone
 from decimal import Decimal as D
 
@@ -14,7 +15,7 @@ from test_portfolio_service import (
     FakePortfolios,
 )
 
-from app.portfolio.models import Transaction, TransactionKind
+from app.portfolio.models import Transaction, TransactionKind, TransactionSource
 from app.portfolio.off_exchange import (
     OffExchangeClass,
     OffExchangeDay,
@@ -213,6 +214,15 @@ def test_an_asset_without_price_is_told_and_is_not_a_fall():
     assert (item.key, item.reason, item.invested) == ("AXIA3", "no_price", 500)
     assert [m.contributions for m in answer.months] == [3800, 0, 0]
     assert answer.history_left_out == ["AXIA3"]
+
+
+def test_position_that_the_purchases_explain_is_not_an_informed_one():
+    informed = replace(
+        move(1, date(2026, 12, 29), "100", kind="initial_position"),
+        source=TransactionSource.POSITION,
+    )
+    answer = wealth(move(1, date(2026, 12, 10), "100", "38"), informed)
+    assert not any(month.has_informed_positions for month in answer.months)
 
 
 def test_position_informed_before_the_first_price_is_neither_gain_nor_loss():
