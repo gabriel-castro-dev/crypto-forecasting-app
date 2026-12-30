@@ -64,6 +64,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assets/{market}/{symbol}/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Forecast
+         * @description Faixa provável, risco e força relativa: um item por horizonte (5, 21 e 63 pregões).
+         *
+         *     `is_fallback=true` indica faixa **histórica**: nenhum modelo passou no gate.
+         *     404 quando o ativo não existe ou ainda não tem previsão (inclusive cripto,
+         *     que continua em `/forecasts`); 503 enquanto as tabelas não existem no banco.
+         */
+        get: operations["get_forecast_api_v1_assets__market___symbol__forecast_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{market}/{symbol}/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Signals
+         * @description Fatos observáveis sobre o ativo, com os números do motivo, data e horizonte.
+         *
+         *     Nunca diz o que fazer. `[]` quando nada se destaca.
+         */
+        get: operations["list_signals_api_v1_assets__market___symbol__signals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/firebase-token": {
         parameters: {
             query?: never;
@@ -197,6 +243,28 @@ export interface paths {
          *     de `klines_1d`, oldest-first. 404 quando o ativo não tem simulação nessa rodada.
          */
         get: operations["get_monte_carlo_api_v1_forecasts_monte_carlo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecasts/scorecard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Scorecard
+         * @description Placar público: quantas vezes a faixa publicada acertou, no total e por horizonte.
+         *
+         *     `total` é 0 até a primeira previsão vencer; 503 enquanto as tabelas não existem.
+         */
+        get: operations["get_scorecard_api_v1_forecasts_scorecard_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -401,6 +469,53 @@ export interface components {
             symbol: string;
         };
         /**
+         * AssetForecastOut
+         * @description Forecast of one horizon, made from the close of ``reference_date``.
+         *
+         *     ``lower`` to ``upper`` should hold the price 8 times out of 10, counting payouts
+         *     received in the period. ``is_fallback`` means no model passed the gate: it is then
+         *     the historical range of the asset, not a model forecast.
+         *
+         *     ``volatility`` is annualized and has its own ``volatility_is_fallback``.
+         *     ``relative_percentile`` (100 = strongest against the Ibovespa) is ``null`` while no
+         *     model passes the gate.
+         */
+        AssetForecastOut: {
+            /** Horizon Sessions */
+            horizon_sessions: number;
+            /** Is Fallback */
+            is_fallback: boolean;
+            /** Lower */
+            lower: number;
+            /** Median */
+            median: number;
+            /** Model Version */
+            model_version: string;
+            /**
+             * Reference Date
+             * Format: date
+             */
+            reference_date: string;
+            /** Reference Price */
+            reference_price: number;
+            /** Relative Percentile */
+            relative_percentile?: number | null;
+            /**
+             * Target Date
+             * Format: date
+             */
+            target_date: string;
+            /** Upper */
+            upper: number;
+            /** Usual Volatility */
+            usual_volatility: number;
+            /** Volatility */
+            volatility: number;
+            /** Volatility Is Fallback */
+            volatility_is_fallback: boolean;
+            volatility_level: components["schemas"]["RiskLevel"];
+        };
+        /**
          * AssetOut
          * @description One asset, identified by market and symbol.
          *
@@ -513,6 +628,36 @@ export interface components {
             model: string;
             /** Text */
             text: string;
+        };
+        /**
+         * EndedForecastOut
+         * @description ``final_price`` includes payouts of the period, to compare with the range.
+         */
+        EndedForecastOut: {
+            /** Final Price */
+            final_price: number;
+            /** Hit */
+            hit: boolean;
+            /** Horizon Sessions */
+            horizon_sessions: number;
+            /** Is Fallback */
+            is_fallback: boolean;
+            /** Lower */
+            lower: number;
+            /**
+             * Reference Date
+             * Format: date
+             */
+            reference_date: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Target Date
+             * Format: date
+             */
+            target_date: string;
+            /** Upper */
+            upper: number;
         };
         /**
          * FeatureRowOut
@@ -687,6 +832,25 @@ export interface components {
             status: string;
             /** Version */
             version: string;
+        };
+        /** HorizonHitsOut */
+        HorizonHitsOut: {
+            /** From */
+            from?: string | null;
+            /** Historical */
+            historical: number;
+            /** Hits */
+            hits: number;
+            /** Horizon Sessions */
+            horizon_sessions: number;
+            /** Is Conclusive */
+            is_conclusive: boolean;
+            /** Sessions */
+            sessions: number;
+            /** To */
+            to?: string | null;
+            /** Total */
+            total: number;
         };
         /**
          * HorizonMetricsOut
@@ -881,6 +1045,67 @@ export interface components {
             /** Per Horizon */
             per_horizon: {
                 [key: string]: components["schemas"]["RealizedHorizonOut"];
+            };
+        };
+        /**
+         * RiskLevel
+         * @description Third of the followed assets, on the same date, where this one falls.
+         * @enum {string}
+         */
+        RiskLevel: "low" | "medium" | "high";
+        /** ScorecardOut */
+        ScorecardOut: {
+            /** Expected Rate */
+            expected_rate: number;
+            /** From */
+            from?: string | null;
+            /** Historical */
+            historical: number;
+            /** Hits */
+            hits: number;
+            /** Horizons */
+            horizons: components["schemas"]["HorizonHitsOut"][];
+            /** Is Conclusive */
+            is_conclusive: boolean;
+            /** Latest */
+            latest: components["schemas"]["EndedForecastOut"][];
+            market: components["schemas"]["Market"];
+            /** Sessions */
+            sessions: number;
+            /** To */
+            to?: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
+         * SignalKind
+         * @enum {string}
+         */
+        SignalKind: "below_range" | "above_range" | "stronger_than_ibovespa" | "weaker_than_ibovespa" | "risk_up" | "risk_down";
+        /**
+         * SignalOut
+         * @description An observable fact about an asset. It never says what to do.
+         *
+         *     ``reason_values`` brings the numbers that explain it, by ``kind``:
+         *
+         *     - range: ``lower``, ``upper``, ``reference_price``, ``price``;
+         *     - risk: ``volatility``, ``usual_volatility``;
+         *     - strength: ``relative_percentile``.
+         */
+        SignalOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Horizon Sessions */
+            horizon_sessions: number;
+            /** Is Fallback */
+            is_fallback: boolean;
+            kind: components["schemas"]["SignalKind"];
+            /** Reason Values */
+            reason_values: {
+                [key: string]: number;
             };
         };
         /**
@@ -1115,6 +1340,72 @@ export interface operations {
             };
         };
     };
+    get_forecast_api_v1_assets__market___symbol__forecast_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                market: components["schemas"]["Market"];
+                /** @description ex.: PETR4 */
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetForecastOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_signals_api_v1_assets__market___symbol__signals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                market: components["schemas"]["Market"];
+                /** @description ex.: PETR4 */
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     issue_firebase_token_api_v1_auth_firebase_token_post: {
         parameters: {
             query?: never;
@@ -1282,6 +1573,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MonteCarloSeriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_scorecard_api_v1_forecasts_scorecard_get: {
+        parameters: {
+            query?: {
+                market?: components["schemas"]["Market"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScorecardOut"];
                 };
             };
             /** @description Validation Error */

@@ -5,6 +5,7 @@ Rows are only ever inserted: a published forecast is never changed or removed.
 
 from datetime import date
 
+from app.market_data.models import Market
 from app.repositories.base import BaseRepository
 
 
@@ -37,39 +38,60 @@ class AssetForecastsRepository(BaseRepository):
     def record_outcomes(self, outcomes: list[dict]) -> None:
         self._insert_new(self._OUTCOMES, outcomes, "forecast_id")
 
-    def latest(self, asset_id: int) -> list[dict]:
-        """Forecasts of the most recent origin of one asset, shortest horizon first."""
-        rows = (
+    def latest(self, asset_ids: list[int]) -> list[dict]:
+        """Forecasts from the most recent origin among these assets.
+
+        An asset whose last forecast is older than that origin is left out.
+        """
+        newest = (
             self.supabase.table(self._FORECASTS)
-            .select("*")
-            .eq("asset_id", asset_id)
+            .select("origin_date")
+            .in_("asset_id", asset_ids)
             .order("origin_date", desc=True)
-            .order("horizon_sessions")
-            .limit(3)
+            .limit(1)
             .execute()
         ).data
-        return [row for row in rows if row["origin_date"] == rows[0]["origin_date"]]
+        if not newest:
+            return []
+        return self._of_assets("*", asset_ids, "origin_date", newest[0]["origin_date"])
 
-    def ended_on(self, asset_id: int, day: str) -> list[dict]:
-        """Forecasts of one asset for the session ``day``, with ``outcome`` (or ``None``)."""
-        return (
-            self.supabase.table(self._FORECASTS)
-            .select(f"*,outcome:{self._OUTCOMES}(*)")
-            .eq("asset_id", asset_id)
-            .eq("target_date", day)
-            .order("horizon_sessions")
-            .execute()
-        ).data
+    def ended_on(self, asset_ids: list[int], day: str) -> list[dict]:
+        """Forecasts of these assets for the session ``day``, with ``outcome`` (or ``None``)."""
+        return self._of_assets(f"*,outcome:{self._OUTCOMES}(*)", asset_ids, "target_date", day)
 
-    def scorecard(self) -> list[dict]:
+    def scorecard(self, market: Market) -> list[dict]:
+        """Hits per horizon, shortest first."""
         return (
             self.supabase.table("asset_forecast_scorecard")
             .select("*")
-            .order("market")
+            .eq("market", market)
             .order("horizon_sessions")
-            .order("range_is_fallback")
             .execute()
         ).data
+
+    def last_ended(self, market: Market, limit: int) -> list[dict]:
+        """Compared forecasts, most recent first, with ``outcome`` and ``asset``."""
+        return (
+            self.supabase.table(self._FORECASTS)
+            .select(f"*,outcome:{self._OUTCOMES}!inner(*),asset:assets!inner(symbol,market)")
+            .eq("asset.market", market)
+            .order("target_date", desc=True)
+            .order("id")
+            .limit(limit)
+            .execute()
+        ).data
+
+    def _of_assets(self, columns: str, asset_ids: list[int], date_column: str, day: str) -> list:
+        return self._fetch_all(
+            lambda: (
+                self.supabase.table(self._FORECASTS)
+                .select(columns)
+                .in_("asset_id", asset_ids)
+                .eq(date_column, day)
+                .order("asset_id")
+                .order("horizon_sessions")
+            )
+        )
 
     def _insert_new(self, table: str, rows: list[dict], key: str) -> None:
         for start in range(0, len(rows), self._UPSERT_BATCH_SIZE):

@@ -60,21 +60,21 @@ create table public.asset_forecast_outcomes (
     evaluated_at        timestamptz not null default now()
 );
 
--- 4. Placar: quantas vezes a faixa acertou. origin_dates conta os pregões distintos,
+-- 4. Placar: quantas vezes a faixa acertou. sessions conta os pregões distintos,
 --    porque 150 ativos no mesmo dia não são 150 provas independentes.
 create view public.asset_forecast_scorecard with (security_invoker = true) as
 select a.market,
        f.horizon_sessions,
-       f.range_is_fallback,
-       count(*)                                as evaluated,
-       count(*) filter (where o.in_range)      as hits,
-       count(distinct f.origin_date)           as origin_dates,
-       min(f.origin_date)                      as first_origin,
-       max(f.origin_date)                      as last_origin
+       count(*)                                    as total,
+       count(*) filter (where o.in_range)          as hits,
+       count(*) filter (where f.range_is_fallback) as historical,
+       count(distinct f.origin_date)               as sessions,
+       min(f.origin_date)                          as first_origin,
+       max(f.target_date)                          as last_target
 from public.asset_forecast_outcomes o
 join public.asset_forecasts f on f.id = o.forecast_id
 join public.assets a on a.id = f.asset_id
-group by a.market, f.horizon_sessions, f.range_is_fallback;
+group by a.market, f.horizon_sessions;
 
 -- 5. Acesso: leitura para quem está logado; os jobs só inserem.
 alter table public.asset_model_versions    enable row level security;

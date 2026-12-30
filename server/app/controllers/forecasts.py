@@ -9,6 +9,7 @@ from app.controllers.deps import AssetForecastsDep, ForecastRepoDep, KlinesRepoD
 from app.controllers.missing_table import unavailable_without_table
 from app.core.candles import drop_open_candles
 from app.core.timeframe import Timeframe
+from app.market_data.models import Market
 from app.schemas.asset_forecast import ScorecardOut
 from app.schemas.forecast import (
     ForecastMetricsOut,
@@ -46,14 +47,13 @@ def list_forecasts(
 
 
 @router.get("/scorecard")
-def get_scorecard(forecasts: AssetForecastsDep) -> list[ScorecardOut]:
-    """Placar público: quantas vezes a faixa publicada acertou, por mercado e horizonte.
+def get_scorecard(forecasts: AssetForecastsDep, market: Market = Market.B3) -> ScorecardOut:
+    """Placar público: quantas vezes a faixa publicada acertou, no total e por horizonte.
 
-    Modelo e faixa histórica (`is_fallback`) aparecem separados. `[]` até a primeira
-    previsão vencer; 503 enquanto as tabelas não existem no banco.
+    `total` é 0 até a primeira previsão vencer; 503 enquanto as tabelas não existem.
     """
     with unavailable_without_table("Scorecard"):
-        return forecasts.scorecard()
+        return forecasts.scorecard(market)
 
 
 @router.get("/metrics")

@@ -1,95 +1,100 @@
 """Turns stored forecasts into what the app shows: ranges, signals and scorecard."""
 
 import math
+from collections import defaultdict
 
+from app.market_data.models import Market
 from app.repositories.asset_forecasts_repository import AssetForecastsRepository
 from app.schemas.asset_forecast import (
     AssetForecastOut,
-    HorizonForecastOut,
-    PriceRangeOut,
-    RelativeStrengthOut,
+    EndedForecastOut,
+    HorizonHitsOut,
     RiskLevel,
     ScorecardOut,
     SignalKind,
     SignalOut,
-    VolatilityOut,
 )
 
 EXPECTED_RATE = 0.8
 # Ativos do mesmo dia andam juntos: o que dá confiança é o número de pregões.
-_MIN_SESSIONS_FOR_RATE = 20
+_CONCLUSIVE_SESSIONS = 20
 _RISK_CHANGE = 0.25
 _STRONG_PERCENTILE = 80
 _WEAK_PERCENTILE = 20
+_LATEST_ENDED = 20
 
 
 class AssetForecasts:
+    """Reads by asset id, one or many at a time, always with the same few queries."""
+
     def __init__(self, repo: AssetForecastsRepository):
         self._repo = repo
 
-    def latest(self, asset: dict) -> AssetForecastOut | None:
-        """Most recent forecast, or ``None`` when the asset has none."""
-        rows = self._repo.latest(asset["id"])
-        if not rows:
-            return None
-        first = rows[0]
-        return AssetForecastOut(
-            market=asset["market"],
-            symbol=asset["symbol"],
-            origin_date=first["origin_date"],
-            origin_close=first["origin_close"],
-            model_version=first["model_version"],
-            horizons=[_horizon(row) for row in rows],
-        )
+    def latest(self, asset_ids: list[int]) -> dict[int, list[AssetForecastOut]]:
+        """Most recent forecasts by asset, shortest horizon first.
 
-    def signals(self, asset: dict) -> list[SignalOut]:
-        """Facts of the last session with a forecast; empty when nothing stands out."""
-        latest = self._repo.latest(asset["id"])
+        Assets without a current forecast are absent from the result.
+        """
+        result = defaultdict(list)
+        for row in self._latest_rows(asset_ids):
+            result[row["asset_id"]].append(_forecast(row))
+        return dict(result)
+
+    def signals(self, asset_ids: list[int]) -> dict[int, list[SignalOut]]:
+        """Facts of the last session with forecasts; assets with none are absent."""
+        latest = self._latest_rows(asset_ids)
         if not latest:
-            return []
-        today = latest[0]["origin_date"]
-        ended = self._repo.ended_on(asset["id"], today)
-        candidates = [
-            *(_out_of_range(row) for row in ended),
-            *(_strength(row) for row in latest),
-            *(_risk_change(row) for row in latest),
-        ]
-        return [signal for signal in candidates if signal is not None]
+            return {}
+        ended = self._repo.ended_on(asset_ids, latest[0]["origin_date"])
+        result = defaultdict(list)
+        for find, rows in ((_out_of_range, ended), (_strength, latest), (_risk_change, latest)):
+            for row in rows:
+                signal = find(row)
+                if signal is not None:
+                    result[row["asset_id"]].append(signal)
+        return dict(result)
 
-    def scorecard(self) -> list[ScorecardOut]:
-        return [_score(row) for row in self._repo.scorecard()]
-
-
-def _horizon(row: dict) -> HorizonForecastOut:
-    close = row["origin_close"]
-    low, middle, high = (math.exp(row[f"return_q{level}"]) for level in (10, 50, 90))
-    relative = None
-    if row["relative_percentile"] is not None:
-        relative = RelativeStrengthOut(
-            percentile=row["relative_percentile"], model=row["relative_model"]
+    def scorecard(self, market: Market) -> ScorecardOut:
+        horizons = [_hits(row) for row in self._repo.scorecard(market)]
+        sessions = max((row.sessions for row in horizons), default=0)
+        return ScorecardOut(
+            market=market,
+            expected_rate=EXPECTED_RATE,
+            hits=sum(row.hits for row in horizons),
+            total=sum(row.total for row in horizons),
+            historical=sum(row.historical for row in horizons),
+            sessions=sessions,
+            is_conclusive=sessions >= _CONCLUSIVE_SESSIONS,
+            from_=min((row.from_ for row in horizons), default=None),
+            to=max((row.to for row in horizons), default=None),
+            horizons=horizons,
+            latest=[_ended(row) for row in self._repo.last_ended(market, _LATEST_ENDED)],
         )
-    return HorizonForecastOut(
+
+    def _latest_rows(self, asset_ids: list[int]) -> list[dict]:
+        return self._repo.latest(asset_ids) if asset_ids else []
+
+
+def _price(row: dict, log_return: float) -> float:
+    return row["origin_close"] * math.exp(log_return)
+
+
+def _forecast(row: dict) -> AssetForecastOut:
+    return AssetForecastOut(
         horizon_sessions=row["horizon_sessions"],
+        reference_price=row["origin_close"],
+        reference_date=row["origin_date"],
         target_date=row["target_date"],
-        range=PriceRangeOut(
-            low=close * low,
-            middle=close * middle,
-            high=close * high,
-            low_return=low - 1,
-            middle_return=middle - 1,
-            high_return=high - 1,
-            model=row["range_model"],
-            is_fallback=row["range_is_fallback"],
-        ),
-        volatility=VolatilityOut(
-            expected=row["volatility"],
-            usual=row["usual_volatility"],
-            level=_risk_level(row["volatility_percentile"]),
-            percentile=row["volatility_percentile"],
-            model=row["volatility_model"],
-            is_fallback=row["volatility_is_fallback"],
-        ),
-        relative_strength=relative,
+        lower=_price(row, row["return_q10"]),
+        median=_price(row, row["return_q50"]),
+        upper=_price(row, row["return_q90"]),
+        is_fallback=row["range_is_fallback"],
+        volatility=row["volatility"],
+        usual_volatility=row["usual_volatility"],
+        volatility_level=_risk_level(row["volatility_percentile"]),
+        volatility_is_fallback=row["volatility_is_fallback"],
+        relative_percentile=row["relative_percentile"],
+        model_version=row["model_version"],
     )
 
 
@@ -105,17 +110,14 @@ def _out_of_range(row: dict) -> SignalOut | None:
     if outcome is None or outcome["in_range"]:
         return None
     below = outcome["realized_return"] < row["return_q10"]
-    low, high, actual = (
-        _percent(math.exp(value) - 1)
-        for value in (row["return_q10"], row["return_q90"], outcome["realized_return"])
-    )
-    source = "faixa histórica" if row["range_is_fallback"] else "faixa provável"
     return SignalOut(
         kind=SignalKind.BELOW_RANGE if below else SignalKind.ABOVE_RANGE,
-        reason=(
-            f"Variou {actual} em {row['horizon_sessions']} pregões, "
-            f"{'abaixo' if below else 'acima'} da {source} publicada antes: de {low} a {high}."
-        ),
+        reason_values={
+            "lower": _price(row, row["return_q10"]),
+            "upper": _price(row, row["return_q90"]),
+            "reference_price": row["origin_close"],
+            "price": _price(row, outcome["realized_return"]),
+        },
         date=row["target_date"],
         horizon_sessions=row["horizon_sessions"],
         is_fallback=row["range_is_fallback"],
@@ -126,13 +128,9 @@ def _strength(row: dict) -> SignalOut | None:
     percentile = row["relative_percentile"]
     if percentile is None or _WEAK_PERCENTILE < percentile < _STRONG_PERCENTILE:
         return None
-    strong = percentile >= _STRONG_PERCENTILE
     return SignalOut(
-        kind=SignalKind.STRONGER if strong else SignalKind.WEAKER,
-        reason=(
-            f"O modelo coloca este ativo entre os 20% mais {'fortes' if strong else 'fracos'} "
-            f"em relação ao Ibovespa nos próximos {row['horizon_sessions']} pregões."
-        ),
+        kind=SignalKind.STRONGER if percentile >= _STRONG_PERCENTILE else SignalKind.WEAKER,
+        reason_values={"relative_percentile": percentile},
         date=row["origin_date"],
         horizon_sessions=row["horizon_sessions"],
         is_fallback=False,
@@ -145,27 +143,38 @@ def _risk_change(row: dict) -> SignalOut | None:
         return None
     return SignalOut(
         kind=SignalKind.RISK_UP if change > 0 else SignalKind.RISK_DOWN,
-        reason=(
-            f"Volatilidade esperada de {_percent(row['volatility'], signed=False)} ao ano nos "
-            f"próximos {row['horizon_sessions']} pregões, contra "
-            f"{_percent(row['usual_volatility'], signed=False)} no último ano deste ativo."
-        ),
+        reason_values={
+            "volatility": row["volatility"],
+            "usual_volatility": row["usual_volatility"],
+        },
         date=row["origin_date"],
         horizon_sessions=row["horizon_sessions"],
         is_fallback=row["volatility_is_fallback"],
     )
 
 
-def _score(row: dict) -> ScorecardOut:
-    enough = row["origin_dates"] >= _MIN_SESSIONS_FOR_RATE
-    return ScorecardOut(
-        **{name: value for name, value in row.items() if name != "range_is_fallback"},
-        is_fallback=row["range_is_fallback"],
-        expected_rate=EXPECTED_RATE,
-        hit_rate=row["hits"] / row["evaluated"] if enough else None,
+def _hits(row: dict) -> HorizonHitsOut:
+    return HorizonHitsOut(
+        horizon_sessions=row["horizon_sessions"],
+        hits=row["hits"],
+        total=row["total"],
+        historical=row["historical"],
+        sessions=row["sessions"],
+        is_conclusive=row["sessions"] >= _CONCLUSIVE_SESSIONS,
+        from_=row["first_origin"],
+        to=row["last_target"],
     )
 
 
-def _percent(value: float, signed: bool = True) -> str:
-    text = f"{value * 100:+.1f}%" if signed else f"{value * 100:.1f}%"
-    return text.replace(".", ",")
+def _ended(row: dict) -> EndedForecastOut:
+    return EndedForecastOut(
+        symbol=row["asset"]["symbol"],
+        horizon_sessions=row["horizon_sessions"],
+        reference_date=row["origin_date"],
+        target_date=row["target_date"],
+        lower=_price(row, row["return_q10"]),
+        upper=_price(row, row["return_q90"]),
+        final_price=_price(row, row["outcome"]["realized_return"]),
+        hit=row["outcome"]["in_range"],
+        is_fallback=row["range_is_fallback"],
+    )

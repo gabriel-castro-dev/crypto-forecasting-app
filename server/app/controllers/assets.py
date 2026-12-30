@@ -63,8 +63,8 @@ def list_bars(
 @router.get("/{market}/{symbol}/forecast")
 def get_forecast(
     market: Market, symbol: _Symbol, catalog: AssetCatalogDep, forecasts: AssetForecastsDep
-) -> AssetForecastOut:
-    """Faixa provável, risco e força relativa em 5, 21 e 63 pregões.
+) -> list[AssetForecastOut]:
+    """Faixa provável, risco e força relativa: um item por horizonte (5, 21 e 63 pregões).
 
     `is_fallback=true` indica faixa **histórica**: nenhum modelo passou no gate.
     404 quando o ativo não existe ou ainda não tem previsão (inclusive cripto,
@@ -72,22 +72,25 @@ def get_forecast(
     """
     asset = _find_or_404(catalog, market, symbol)
     with unavailable_without_table("Forecasts"):
-        forecast = forecasts.latest(asset) if market is Market.B3 else None
-    if forecast is None:
+        found = forecasts.latest([asset["id"]]) if market is Market.B3 else {}
+    if not found:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Forecast not available")
-    return forecast
+    return found[asset["id"]]
 
 
 @router.get("/{market}/{symbol}/signals")
 def list_signals(
     market: Market, symbol: _Symbol, catalog: AssetCatalogDep, forecasts: AssetForecastsDep
 ) -> list[SignalOut]:
-    """Fatos observáveis sobre o ativo, com motivo, data e horizonte. Nunca diz o que fazer."""
+    """Fatos observáveis sobre o ativo, com os números do motivo, data e horizonte.
+
+    Nunca diz o que fazer. `[]` quando nada se destaca.
+    """
     asset = _find_or_404(catalog, market, symbol)
     if market is not Market.B3:
         return []
     with unavailable_without_table("Signals"):
-        return forecasts.signals(asset)
+        return forecasts.signals([asset["id"]]).get(asset["id"], [])
 
 
 def _find_or_404(catalog: AssetCatalogDep, market: Market, symbol: str) -> dict:

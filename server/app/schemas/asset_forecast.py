@@ -1,29 +1,15 @@
-"""Response schemas for asset forecasts, signals and the public scorecard."""
+"""Response schemas for asset forecasts, signals and the public scorecard.
+
+Fields follow section 13 of ``docs/design/Design.md`` (v4).
+"""
 
 from datetime import date
 from enum import StrEnum
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.market_data.models import Market
-
-
-class PriceRangeOut(BaseModel):
-    """Range that should hold the price 8 times out of 10, payouts included.
-
-    ``is_fallback`` means no model passed the gate: this is the historical range
-    of the asset, not a model forecast.
-    """
-
-    low: float
-    middle: float
-    high: float
-    low_return: float
-    middle_return: float
-    high_return: float
-    model: str
-    is_fallback: bool
 
 
 class RiskLevel(StrEnum):
@@ -34,43 +20,32 @@ class RiskLevel(StrEnum):
     HIGH = "high"
 
 
-class VolatilityOut(BaseModel):
-    """Annualized volatility: expected in the horizon and usual in the last 252 sessions."""
+class AssetForecastOut(BaseModel):
+    """Forecast of one horizon, made from the close of ``reference_date``.
 
-    expected: float
-    usual: float
-    level: RiskLevel
-    percentile: int
-    model: str
-    is_fallback: bool
+    ``lower`` to ``upper`` should hold the price 8 times out of 10, counting payouts
+    received in the period. ``is_fallback`` means no model passed the gate: it is then
+    the historical range of the asset, not a model forecast.
 
-
-class RelativeStrengthOut(BaseModel):
-    """Position among the followed assets: 100 is the strongest against the Ibovespa."""
-
-    percentile: int
-    model: str
-
-
-class HorizonForecastOut(BaseModel):
-    """``relative_strength`` is ``null`` while no model passes the gate."""
+    ``volatility`` is annualized and has its own ``volatility_is_fallback``.
+    ``relative_percentile`` (100 = strongest against the Ibovespa) is ``null`` while no
+    model passes the gate.
+    """
 
     horizon_sessions: int
+    reference_price: float
+    reference_date: date
     target_date: date
-    range: PriceRangeOut
-    volatility: VolatilityOut
-    relative_strength: Optional[RelativeStrengthOut] = None
-
-
-class AssetForecastOut(BaseModel):
-    """Most recent forecast of one asset, made from the close of ``origin_date``."""
-
-    market: Market
-    symbol: str
-    origin_date: date
-    origin_close: float
+    lower: float
+    median: float
+    upper: float
+    is_fallback: bool
+    volatility: float
+    usual_volatility: float
+    volatility_level: RiskLevel
+    volatility_is_fallback: bool
+    relative_percentile: Optional[int] = None
     model_version: str
-    horizons: list[HorizonForecastOut]
 
 
 class SignalKind(StrEnum):
@@ -83,29 +58,61 @@ class SignalKind(StrEnum):
 
 
 class SignalOut(BaseModel):
-    """An observable fact about an asset. It never says what to do."""
+    """An observable fact about an asset. It never says what to do.
+
+    ``reason_values`` brings the numbers that explain it, by ``kind``:
+
+    - range: ``lower``, ``upper``, ``reference_price``, ``price``;
+    - risk: ``volatility``, ``usual_volatility``;
+    - strength: ``relative_percentile``.
+    """
 
     kind: SignalKind
-    reason: str
+    reason_values: dict[str, float]
     date: date
     horizon_sessions: int
     is_fallback: bool
 
 
-class ScorecardOut(BaseModel):
-    """How often the published range held the outcome.
+class HitsOut(BaseModel):
+    """How often the published range held the price. The promise is ``expected_rate``.
 
-    ``hit_rate`` is ``null`` while there are too few distinct sessions: show the
-    counts instead of a percentage.
+    ``historical`` counts, within ``total``, the ranges that were historical.
+    ``sessions`` counts distinct dates: assets of the same day move together, so the
+    percentage only means something when ``is_conclusive``.
     """
 
-    market: Market
-    horizon_sessions: int
-    is_fallback: bool
-    evaluated: int
     hits: int
-    origin_dates: int
-    first_origin: date
-    last_origin: date
+    total: int
+    historical: int
+    sessions: int
+    is_conclusive: bool
+    from_: Optional[date] = Field(alias="from", default=None)
+    to: Optional[date] = None
+
+    model_config = {"populate_by_name": True}
+
+
+class HorizonHitsOut(HitsOut):
+    horizon_sessions: int
+
+
+class EndedForecastOut(BaseModel):
+    """``final_price`` includes payouts of the period, to compare with the range."""
+
+    symbol: str
+    horizon_sessions: int
+    reference_date: date
+    target_date: date
+    lower: float
+    upper: float
+    final_price: float
+    hit: bool
+    is_fallback: bool
+
+
+class ScorecardOut(HitsOut):
+    market: Market
     expected_rate: float
-    hit_rate: Optional[float] = None
+    horizons: list[HorizonHitsOut]
+    latest: list[EndedForecastOut]
