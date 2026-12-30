@@ -583,3 +583,31 @@ def test_order_refuses_a_price_that_is_not_a_number(ana, field):
     }
     send = ana.client.rpc("place_order", arguments | {field: "NaN"})
     refused(lambda: send.execute(), "23514")
+
+
+def test_one_person_cannot_make_the_job_follow_every_listed_asset(database, ana, bruno, assets):
+    database.sql(
+        "insert into assets (market, symbol, name, asset_class, is_active) "
+        "select 'b3', 'Z' || n, 'Teste', 'stock', false from generate_series(1, 450) n;"
+        "insert into portfolio_transactions "
+        "(user_id, portfolio_id, asset_id, kind, trade_date, quantity, price) "
+        f"select '{ana.sub}', '{ana.real}', id, 'buy', '2026-01-05', 1, 1 "
+        "from assets where name = 'Teste';"
+        "insert into portfolio_transactions "
+        "(user_id, portfolio_id, asset_id, kind, trade_date, quantity, price) "
+        f"select '{bruno.sub}', '{bruno.real}', id, 'buy', '2026-01-05', 1, 1 "
+        "from assets where symbol = 'Z450';"
+    )
+    job = AssetsRepository(database.client("service_role"))
+    try:
+        for _ in range(2):  # a rodada seguinte não continua de onde a outra parou
+            job.activate_held()
+        followed = "select count(*) from assets where market = 'b3' and is_active"
+        assert database.sql(f"{followed} and not forecast_enabled") == "400"
+        assert database.sql(f"{followed} and symbol = 'Z450'") == "1"  # o de mais pessoas
+    finally:
+        database.sql(
+            "delete from portfolio_transactions where asset_id in "
+            "(select id from assets where name = 'Teste');"
+            "delete from assets where name = 'Teste'"
+        )

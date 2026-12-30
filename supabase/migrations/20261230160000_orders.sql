@@ -546,18 +546,31 @@ begin
 end $$;
 
 -- 19. Ativo com ordem aberta também passa a receber preço, senão ela nunca executaria.
+--     No máximo 400 além do universo com previsão, os de mais pessoas primeiro: cada ativo
+--     novo grava dez anos de barras, e uma conta sozinha poderia encher o banco e estourar
+--     o tempo do job.
 create or replace function public.activate_held_assets() returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
     activated integer;
 begin
     update public.assets set is_active = true
-    where not is_active and market = 'b3'
-      and id in (
-          select asset_id from public.portfolio_transactions where asset_id is not null
-          union
-          select asset_id from public.orders where state in ('pending', 'handed_off')
-      );
+    where id in (
+        select a.id
+        from public.assets a
+        join (
+            select asset_id, user_id from public.portfolio_transactions
+            union
+            select asset_id, user_id from public.orders where state in ('pending', 'handed_off')
+        ) as wanted on wanted.asset_id = a.id
+        where a.market = 'b3' and not a.is_active
+        group by a.id
+        order by count(*) desc, a.id
+        limit greatest(0, 400 - (
+            select count(*) from public.assets
+            where market = 'b3' and is_active and not forecast_enabled
+        ))
+    );
     get diagnostics activated = row_count;
     return activated;
 end $$;
