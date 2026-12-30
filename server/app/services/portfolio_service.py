@@ -111,6 +111,7 @@ class PortfolioReading:
         assets: Registry of every asset that was ever in it, by id.
         held: Position of each asset with quantity today.
         bars: ``(day, close, adjusted close)`` by asset; assets without prices are absent.
+        sessions: Closed sessions with prices, oldest first.
     """
 
     name: str
@@ -119,6 +120,7 @@ class PortfolioReading:
     assets: dict[int, dict]
     held: dict[int, Position]
     bars: Bars
+    sessions: list[date]
     income: list[Income]
     history: PortfolioHistory
 
@@ -437,6 +439,7 @@ class PortfolioService:
         book = self._open(portfolio_id)
         bars, _ = self._read_bars(book, start - _PRICE_LOOKBACK)
         income, _ = self._income(book)
+        prices = _only_closes(bars)
         return PortfolioReading(
             name=book.name,
             is_simulated=book.is_simulated,
@@ -444,8 +447,9 @@ class PortfolioService:
             assets=book.assets,
             held=_held(book),
             bars=bars,
+            sessions=self._sessions(prices),
             income=income,
-            history=_history(book, _only_closes(bars), income),
+            history=_history(book, prices, income),
         )
 
     def review_real(self) -> dict[str, PortfolioReview]:

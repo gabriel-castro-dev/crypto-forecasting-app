@@ -95,22 +95,27 @@ class _Track:
         return bisect_right(self._price_dates, day) > 0
 
     def net_flow(self, previous: date, day: date) -> float:
-        """Money that entered or left after ``previous`` and up to ``day``.
+        """Money that entered or left after ``previous`` and up to ``day``."""
+        first = bisect_right(self._step_dates, previous)
+        return sum(amount for _, amount in self.flows(first, bisect_right(self._step_dates, day)))
+
+    def flows(self, first: int = 0, last: int | None = None) -> list[tuple[date, float]]:
+        """Day and amount of the steps from ``first`` to before ``last``.
 
         Units that came without a trade count by the price of the day they came.
         """
-        total = 0.0
-        first = bisect_right(self._step_dates, previous)
-        for i in range(first, bisect_right(self._step_dates, day)):
+        found = []
+        for i in range(first, len(self.steps) if last is None else last):
             step = self.steps[i]
-            total += float(step.bought - step.sold)
+            amount = float(step.bought - step.sold)
             if step.units_in_kind:
                 if step.sold:  # venda sem história: entra pelo preço da venda
                     price = float(step.transaction.price)
                 else:
                     price = (self.price(step.transaction.trade_date) or 0.0) * self._scale[i + 1]
-                total += float(step.units_in_kind) * price
-        return total
+                amount += float(step.units_in_kind) * price
+            found.append((step.transaction.trade_date, amount))
+        return found
 
     def between(self, previous: date, day: date) -> _AssetDay:
         """Flows after ``previous`` and up to ``day``."""
@@ -203,6 +208,14 @@ class PortfolioHistory:
                 )
             )
         return balances
+
+    def flows(self) -> list[tuple[date, float]]:
+        """Day and amount of everything that entered (+) or left (-), since the beginning."""
+        return [flow for track in self._tracks.values() for flow in track.flows()]
+
+    def held_on(self, day: date) -> set[int]:
+        """Assets with prices and with quantity at the end of ``day``."""
+        return {asset_id for asset_id, track in self._tracks.items() if track.is_held(day)}
 
     def day_contributions(self, previous: date, session: date) -> dict[int, float]:
         """How much money each asset made or lost in one session, trades discounted."""

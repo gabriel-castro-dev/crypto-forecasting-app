@@ -5,6 +5,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from functools import lru_cache
 
 import exchange_calendars
+import numpy as np
 import pandas as pd
 
 from app.market_data.models import Market
@@ -48,6 +49,15 @@ def session_after(day: date, count: int) -> date:
     """The ``count``-th session after the session ``day``, holidays included in the skip."""
     sessions = _closes().index
     return sessions[sessions.get_loc(pd.Timestamp(day)) + count].date()
+
+
+def sessions_between(start: date, end: date) -> int:
+    """Sessions after ``start`` and up to ``end``; weekdays stand in beyond the calendar."""
+    index = _closes().index
+    first, last = (index.searchsorted(pd.Timestamp(day), side="right") for day in (start, end))
+    beyond = max(start, index[-1].date()) + timedelta(days=1)
+    weekdays = np.busday_count(beyond, end + timedelta(days=1)) if end >= beyond else 0
+    return max(int(last - first) + int(weekdays), 0)
 
 
 def opening(market: Market, day: date) -> datetime:

@@ -10,10 +10,10 @@ const change: RuleChange = {
   sources: [{ label: 'Lei', url: 'https://www.planalto.gov.br/lei' }],
 }
 const notice = (key: string, importance: 'high' | 'low') => ({
-  key, importance, kind: 'order_answer' as const, date: '2026-12-29', title: key, detail: [], target: { screen: 'orders' as const }, is_read: false,
+  key, importance, kind: 'order_answer' as const, date: '2026-12-29', label: 'Ordens', title: key, detail: [], target: { screen: 'orders' as const }, is_read: false,
 })
 const bell = (read: string[] = []): Notifications => ({
-  items: [notice('a', 'high'), notice('b', 'low')], unread_count: 2, omitted_count: 0, read_rule_changes: read,
+  items: [notice('a', 'high'), notice('b', 'low')], see_now: ['a'], unread_count: 2, omitted_count: 0, read_rule_changes: read,
 })
 const fii = [{ symbol: 'KNCR11', asset_class: 'fii' as const }]
 
@@ -21,7 +21,7 @@ describe('mudança de regra no sino', () => {
   it('entra depois do que pede resposta, com a chave que a API aceita', () => {
     const { items, unread } = withRuleChange(bell(), [change], fii, now)
     expect(items.map(item => item.kind)).toEqual(['order_answer', 'rule_change', 'order_answer'])
-    expect(items[1]).toMatchObject({ key: 'rule_change:2027-01-regra@2026-12-30', is_read: false, detail: ['Vai valer em 01/01/2027. Pode afetar KNCR11.'] })
+    expect(items[1]).toMatchObject({ key: 'rule_change:2027-01-regra@2026-12-30', event_date: '2027-01-01', label: 'Regra', is_read: false, detail: ['Vai valer em 01/01/2027. Pode afetar KNCR11.'] })
     expect(items[1]!.key).toMatch(/^[a-z_]{1,40}:[a-z0-9@-]{1,120}$/)
     expect(unread).toBe(3)
   })
