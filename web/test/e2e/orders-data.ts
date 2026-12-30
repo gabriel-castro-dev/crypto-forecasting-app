@@ -7,6 +7,7 @@ import { reply } from './fixtures'
 export const NOW = new Date('2026-12-30T08:30:00-03:00')
 
 const NAMES: Record<string, string> = { ITUB4: 'Itaú Unibanco', WEGE3: 'WEG', VALE3: 'Vale', MGLU3: 'Magazine Luiza', BBAS3: 'Banco do Brasil', BTCUSDT: 'BTCUSDT' }
+const CLASSES: Record<string, Order['asset_class']> = { BTCUSDT: 'crypto' }
 const PRICES: Record<string, number> = { ITUB4: 38.42, BTCUSDT: 98_123.4 }
 const HELD = 200
 
@@ -21,7 +22,7 @@ export function order(id: number, fields: Partial<Order> & Pick<Order, 'symbol' 
   const waiting = fields.state === 'handed_off'
   return {
     id: `00000000-0000-4000-8000-${String(id).padStart(12, '0')}`,
-    market: 'b3', name: NAMES[fields.symbol] ?? fields.symbol, currency: 'BRL', side: 'buy', order_type: 'market', limit_price: null,
+    market: 'b3', name: NAMES[fields.symbol] ?? fields.symbol, asset_class: CLASSES[fields.symbol] ?? 'stock', currency: 'BRL', side: 'buy', order_type: 'market', limit_price: null,
     valid_until: '2027-01-08', reject_reason: null, confirmed_at: '2026-12-28T18:00:00Z', executes_at: null, reference_price: 38.42,
     estimated_costs: 1.15, total: 3843.15, executed_quantity: null, executed_price: null, executed_costs: null, executed_on: null,
     ...lots(fields.symbol, fields.quantity),

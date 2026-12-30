@@ -3,7 +3,7 @@ import type { OrderDetail } from '~/types/orders'
 import { assetLabel } from '~/utils/asset-label'
 import { currencyOf, formatDay, formatTime } from '~/utils/br-format'
 import { decimalsOf } from '~/utils/br-number'
-import { eventLabel, orderAction, orderLine, orderPageTitle, simulationStory } from '~/utils/orders'
+import { eventLabel, orderAction, orderPageTitle, orderSummaryLine, simulationStory } from '~/utils/orders'
 
 /** Uma ordem: o que fazer agora e o que já aconteceu. */
 const route = useRoute()
@@ -75,8 +75,8 @@ const justRecorded = computed(() => route.query.feito === '1' && executed.value 
           />
           <section
             v-else
-            :class="simulated ? 'ic-sim' : 'ic-panel'"
-            class="p-5"
+            :class="simulated ? 'ic-sim' : 'ic-block'"
+            class="px-[22px] py-5"
           >
             <div class="mb-2 flex items-start justify-between gap-3">
               <h2 class="ic-h2">
@@ -89,7 +89,7 @@ const justRecorded = computed(() => route.query.feito === '1' && executed.value 
               />
             </div>
             <p class="mb-2 text-toned">
-              {{ simulated ? simulationStory(row) : orderLine(row) }}
+              {{ simulated ? simulationStory(row) : orderSummaryLine(row) }}
             </p>
             <OrderFacts>
               <template v-if="executed">
@@ -199,11 +199,11 @@ const justRecorded = computed(() => route.query.feito === '1' && executed.value 
             <h2 class="ic-h2 mb-2">
               Histórico
             </h2>
-            <ol class="grid gap-1.5 text-[0.9375rem]">
+            <ol>
               <li
                 v-for="event in row.events"
                 :key="`${event.event}${event.at}`"
-                class="flex flex-wrap justify-between gap-x-4"
+                class="flex flex-wrap justify-between gap-x-4 border-t border-line py-2 first:border-t-0"
               >
                 <span>{{ eventLabel(event.event) }}</span>
                 <span class="num text-toned">{{ formatDay(event.at) }}, {{ formatTime(event.at) }}</span>
