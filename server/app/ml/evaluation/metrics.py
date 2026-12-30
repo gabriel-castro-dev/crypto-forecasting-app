@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import mean_absolute_error, root_mean_squared_error
 
 
 @dataclass(frozen=True)
@@ -17,15 +18,6 @@ class EvaluationReport:
 
     per_horizon: pd.DataFrame  # index: target (y_1..); colunas: mae, rmse, dir_acc, n
     per_symbol: pd.DataFrame  # index: symbol; colunas: mae, dir_acc, n  (no y_1)
-
-
-def mean_absolute_error(y_true: np.ndarray, y_pred: np.ndarray) -> float:
-    return float(np.mean(np.abs(np.asarray(y_true) - np.asarray(y_pred))))
-
-
-def root_mean_squared_error(y_true: np.ndarray, y_pred: np.ndarray) -> float:
-    diff = np.asarray(y_true) - np.asarray(y_pred)
-    return float(np.sqrt(np.mean(diff**2)))
 
 
 def directional_accuracy(y_true: np.ndarray, y_pred: np.ndarray) -> float:

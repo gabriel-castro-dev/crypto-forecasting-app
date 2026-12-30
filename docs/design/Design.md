@@ -17,7 +17,7 @@ Sumário: [1 Princípios](#1-princípios) · [2 Início e próximo passo](#2-in�
 4. **Linguagem comum.** Termo técnico só no modo avançado, ou com ajuda (`?`) ao lado.
 5. **Todo número diz de quando é** e contra o que se compara.
 6. **Alta e baixa têm sinal, seta e cor.** Nunca só a cor.
-7. **Simulado não se confunde com real**: borda tracejada e selo "Simulado".
+7. **Simulado não se confunde com real**: borda tracejada, selo "Simulado", verbo próprio ("Confirmar simulação") e abas separadas. Regras na seção 8.
 8. **Informar sem mandar.** Nada de recomendação, urgência, confete ou contagem regressiva de mercado. "Comprar" e "Vender" só aparecem como operação escolhida pela pessoa.
 
 ## 2. Início e próximo passo
@@ -313,8 +313,8 @@ Arquivos em `mockups/v4/{nome}-{desktop|celular}-{claro|escuro}.png`; protótipo
 | Diferença `/carteira/conferir` | `importar-diferenca` | Por que não bate? | Aparece quando o arquivo de Posição informa quantidade diferente da calculada. Uma diferença por vez. "Usar 200" cria um lançamento de ajuste pelo preço médio atual, marcado como ajuste |
 | Lançar compra ou venda `/carteira/lancar?symbol=` | `cadastro-manual` | | Data começa em hoje. "Já tenho" pede quantidade e preço médio, sem data. A mesma tela edita e exclui lançamento |
 | Ordens `/ordens?tipo=` | `ordens`, `ordens-simuladas` | O que está pendente? | Abas "Para a corretora" e "Simulação". Abre em "Para a corretora" se houver pendência; senão, na última usada |
-| Nova ordem `/ordens/nova?market=&symbol=&modo=` | `ordem-nova`, `ordem-nova-preparar`, `ordem-nova-cripto` | Quanto custa e o que muda? | Um formulário para os dois modos; trocar o modo mantém os dados. O resumo se atualiza a cada mudança e é a confirmação. Abre com um lote (100) ou, na venda, com o que a pessoa tem. Na simulação, quem tem carteira vê também "Se fosse de verdade, ITUB4 iria de 19,8% para 27,0% da sua carteira" |
-| Ordem `/ordens/{id}` | `ordem-preparada`, `ordem-simulada`, `ordem-executada` | O que faço agora? | Copiar só em código, quantidade e preço. "Já executei" abre com a quantidade preparada, a data de hoje e o limite como preço, com o aviso "Este é o seu limite. Troque pelo preço da nota". Em ordem a preço do momento, o preço vem vazio |
+| Nova ordem `/ordens/nova?market=&symbol=&side=&modo=simular\|preparar` | `ordem-nova`, `ordem-nova-preparar`, `ordem-nova-cripto` | Quanto custa e o que muda? | Um formulário para os dois modos; trocar o modo mantém os dados. O resumo se atualiza a cada mudança e é a confirmação. Abre com um lote (100 ações, 1 cota ou BDR) ou, na venda, com o que a pessoa tem; com valores ocultos, a posição não é preenchida. Compra em cripto abre em dólar. "Definir um limite" abre com o último preço. Na simulação, quem tem carteira vê também "Se fosse de verdade, ITUB4 iria de 19,8% para 27,0% da sua carteira" |
+| Ordem `/ordens/{id}`; "Já executei" em `/ordens/{id}/executada` | `ordem-preparada`, `ordem-simulada`, `ordem-executada` | O que faço agora? | Copiar só em código, quantidade e preço. "Já executei" abre com a quantidade preparada, a data de hoje e o limite como preço, com o aviso "Este é o seu limite. Troque pelo preço da nota". Em ordem a preço do momento, o preço vem vazio |
 | Placar `/placar` | `placar` | Dá para confiar? | Entrada pela Faixa provável. Sem `is_conclusive`: "34 faixas encerradas, ainda é pouco para uma conclusão", sem os 100 pontos. Nenhuma encerrada: explicar quando sai o primeiro resultado |
 | Perfil `/perfil` | `perfil`, `perfil-apagar` | | Nome salva ao sair do campo; tema e chaves, na hora |
 | Mudanças `/mudancas` (fase 6) | `mudancas`, `mudancas-vazia` | O que mudou para quem investe? | Regras abaixo |
@@ -424,7 +424,30 @@ Nunca mostrar valor a pagar, alíquota sobre o número da pessoa, "você deve", 
 
 **Carteira só com relatório de Posição:** no lugar do gráfico de desempenho, até haver 5 pregões: "O rendimento começa a ser contado em 30/12/2026. Para ver o passado, importe também a Movimentação."
 
-**Lote e fracionário:** quantidade fora de múltiplos de 100 em ação mostra "Vai pelo mercado fracionário. O código na corretora é ITUB4F." Na ordem pronta, o código copiado já leva o `F`. Os botões − e + andam de 1 em 1.
+**Lote e fracionário:** ações saem em lotes de 100, e o resto, de 1 a 99, vai pelo fracionário, com `F` no código. Só importa ao preparar; a simulação não mostra. Os botões − e + andam de 1 em 1.
+
+| Quantidade | No resumo | Na ordem pronta |
+|---|---|---|
+| 100 | nada | um painel |
+| 50 | "Vai pelo mercado fracionário. O código na corretora é ITUB4F." | um painel, já com `ITUB4F` |
+| 150 | "Na corretora são duas ordens: 100 em ITUB4 e 50 em ITUB4F." | "1ª ordem" e "2ª ordem", cada uma com código e quantidade para copiar, e "Igual nas duas" com operação, tipo, preço e validade |
+
+O mockup `ordem-preparada` mostra só o primeiro caso. "Já executei" pede a soma das duas e o preço médio.
+
+**Simulado e real, em cada tela.** Uma tela mostra um dos dois, nunca os dois juntos:
+
+| | Simulado | Real |
+|---|---|---|
+| Borda | tracejada (`ic-sim`), também nas listas | contínua (`ic-panel`) |
+| Selo | "Simulado" no resumo, na ordem e na carteira simulada | nenhum |
+| Título | "Simulação confirmada", "Simulação executada" | "Ordem pronta", "Ordem executada" |
+| Botão | "Confirmar simulação", "Cancelar simulação" | "Preparar ordem", "Cancelar ordem" |
+| Só aqui | saldo simulado | copiar dados e "Já executei" |
+| Leitor de tela | cada linha da lista começa com "Simulação:" | |
+
+**Ajustes da simulação:** "Ajustar saldo e custo" fica na carteira simulada, na aba Simulação. O saldo inicial some da edição depois da primeira ordem. Ações e Cripto têm contas separadas, trocadas por um seletor, e nunca são somadas.
+
+**Confirmar sem resposta do servidor:** o formulário trava e o botão vira **Conferir**, que reenvia o mesmo pedido com a mesma chave. Se a ordem já existia, ela abre; senão, é criada uma vez.
 
 **Preferências que saem da tela:** telefone e avisos por e-mail ficam escondidos até existir envio (fase 9), sem apagar o que está salvo. "Velas de alta preenchidas" vai para o botão "Escolher", em Indicadores.
 
@@ -523,7 +546,7 @@ Português do Brasil, frase curta, "você". Botão começa com verbo e diz o res
 | Importação pronta | Carteira atualizada. 34 lançamentos importados. |
 | Saldo simulado insuficiente | Faltam R$ 1.204,00 de saldo simulado. Diminua a quantidade. |
 | Venda maior que a posição | Você tem 200 ITUB4. Informe até 200. |
-| Falha ao confirmar ordem | Não sabemos se a ordem foi salva. Vamos conferir antes de tentar de novo. |
+| Falha ao confirmar ordem | Não sabemos se a ordem foi salva. Toque em Conferir. Se ela já estiver salva, abrimos a mesma, sem criar outra. |
 | Regra do limite | Regra geral: até R$ 20 mil vendidos em ações no mês, o ganho com ações é isento. Conta o total vendido, não o lucro. ETFs, BDRs e FIIs não têm essa isenção. |
 | Ferramenta oficial | O Investclaro não calcula o imposto. O ReVar, da Receita, é gratuito, faz a conta e emite a guia de pagamento (DARF). |
 | Venda sem custo | Não sabemos o preço de compra. Lançar a compra |

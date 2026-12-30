@@ -60,6 +60,14 @@ class MLDataset:
     feature_columns: tuple[str, ...]
     target_columns: tuple[str, ...]
 
+    def inputs(self, rows: pd.DataFrame) -> pd.DataFrame:
+        """``X`` dos modelos: o símbolo e as features."""
+        return rows[["symbol", *self.feature_columns]]
+
+    def targets(self, rows: pd.DataFrame) -> pd.DataFrame:
+        """``y`` dos modelos: uma coluna por horizonte."""
+        return rows[list(self.target_columns)]
+
 
 def target_column(horizon: int) -> str:
     return f"y_{horizon}"

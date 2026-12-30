@@ -1,5 +1,10 @@
 """Avaliação walk-forward: treina no passado, avalia no bloco seguinte, repete.
 
+Os folds dividem DATAS, não linhas: os ativos são correlacionados entre si, e
+uma linha de validação de ETHUSDT no dia D vazaria para uma linha de treino de
+BTCUSDT no mesmo dia. O embargo cobre o maior horizonte: o último target de
+treino termina antes de a janela avaliada começar.
+
 Cada fold refaz o pipeline inteiro a partir das datas de treino do fold —
 finalize (poda de colunas/símbolos), scaler e fit acontecem dentro do fold,
 exatamente como aconteceriam em produção naquele ponto do tempo. Nada é
@@ -10,14 +15,20 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import pandas as pd
+from sklearn.model_selection import TimeSeriesSplit
 
-from app.ml.config import MLConfig
+from app.ml.config import MLConfig, SplitsConfig
 from app.ml.dataset import MLDataset, finalize_training_frame
 from app.ml.evaluation.metrics import EvaluationReport, evaluate_predictions
-from app.ml.scaling import FeatureScaler
-from app.ml.splits import WalkForwardFold
+from app.ml.scaling import with_scaling
 
 ModelFactory = Callable[[], object]
+
+
+@dataclass(frozen=True)
+class WalkForwardFold:
+    train_dates: pd.DatetimeIndex
+    eval_dates: pd.DatetimeIndex
 
 
 @dataclass(frozen=True)
@@ -28,6 +39,22 @@ class WalkForwardResult:
     fold_reports: list[EvaluationReport]
     pooled_predictions: pd.DataFrame  # colunas de target, índice do frame avaliado
     pooled_frame: pd.DataFrame  # linhas avaliadas (symbol, timestamp, targets)
+
+
+def walk_forward_folds(timestamps: pd.Series, splits: SplitsConfig) -> list[WalkForwardFold]:
+    """Folds de treino crescente, contíguos e encostados no fim da série.
+
+    Divide o calendário, não as datas presentes: um dia sem vela não estica a
+    janela nem encurta o embargo.
+    """
+    calendar = pd.date_range(timestamps.min(), timestamps.max(), freq="D")
+    splitter = TimeSeriesSplit(
+        n_splits=splits.n_folds, test_size=splits.fold_days, gap=splits.embargo_days
+    )
+    return [
+        WalkForwardFold(calendar[train], calendar[evaluation])
+        for train, evaluation in splitter.split(calendar)
+    ]
 
 
 def evaluate_walk_forward(
@@ -51,15 +78,9 @@ def evaluate_walk_forward(
         if train_frame.empty or eval_frame.empty:
             raise ValueError("Fold sem linhas de treino ou avaliação após o finalize.")
 
-        scaler = FeatureScaler(clip_sigma=config.training.clip_sigma).fit(
-            train_frame, final.feature_columns
-        )
-        scaled_train = scaler.transform(train_frame)
-        scaled_eval = scaler.transform(eval_frame)
-
-        model = model_factory()
-        model.fit(scaled_train, final.feature_columns, final.target_columns)
-        fold_predictions = model.predict(scaled_eval)
+        model = with_scaling(model_factory(), config.training.clip_sigma)
+        model.fit(final.inputs(train_frame), final.targets(train_frame))
+        fold_predictions = model.predict(final.inputs(eval_frame))
 
         fold_reports.append(
             evaluate_predictions(eval_frame, fold_predictions, final.target_columns)

@@ -1,6 +1,8 @@
 # ADR-0004 — Forecasting: modelo global multi-horizonte com escada empírica (Prophet descartado)
 
-Data: 2026-08-23 · Status: aceito · Alvo, horizonte e gate alterados pelo ADR-0008 (2026-12-28)
+Data: 2026-08-23 · Status: aceito · Alvo, horizonte e gate alterados pelo ADR-0008 (2026-12-28) · GRU e PyTorch removidos (2026-12-30)
+
+> **Nota de 2026-12-30.** A escada passa a ser baselines (naive, drift, ridge) → LightGBM, com ensemble. A GRU saiu, e com ela o PyTorch e o embedding de símbolo: o ganho dela mudava de sinal conforme a semente e o semestre. Medição em [CR-1](../ml/experiments.md). O resto da decisão continua valendo.
 
 ## Contexto
 

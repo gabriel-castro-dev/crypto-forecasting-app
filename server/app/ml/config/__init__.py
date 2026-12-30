@@ -14,7 +14,6 @@ class DatasetConfig(BaseModel):
 
     timeframe: str = "1d"
     horizons: list[int] = Field(min_length=1)
-    lookback_window: int = Field(gt=0)
     min_history_days: int = Field(gt=0)
     max_null_fraction: float = Field(ge=0, le=1)
 
@@ -26,8 +25,6 @@ class DatasetConfig(BaseModel):
             raise ValueError("horizons não pode ter duplicatas.")
         if self.horizons[0] < 1:
             raise ValueError("horizons deve começar em 1 ou mais.")
-        if self.min_history_days <= self.lookback_window:
-            raise ValueError("min_history_days deve exceder lookback_window.")
         return self
 
 

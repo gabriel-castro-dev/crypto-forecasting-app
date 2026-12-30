@@ -19,4 +19,4 @@ export function assetPath(market: Market, symbol: string): string {
 }
 
 /** O que um campo de escolha de ativo precisa saber. */
-export type PickedAsset = Pick<Asset, 'symbol' | 'name' | 'asset_class'>
+export type PickedAsset = Pick<Asset, 'symbol' | 'name' | 'asset_class'> & Partial<Pick<Asset, 'market'>>

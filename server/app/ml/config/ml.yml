@@ -8,7 +8,6 @@
 dataset:
   timeframe: "1d"            # v1 usa só features_24h + close de klines_1d
   horizons: [1, 2, 3, 4, 5, 6, 7]
-  lookback_window: 60        # janela de entrada dos modelos sequenciais (dias)
   min_history_days: 120      # mínimo de linhas válidas de treino p/ manter um símbolo
   max_null_fraction: 0.3     # coluna com mais nulls que isso NO TREINO é descartada
 
@@ -50,13 +49,3 @@ models:
     subsample_freq: 1
     colsample_bytree: 0.9
     reg_lambda: 1.0
-  gru:
-    hidden_size: 64
-    embedding_dim: 8
-    dropout: 0.2
-    learning_rate: 0.001
-    weight_decay: 0.0001
-    batch_size: 256
-    max_epochs: 100
-    patience: 10
-    inner_val_fraction: 0.15
