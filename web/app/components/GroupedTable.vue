@@ -196,7 +196,7 @@ const shown = computed(() => props.groups.filter(group => filter.value === null 
 }
 
 .group {
-  margin-top: 20px;
+  margin-top: 1.25rem;
 }
 
 .cells {
@@ -209,10 +209,10 @@ const shown = computed(() => props.groups.filter(group => filter.value === null 
 .row {
   position: relative;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
+  gap: 0.75rem;
   height: 100%;
-  min-height: 62px;
-  padding: 0 4px;
+  min-height: 3.875rem;
+  padding: 0 0.25rem;
   border-radius: var(--ic-r-m);
   transition: background-color var(--ic-fast);
 }
@@ -223,7 +223,7 @@ const shown = computed(() => props.groups.filter(group => filter.value === null 
 
 li + li > .row::before {
   position: absolute;
-  inset: 0 4px auto;
+  inset: 0 0.25rem auto;
   height: 1px;
   background: var(--ic-border);
   content: '';
@@ -247,15 +247,15 @@ li + li > .row::before {
   display: none;
 }
 
-@container (min-width: 760px) {
+@container (min-width: 47.5rem) {
   .line {
     display: grid;
-    grid-template-columns: 216px minmax(0, 1fr);
-    gap: 14px;
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+    gap: 0.875rem;
   }
 
   .group {
-    margin: 0 0 8px;
+    margin: 0 0 0.5rem;
   }
 
   .line > .cells,
@@ -266,15 +266,15 @@ li + li > .row::before {
   .cells {
     grid-template-columns: var(--cols-small);
     gap: 0;
-    padding: 0 10px;
+    padding: 0 0.625rem;
   }
 
   .row {
-    min-height: 56px;
+    min-height: 3.5rem;
   }
 
   li + li > .row::before {
-    inset-inline: 10px;
+    inset-inline: 0.625rem;
   }
 
   .wide-only:not(.line) {
@@ -286,48 +286,48 @@ li + li > .row::before {
   }
 }
 
-@container (min-width: 760px) and (max-width: 929.98px) {
+@container (min-width: 47.5rem) and (max-width: 58.12375rem) {
   .grouped:not(.compact) .optional {
     display: none;
   }
 }
 
-@container (min-width: 930px) {
+@container (min-width: 58.125rem) {
   .cells {
     grid-template-columns: var(--cols-medium);
   }
 }
 
-@container (min-width: 1220px) {
+@container (min-width: 76.25rem) {
   .line {
-    grid-template-columns: 248px minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    gap: 1.25rem;
   }
 
   .cells {
     grid-template-columns: var(--cols-wide);
-    padding: 0 14px;
+    padding: 0 0.875rem;
   }
 
   li + li > .row::before {
-    inset-inline: 14px;
+    inset-inline: 0.875rem;
   }
 }
 
 /* Ao lado do detalhe sobram de 820 a 900 px, e todas as colunas cabem mais juntas. */
-@container (min-width: 760px) {
+@container (min-width: 47.5rem) {
   .compact .line {
-    grid-template-columns: 196px minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: 12.25rem minmax(0, 1fr);
+    gap: 0.75rem;
   }
 
   .compact .cells {
     grid-template-columns: var(--cols-compact);
-    padding: 0 10px;
+    padding: 0 0.625rem;
   }
 
   .compact li + li > .row::before {
-    inset-inline: 10px;
+    inset-inline: 0.625rem;
   }
 }
 </style>

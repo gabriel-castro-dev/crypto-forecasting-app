@@ -1,11 +1,14 @@
 import { useElementSize } from '@vueuse/core'
+import { rootScale } from '~/utils/scale'
 
 /**
  * Leitura de gráfico em SVG: ponteiro, dedo e teclado movem o mesmo ponto (Design.md, seção 12).
+ * `width` e o ponto vêm em px do desenho; quem desenha usa `rem()` ou `viewBox`.
  * ← → andam um passo, Home e End vão às pontas, Esc fecha o balão.
  */
 export function useChartPointer(box: Readonly<Ref<HTMLElement | null>>, count: () => number, indexAt: (x: number) => number) {
-  const { width } = useElementSize(box)
+  const { width: screenWidth } = useElementSize(box)
+  const width = computed(() => screenWidth.value / rootScale())
   const active = ref<number | null>(null)
 
   watch(count, () => {
@@ -15,7 +18,7 @@ export function useChartPointer(box: Readonly<Ref<HTMLElement | null>>, count: (
   const listeners = {
     pointermove: (event: PointerEvent) => {
       const left = box.value?.getBoundingClientRect().left ?? 0
-      active.value = count() ? indexAt(event.clientX - left) : null
+      active.value = count() ? indexAt((event.clientX - left) / rootScale()) : null
     },
     pointerleave: () => {
       active.value = null

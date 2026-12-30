@@ -3,6 +3,7 @@ import { useMediaQuery } from '@vueuse/core'
 import { monthBars } from '~/utils/bars'
 import { formatMoney } from '~/utils/br-format'
 import { formatNumber } from '~/utils/format'
+import { rem } from '~/utils/scale'
 
 /** Proventos recebidos por mês. O valor de cada barra está escrito nela; o leitor de tela lê a lista. */
 const props = defineProps<{ year: number, months: readonly number[] }>()
@@ -47,13 +48,13 @@ const chart = computed(() => monthBars(shown.value, HEIGHT))
       >
         <div
           class="flex flex-col justify-end border-b-2 border-(--ic-text)"
-          :style="{ height: `${HEIGHT}px` }"
+          :style="{ height: rem(HEIGHT) }"
         >
           <template v-if="bar.value !== null">
             <span class="text-sm leading-[1.4] font-semibold">{{ formatNumber(bar.value, 0) }}</span>
             <span
               class="mx-[3px] block rounded-t-[8px] bg-(--ic-line)"
-              :style="{ height: `${bar.height}px` }"
+              :style="{ height: rem(bar.height) }"
             />
           </template>
         </div>

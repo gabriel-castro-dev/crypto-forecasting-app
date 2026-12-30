@@ -22,7 +22,7 @@
       >
         <USkeleton
           class="min-h-20 rounded-panel md:min-h-28"
-          :style="{ height: `${rows * 56}px`, maxHeight: '224px' }"
+          :style="{ height: `${rows * 3.5}rem`, maxHeight: '14rem' }"
         />
         <div class="grid content-start gap-[0.6875rem] md:py-[0.6875rem]">
           <USkeleton

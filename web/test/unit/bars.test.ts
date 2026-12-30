@@ -25,9 +25,9 @@ describe('barras por mês', () => {
 
 it('tabela agrupada: coluna opcional some só na grade estreita', () => {
   expect(columnTemplates([{ key: 'a', label: 'A', widths: [100, 80, 60], optional: true }, { key: 'b', label: 'B', widths: [50, 40, 30] }])).toEqual({
-    '--cols-wide': 'minmax(0, 1fr) 100px 50px',
-    '--cols-medium': 'minmax(0, 1fr) 80px 40px',
-    '--cols-small': 'minmax(0, 1fr) 40px',
-    '--cols-compact': 'minmax(0, 1fr) 60px 30px',
+    '--cols-wide': 'minmax(0, 1fr) 6.25rem 3.125rem',
+    '--cols-medium': 'minmax(0, 1fr) 5rem 2.5rem',
+    '--cols-small': 'minmax(0, 1fr) 2.5rem',
+    '--cols-compact': 'minmax(0, 1fr) 3.75rem 1.875rem',
   })
 })

@@ -4,6 +4,7 @@ import { formatDay } from '~/utils/br-format'
 import { chartColorVar } from '~/utils/chart-colors'
 import { formatPercent } from '~/utils/format'
 import { performanceChart, PERFORMANCE_SERIES } from '~/utils/line-chart'
+import { rem } from '~/utils/scale'
 
 /** Bolsa, CDI e Ibovespa em % acumulada. As medidas saem de `utils/line-chart.ts`. */
 const props = defineProps<{ points: PerformancePoint[], label: string }>()
@@ -34,14 +35,15 @@ const tipX = computed(() => {
     role="img"
     :aria-label="props.label"
     class="relative w-full touch-pan-y overflow-hidden rounded-option"
-    :style="{ height: `${height}px` }"
+    :style="{ height: rem(height) }"
     v-on="listeners"
   >
     <svg
       v-if="chart"
-      :width="width"
-      :height="height"
-      class="block text-xs"
+      :viewBox="`0 0 ${width} ${height}`"
+      :width="rem(width)"
+      :height="rem(height)"
+      class="ic-chart block text-xs"
       aria-hidden="true"
     >
       <g
@@ -116,7 +118,7 @@ const tipX = computed(() => {
     <div
       v-if="point"
       class="ic-float pointer-events-none absolute top-2 w-44 px-3 py-2 text-sm"
-      :style="{ left: `${tipX}px` }"
+      :style="{ left: rem(tipX) }"
       aria-hidden="true"
     >
       <p class="font-semibold">

@@ -1,5 +1,6 @@
 import type { CanvasRenderingTarget2D } from 'fancy-canvas'
 import type { IChartApi, IPrimitivePaneView, ISeriesApi, ISeriesPrimitive, SeriesAttachedParameter, SeriesType, Time } from 'lightweight-charts'
+import { rootScale } from './scale'
 
 export interface RangeDrawing {
   /** Contorno por ponto, a partir do último fechamento. Vazio: sem faixa. */
@@ -99,6 +100,7 @@ export class RangePrimitive implements ISeriesPrimitive<Time> {
     if (!drawing || !last) return
     const { upper, lower } = this.corners()
 
+    const size = rootScale()
     target.useMediaCoordinateSpace(({ context, mediaSize }) => {
       context.save()
       if (upper.length > 1) {
@@ -109,13 +111,13 @@ export class RangePrimitive implements ISeriesPrimitive<Time> {
         context.lineTo(last.x, mediaSize.height)
         context.stroke()
         context.beginPath()
-        context.arc(last.x, last.y, 16, 0, Math.PI * 2)
+        context.arc(last.x, last.y, 16 * size, 0, Math.PI * 2)
         context.fillStyle = drawing.colors.halo
         context.fill()
       }
 
       context.beginPath()
-      context.arc(last.x, last.y, 9, 0, Math.PI * 2)
+      context.arc(last.x, last.y, 9 * size, 0, Math.PI * 2)
       context.fillStyle = drawing.colors.sun
       context.fill()
       context.strokeStyle = drawing.colors.surface
@@ -124,11 +126,11 @@ export class RangePrimitive implements ISeriesPrimitive<Time> {
 
       const [top, bottom] = [upper.at(-1), lower.at(-1)]
       if (drawing.labels && top && bottom) {
-        context.font = '700 18px Gabarito, system-ui, sans-serif'
+        context.font = `700 ${18 * size}px Gabarito, system-ui, sans-serif`
         context.textAlign = 'right'
         context.fillStyle = drawing.colors.text
-        context.fillText(drawing.labels.upper, top.x, top.y - 9)
-        context.fillText(drawing.labels.lower, bottom.x, bottom.y + 21)
+        context.fillText(drawing.labels.upper, top.x, top.y - 9 * size)
+        context.fillText(drawing.labels.lower, bottom.x, bottom.y + 21 * size)
       }
       context.restore()
     })
