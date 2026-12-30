@@ -8,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from supabase import Client, ClientOptions, create_client
 
 from app.auth.verifier import TokenError, UserClaims, get_verifier
+from app.repositories.asset_summaries_repository import AssetSummariesRepository
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
@@ -103,6 +104,10 @@ def get_asset_catalog(supabase: SupabaseDep) -> AssetCatalog:
     )
 
 
+def get_asset_summaries_repo(supabase: SupabaseDep) -> AssetSummariesRepository:
+    return AssetSummariesRepository(supabase=supabase)
+
+
 def get_benchmarks_repo(supabase: SupabaseDep) -> BenchmarksRepository:
     return BenchmarksRepository(supabase=supabase)
 
@@ -128,6 +133,7 @@ TickersRepoDep = Annotated[TickersRepository, Depends(get_tickers_repo)]
 ForecastRepoDep = Annotated[ForecastRepository, Depends(get_forecast_repo)]
 FreshnessRepoDep = Annotated[FreshnessRepository, Depends(get_freshness_repo)]
 AssetCatalogDep = Annotated[AssetCatalog, Depends(get_asset_catalog)]
+AssetSummariesRepoDep = Annotated[AssetSummariesRepository, Depends(get_asset_summaries_repo)]
 BenchmarksRepoDep = Annotated[BenchmarksRepository, Depends(get_benchmarks_repo)]
 PreferencesRepoDep = Annotated[PreferencesRepository, Depends(get_preferences_repo)]
 FirebaseIdentityDep = Annotated[FirebaseIdentityService, Depends(get_firebase_identity)]

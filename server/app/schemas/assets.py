@@ -6,6 +6,7 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict
 
 from app.market_data.models import AssetClass, Market
+from app.services.asset_indicators import VolatilityLevel
 
 
 class _Row(BaseModel):
@@ -46,6 +47,32 @@ class AssetDetailOut(AssetOut):
     """An asset with its most recent session (``null`` before the first load)."""
 
     last_bar: Optional[DailyBarOut] = None
+
+
+class AssetListItemOut(_Row):
+    """Last closed day of one asset.
+
+    ``change_pct`` is in points (``1.12`` = 1.12%) and ``financial_volume`` in the market's
+    currency (BRL or USDT). ``volatility_level`` is ``null`` with less than 60 sessions of
+    history: low is under 25% a year, medium up to 40%, high up to 60%.
+    """
+
+    market: Market
+    symbol: str
+    name: str
+    asset_class: AssetClass
+    close: float
+    change_pct: Optional[float] = None
+    financial_volume: Optional[float] = None
+    volatility_level: Optional[VolatilityLevel] = None
+    trade_date: date
+
+
+class AssetListOut(BaseModel):
+    """One page of a list; ``total`` counts every asset in it."""
+
+    total: int
+    items: list[AssetListItemOut]
 
 
 class BenchmarkValueOut(_Row):
