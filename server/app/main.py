@@ -64,7 +64,7 @@ def create_app() -> FastAPI:
             {
                 "name": "insights",
                 "description": "Textos gerados por LLM (OpenCode Zen com fallback para "
-                "OpenRouter) sobre os numeros do dia. Cache global por dia UTC; nunca "
+                "OpenRouter) sobre os numeros do dia. Cache global por mercado e dia; nunca "
                 "inventa dados.",
             },
         ],
