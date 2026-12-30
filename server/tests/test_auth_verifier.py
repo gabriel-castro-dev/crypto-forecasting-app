@@ -81,9 +81,20 @@ class VerifierES256Tests(unittest.TestCase):
 
     def test_expired_token_is_rejected(self):
         now = int(time.time())
-        token = self._token(exp=now - 10, iat=now - 3600)
+        token = self._token(exp=now - 60, iat=now - 3600)
         with self.assertRaises(TokenError):
             self._verifier().verify(token)
+
+    def test_token_issued_seconds_ahead_of_local_clock_is_accepted(self):
+        # Relógio local atrasado: um login recém-feito parece vir do futuro.
+        now = int(time.time())
+        claims = self._verifier().verify(self._token(iat=now + 6))
+        self.assertEqual(claims.role, "authenticated")
+
+    def test_token_issued_far_in_the_future_is_rejected(self):
+        now = int(time.time())
+        with self.assertRaises(TokenError):
+            self._verifier().verify(self._token(iat=now + 300))
 
     def test_wrong_audience_is_rejected(self):
         with self.assertRaises(TokenError):
