@@ -194,7 +194,7 @@ class NotificationsService:
             before_tax = " antes do imposto" if any(e.net_amount is None for e in entries) else ""
             if is_paid:
                 known = all(entry.tax_status == "reported" for entry in entries)
-                start = "Você recebeu " if known else "Pelas suas contas no app, são "
+                start = "Você recebeu " if known else "Valor calculado para a sua posição: "
                 detail = [start, MoneyPart(money=amount), f"{before_tax}, em {payment:%d/%m}."]
             else:
                 when = f" em {payment:%d/%m}" if payment else ", ainda sem data de pagamento"
