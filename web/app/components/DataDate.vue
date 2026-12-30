@@ -5,11 +5,14 @@ import { closingLabel, copyLabel, formatDay, staleLabel, updatedLabel } from '~/
  * De quando é o número (Design.md, seções 9 e 10). Use uma forma de data:
  * - `trade-date`: fechamento da B3, "Preços do fechamento de ontem, 29/12";
  * - `updated-at`: dado com hora, "Atualizado hoje, 09:00".
+ * - `live-note`: preço do momento, texto de `utils/live-prices`. Muda a cada minuto, então o leitor
+ *   de tela não o anuncia sozinho;
  * Com `source`, a cópia do aparelho e a falha ao atualizar trocam o texto sozinhas.
  */
 const props = defineProps<{
   tradeDate?: string | null
   updatedAt?: string | null
+  liveNote?: string | null
   /** Falta um fechamento que já devia ter chegado. */
   stale?: boolean
   sessionsBehind?: number | null
@@ -24,6 +27,7 @@ const copy = computed(() => props.source?.copy.value ?? null)
 const failed = computed(() => props.source?.updateFailed.value ?? false)
 
 const label = computed(() => {
+  if (props.liveNote) return props.liveNote
   if (copy.value) return copyLabel(copy.value.dataDate, copy.value.seenAt)
   if (props.tradeDate) return props.stale ? staleLabel(props.tradeDate, props.sessionsBehind) : closingLabel(props.tradeDate)
   if (props.updatedAt) {
@@ -31,7 +35,7 @@ const label = computed(() => {
   }
   return ''
 })
-const warning = computed(() => !copy.value && !failed.value && props.stale)
+const warning = computed(() => !props.liveNote && !copy.value && !failed.value && props.stale)
 const icon = computed(() => {
   if (warning.value || failed.value) return 'i-lucide-triangle-alert'
   return copy.value ? 'i-lucide-refresh-cw' : 'i-lucide-clock'
@@ -43,7 +47,7 @@ const icon = computed(() => {
     v-if="label"
     class="flex items-start gap-1.5"
     :class="warning ? 'text-[0.9375rem] font-[550] text-notice-text' : 'ic-meta'"
-    role="status"
+    :role="props.liveNote ? undefined : 'status'"
   >
     <UIcon
       :name="icon"

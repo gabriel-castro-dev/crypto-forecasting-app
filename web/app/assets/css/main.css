@@ -227,6 +227,17 @@
   }
 }
 
+/* Preço que acabou de mudar (<PriceFlash>). O corte de movimento acima também o apaga. */
+@utility ic-flash {
+  border-radius: 6px;
+  animation: ic-flash 1.2s ease-out;
+}
+
+@keyframes ic-flash {
+  from { background: var(--ic-selected); }
+  to { background: transparent; }
+}
+
 /* Só o que flutua: menu, dica, folha */
 @utility ic-float {
   background: var(--ic-surface);

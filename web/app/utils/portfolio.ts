@@ -1,7 +1,7 @@
 import type { AssetClass } from '~/types/api'
 import type { Income, Position, Summary } from '~/types/portfolio'
 import type { ChartColorName } from './chart-colors'
-import { formatDay } from './br-format'
+import { dayOf, formatDay } from './br-format'
 
 export const MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
@@ -10,8 +10,9 @@ export function isEmptyPortfolio(summary: Summary): boolean {
   return !summary.positions.length && !summary.last_transaction_date && !summary.open_issues.unrecognized.length
 }
 
-/** "no último pregão" ou, com preço atrasado, "no pregão de 23/12". */
+/** "hoje", "no último pregão" ou, com preço atrasado, "no pregão de 23/12". */
 export function sessionPhrase(sessionDate: string, late: boolean, now = new Date()): string {
+  if (sessionDate === dayOf(now)) return 'hoje'
   return late ? `no pregão de ${formatDay(sessionDate, now)}` : 'no último pregão'
 }
 

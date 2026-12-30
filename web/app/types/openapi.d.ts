@@ -1043,7 +1043,7 @@ export interface paths {
          * List Quotes
          * @description Preço atual de um ou mais ativos da B3, com o atraso da fonte.
          *
-         *     Volte a perguntar só depois de `refresh_at`. Se a fonte não responder, vem o último
+         *     Volte a perguntar só depois de `refresh_in_seconds`. Se a fonte não responder, vem o último
          *     fechamento, com `kind=close`. Preço de cripto não passa por aqui: o site lê da Binance.
          */
         get: operations["list_quotes_api_v1_quotes_get"];
@@ -2906,7 +2906,8 @@ export interface components {
          * QuotesOut
          * @description ``delay_minutes`` is how late the source publishes a trade.
          *
-         *     ``refresh_at`` is when a new price may exist: asking before it gives the same answer.
+         *     ``refresh_in_seconds`` is how long until a new price may exist: asking before that gives
+         *     the same answer. It is a wait, not an instant, because device clocks may be wrong.
          *     Assets that do not exist or never had a price are left out of ``quotes``.
          */
         QuotesOut: {
@@ -2916,11 +2917,8 @@ export interface components {
             market_open: boolean;
             /** Quotes */
             quotes: components["schemas"]["QuoteOut"][];
-            /**
-             * Refresh At
-             * Format: date-time
-             */
-            refresh_at: string;
+            /** Refresh In Seconds */
+            refresh_in_seconds: number;
         };
         /** RealizedHorizonOut */
         RealizedHorizonOut: {

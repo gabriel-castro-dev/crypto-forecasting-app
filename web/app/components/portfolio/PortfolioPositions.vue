@@ -131,7 +131,11 @@ const missingHistory = computed(() => props.summary.positions.filter(p => p.has_
                   personal
                 />
               </td>
-              <td><MoneyValue :value="row.price" /></td>
+              <td>
+                <PriceFlash :value="row.price">
+                  <MoneyValue :value="row.price" />
+                </PriceFlash>
+              </td>
               <td class="hidden wide:table-cell">
                 <ChangeValue :value="row.day_change_pct" />
               </td>
@@ -189,7 +193,7 @@ const missingHistory = computed(() => props.summary.positions.filter(p => p.has_
                 <PersonalNumber
                   :value="row.quantity"
                   :decimals="decimalsOf(row.quantity)"
-                /> × <MoneyValue :value="row.price" />
+                /> × <PriceFlash :value="row.price"><MoneyValue :value="row.price" /></PriceFlash>
               </span>
             </span>
             <span class="grid justify-items-end">
