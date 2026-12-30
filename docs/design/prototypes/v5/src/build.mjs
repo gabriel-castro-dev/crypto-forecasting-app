@@ -6,4 +6,5 @@ for (const x of ['a', 'b', 'c']) {
   if ((so && so !== x) || !fs.existsSync(new URL(x + '.mjs', import.meta.url))) continue
   for (const [nome, html] of Object.entries((await import(`./${x}.mjs`)).default)) { fs.writeFileSync(new URL(nome + '.html', out), html); n++ }
 }
+if (!so || so === 'final') for (const [nome, html] of Object.entries((await import('./final.mjs')).default)) { fs.writeFileSync(new URL('final/' + nome + '.html', out), html); n++ }
 console.log(n, 'telas geradas')

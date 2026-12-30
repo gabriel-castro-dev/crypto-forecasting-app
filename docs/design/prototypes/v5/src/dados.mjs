@@ -1,13 +1,13 @@
 // Carteira inventada. Todos os totais das telas saem daqui, para os números sempre baterem.
-const c2 = (n) => Math.round(n * 100) / 100
-const bolsa = (classe, cod, nome, qtd, medio, preco, dia) => {
+export const c2 = (n) => Math.round(n * 100) / 100
+export const bolsa = (classe, cod, nome, qtd, medio, preco, dia) => {
   const valor = c2(qtd * preco)
   return { classe, cod, nome, qtd, medio, preco, dia, aplicado: c2(qtd * medio), valor, res: c2(valor - qtd * medio), varDia: c2(valor - valor / (1 + dia / 100)) }
 }
-const rf = (cod, emissor, taxa, vence, falta, passou, aplicado, valor, basis = 'ok') => ({
+export const rf = (cod, emissor, taxa, vence, falta, passou, aplicado, valor, basis = 'ok') => ({
   classe: 'rf', cod, nome: emissor, taxa, vence, falta, passou, aplicado, valor, res: basis === 'custo' ? null : c2(valor - aplicado), varDia: null, basis,
 })
-const fundo = (cod, nome, cotas, cota, dataCota, aplicado, resgate) => {
+export const fundo = (cod, nome, cotas, cota, dataCota, aplicado, resgate) => {
   const valor = c2(cotas * cota), res = c2(valor - aplicado)
   return { classe: 'fundos', cod, nome, cotas, cota, dataCota, aplicado, valor, res, ir: res > 0 ? c2(res * 0.15) : 0, resgate, varDia: null }
 }
