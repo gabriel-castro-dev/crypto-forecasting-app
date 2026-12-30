@@ -10,7 +10,7 @@ from b3_files import movements, position, trade
 from postgrest.exceptions import APIError
 from test_income import payout
 
-from app.market_data.models import AnnouncedSplit, SplitKind
+from app.market_data.models import AnnouncedSplit, LiveQuote, SplitKind
 from app.portfolio.models import Transaction, TransactionKind, TransactionSource
 from app.schemas.portfolio import NewTransactionIn, ResolutionIn, TransactionIn
 from app.services.asset_forecasts import AssetForecasts
@@ -194,7 +194,20 @@ class FakeSplits:
         return {2: [split]} if 2 in asset_ids else {}
 
 
-def service(portfolios, payouts=None, splits=None, **closes):
+class FakeLive:
+    """AXIA3 a 52 agora; a fonte não conhece mais nada."""
+
+    at = datetime(2026, 12, 30, 14, 30, tzinfo=timezone.utc)
+
+    def __init__(self):
+        self.asked = []
+
+    def get(self, symbols):
+        self.asked += symbols
+        return {s: LiveQuote(D("52"), self.at, D("50")) for s in symbols if s == "AXIA3"}
+
+
+def service(portfolios, payouts=None, splits=None, live=None, **closes):
     closes = closes or {"WEGE3": [40, 41, 42, 41, 44], "KNCR11": [100, 100, 101, 102, 101]}
     return PortfolioService(
         portfolios,
@@ -204,6 +217,7 @@ def service(portfolios, payouts=None, splits=None, **closes):
         AssetForecasts(FakeForecasts()),
         payouts and FakePayouts(payouts),
         splits or FakeSplits(),
+        live=live,
         now=NOW,
     )
 
@@ -272,6 +286,42 @@ def test_empty_portfolio_and_asset_without_price():
     assert (summary.total, summary.unpriced_count) == (0, 1)
     assert (summary.positions[0].symbol, summary.positions[0].value) == ("AXIA3", None)
     assert service(book).performance("p", "all").left_out == ["AXIA3"]
+
+
+def test_asset_without_a_close_is_worth_its_price_of_the_moment():
+    book, live = FakePortfolios(buy(1, 22, "100", "40"), buy(3, 23, "10", "50")), FakeLive()
+    summary = service(book, live=live).summary("p")
+    assert live.asked == ["AXIA3"]  # quem tem fechamento não pergunta
+    assert (summary.total, summary.unpriced_count) == (4400 + 520, 0)
+    axia = next(p for p in summary.positions if p.symbol == "AXIA3")
+    assert (axia.price, axia.price_date, axia.price_at) == (52, date(2026, 12, 30), live.at)
+    assert (axia.value, axia.result, axia.day_change_pct) == (520, 20, None)
+    # A variação é do pregão de 29/12, sobre o que tinha preço nele: 44/41.
+    assert (summary.session_date, summary.day_change_pct) == (date(2026, 12, 29), 7.32)
+
+
+def test_return_is_hidden_while_the_main_asset_has_no_closes():
+    # WEGE3 foi vendida com prejuízo; o que ficou na carteira ainda não tem fechamento.
+    book = FakePortfolios(
+        buy(1, 22, "100", "48"), buy(1, 23, "100", "42", kind="sell"), buy(3, 23, "100", "42")
+    )
+    for live in (None, FakeLive()):
+        summary = service(book, live=live).summary("p")
+        assert (summary.year, summary.awaiting_prices) == (None, ["AXIA3"])
+    performance = service(book).performance("p", "ytd")
+    assert (performance.points, performance.awaiting_prices) == ([], ["AXIA3"])
+    # Com os fechamentos, o rendimento volta.
+    closes = {"WEGE3": [47, 48, 42, 41, 44], "AXIA3": [42, 42, 42, 43, 44]}
+    summary = service(book, **closes).summary("p")
+    assert summary.year is not None and summary.awaiting_prices == []
+
+
+def test_return_stays_when_what_is_missing_is_small_or_new():
+    small = FakePortfolios(buy(1, 22, "100", "40"), buy(3, 23, "4", "50"))
+    bought_today = FakePortfolios(buy(1, 22, "100", "40"), buy(3, 30, "100", "50"))
+    for book in (small, bought_today):
+        summary = service(book).summary("p")
+        assert summary.year is not None and summary.awaiting_prices == []
 
 
 def test_bought_today_with_price_waits_for_the_next_close():

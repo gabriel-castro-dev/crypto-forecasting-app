@@ -1032,6 +1032,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Quotes
+         * @description Preço atual de um ou mais ativos da B3, com o atraso da fonte.
+         *
+         *     Volte a perguntar só depois de `refresh_at`. Se a fonte não responder, vem o último
+         *     fechamento, com `kind=close`. Preço de cripto não passa por aqui: o site lê da Binance.
+         */
+        get: operations["list_quotes_api_v1_quotes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/simulations": {
         parameters: {
             query?: never;
@@ -2608,7 +2631,8 @@ export interface components {
          * PerformanceOut
          * @description Time-weighted return, so deposits and withdrawals do not change the comparison.
          *
-         *     ``points`` starts at zero and is empty while no session closed after ``start_date``.
+         *     ``points`` starts at zero and is empty while no session closed after ``start_date``, or
+         *     while ``awaiting_prices`` is not empty (see ``SummaryOut``).
          *     ``from_position_only`` tells that nothing older than the B3 position is known.
          *
          *     The amounts cover the whole life of the portfolio, whatever the period:
@@ -2617,6 +2641,8 @@ export interface components {
          *     ``invested``, and are listed in ``left_out``.
          */
         PerformanceOut: {
+            /** Awaiting Prices */
+            awaiting_prices: string[];
             /** From Position Only */
             from_position_only: boolean;
             /** Income Received */
@@ -2741,8 +2767,9 @@ export interface components {
          * PositionOut
          * @description One asset held.
          *
-         *     ``price`` and what depends on it are ``null`` until the asset has a collected price,
-         *     usually the morning after it enters the portfolio. ``average_price`` and ``result_pct``
+         *     ``price`` is the last stored close. An asset that has none yet, usually until the morning
+         *     after it enters the portfolio, gets the delayed price of the moment, with its time in
+         *     ``price_at``; ``price`` is ``null`` only when that is not available either. ``average_price`` and ``result_pct``
          *     are ``null`` when part of the units came without a price. ``has_missing_history`` tells
          *     that some sale was larger than the purchases known.
          */
@@ -2766,6 +2793,8 @@ export interface components {
             name: string;
             /** Price */
             price?: number | null;
+            /** Price At */
+            price_at?: string | null;
             /** Price Date */
             price_date?: string | null;
             /** Quantity */
@@ -2839,6 +2868,59 @@ export interface components {
              * @enum {string}
              */
             theme: "system" | "light" | "dark";
+        };
+        /**
+         * QuoteOut
+         * @description Current price of one B3 asset, in BRL.
+         *
+         *     ``kind``: ``delayed`` is the last trade the source knows of, at ``traded_at``; ``close``
+         *     is the last stored close, used when the source did not answer, and has no time.
+         *     ``change_pct`` is in points, against ``previous_close``. Both are ``null`` until the asset
+         *     trades today, and in a ``close``.
+         */
+        QuoteOut: {
+            /** Change Pct */
+            change_pct?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "delayed" | "close";
+            /** Previous Close */
+            previous_close?: number | null;
+            /** Price */
+            price: number;
+            /** Source */
+            source: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
+            /** Traded At */
+            traded_at?: string | null;
+        };
+        /**
+         * QuotesOut
+         * @description ``delay_minutes`` is how late the source publishes a trade.
+         *
+         *     ``refresh_at`` is when a new price may exist: asking before it gives the same answer.
+         *     Assets that do not exist or never had a price are left out of ``quotes``.
+         */
+        QuotesOut: {
+            /** Delay Minutes */
+            delay_minutes: number;
+            /** Market Open */
+            market_open: boolean;
+            /** Quotes */
+            quotes: components["schemas"]["QuoteOut"][];
+            /**
+             * Refresh At
+             * Format: date-time
+             */
+            refresh_at: string;
         };
         /** RealizedHorizonOut */
         RealizedHorizonOut: {
@@ -3247,10 +3329,15 @@ export interface components {
          * SummaryOut
          * @description ``total`` leaves out the positions without a price, counted in ``unpriced_count``.
          *
+         *     ``year`` is ``null`` while ``awaiting_prices`` lists what is missing from it: assets held
+         *     whose closes were not collected yet and that are a relevant part of the portfolio.
+         *
          *     ``has_sales`` tells that ``/sales-tax`` has something to show; always ``false`` in a
          *     simulated portfolio.
          */
         SummaryOut: {
+            /** Awaiting Prices */
+            awaiting_prices: string[];
             /** Day Change */
             day_change?: number | null;
             /** Day Change Pct */
@@ -5731,6 +5818,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreferencesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_quotes_api_v1_quotes_get: {
+        parameters: {
+            query: {
+                /** @description Até 40 códigos separados por vírgula, ex.: PETR4,BOVA11 */
+                symbols: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotesOut"];
                 };
             };
             /** @description Validation Error */

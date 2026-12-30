@@ -836,6 +836,57 @@
         }
       }
     },
+    "/api/v1/quotes": {
+      "get": {
+        "tags": [
+          "quotes"
+        ],
+        "summary": "List Quotes",
+        "description": "Preço atual de um ou mais ativos da B3, com o atraso da fonte.\n\nVolte a perguntar só depois de `refresh_at`. Se a fonte não responder, vem o último\nfechamento, com `kind=close`. Preço de cripto não passa por aqui: o site lê da Binance.",
+        "operationId": "list_quotes_api_v1_quotes_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "symbols",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{4,12}(,[A-Za-z0-9]{4,12}){0,39}$",
+              "description": "Até 40 códigos separados por vírgula, ex.: PETR4,BOVA11",
+              "title": "Symbols"
+            },
+            "description": "Até 40 códigos separados por vírgula, ex.: PETR4,BOVA11"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuotesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/benchmarks/{code}": {
       "get": {
         "tags": [
@@ -7501,6 +7552,13 @@
             "type": "array",
             "title": "Points"
           },
+          "awaiting_prices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Awaiting Prices"
+          },
           "invested": {
             "type": "number",
             "title": "Invested"
@@ -7534,6 +7592,7 @@
           "period",
           "from_position_only",
           "points",
+          "awaiting_prices",
           "invested",
           "market_value",
           "realized_result",
@@ -7542,7 +7601,7 @@
           "left_out"
         ],
         "title": "PerformanceOut",
-        "description": "Time-weighted return, so deposits and withdrawals do not change the comparison.\n\n``points`` starts at zero and is empty while no session closed after ``start_date``.\n``from_position_only`` tells that nothing older than the B3 position is known.\n\nThe amounts cover the whole life of the portfolio, whatever the period:\n``total_result = market_value - invested + realized_result + income_received``.\nPositions without a price or without a known cost stay out of ``market_value`` and\n``invested``, and are listed in ``left_out``."
+        "description": "Time-weighted return, so deposits and withdrawals do not change the comparison.\n\n``points`` starts at zero and is empty while no session closed after ``start_date``, or\nwhile ``awaiting_prices`` is not empty (see ``SummaryOut``).\n``from_position_only`` tells that nothing older than the B3 position is known.\n\nThe amounts cover the whole life of the portfolio, whatever the period:\n``total_result = market_value - invested + realized_result + income_received``.\nPositions without a price or without a known cost stay out of ``market_value`` and\n``invested``, and are listed in ``left_out``."
       },
       "PerformancePointOut": {
         "properties": {
@@ -7798,6 +7857,18 @@
             ],
             "title": "Price Date"
           },
+          "price_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price At"
+          },
           "value": {
             "anyOf": [
               {
@@ -7879,7 +7950,7 @@
           "quantity"
         ],
         "title": "PositionOut",
-        "description": "One asset held.\n\n``price`` and what depends on it are ``null`` until the asset has a collected price,\nusually the morning after it enters the portfolio. ``average_price`` and ``result_pct``\nare ``null`` when part of the units came without a price. ``has_missing_history`` tells\nthat some sale was larger than the purchases known."
+        "description": "One asset held.\n\n``price`` is the last stored close. An asset that has none yet, usually until the morning\nafter it enters the portfolio, gets the delayed price of the moment, with its time in\n``price_at``; ``price`` is ``null`` only when that is not available either. ``average_price`` and ``result_pct``\nare ``null`` when part of the units came without a price. ``has_missing_history`` tells\nthat some sale was larger than the purchases known."
       },
       "PreferencesIn": {
         "properties": {
@@ -8004,6 +8075,112 @@
         "type": "object",
         "title": "PreferencesOut",
         "description": "Preferences returned to the client.\n\n``extra=\"ignore\"`` (not ``forbid``): documents written by an older\nschema version must never break a read."
+      },
+      "QuoteOut": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "delayed",
+              "close"
+            ],
+            "title": "Kind"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price"
+          },
+          "previous_close": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Close"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "trade_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trade Date"
+          },
+          "traded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Traded At"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "kind",
+          "price",
+          "trade_date",
+          "source"
+        ],
+        "title": "QuoteOut",
+        "description": "Current price of one B3 asset, in BRL.\n\n``kind``: ``delayed`` is the last trade the source knows of, at ``traded_at``; ``close``\nis the last stored close, used when the source did not answer, and has no time.\n``change_pct`` is in points, against ``previous_close``. Both are ``null`` until the asset\ntrades today, and in a ``close``."
+      },
+      "QuotesOut": {
+        "properties": {
+          "market_open": {
+            "type": "boolean",
+            "title": "Market Open"
+          },
+          "delay_minutes": {
+            "type": "integer",
+            "title": "Delay Minutes"
+          },
+          "refresh_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Refresh At"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteOut"
+            },
+            "type": "array",
+            "title": "Quotes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "market_open",
+          "delay_minutes",
+          "refresh_at",
+          "quotes"
+        ],
+        "title": "QuotesOut",
+        "description": "``delay_minutes`` is how late the source publishes a trade.\n\n``refresh_at`` is when a new price may exist: asking before it gives the same answer.\nAssets that do not exist or never had a price are left out of ``quotes``."
       },
       "RealizedHorizonOut": {
         "properties": {
@@ -9054,6 +9231,13 @@
               }
             ]
           },
+          "awaiting_prices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Awaiting Prices"
+          },
           "has_sales": {
             "type": "boolean",
             "title": "Has Sales"
@@ -9068,11 +9252,12 @@
           "invested",
           "unpriced_count",
           "positions",
+          "awaiting_prices",
           "has_sales",
           "open_issues"
         ],
         "title": "SummaryOut",
-        "description": "``total`` leaves out the positions without a price, counted in ``unpriced_count``.\n\n``has_sales`` tells that ``/sales-tax`` has something to show; always ``false`` in a\nsimulated portfolio."
+        "description": "``total`` leaves out the positions without a price, counted in ``unpriced_count``.\n\n``year`` is ``null`` while ``awaiting_prices`` lists what is missing from it: assets held\nwhose closes were not collected yet and that are a relevant part of the portfolio.\n\n``has_sales`` tells that ``/sales-tax`` has something to show; always ``false`` in a\nsimulated portfolio."
       },
       "SymbolMetricsOut": {
         "properties": {
@@ -9732,6 +9917,10 @@
     {
       "name": "assets",
       "description": "Ativos da B3 e de cripto no mesmo formato, com barras diárias e proventos."
+    },
+    {
+      "name": "quotes",
+      "description": "Preço atual da B3, com cerca de 15 minutos de atraso. Nada é gravado."
     },
     {
       "name": "benchmarks",

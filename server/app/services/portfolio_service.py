@@ -12,7 +12,7 @@ import pandas as pd
 from postgrest.exceptions import APIError
 
 from app.market_data.calendar import closed_sessions
-from app.market_data.models import AnnouncedSplit, Benchmark, Market
+from app.market_data.models import AnnouncedSplit, Benchmark, LiveQuote, Market
 from app.portfolio import risk
 from app.portfolio.b3_format import RENAMED
 from app.portfolio.importing import (
@@ -47,11 +47,15 @@ from app.repositories.errors import UNIQUE_VIOLATION, is_missing_table
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.schemas import portfolio as out
 from app.services.asset_forecasts import AssetForecasts
+from app.services.current_quotes import trade_day
+from app.services.live_quotes import LiveQuotes
 
 _BRASILIA = timezone(timedelta(hours=-3))
 # Folga para achar o último fechamento antes do começo, mesmo com feriados seguidos.
 _PRICE_LOOKBACK = timedelta(days=15)
 _UPCOMING = timedelta(days=30)
+# Até esta parte do custo pode faltar no rendimento sem mudar a conclusão da pessoa.
+_MAX_LEFT_OUT = Decimal("0.05")
 _TRADES = {TransactionKind.BUY, TransactionKind.SELL}
 
 
@@ -114,6 +118,7 @@ class PortfolioService:
         forecasts: AssetForecasts,
         payouts: PayoutSource | None = None,
         splits: SplitSource | None = None,
+        live: LiveQuotes | None = None,
         now: datetime | None = None,
     ):
         self._portfolios = portfolios
@@ -123,6 +128,7 @@ class PortfolioService:
         self._forecasts = forecasts
         self._payouts = payouts
         self._splits = splits
+        self._live = live
         self._now = now or datetime.now(timezone.utc)
         self._today = self._now.astimezone(_BRASILIA).date()
 
@@ -142,17 +148,22 @@ class PortfolioService:
         if len(sessions) > 1:
             previous = sessions[-2]
             contributions = history.day_contributions(previous, sessions[-1])
-        values = {i: _value(p, prices[i]) for i, p in held.items() if prices.get(i)}
+        quotes = self._live_quotes(book, [i for i in held if not prices.get(i)])
+        current = prices | {i: [(trade_day(q), float(q.price))] for i, q in quotes.items()}
+        values = {i: _value(p, current[i]) for i, p in held.items() if current.get(i)}
         total = sum(values.values())
+        closed_total = sum(value for i, value in values.items() if i not in quotes)
         day_change = sum(contributions.values()) if contributions else None
-        curve = self._curve(book, history, sessions, year_start)
+        awaiting = self._awaiting_prices(book, prices)
+        curve = None if awaiting else self._curve(book, history, sessions, year_start)
         months = [] if book.is_simulated else self._sales_months(book)
         due = open_deadline(months, self._today)
         rows = [
             _position_row(
                 book.assets[asset_id],
                 position,
-                prices.get(asset_id, []),
+                current.get(asset_id, []),
+                quotes[asset_id].at if asset_id in quotes else None,
                 previous,
                 contributions.get(asset_id),
                 total,
@@ -163,7 +174,7 @@ class PortfolioService:
             total=_money(total),
             invested=_money(sum(p.cost for p in held.values() if p.cost is not None)),
             day_change=_money(day_change),
-            day_change_pct=_day_percent(day_change, total),
+            day_change_pct=_day_percent(day_change, closed_total),
             session_date=sessions[-1] if sessions else None,
             last_transaction_date=max((t.trade_date for t in book.transactions), default=None),
             unpriced_count=len(held) - len(values),
@@ -175,6 +186,7 @@ class PortfolioService:
                 cdi_pct=_percent(curve.cdi[-1]),
                 ibov_pct=_percent(curve.ibov[-1]),
             ),
+            awaiting_prices=awaiting,
             has_sales=any(_has_sales(month) for month in months),
             open_issues=out.OpenIssuesOut(
                 unrecognized=self._unrecognized(book),
@@ -191,7 +203,8 @@ class PortfolioService:
         prices = self._closes(book, start)
         income, _ = self._income(book)
         history = _history(book, prices, income)
-        curve = self._curve(book, history, self._sessions(prices), start)
+        awaiting = self._awaiting_prices(book, prices)
+        curve = None if awaiting else self._curve(book, history, self._sessions(prices), start)
         positions = positions_at(book.transactions)
         complete = {
             asset_id: p
@@ -224,6 +237,7 @@ class PortfolioService:
             ]
             if curve
             else [],
+            awaiting_prices=awaiting,
             invested=_money(invested),
             market_value=_money(market_value),
             realized_result=_money(realized),
@@ -600,6 +614,31 @@ class PortfolioService:
             asset_id: [(day, close) for day, close, _ in rows] for asset_id, rows in bars.items()
         }
 
+    def _live_quotes(self, book: _Book, asset_ids: list[int]) -> dict[int, LiveQuote]:
+        """Delayed price of the assets without any close; empty when there is no source."""
+        if self._live is None or not asset_ids:
+            return {}
+        symbols = {i: book.assets[i]["symbol"] for i in asset_ids}
+        found = self._live.get(symbols.values())
+        return {i: found[symbol] for i, symbol in symbols.items() if symbol in found}
+
+    def _awaiting_prices(self, book: _Book, prices: dict[int, Prices]) -> list[str]:
+        """Assets held whose missing closes would make the return of the portfolio false.
+
+        The return only knows assets with closes. When the main ones have none, it would
+        show the result of what was already sold as if it were the whole portfolio.
+        """
+        day = closed_sessions(self._now)[-1]  # comprado depois disso ainda não rendeu nada
+        held = {i: p for i, p in positions_at(book.transactions, day).items() if p.quantity}
+        missing = [i for i in held if not prices.get(i)]
+        if not missing:
+            return []
+        costs = {i: p.cost for i, p in held.items()}
+        known = None not in costs.values()
+        if known and sum(costs[i] for i in missing) <= _MAX_LEFT_OUT * sum(costs.values()):
+            return []
+        return sorted(book.assets[i]["symbol"] for i in missing)
+
     def _sessions(self, prices: dict[int, Prices]) -> list[date]:
         """Closed sessions with prices already collected."""
         days = [day for series in prices.values() for day in (series[0][0], series[-1][0])]
@@ -781,6 +820,7 @@ def _position_row(
     asset: dict,
     position: Position,
     prices: Prices,
+    price_at: datetime | None,
     previous_session: date | None,
     contribution: float | None,
     total: float,
@@ -800,6 +840,7 @@ def _position_row(
         invested=_money(cost),
         price=prices[-1][1] if prices else None,
         price_date=prices[-1][0] if prices else None,
+        price_at=price_at,
         value=_money(value),
         weight_pct=_percent(value / total) if value and total else None,
         day_change_pct=_percent(prices[-1][1] / before[-1] - 1) if before else None,
