@@ -8,7 +8,7 @@ from app.market_data.models import Benchmark, Market
 from app.news.collect import RETENTION
 from app.news.models import AssetKey, FilingType
 from app.news.moves import Close, Move, strong_moves
-from app.news.sources import all_sources
+from app.news.sources import all_sources, source_name
 from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
 from app.repositories.news_repository import Cursor, NewsRepository
@@ -168,7 +168,6 @@ class NewsService:
 
 _BENCHMARK_NAMES = {Market.B3: "IBOV", Market.CRYPTO: "BTC"}
 _ORDER = {FilingType.MATERIAL_FACT: 0, FilingType.NOTICE: 1, FilingType.OTHER: 2, None: 3}
-_SOURCE_NAMES = {source.id: source.name for source in all_sources()}
 
 
 def _closing(market: Market, day: date) -> datetime:
@@ -193,8 +192,7 @@ def _inside(row: dict, start: datetime, end: datetime) -> bool:
 
 
 def _item(row: dict) -> out.NewsItemOut:
-    name = _SOURCE_NAMES.get(row["source"], row["source"])
-    return out.NewsItemOut.model_validate(row | {"source_name": name})
+    return out.NewsItemOut.model_validate(row | {"source_name": source_name(row["source"])})
 
 
 def write_cursor(row: dict) -> str:
