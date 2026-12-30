@@ -2907,6 +2907,532 @@
         }
       }
     },
+    "/api/v1/portfolios/{portfolio_id}/fixed-income": {
+      "get": {
+        "tags": [
+          "fixed-income"
+        ],
+        "summary": "Get Fixed Income",
+        "description": "Papéis ainda não resgatados, com valor, origem do valor e imposto estimado.",
+        "operationId": "get_fixed_income_api_v1_portfolios__portfolio_id__fixed_income_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FixedIncomeOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, papel ou movimento não encontrado."
+          },
+          "503": {
+            "description": "Renda fixa ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "fixed-income"
+        ],
+        "summary": "Create Paper",
+        "description": "Lança um papel à mão, com a primeira aplicação.",
+        "operationId": "create_paper_api_v1_portfolios__portfolio_id__fixed_income_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPaperIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, papel ou movimento não encontrado."
+          },
+          "503": {
+            "description": "Renda fixa ainda não disponível."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/fixed-income/movements": {
+      "get": {
+        "tags": [
+          "fixed-income"
+        ],
+        "summary": "List Movements",
+        "description": "Aplicações, resgates e juros, do mais recente para o mais antigo.",
+        "operationId": "list_movements_api_v1_portfolios__portfolio_id__fixed_income_movements_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaperMovementOut"
+                  },
+                  "title": "Response List Movements Api V1 Portfolios  Portfolio Id  Fixed Income Movements Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, papel ou movimento não encontrado."
+          },
+          "503": {
+            "description": "Renda fixa ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/fixed-income/movements/{movement_id}": {
+      "put": {
+        "tags": [
+          "fixed-income"
+        ],
+        "summary": "Update Movement",
+        "description": "Corrige um movimento, inclusive importado. O mesmo arquivo não o traz de volta.",
+        "operationId": "update_movement_api_v1_portfolios__portfolio_id__fixed_income_movements__movement_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "movement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Movement Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaperMovementIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperMovementOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, papel ou movimento não encontrado."
+          },
+          "503": {
+            "description": "Renda fixa ainda não disponível."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "fixed-income"
+        ],
+        "summary": "Delete Movement",
+        "description": "Exclui um movimento. O último movimento leva o papel junto.\n\nSe veio de arquivo, importar de novo o traz de volta.",
+        "operationId": "delete_movement_api_v1_portfolios__portfolio_id__fixed_income_movements__movement_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "movement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Movement Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Carteira, papel ou movimento não encontrado."
+          },
+          "503": {
+            "description": "Renda fixa ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/fixed-income/{paper_id}": {
+      "put": {
+        "tags": [
+          "fixed-income"
+        ],
+        "summary": "Update Paper",
+        "description": "Informa ou corrige taxa, vencimento e emissor. Substitui todos os campos enviados.",
+        "operationId": "update_paper_api_v1_portfolios__portfolio_id__fixed_income__paper_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "paper_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Paper Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaperTermsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, papel ou movimento não encontrado."
+          },
+          "503": {
+            "description": "Renda fixa ainda não disponível."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "fixed-income"
+        ],
+        "summary": "Delete Paper",
+        "description": "Exclui o papel e todos os movimentos dele.",
+        "operationId": "delete_paper_api_v1_portfolios__portfolio_id__fixed_income__paper_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "paper_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Paper Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Carteira, papel ou movimento não encontrado."
+          },
+          "503": {
+            "description": "Renda fixa ainda não disponível."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolios/{portfolio_id}/fixed-income/{paper_id}/movements": {
+      "post": {
+        "tags": [
+          "fixed-income"
+        ],
+        "summary": "Create Movement",
+        "description": "Lança outra aplicação, um resgate ou juros recebidos.",
+        "operationId": "create_movement_api_v1_portfolios__portfolio_id__fixed_income__paper_id__movements_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "paper_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Paper Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPaperMovementIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperMovementOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, papel ou movimento não encontrado."
+          },
+          "503": {
+            "description": "Renda fixa ainda não disponível."
+          },
+          "409": {
+            "description": "Pedido recusado; `detail` traz o motivo para a pessoa."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/orders/preview": {
       "post": {
         "tags": [
@@ -3724,6 +4250,11 @@
             "type": "integer",
             "title": "Orders Count",
             "default": 0
+          },
+          "fixed_income_count": {
+            "type": "integer",
+            "title": "Fixed Income Count",
+            "default": 0
           }
         },
         "type": "object",
@@ -4470,6 +5001,16 @@
         "type": "object",
         "title": "ClassifiedPathsOut"
       },
+      "CostReason": {
+        "type": "string",
+        "enum": [
+          "rate_unknown",
+          "index_not_available",
+          "cdi_missing"
+        ],
+        "title": "CostReason",
+        "description": "Why a paper is shown by the amount applied."
+      },
       "DailyBarOut": {
         "properties": {
           "trade_date": {
@@ -5019,6 +5560,73 @@
         "title": "FirebaseTokenOut",
         "description": "A short-lived Firebase custom token for the signed-in user.\n\nExchange it for an ID token at the Identity Toolkit:\n``POST accounts:signInWithCustomToken?key=<web api key>``."
       },
+      "FixedIncomeOut": {
+        "properties": {
+          "totals": {
+            "$ref": "#/components/schemas/FixedIncomeTotalsOut"
+          },
+          "papers": {
+            "items": {
+              "$ref": "#/components/schemas/PaperOut"
+            },
+            "type": "array",
+            "title": "Papers"
+          },
+          "missing_history": {
+            "items": {
+              "$ref": "#/components/schemas/MissingHistoryOut"
+            },
+            "type": "array",
+            "title": "Missing History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "totals",
+          "papers",
+          "missing_history"
+        ],
+        "title": "FixedIncomeOut"
+      },
+      "FixedIncomeTotalsOut": {
+        "properties": {
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "invested": {
+            "type": "number",
+            "title": "Invested"
+          },
+          "gain": {
+            "type": "number",
+            "title": "Gain"
+          },
+          "estimated_tax": {
+            "type": "number",
+            "title": "Estimated Tax"
+          },
+          "at_cost": {
+            "type": "number",
+            "title": "At Cost"
+          },
+          "at_cost_count": {
+            "type": "integer",
+            "title": "At Cost Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "invested",
+          "gain",
+          "estimated_tax",
+          "at_cost",
+          "at_cost_count"
+        ],
+        "title": "FixedIncomeTotalsOut",
+        "description": "``gain`` and ``estimated_tax`` add only the papers that have them. ``at_cost`` is the\npart of ``value`` that is only the amount applied."
+      },
       "ForecastMetricsOut": {
         "properties": {
           "model_version": {
@@ -5423,6 +6031,14 @@
             "title": "Ignored",
             "default": 0
           },
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/ImportLeftOutOut"
+            },
+            "type": "array",
+            "title": "Left Out",
+            "default": []
+          },
           "rejected": {
             "items": {
               "$ref": "#/components/schemas/ImportRowErrorOut"
@@ -5437,7 +6053,66 @@
           "file_name"
         ],
         "title": "ImportFileOut",
-        "description": "``error`` explains why the whole file was refused; ``rejected`` lists single rows."
+        "description": "``error`` explains why the whole file was refused; ``rejected`` lists single rows.\n\n``ignored`` is the total of ``left_out``."
+      },
+      "ImportFixedIncomeOut": {
+        "properties": {
+          "new": {
+            "type": "integer",
+            "title": "New"
+          },
+          "existing": {
+            "type": "integer",
+            "title": "Existing"
+          },
+          "reported": {
+            "type": "integer",
+            "title": "Reported"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ImportPaperLineOut"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "new",
+          "existing",
+          "reported",
+          "lines"
+        ],
+        "title": "ImportFixedIncomeOut",
+        "description": "``reported`` counts the papers whose current value came in Posição."
+      },
+      "ImportLeftOutOut": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "rows": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "count",
+          "rows"
+        ],
+        "title": "ImportLeftOutOut",
+        "description": "Rows left out on purpose, by reason. ``rows`` has the first ones."
       },
       "ImportLineOut": {
         "properties": {
@@ -5503,6 +6178,54 @@
         "title": "ImportLineOut",
         "description": "``possible_duplicate_of`` is the date of an order marked as executed that may be this\nsame trade. If it is, correct the date of that entry before importing."
       },
+      "ImportPaperLineOut": {
+        "properties": {
+          "movement_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Movement Date"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "application",
+              "opening",
+              "redemption",
+              "sale",
+              "interest"
+            ],
+            "title": "Kind"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "movement_date",
+          "kind",
+          "code",
+          "name"
+        ],
+        "title": "ImportPaperLineOut",
+        "description": "A movement of fixed income. ``amount`` is ``null`` when B3 does not tell the cost."
+      },
       "ImportPreviewOut": {
         "properties": {
           "files": {
@@ -5537,6 +6260,16 @@
             },
             "type": "array",
             "title": "Unrecognized Symbols"
+          },
+          "fixed_income": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImportFixedIncomeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -5549,7 +6282,7 @@
           "unrecognized_symbols"
         ],
         "title": "ImportPreviewOut",
-        "description": "``new`` counts known assets only; ``unrecognized`` counts the rows that wait."
+        "description": "``new`` counts known assets only; ``unrecognized`` counts the rows that wait.\n\n``new`` and ``existing`` are about the exchange; ``fixed_income`` has its own. It is\n``null`` while the app cannot store fixed income, and its rows come in ``left_out``."
       },
       "ImportResultOut": {
         "properties": {
@@ -5567,6 +6300,11 @@
           "imported": {
             "type": "integer",
             "title": "Imported"
+          },
+          "fixed_income_imported": {
+            "type": "integer",
+            "title": "Fixed Income Imported",
+            "default": 0
           },
           "existing": {
             "type": "integer",
@@ -5749,6 +6487,18 @@
         ],
         "title": "IncomeTotalOut",
         "description": "``amount`` is after tax, except for payouts of unknown tax, which enter in full."
+      },
+      "Indexer": {
+        "type": "string",
+        "enum": [
+          "cdi",
+          "cdi_plus",
+          "prefixed",
+          "selic",
+          "ipca",
+          "other"
+        ],
+        "title": "Indexer"
       },
       "IndicatorPointOut": {
         "properties": {
@@ -5959,6 +6709,30 @@
         ],
         "title": "MaterialFactOut"
       },
+      "MissingHistoryOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "quantity"
+        ],
+        "title": "MissingHistoryOut",
+        "description": "More was redeemed than the portfolio knows was applied: an older file has the rest."
+      },
       "MissingSplitOut": {
         "properties": {
           "symbol": {
@@ -6148,6 +6922,218 @@
         ],
         "title": "MoveOut",
         "description": "A session in which the asset moved away from its market.\n\n``items`` came out between the previous close and the close of this session, documents\nfirst. It is closeness in time, never a cause. Bitcoin has no ``benchmark``."
+      },
+      "NewPaperIn": {
+        "properties": {
+          "issuer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer"
+          },
+          "indexer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Indexer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 300.0,
+                "minimum": -20.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
+          "issued_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued On"
+          },
+          "maturity_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maturity Date"
+          },
+          "liquidity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "daily",
+                  "at_maturity"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquidity"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PaperKind"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][\\w +./-]{2,59}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "applied_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Applied On"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 100000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              }
+            ],
+            "title": "Amount"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 100000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,8}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Idempotency Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "applied_on",
+          "amount",
+          "idempotency_key"
+        ],
+        "title": "NewPaperIn",
+        "description": "A paper typed by the person, with its first application.\n\n``code`` is the code at B3, or the name of a Tesouro bond (\"Tesouro Selic 2029\"). With it,\na later import recognizes the same paper. Repeating ``idempotency_key`` gives back the\npaper already stored."
+      },
+      "NewPaperMovementIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "application",
+              "redemption",
+              "interest"
+            ],
+            "title": "Kind"
+          },
+          "movement_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Movement Date"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 100000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              }
+            ],
+            "title": "Amount"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 100000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,8}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Idempotency Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "movement_date",
+          "amount",
+          "idempotency_key"
+        ],
+        "title": "NewPaperMovementIn"
       },
       "NewTransactionIn": {
         "properties": {
@@ -7455,6 +8441,437 @@
         ],
         "title": "OrderType"
       },
+      "PaperKind": {
+        "type": "string",
+        "enum": [
+          "cdb",
+          "rdb",
+          "lc",
+          "lci",
+          "lca",
+          "lcd",
+          "lig",
+          "lf",
+          "cri",
+          "cra",
+          "debenture",
+          "treasury",
+          "other"
+        ],
+        "title": "PaperKind"
+      },
+      "PaperMovementIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "application",
+              "redemption",
+              "interest"
+            ],
+            "title": "Kind"
+          },
+          "movement_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Movement Date"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 100000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,2}0*$"
+              }
+            ],
+            "title": "Amount"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 100000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,8}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "movement_date",
+          "amount"
+        ],
+        "title": "PaperMovementIn",
+        "description": "An application, a redemption or an interest payment, by the gross amount.\n\nWithout ``quantity``, a redemption takes everything that is held on that day, and an\napplication is converted by the price of the first one."
+      },
+      "PaperMovementOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "application",
+              "opening",
+              "redemption",
+              "sale",
+              "interest"
+            ],
+            "title": "Kind"
+          },
+          "movement_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Movement Date"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "b3_movements",
+              "b3_position"
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "kind",
+          "movement_date",
+          "quantity",
+          "source"
+        ],
+        "title": "PaperMovementOut",
+        "description": "``opening``: the paper came from Posição, without history. ``sale``: sold at market\nprice. ``amount`` is ``null`` only in an opening whose cost B3 does not tell."
+      },
+      "PaperOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PaperKind"
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer"
+          },
+          "indexer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Indexer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
+          "issued_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued On"
+          },
+          "maturity_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maturity Date"
+          },
+          "liquidity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "daily",
+                  "at_maturity"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquidity"
+          },
+          "is_matured": {
+            "type": "boolean",
+            "title": "Is Matured"
+          },
+          "quantity": {
+            "type": "number",
+            "title": "Quantity"
+          },
+          "invested": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invested"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "value_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Value Date"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/ValueBasis"
+          },
+          "cost_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CostReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observed_cdi_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Cdi Pct"
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain"
+          },
+          "gain_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain Pct"
+          },
+          "tax": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RedemptionTaxOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reported_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "kind",
+          "is_matured",
+          "quantity",
+          "value",
+          "value_date",
+          "basis"
+        ],
+        "title": "PaperOut",
+        "description": "A paper still held.\n\n``basis`` tells where ``value`` comes from: ``reported`` by B3, ``estimated`` or ``cost``.\nWith ``cost``, ``value`` is only what was applied, ``gain`` is ``null`` and ``cost_reason``\ntells why. ``observed_cdi_pct`` is present when the estimate came from earlier redemptions\nof the same paper. ``invested`` is ``null`` when B3 does not tell the cost.\n``reported_quantity`` is present when it differs from ``quantity``. ``tax`` is ``null``\nwhen it cannot be calculated."
+      },
+      "PaperTermsIn": {
+        "properties": {
+          "issuer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer"
+          },
+          "indexer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Indexer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 300.0,
+                "minimum": -20.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d{0,4}0*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
+          "issued_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued On"
+          },
+          "maturity_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maturity Date"
+          },
+          "liquidity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "daily",
+                  "at_maturity"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liquidity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PaperTermsIn",
+        "description": "What the person knows about a paper.\n\n``rate`` depends on ``indexer``: percent of the CDI for ``cdi`` (102 is 102% of the CDI),\npercent a year for the others."
+      },
       "PayoutKind": {
         "type": "string",
         "enum": [
@@ -8065,6 +9482,30 @@
         ],
         "title": "RealizedMetricsOut",
         "description": "Realized error filled by the weekly ``ml-evaluate`` job (same log-return units)."
+      },
+      "RedemptionTaxOut": {
+        "properties": {
+          "iof": {
+            "type": "number",
+            "title": "Iof"
+          },
+          "income_tax": {
+            "type": "number",
+            "title": "Income Tax"
+          },
+          "net_value": {
+            "type": "number",
+            "title": "Net Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iof",
+          "income_tax",
+          "net_value"
+        ],
+        "title": "RedemptionTaxOut",
+        "description": "Estimate for a redemption on ``value_date``, by the general rules."
       },
       "RejectReason": {
         "type": "string",
@@ -9635,6 +11076,16 @@
         ],
         "title": "ValidationError"
       },
+      "ValueBasis": {
+        "type": "string",
+        "enum": [
+          "reported",
+          "estimated",
+          "cost"
+        ],
+        "title": "ValueBasis",
+        "description": "Where the value of a position comes from, from the best to the weakest."
+      },
       "VolatilityLevel": {
         "type": "string",
         "enum": [
@@ -9764,6 +11215,10 @@
     {
       "name": "portfolios",
       "description": "Carteiras da pessoa: posições, desempenho, proventos, risco, lançamentos e importação dos relatórios da B3. Só a dona vê e altera."
+    },
+    {
+      "name": "fixed-income",
+      "description": "Renda fixa de uma carteira: papéis, movimentos e valor, com a origem do valor de cada um."
     },
     {
       "name": "orders",

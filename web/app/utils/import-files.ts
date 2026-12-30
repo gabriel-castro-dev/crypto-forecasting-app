@@ -1,4 +1,4 @@
-import type { ImportPreview, Resolution } from '~/types/portfolio'
+import type { ImportPaperLine, ImportPreview, Resolution } from '~/types/portfolio'
 
 export const MAX_FILES = 10
 const MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -42,6 +42,28 @@ export function toResolutions(answers: Readonly<Record<string, string>>, waiting
   ]
 }
 
+export const PAPER_MOVEMENT_LABELS: Record<ImportPaperLine['kind'], string> = {
+  application: 'Aplicação',
+  opening: 'Papel que você tem',
+  redemption: 'Resgate',
+  sale: 'Venda',
+  interest: 'Juros recebidos',
+}
+
+/** Lançamentos novos: os da bolsa e os da renda fixa. */
+export function newEntries(preview: ImportPreview): number {
+  return preview.new + (preview.fixed_income?.new ?? 0)
+}
+
+/** O que ficou de fora de propósito, somando os arquivos por motivo. */
+export function leftOutReasons(preview: ImportPreview): { reason: string, count: number }[] {
+  const counts = new Map<string, number>()
+  for (const { reason, count } of preview.files.flatMap(file => file.left_out ?? [])) {
+    counts.set(reason, (counts.get(reason) ?? 0) + count)
+  }
+  return [...counts].map(([reason, count]) => ({ reason, count }))
+}
+
 export type ImportAction = 'import' | 'check' | 'later' | 'nothing'
 
 /**
@@ -49,7 +71,7 @@ export type ImportAction = 'import' | 'check' | 'later' | 'nothing'
  * quantidades, e código sem ativo ainda precisa ser guardado para depois.
  */
 export function importAction(preview: ImportPreview): ImportAction {
-  if (preview.new) return 'import'
+  if (newEntries(preview)) return 'import'
   if (preview.unrecognized) return 'later'
   return preview.files.some(file => file.report_type === 'position') ? 'check' : 'nothing'
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkFiles, importAction, importForm, toResolutions } from '../../app/utils/import-files'
+import { checkFiles, importAction, importForm, leftOutReasons, newEntries, toResolutions } from '../../app/utils/import-files'
 import { dateLabels, monthColumns, niceTicks, performanceChart, spreadLabels, tableRows } from '../../app/utils/line-chart'
 import { emptyEntry, entryFrom, entrySchema, entryTotal, toTransaction, type EntryState } from '../../app/utils/transaction-form'
 import type { ImportPreview, Transaction } from '../../app/types/portfolio'
@@ -26,8 +26,16 @@ describe('arquivos da B3', () => {
     const preview = (over: Partial<ImportPreview>): ImportPreview => ({ files: [{ file_name: 'a', ignored: 0, rejected: [], report_type: 'movements' }], new: 0, existing: 3, unrecognized: 0, lines: [], unrecognized_symbols: [], ...over })
     expect(importAction(preview({ new: 2, unrecognized: 1 }))).toBe('import')
     expect(importAction(preview({ unrecognized: 1 }))).toBe('later')
+    // Quem já tinha a bolsa importa o mesmo arquivo de novo só pela renda fixa.
+    const onlyPapers = preview({ existing: 9, fixed_income: { new: 2, existing: 0, reported: 0, lines: [] } })
+    expect([importAction(onlyPapers), newEntries(onlyPapers)]).toEqual(['import', 2])
     expect(importAction(preview({ files: [{ file_name: 'p', ignored: 0, rejected: [], report_type: 'position' }] }))).toBe('check')
     expect(importAction(preview({}))).toBe('nothing')
+  })
+  it('soma por motivo o que ficou de fora em cada arquivo', () => {
+    const file = (count: number) => ({ file_name: 'a', ignored: count, rejected: [], left_out: [{ reason: 'Troca de corretora', count, rows: [2] }] })
+    const preview: ImportPreview = { files: [file(2), file(3)], new: 0, existing: 0, unrecognized: 0, lines: [], unrecognized_symbols: [] }
+    expect(leftOutReasons(preview)).toEqual([{ reason: 'Troca de corretora', count: 5 }])
   })
 })
 

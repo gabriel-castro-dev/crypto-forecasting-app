@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { ImportPreview, Resolution } from '~/types/portfolio'
+import type { ImportPreview, ImportResult, Resolution } from '~/types/portfolio'
 import { messageOf, unwrapApiError } from '~/utils/api-errors'
-import { checkFiles, countOf, importAction, importForm, toResolutions, type RefusedFile } from '~/utils/import-files'
+import { checkFiles, countOf, importAction, importForm, leftOutReasons, newEntries, toResolutions, type RefusedFile } from '~/utils/import-files'
 
 /**
  * Importar em uma tela: escolher já envia, conferir, salvar. Os arquivos ficam só na memória
@@ -31,11 +31,14 @@ const waiting = computed(() => preview.value?.unrecognized_symbols ?? [])
 const asking = computed(() => waiting.value.filter(item => !postponed.value.includes(item.source_symbol)))
 const left = computed(() => waiting.value.filter(item => postponed.value.includes(item.source_symbol)))
 const rejected = computed(() => preview.value?.files.flatMap(file => (file.rejected ?? []).map(row => ({ ...row, file: file.file_name }))) ?? [])
-const ignored = computed(() => preview.value?.files.reduce((sum, file) => sum + (file.ignored ?? 0), 0) ?? 0)
+const leftOut = computed(() => (preview.value ? leftOutReasons(preview.value) : []))
+const ignored = computed(() => leftOut.value.reduce((sum, { count }) => sum + count, 0))
+const papers = computed(() => preview.value?.fixed_income?.lines ?? [])
+const existing = computed(() => (preview.value ? preview.value.existing + (preview.value.fixed_income?.existing ?? 0) : 0))
 const similar = computed(() => preview.value?.lines.some(line => line.possible_duplicate_of) ?? false)
 const action = computed(() => (preview.value ? importAction(preview.value) : 'nothing'))
 const actionLabel = computed(() => ({
-  import: `Importar ${preview.value?.new}`,
+  import: `Importar ${preview.value ? newEntries(preview.value) : ''}`,
   later: 'Guardar para depois',
   check: 'Conferir quantidades',
   nothing: 'Ver carteira',
@@ -116,10 +119,10 @@ async function save() {
   problem.value = null
   try {
     const id = await ensure()
-    const result = await post<{ batch_id?: string | null, imported: number }>(
+    const result = await post<ImportResult>(
       '', toResolutions(answers.value, waiting.value.map(item => item.source_symbol)), id,
     )
-    lastImport.value = { portfolioId: id, batchId: result.batch_id ?? null, imported: result.imported }
+    lastImport.value = { portfolioId: id, batchId: result.batch_id ?? null, imported: result.imported + (result.fixed_income_imported ?? 0) }
     await portfolioChanged()
     await navigateTo('/carteira')
   } catch (error) {
@@ -228,13 +231,13 @@ function restart() {
               tabindex="-1"
               class="ic-h2 outline-none"
             >
-              {{ preview.new ? countOf(preview.new, 'lançamento novo', 'lançamentos novos') : 'Nenhum lançamento novo' }}
+              {{ newEntries(preview) ? countOf(newEntries(preview), 'lançamento novo', 'lançamentos novos') : 'Nenhum lançamento novo' }}
             </h2>
             <p
-              v-if="preview.existing && preview.new"
+              v-if="existing && newEntries(preview)"
               class="text-[0.9375rem] text-toned"
             >
-              {{ preview.existing === 1 ? '1 já estava na carteira e não será repetido' : `${preview.existing} já estavam na carteira e não serão repetidos` }}
+              {{ existing === 1 ? '1 já estava na carteira e não será repetido' : `${existing} já estavam na carteira e não serão repetidos` }}
             </p>
           </div>
           <p
@@ -247,8 +250,14 @@ function restart() {
             v-if="preview.new"
             :lines="preview.lines"
           />
+          <template v-if="papers.length">
+            <h3 class="mt-5 mb-2 font-[550]">
+              Renda fixa
+            </h3>
+            <ImportPapers :lines="papers" />
+          </template>
           <p
-            v-else
+            v-if="!newEntries(preview)"
             class="max-w-[65ch] text-toned"
           >
             {{ action === 'check'
@@ -276,10 +285,24 @@ function restart() {
                 Resolver agora
               </button>
             </li>
-            <li v-if="ignored">
-              {{ ignored === 1 ? '1 linha ficou de fora porque não muda' : `${ignored} linhas ficaram de fora porque não mudam` }} esta carteira, como renda fixa, Tesouro, opções e transferências.
-            </li>
           </ul>
+
+          <details
+            v-if="ignored"
+            class="mt-3"
+          >
+            <summary class="ic-link min-h-11 cursor-pointer content-center text-[0.9375rem]">
+              {{ ignored === 1 ? '1 linha ficou de fora' : `${ignored} linhas ficaram de fora` }}. Ver por quê
+            </summary>
+            <ul class="mt-1 grid gap-1 text-[0.9375rem] text-toned">
+              <li
+                v-for="item in leftOut"
+                :key="item.reason"
+              >
+                {{ countOf(item.count, 'linha', 'linhas') }}: {{ item.reason }}.
+              </li>
+            </ul>
+          </details>
 
           <details
             v-if="rejected.length"
