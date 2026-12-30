@@ -86,6 +86,15 @@ test('importar: deixar para depois não impede o resto; arquivo ruim diz o motiv
   await expect(page.getByRole('button', { name: 'Importar 34' })).toBeEnabled()
 })
 
+test('importação indisponível não culpa o arquivo', async ({ page, api }) => {
+  api.answers['GET /portfolios'] = reply(503, { detail: 'Carteira ainda não disponível.' })
+  await signedIn(page)
+  await page.goto('/carteira/importar')
+  await pickFiles(page, [xlsx('movimentacao.xlsx')])
+  await expect(page.getByRole('alert')).toContainText('A importação ainda não está disponível')
+  await expect(page.getByRole('alert')).toContainText('O problema não é o seu arquivo.')
+})
+
 test('Início abre com a cópia do aparelho e oculta só o que é da pessoa', async ({ page, api }) => {
   withPortfolio(api)
   await signedIn(page)

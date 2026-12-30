@@ -478,6 +478,7 @@ Cada bloco carrega e falha sozinho. Uma falha em Proventos não derruba Posiçõ
 | Erro | 75 s sem resposta, sem rede ou 5xx | o que falhou, que os dados estão salvos e "Tentar de novo" | `estado-erro` |
 | Indisponível | 503 com `detail` em uma rota | "… ainda não estão disponíveis", só naquele bloco, sem repetir a tentativa nem falar do resto do app. Na página do ativo, "Na sua carteira", Proventos e Notícias somem | `estado-indisponivel` |
 | Ordens indisponíveis | 503 nas ordens, em Nova ordem | "Ordens ainda não estão disponíveis" no topo, com o formulário travado e sem resumo | |
+| Importação indisponível | 503 ao ler ou salvar o arquivo | "A importação ainda não está disponível. O problema não é o seu arquivo. Tente de novo mais tarde." | |
 | Listas indisponíveis | 503 nas listas de Descobrir | "As listas ainda não estão prontas. Busque pelo nome ou código, ou abra um destes ativos." e 10 ativos do catálogo, sem preço. O filtro por tipo continua; "Mostrar" some | |
 | Dado atrasado | falta o fechamento de uma sessão já coletável (depois das 9h do dia seguinte) | linha de data com alerta e "no pregão de 23/12" no lugar de "no último pregão" | `estado-atrasado` |
 | Vazio | sem ordens, sem resultado | o que é, por que está vazio, uma ação | `estado-vazio-ordens`, `estado-busca-vazia` |

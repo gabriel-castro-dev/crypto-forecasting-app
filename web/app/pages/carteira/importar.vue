@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ImportPreview, Resolution } from '~/types/portfolio'
-import { messageOf } from '~/utils/api-errors'
+import { messageOf, unwrapApiError } from '~/utils/api-errors'
 import { checkFiles, countOf, importAction, importForm, toResolutions, type RefusedFile } from '~/utils/import-files'
 
 /**
@@ -40,6 +40,13 @@ const actionLabel = computed(() => ({
   nothing: 'Ver carteira',
 }[action.value]))
 
+/** Em 503 o problema não é o arquivo, e a mensagem diz isso. */
+function problemOf(title: string, error: unknown) {
+  return unwrapApiError(error)?.kind === 'unavailable'
+    ? { title: 'A importação ainda não está disponível', detail: 'O problema não é o seu arquivo. Tente de novo mais tarde.' }
+    : { title, detail: messageOf(error) }
+}
+
 async function post<T>(path: '/preview' | '', resolutions: Resolution[], portfolioId: string): Promise<T> {
   // O tipo gerado descreve arquivo como texto; quem envia é o FormData do navegador.
   const body = importForm(files.value, resolutions) as never
@@ -73,7 +80,7 @@ async function choose(chosen: File[]) {
     try {
       await read([])
     } catch (error) {
-      problem.value = { title: 'Não conseguimos ler os arquivos', detail: messageOf(error) }
+      problem.value = problemOf('Não conseguimos ler os arquivos', error)
     } finally {
       busy.value = null
     }
@@ -91,7 +98,7 @@ async function answer(source: string, symbol: string) {
     await read(toResolutions(answers.value))
   } catch (error) {
     answers.value = before
-    problem.value = { title: `Não conseguimos trocar ${source} por ${symbol}`, detail: messageOf(error) }
+    problem.value = problemOf(`Não conseguimos trocar ${source} por ${symbol}`, error)
   } finally {
     busy.value = null
   }
@@ -115,7 +122,7 @@ async function save() {
     await portfolioChanged()
     await navigateTo('/carteira')
   } catch (error) {
-    problem.value = { title: 'Não conseguimos salvar a importação', detail: messageOf(error) }
+    problem.value = problemOf('Não conseguimos salvar a importação', error)
     await nextTick()
     notice.value?.focus()
   } finally {
