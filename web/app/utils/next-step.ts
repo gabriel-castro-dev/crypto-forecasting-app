@@ -5,7 +5,7 @@ import { isEmptyPortfolio } from './portfolio'
 
 /**
  * Ordem preparada, como vem de `GET /orders`: `handed_off` ainda vale; `expired` venceu e só é
- * perguntada enquanto `needs_answer` for verdade. A fase 5 liga a leitura no Início.
+ * perguntada enquanto `needs_answer` for verdade.
  */
 export type OrderToAnswer = Pick<components['schemas']['OrderOut'],
   'id' | 'state' | 'needs_answer' | 'side' | 'symbol' | 'quantity' | 'limit_price' | 'confirmed_at'>

@@ -125,7 +125,7 @@ Entregue em 30/12/2026:
 | Gráficos em SVG, com as medidas em função pura (`utils/line-chart.ts`) | o nome na ponta da linha, o teclado e a rolagem com o dedo do design pediriam contornar o Lightweight Charts |
 | Com a carteira indisponível (503), o Início mostra os mais negociados e o caminho para Descobrir | a tela precisa servir antes de as tabelas existirem |
 
-Para a **fase 5**: `nextStep()` (`web/app/utils/next-step.ts`) já recebe `orders` e devolve `order` ou `expired-order`. Falta passar as ordens em `pages/index.vue` e escrever o texto e os botões desses dois casos em `PortfolioNextStep.vue`. Depois de "Já executei", chamar `usePortfolioChanged()`.
+Para a **fase 5**: o Início já lê `GET /orders`, mas só pergunta quando a rota `/ordens/{id}` existir no site; aí liga sozinho. "Já executei" abre `/ordens/{id}?executei=1`, que deve mostrar o formulário de execução. "Não executei", na ordem vencida, grava direto do Início. Depois de executar, chamar `usePortfolioChanged()`, que também atualiza essa pergunta.
 
 Limites: código que nunca terá ativo (uma empresa que saiu da bolsa, por exemplo) continua como próximo passo, porque ainda não há como descartá-lo; e a tela não foi usada com a API real nem com um arquivo real da B3.
 

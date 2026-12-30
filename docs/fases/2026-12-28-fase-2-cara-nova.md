@@ -59,12 +59,12 @@ Seguir `docs/design/2026-12-28-briefing-design-v4.md`. Entrega: `Design.md` v4 e
 - [x] Gráficos trocam de cor junto com o tema, sem recarregar.
 - [x] Tema aplicado antes da primeira pintura, sem piscar.
 - [x] Barra lateral recolhível no desktop, barra inferior no celular.
-- [ ] Seletor Ações/Cripto lembrado entre visitas. Em página de ativo, quem manda é a URL.
+- [x] Seletor Ações/Cripto lembrado entre visitas. Em página de ativo, quem manda é a URL.
 - [x] Redirecionar `/graficos`, `/previsoes`, `/mercado` e `/preferencias`, preservando `symbol` e `tf`.
 - [x] Nome novo na interface e nos títulos.
 - [ ] Colar no painel do Supabase os [e-mails de login](../emails-de-login.md) (mantenedor).
 - [x] Telas de entrada e Perfil, com exportar e apagar conta.
-- [ ] Telas novas de Início, Descobrir e Ativo. Até lá, o conteúdo da v3 funciona nas rotas novas.
+- [x] Telas novas de Início, Descobrir e Ativo.
 - [x] Espera da API adormecida (até cerca de 1 minuto) com mensagem clara.
 
 ### Base do site
@@ -87,14 +87,16 @@ O que já existe em `web/app` para montar as telas. Só tokens: nenhuma cor escr
 | Botões | principal: `UButton`; secundário: `color="neutral" variant="outline"`; texto: `variant="ghost"`; apagar: `color="error" variant="outline"` |
 | Classes | `ic-h1`, `ic-h2`, `ic-value`, `ic-meta`, `ic-panel`, `ic-link`, `num`; cores `bg-surface`, `bg-surface-2`, `text-toned`, `text-dimmed`, `border-line`, `text-link`, `bg-c1`…`c4`; ponto de 1100 px: `wide:` |
 | Cor em gráfico | `useChartColors()` e `watch` com `applyOptions`; em SVG ou legenda, `chartColorVar('c1')` |
+| Tabela em painel | classe `ic-table`; `data-left` alinha à esquerda |
 | Carteira da pessoa | `usePortfolioSummary()` e as outras leituras de `composables/usePortfolio.ts`; depois de gravar, `usePortfolioChanged()` |
 | Frase com valor da pessoa no meio | `<PersonalText :parts>` |
 | Linha com ícone, título e explicação | `<InfoRow>` dentro de `ic-panel` |
 | Escolher ativo em formulário | `<AssetPicker v-model>`, só B3 |
+| Tela de outra fase | `useRouteExists('/rota')`: o botão aparece sozinho quando a rota entra |
+| Código e nome do ativo | `assetLabel()` em `utils/asset-label.ts`: `ETHUSDT` vira ETH, Ethereum |
 | Preferências | `usePreferences()`: `preferences` e `update({ advanced_mode: true })`, que grava sozinho |
 
 - **Item de menu:** acrescentar em `MAIN_NAV`, em `utils/nav.ts`, no mesmo PR da rota.
-- **Telas da v3:** ficam em `components/legacy/`, com `assets/css/legacy.css`. Quem substituir a última apaga os dois, os componentes que só elas usam e `useDashboardQuery`.
 - **Testes de ponta a ponta:** `pnpm test:e2e` (na primeira vez, `pnpm exec playwright install chromium`). Importe `test` de `test/e2e/fixtures.ts`: a API falsa já vem ligada e nada sai para a internet. `await signedIn(page)` abre com sessão; `api.answers['GET /assets/lists'] = { … }` define a resposta, e `reply(503, { detail })` simula erro. Rota sem resposta definida devolve 404.
 
 Decisões (30/12/2026):
@@ -104,6 +106,9 @@ Decisões (30/12/2026):
 - **Escrita não se repete sozinha.** Só leitura tenta de novo quando o servidor volta.
 - **Preferências salvam por opção.** O envio parte do que já está salvo, então telefone e avisos por e-mail, fora da tela, não se perdem.
 - **Tema:** o aparelho aplica antes da primeira pintura; o da conta vale quando chega.
+- **Mercado em Descobrir:** vale o endereço, depois a última escolha no aparelho, depois o Perfil. Mudar o padrão no Perfil anula a última escolha.
+- **Gráfico do ativo** segue no Lightweight Charts (ADR 0002), sem arrastar nem aproximar. Um ponto por pregão até 1 ano e por semana em 5 anos; no modo avançado, vela diária em 1M, semanal em 6M e 1A, mensal em 5A. Os indicadores vêm de no máximo 800 sessões, então em 5A as linhas começam depois do preço.
+- **Crédito do TradingView** em texto com link embaixo do gráfico, no lugar do logo dentro dele.
 - **Ícones no pacote.** Antes, o site publicado buscava boa parte deles em `api.iconify.design`.
 
 ## Critérios de aceite

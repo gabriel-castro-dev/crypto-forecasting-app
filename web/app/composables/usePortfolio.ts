@@ -1,3 +1,4 @@
+import type { MaybeRefOrGetter } from 'vue'
 import type { Period } from '~/types/portfolio'
 import { dropCopies } from '~/utils/local-copy'
 import { isEmptyPortfolio } from '~/utils/portfolio'
@@ -86,6 +87,31 @@ export function usePortfolioPerformance(period: Ref<Period>) {
     const id = await find()
     return id ? api.get('/api/v1/portfolios/{portfolio_id}/performance', { params: { path: { portfolio_id: id }, query: { period: wanted } } }) : null
   }, { keepPrevious: true, copy: data => data.points.at(-1)?.date ?? null })
+}
+
+/** O que a pessoa tem de um ativo da B3. `missing` quando não tem carteira ou não tem o ativo. */
+export function usePortfolioPosition(symbol: MaybeRefOrGetter<string>) {
+  const api = useApi()
+  const { find } = useRealPortfolio()
+  return useApiData(() => `${KEY}position:${toValue(symbol)}`, async () => {
+    const wanted = toValue(symbol)
+    const id = await find()
+    if (!id) return null
+    const { positions } = await api.get('/api/v1/portfolios/{portfolio_id}/summary', { params: { path: { portfolio_id: id } } })
+    return positions.find(position => position.market === 'b3' && position.symbol === wanted) ?? null
+  })
+}
+
+/**
+ * Ordens preparadas que esperam "Já executei". Enquanto a tela da ordem não existir no site, não
+ * há como responder, então nada é perguntado.
+ */
+export function useOrdersToAnswer() {
+  const api = useApi()
+  const canAnswer = useRouteExists('/ordens/uma-ordem')
+  return useApiData(`${KEY}orders-to-answer`, async () => (canAnswer
+    ? api.get('/api/v1/orders', { params: { query: { state: ['handed_off', 'expired'] } } })
+    : []))
 }
 
 /**

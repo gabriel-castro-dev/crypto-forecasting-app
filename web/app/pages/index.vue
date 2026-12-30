@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useLocalStorage, useMediaQuery } from '@vueuse/core'
+import { messageOf } from '~/utils/api-errors'
 import { legacyTarget } from '~/utils/legacy-routes'
 import { nextStep, OUTDATED_AFTER_DAYS } from '~/utils/next-step'
 
@@ -12,6 +13,7 @@ useHead({ title: 'Início' })
 
 const portfolio = usePortfolioSummary()
 const income = usePortfolioIncome()
+const orders = useOrdersToAnswer()
 const summary = computed(() => portfolio.data.value?.summary ?? null)
 /** Cópia de quando ainda não havia carteira: esperar a resposta em vez de mostrar o convite. */
 const doubtful = computed(() => portfolio.copy.value !== null && !summary.value)
@@ -21,12 +23,30 @@ const wide = useMediaQuery('(min-width: 1100px)')
 const { id: accountId } = useAccount()
 const unchanged = useLocalStorage(UNCHANGED_KEY, { sub: '', until: '' })
 const step = computed(() => {
+  // Espera as ordens para a faixa não trocar de assunto na frente da pessoa.
+  if (orders.phase.value === 'loading') return null
   const found = nextStep({
     summary: summary.value,
+    orders: orders.data.value ?? [],
     unchangedUntil: unchanged.value.sub === accountId.value ? unchanged.value.until : null,
   })
   return found?.kind === 'start' ? null : found
 })
+const api = useApi()
+const answering = ref(false)
+const answerProblem = ref<string | null>(null)
+async function answerNotExecuted(orderId: string) {
+  answering.value = true
+  answerProblem.value = null
+  try {
+    await api.post('/api/v1/orders/{order_id}/not_executed', { params: { path: { order_id: orderId } } })
+    await orders.refresh()
+  } catch (error) {
+    answerProblem.value = messageOf(error)
+  } finally {
+    answering.value = false
+  }
+}
 function hideOutdated() {
   unchanged.value = { sub: accountId.value ?? '', until: new Date(Date.now() + OUTDATED_AFTER_DAYS * 86_400_000).toISOString() }
 }
@@ -71,7 +91,10 @@ function hideOutdated() {
             <PortfolioNextStep
               v-if="step && !wide"
               :step="step"
+              :answering="answering"
+              :problem="answerProblem"
               @unchanged="hideOutdated"
+              @not-executed="answerNotExecuted"
             />
             <PortfolioChanges :summary="summary" />
             <PortfolioComparison
@@ -83,7 +106,10 @@ function hideOutdated() {
             <PortfolioNextStep
               v-if="step && wide"
               :step="step"
+              :answering="answering"
+              :problem="answerProblem"
               @unchanged="hideOutdated"
+              @not-executed="answerNotExecuted"
             />
             <DataState
               :source="income"
