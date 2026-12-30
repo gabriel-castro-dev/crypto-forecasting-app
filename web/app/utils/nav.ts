@@ -15,6 +15,7 @@ export interface NavItem {
 export const MAIN_NAV: readonly NavItem[] = [
   { label: 'Início', to: '/', icon: 'i-lucide-house' },
   { label: 'Descobrir', to: '/descobrir', icon: 'i-lucide-compass', also: ['/ativo'] },
+  { label: 'Ordens', to: '/ordens', icon: 'i-lucide-receipt-text' },
 ]
 
 /** Fica no rodapé da barra lateral, com o nome da pessoa, e no fim da barra inferior. */
