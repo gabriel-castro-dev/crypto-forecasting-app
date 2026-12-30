@@ -2,7 +2,7 @@
 
 **Nada aqui está publicado.** São nove textos para o mantenedor aprovar, corrigir ou recusar. Plano: [fase 6](2026-12-30-fase-6-mudancas-e-imposto.md). Fontes lidas em 30/12/2026. O texto da Lei 15.588 e o da Lei 15.270 foram conferidos também na cópia do Senado.
 
-Ao aprovar, marque o item. A entrega 1 do plano transforma só os marcados em arquivos do site.
+Os nove já são arquivos em `web/app/content/mudancas/`, com `"approved": false`. **Corrija e aprove lá**, não aqui: [como aprovar](2026-12-30-fase-6-mudancas-e-imposto.md#como-aprovar-um-aviso). Este documento fica como registro da pesquisa.
 
 | | Aviso | Vale desde | Confiança |
 |---|---|---|---|

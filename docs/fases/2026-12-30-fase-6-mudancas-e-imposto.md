@@ -116,10 +116,18 @@ Por isso o app **não compete**: explica, acompanha durante o mês e aponta para
 
 ## Mudanças
 
+### Como aprovar um aviso
+
+1. Abra o arquivo do aviso em `web/app/content/mudancas/`, leia os textos, a `review_note` e a fonte oficial.
+2. Troque `"approved": false` por `"approved": true`; se for publicar em outro dia, acerte `published_on`.
+3. Abra o PR e faça o merge: a Vercel publica o aviso, e o menu Mudanças aparece com o primeiro aprovado.
+
 ### Formato do aviso
 
 ```json
 {
+  "approved": false,
+  "review_note": "Só para quem revisa. Nunca vai para o site.",
   "id": "2027-01-titulos-isentos-5-por-cento",
   "title": "LCI, LCA, CRI, CRA e LIG novos passam a pagar 5% de imposto",
   "topic": "renda_fixa",
@@ -139,7 +147,10 @@ Por isso o app **não compete**: explica, acompanha durante o mês e aponta para
 - "Vai valer" ou "Já vale" sai de `effective_date`, no fuso de Brasília.
 - "Pode afetar sua carteira" aparece quando a pessoa tem um ativo de `asset_classes`, pelo `/summary` que a tela já usa. Sem carteira, ou com erro na API, o aviso aparece sem essa linha.
 - Correção relevante acrescenta `correction` (data e o que mudou). Não se apaga aviso publicado.
-- Um teste recusa: campo vazio, data inválida, `id` repetido, fonte sem `https` ou fora da lista de domínios oficiais (`gov.br`, `leg.br`, `b3.com.br`) e expressões de recomendação ("compre", "venda agora", "recomendamos"). O tom do resto fica para a revisão. A cópia de norma em site privado serve para estudo, não como fonte do aviso.
+- `id` é igual ao nome do arquivo. `**negrito**` é a única marcação aceita nos textos.
+- O módulo `web/modules/mudancas.ts` lê os arquivos no build, valida (`web/config/rule-changes.ts`) e põe só os aprovados no JavaScript do site. Rascunho e `review_note` não saem do repositório; um teste procura esses textos no site gerado.
+- Os testes usam avisos fictícios de `web/test/e2e/mudancas/`, em um segundo site que nunca é publicado (`pnpm generate:avisos-ficticios`).
+- O build e um teste recusam: campo vazio ou desconhecido, data inválida, `id` repetido, fonte sem `https` ou fora da lista de domínios oficiais (`gov.br`, `leg.br`, `b3.com.br`) e expressões de recomendação ("compre", "venda agora", "recomendamos"). O tom do resto fica para a revisão. A cópia de norma em site privado serve para estudo, não como fonte do aviso.
 
 ### Descobrir novidades de graça
 
@@ -267,12 +278,12 @@ Cada linha é um PR, depois do design aprovado.
 
 | # | Entrega | Depende de |
 |---|---|---|
-| 1 | Arquivos dos avisos aprovados e teste do formato | rascunhos revisados |
-| 2 | `/mudancas`, detalhe e navegação | 1 e design |
+| 1 | **Feita.** Arquivos dos avisos, todos como rascunho, e teste do formato | aprovação de cada texto pelo mantenedor |
+| 2 | **Feita.** `/mudancas`, detalhe e navegação | 1 e design |
 | 3 | `Step.realized` e `sales_tax.py`, com testes | — |
 | 4 | Rota, OpenAPI e tipos | 3 |
 | 5 | Tela de vendas e lembrete | 4 e design |
-| 6 | "Pode afetar sua carteira" e item no Início | 2 |
+| 6 | "Pode afetar sua carteira" e item no Início. As funções puras já existem: `ruleChangeImpact` e `mayAffectLabel`, em `web/app/utils/rule-changes.ts` | 2 |
 | 7 | Coleta semanal que abre issue e guia curto de redação para a IA | 1 |
 
 As entregas 1 e 2 não dependem da API e podem sair antes.
@@ -280,9 +291,9 @@ As entregas 1 e 2 não dependem da API e podem sair antes.
 ## Critérios de aceite
 
 - [ ] Nenhum aviso vai ao ar sem aprovação do mantenedor em PR, com fonte oficial e data de conferência.
-- [ ] Todo aviso diz o que muda, para quem, a partir de quando e o que fazer.
-- [ ] Arquivo inválido quebra o CI, não a tela.
-- [ ] `/mudancas` funciona com a API fora do ar.
+- [x] Todo aviso diz o que muda, para quem, a partir de quando e o que fazer.
+- [x] Arquivo inválido quebra o CI, não a tela.
+- [x] `/mudancas` funciona com a API fora do ar.
 - [ ] A tabela de conferência passa como teste, incluindo R$ 20.000,00 e R$ 20.000,01.
 - [ ] Prejuízo de FII nunca abate ganho do grupo comum, nem o contrário; prejuízo não volta para meses anteriores.
 - [ ] Venda sem custo, maior que o histórico ou com compra no mesmo dia aparece em `not_calculated` e não vira resultado zero.
