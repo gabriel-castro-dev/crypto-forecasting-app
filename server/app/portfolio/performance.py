@@ -29,6 +29,20 @@ class DayResult:
     change: float
 
 
+@dataclass(frozen=True, slots=True)
+class Balance:
+    """Value at the end of ``day`` and money that entered (+) or left (-) since the last one.
+
+    ``is_estimated``: some asset had no close yet, and counts by the price of a trade or by
+    the first close known.
+    """
+
+    day: date
+    value: float
+    net_flow: float
+    is_estimated: bool = False
+
+
 @dataclass(slots=True)
 class _AssetDay:
     """What happened to one asset between two sessions."""
@@ -52,7 +66,11 @@ class _Track:
             self._scale[i] = self._scale[i + 1] * float(steps[i].split_ratio)
 
     def price(self, day: date) -> float | None:
-        """Last close up to ``day``; before the first one, the last traded price."""
+        """Last close up to ``day``; before the first one, the last traded price.
+
+        Without either, the first close: units informed before it are worth something, and
+        zero would look like a gain when the price arrives.
+        """
         position = bisect_right(self._price_dates, day)
         if position:
             return self.prices[position - 1][1]
@@ -60,7 +78,7 @@ class _Track:
             traded = self.steps[i].transaction.price
             if traded:
                 return float(traded) / self._scale[i + 1]
-        return None
+        return self.prices[0][1] if self.prices else None
 
     def value(self, day: date) -> float:
         count = bisect_right(self._step_dates, day)
@@ -68,6 +86,31 @@ class _Track:
             return 0.0
         units = float(self.steps[count - 1].position.quantity) * self._scale[count]
         return units * (self.price(day) or 0.0)
+
+    def is_held(self, day: date) -> bool:
+        count = bisect_right(self._step_dates, day)
+        return count > 0 and self.steps[count - 1].position.quantity > 0
+
+    def has_close(self, day: date) -> bool:
+        return bisect_right(self._price_dates, day) > 0
+
+    def net_flow(self, previous: date, day: date) -> float:
+        """Money that entered or left after ``previous`` and up to ``day``.
+
+        Units that came without a trade count by the price of the day they came.
+        """
+        total = 0.0
+        first = bisect_right(self._step_dates, previous)
+        for i in range(first, bisect_right(self._step_dates, day)):
+            step = self.steps[i]
+            total += float(step.bought - step.sold)
+            if step.units_in_kind:
+                if step.sold:  # venda sem história: entra pelo preço da venda
+                    price = float(step.transaction.price)
+                else:
+                    price = (self.price(step.transaction.trade_date) or 0.0) * self._scale[i + 1]
+                total += float(step.units_in_kind) * price
+        return total
 
     def between(self, previous: date, day: date) -> _AssetDay:
         """Flows after ``previous`` and up to ``day``."""
@@ -140,6 +183,26 @@ class PortfolioHistory:
             )
             results.append(DayResult(session, value, change))
         return results
+
+    def balances(self, days: Sequence[date]) -> list[Balance]:
+        """Value and flows on any days, in order. The first has no flow: nothing is known
+        about what came before it."""
+        balances = []
+        for i, day in enumerate(days):
+            tracks = self._tracks.values()
+            balances.append(
+                Balance(
+                    day=day,
+                    value=sum(track.value(day) for track in tracks),
+                    net_flow=sum(track.net_flow(days[i - 1], day) for track in tracks)
+                    if i
+                    else 0.0,
+                    is_estimated=any(
+                        track.is_held(day) and not track.has_close(day) for track in tracks
+                    ),
+                )
+            )
+        return balances
 
     def day_contributions(self, previous: date, session: date) -> dict[int, float]:
         """How much money each asset made or lost in one session, trades discounted."""
