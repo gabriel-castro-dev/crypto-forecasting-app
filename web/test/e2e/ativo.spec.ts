@@ -53,6 +53,16 @@ test('Descobrir: busca nos dois mercados e sem resultado', async ({ page }) => {
   await expect(page.getByText('20 de 30 ativos')).toBeVisible()
 })
 
+test('Descobrir sem as listas: a busca e alguns ativos continuam', async ({ page, api }) => {
+  api.answers['GET /assets/lists'] = reply(503, { detail: 'Listas ainda não disponíveis.' })
+  await page.goto('/descobrir')
+  await expect(page.getByRole('heading', { name: 'As listas ainda não estão prontas' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Mostrar' })).toHaveCount(0)
+  await expectAccessible(page)
+  await page.getByRole('main').getByRole('link', { name: /PETR4/ }).click()
+  await expect(page).toHaveURL(/\/ativo\/b3\/PETR4$/)
+})
+
 test('Ativo: o prazo muda a frase, o acerto e o gráfico', async ({ page, api }) => {
   api.answers['GET /assets/b3/ITUB4/forecast'] = forecast(false)
   await page.goto('/ativo/b3/ITUB4')

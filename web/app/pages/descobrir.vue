@@ -131,7 +131,10 @@ const EMPTY_TEXT = {
             :options="CLASS_OPTIONS"
             label="Tipo de ativo"
           />
-          <label class="ml-auto flex items-center gap-2 text-[0.9375rem] text-toned max-md:ml-0">
+          <label
+            v-if="assets.phase.value !== 'unavailable'"
+            class="ml-auto flex items-center gap-2 text-[0.9375rem] text-toned max-md:ml-0"
+          >
             Mostrar
             <USelect
               v-model="list"
@@ -156,6 +159,12 @@ const EMPTY_TEXT = {
                 class="h-10 w-full"
               />
             </div>
+          </template>
+          <template #unavailable>
+            <DiscoverSomeAssets
+              :market="marketChoice"
+              :asset-class="marketChoice === 'b3' && assetClass !== 'todos' ? assetClass : undefined"
+            />
           </template>
           <template #default="{ data }">
             <EmptyState
