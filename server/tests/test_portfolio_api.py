@@ -33,6 +33,10 @@ _ROUTES = (
     ("POST", f"/{_ID}/resolutions"),
     ("GET", f"/{_ID}/differences"),
     ("POST", f"/{_ID}/differences/WEGE3/adjust"),
+    ("GET", f"/{_ID}/funds"),
+    ("POST", f"/{_ID}/funds/movements"),
+    ("DELETE", f"/{_ID}/funds/movements/{_ID}"),
+    ("POST", f"/{_ID}/funds/identify"),
 )
 _PREVIEW = f"/api/v1/portfolios/{_ID}/imports/preview"
 
@@ -91,6 +95,7 @@ class PortfolioApiTests(ApiTestBase):
             {"files": {"outro": file}},
             {"files": [("files", file)] * 11},
             {"files": {"files": file}, "data": {"resolutions": "x"}},
+            {"files": {"files": file}, "data": {"fund_choices": '[{"cnpj": "1"}]'}},
             {"files": {"files": file}, "data": {"resolutions": '[{"source_symbol": "ELET3"}]'}},
         ):
             self.assertEqual(client.post(_PREVIEW, **arguments).status_code, 400, arguments)
@@ -103,7 +108,7 @@ class PortfolioApiTests(ApiTestBase):
     def test_missing_tables_answer_503(self):
         for code in ("PGRST205", "PGRST202"):
             client = self._failing_client(code)
-            for path in ("", f"/{_ID}/summary", f"/{_ID}/sales-tax"):
+            for path in ("", f"/{_ID}/summary", f"/{_ID}/sales-tax", f"/{_ID}/funds"):
                 response = client.get(f"/api/v1/portfolios{path}")
                 self.assertEqual(response.status_code, 503)
 

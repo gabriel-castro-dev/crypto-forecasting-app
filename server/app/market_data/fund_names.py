@@ -28,7 +28,7 @@ _WORD = re.compile(r"[a-z0-9]+")
 
 
 def search_key(name: str) -> str:
-    """The words that tell a fund apart, in order: ``INTER DIVIDENDOS FIA`` → ``inter dividendos``."""
+    """The words that tell a fund apart, in order: ``CASA VALOR FIA`` → ``casa valor``."""
     words = _WORD.findall(_GENERIC_PHRASES.sub(" ", normalize(name)))
     return " ".join(dict.fromkeys(word for word in words if word not in _GENERIC))
 

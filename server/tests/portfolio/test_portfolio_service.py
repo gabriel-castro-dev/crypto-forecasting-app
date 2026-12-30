@@ -3,10 +3,12 @@
 from dataclasses import replace
 from datetime import date, datetime, timezone
 from decimal import Decimal as D
+from unittest.mock import MagicMock
 from uuid import UUID
 
 import pytest
 from b3_files import movements, position, trade
+from inter_files import FUND, STOCK_ROWS, statement
 from postgrest.exceptions import APIError
 from test_income import payout
 
@@ -404,9 +406,9 @@ def test_one_bad_file_refuses_the_import_and_shows_in_the_preview():
     ]
     preview = importer(FakePortfolios()).preview("p", files, [])
     assert (preview.new, preview.files[1].error) == (1, None)
-    assert "não é Excel" in preview.files[0].error
+    assert "não é um PDF" in preview.files[0].error
     book = FakePortfolios()
-    with pytest.raises(PortfolioError, match="não é Excel"):
+    with pytest.raises(PortfolioError, match="não é um PDF"):
         importer(book).run("p", files, [])
     assert book.rows == []
 
@@ -633,3 +635,33 @@ def test_two_executions_that_b3_summed_in_one_row():
     )
     executed = buy(1, 28, "50", "41", source=TransactionSource.ORDER)
     assert service(book).check_entry("p", executed, REGISTRY[0]) == "t0"
+
+
+def test_statement_of_funds_goes_with_the_spreadsheet_in_one_import():
+    portfolios, funds = FakePortfolios(), MagicMock()
+    funds.describe_import.return_value = []
+    funds.save_import.side_effect = lambda _id, _plan, _rejected, batch: {
+        "batch_id": batch or "so-fundos",
+        "imported": 2,
+    }
+    service_ = PortfolioImportService(
+        portfolios, FakeAssets(), service(portfolios), date(2026, 12, 30), funds
+    )
+    pdf = UploadedFile("extrato.PDF", statement((FUND, STOCK_ROWS)))
+    sheet = UploadedFile("mov.xlsx", movements(trade("11/12/2026", "WEGE3", 20, 45.8)))
+
+    assert service_.preview("p", [pdf], []).files[0].report_type == "funds"
+    result = service_.run("p", [pdf], [])
+    assert (result.batch_id, result.imported, result.fund_movements) == ("so-fundos", 0, 2)
+    result = service_.run("p", [pdf, sheet], [])
+    assert (result.imported, result.fund_movements) == (1, 2)
+    assert funds.save_import.call_args.args[3] == result.batch_id != "so-fundos"
+
+    # Tabelas de fundos ainda ausentes: a planilha sozinha segue, e com PDF nada é gravado.
+    funds.plan_import.side_effect = APIError({"code": "PGRST205"})
+    before = len(portfolios.transactions("p"))
+    other = UploadedFile("mov.xlsx", movements(trade("12/12/2026", "WEGE3", 20, 45.8)))
+    with pytest.raises(APIError):
+        service_.run("p", [pdf, other], [])
+    assert len(portfolios.transactions("p")) == before
+    assert service_.run("p", [other], []).imported == 1
