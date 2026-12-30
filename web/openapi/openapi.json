@@ -8456,6 +8456,17 @@
             "type": "number",
             "title": "Gross Per Unit"
           },
+          "net_per_unit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Per Unit"
+          },
           "record_date": {
             "type": "string",
             "format": "date",
@@ -8516,7 +8527,7 @@
           "tax_status"
         ],
         "title": "MarketPayoutOut",
-        "description": "A payout still to be paid, per share or quota, in BRL.\n\n``gross_per_unit`` is before tax. ``record_date`` (\"ter até\") is the last day that gives\nright to it. ``announced_on`` is the day of the company's decision or, in funds, the day\nwe learned of it. ``payment_date`` is ``null`` while the company did not set it.\n\n``you_receive`` is for the whole position, after the tax that can be worked out;\n``tax_status`` ``unknown`` means it is before tax. It is ``null`` when the person has no\nright to it, even if the asset ``is_held``."
+        "description": "A payout still to be paid, per share or quota, in BRL.\n\n``gross_per_unit`` is before tax and ``net_per_unit`` after it, by the general rule: ``null``\nwhen there is no rule to work it out. ``record_date`` (\"ter até\") is the last day that gives\nright to it. ``announced_on`` is the day of the company's decision or, in funds, the day\nwe learned of it. ``payment_date`` is ``null`` while the company did not set it.\n\n``you_receive`` is for the whole position, after the tax that can be worked out;\n``tax_status`` ``unknown`` means it is before tax. It is ``null`` when the person has no\nright to it, even if the asset ``is_held``."
       },
       "MarketPayoutsOut": {
         "properties": {
