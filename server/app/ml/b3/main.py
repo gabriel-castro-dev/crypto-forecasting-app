@@ -24,9 +24,9 @@ from app.ml.b3.history import History
 from app.ml.b3.publication import approved_models, forecast_rows, outcome_rows
 from app.repositories.asset_forecasts_repository import AssetForecastsRepository
 from app.repositories.assets_repository import AssetsRepository
-from app.repositories.base import is_missing_table
 from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
+from app.repositories.errors import is_missing_table
 from config import setup_logging
 
 logger = logging.getLogger(__name__)

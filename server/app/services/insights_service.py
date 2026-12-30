@@ -2,27 +2,32 @@
 
 Honesty rules (Design.md §6): the model only rewrites numbers we computed
 here — it never receives permission to invent data. The reading is global
-(same for every user) and cached per UTC day: Firestore is the durable
+(same for every user) and cached per market and day (UTC day in crypto, last
+closed session on B3): Firestore is the durable
 cache, a process dict avoids re-reading it on every request, and a lock
 makes generation single-flight under concurrency.
 
 Só texto aprovado pelo portão ``_is_valid_reading`` chega ao cache: com
 modelos de raciocínio, uma resposta truncada ou o próprio raciocínio vazado
-ficariam presos no Firestore até virar o dia UTC.
+ficariam presos no Firestore até o dia seguinte.
 """
 
 import logging
 import re
 import threading
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Optional
 
 from app.clients.firebase import get_firestore
 from app.clients.llm_gateway import GatewayAttempt, LlmGatewayClient, LlmGatewayError
 from app.core.timeframe import Timeframe
+from app.market_data.models import Benchmark, Market
+from app.repositories.asset_summaries_repository import AssetSummariesRepository
+from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.features_repository import FeaturesRepository
 from app.repositories.tickers_repository import TickersRepository
 from app.schemas.insights import DailyReadingOut
+from app.services.asset_lists import AssetList, rank, reference_session
 from config import Settings, get_settings
 
 logger = logging.getLogger(__name__)
@@ -45,6 +50,21 @@ SYSTEM_PROMPT = (
     "e sete por cento; escreva 38.407.882 USDT e não trinta e oito milhões. Use o símbolo % para "
     "porcentagens e vírgula como separador decimal. Não recomende compra nem venda. "
     "Não inclua avisos legais, o painel já os exibe. Não cumprimente nem se despeça, entregue só a leitura."
+)
+
+B3_DISCLAIMER = "Resumo do último pregão. É informação, não recomendação de compra ou venda."
+
+B3_SYSTEM_PROMPT = (
+    "Você escreve o resumo do último pregão da B3, a bolsa brasileira, em português do Brasil, para "
+    "quem investe pensando no longo prazo e não conhece termos técnicos. "
+    "Escreva um único parágrafo corrido, de no máximo cinco frases curtas e palavras simples. Não use "
+    "listas, emojis, hífens nem travessões como pontuação. "
+    "Use apenas os números da mensagem do usuário, exatamente como fornecidos, em algarismos, com o "
+    "símbolo % e vírgula decimal. É proibido inventar, somar, comparar ou arredondar números. "
+    "Conte só o que aconteceu com os preços. Você não sabe a causa de nenhum movimento: nunca explique "
+    "nem sugira o motivo, e não cite notícias, resultados, juros ou o humor do mercado. "
+    "Não diga o que a pessoa deve fazer e não faça previsão. Diga valor negociado, sem usar as palavras "
+    "compra e venda. Não cumprimente nem se despeça, entregue só o parágrafo."
 )
 
 _INSUFFICIENT_DATA_THRESHOLD = 5
@@ -126,6 +146,34 @@ def _is_valid_reading(text: str) -> bool:
     return True
 
 
+# Número solto no texto; o "3" de PETR3 não conta.
+_NUMBER = re.compile(r"(?<!\w)\d[\d.,]*")
+# O modelo só recebe números, então qualquer motivo ou conselho é inventado.
+_CAUSE_OR_ADVICE = re.compile(
+    r"\b(por causa|por conta d|devido a|em razão|graças a|em função d|em meio a|motivad|"
+    r"impulsionad|puxad|pressionad|provocad|causad|influenciad|"
+    r"compr(?:e|em|a|ar|as)\b|vend(?:a|am|er|as)\b|recomend|aproveit|vale a pena)",
+    re.IGNORECASE,
+)
+
+
+def _numbers(text: str) -> set[str]:
+    return {match.rstrip(".,") for match in _NUMBER.findall(text)}
+
+
+def _is_grounded(text: str, context: str) -> bool:
+    """True when every number came from ``context`` and no cause or advice was added."""
+    invented = _numbers(text) - _numbers(context)
+    if invented:
+        logger.warning("Leitura rejeitada: números fora do contexto: %s.", sorted(invented))
+        return False
+    found = _CAUSE_OR_ADVICE.search(text)
+    if found:
+        logger.warning("Leitura rejeitada: causa ou conselho (%r).", found.group())
+        return False
+    return True
+
+
 class InsightsUnavailableError(RuntimeError):
     """No cached reading and generation is impossible right now."""
 
@@ -174,7 +222,15 @@ def build_attempts(settings: Settings) -> list[GatewayAttempt]:
 
 
 class InsightsService:
-    """Builds the numeric context, runs the LLM fallback chain and caches the reading."""
+    """Builds the numeric context, runs the LLM fallback chain and caches the reading.
+
+    This class reads crypto. Another market overrides the attributes, ``_day``,
+    ``build_context`` and ``_accepts``; chain and cache stay the same.
+    """
+
+    market = Market.CRYPTO
+    system_prompt = SYSTEM_PROMPT
+    disclaimer = DISCLAIMER
 
     def __init__(
         self,
@@ -187,6 +243,13 @@ class InsightsService:
         self.features_repo = features_repo
         self.client = client or LlmGatewayClient()
         self._firestore = firestore_client
+
+    def _day(self) -> str:
+        """Day the reading refers to, part of the cache key."""
+        return _today_utc()
+
+    def _accepts(self, text: str, context: str) -> bool:
+        return _is_valid_reading(text)
 
     # -- contexto ---------------------------------------------------------
 
@@ -250,25 +313,29 @@ class InsightsService:
         client = self._firestore or get_firestore()
         return client.collection(get_settings().DAILY_READINGS_COLLECTION)
 
-    def _read_stored(self, day: str) -> Optional[DailyReadingOut]:
+    def _key(self, day: str) -> str:
+        # Cripto fica sem prefixo: é a chave dos documentos já gravados.
+        return day if self.market is Market.CRYPTO else f"{self.market}-{day}"
+
+    def _read_stored(self, key: str) -> Optional[DailyReadingOut]:
         try:
-            snapshot = self._collection().document(day).get()
+            snapshot = self._collection().document(key).get()
         except Exception:  # noqa: BLE001 - Firestore fora do ar não impede gerar de novo
-            logger.exception("Falha ao ler a leitura do dia %s no Firestore.", day)
+            logger.exception("Falha ao ler a leitura do dia %s no Firestore.", key)
             return None
         if not snapshot.exists:
             return None
         try:
             return DailyReadingOut.model_validate(snapshot.to_dict())
         except Exception:  # noqa: BLE001 - documento de versão antiga não derruba a rota
-            logger.exception("Leitura do dia %s com formato inesperado.", day)
+            logger.exception("Leitura do dia %s com formato inesperado.", key)
             return None
 
-    def _store(self, reading: DailyReadingOut) -> None:
+    def _store(self, key: str, reading: DailyReadingOut) -> None:
         try:
-            self._collection().document(reading.date).set(reading.model_dump(mode="json"))
+            self._collection().document(key).set(reading.model_dump(mode="json"))
         except Exception:  # noqa: BLE001 - cache durável é acessório
-            logger.exception("Falha ao gravar a leitura do dia %s no Firestore.", reading.date)
+            logger.exception("Falha ao gravar a leitura do dia %s no Firestore.", key)
 
     # -- API --------------------------------------------------------------
 
@@ -279,19 +346,20 @@ class InsightsService:
             InsightsUnavailableError: Generation failed and there is no cached
                 reading for today (the controller maps it to 503).
         """
-        day = _today_utc()
-        cached = _cache.get(day)
+        day = self._day()
+        key = self._key(day)
+        cached = _cache.get(key)
         if cached:
             return cached
 
         with _lock:
-            cached = _cache.get(day)
+            cached = _cache.get(key)
             if cached:
                 return cached
 
-            stored = self._read_stored(day)
+            stored = self._read_stored(key)
             if stored:
-                _cache[day] = stored
+                _cache[key] = stored
                 return stored
 
             attempts = build_attempts(get_settings())
@@ -299,23 +367,104 @@ class InsightsService:
             try:
                 text, model = self.client.complete(
                     attempts,
-                    system=SYSTEM_PROMPT,
+                    system=self.system_prompt,
                     user=(
                         "Escreva a leitura do dia com base apenas nestes números do último "
                         f"snapshot diário: {context}"
                     ),
-                    validator=_is_valid_reading,
+                    validator=lambda text: self._accepts(text, context),
                 )
             except LlmGatewayError as exc:
                 raise InsightsUnavailableError(str(exc)) from exc
 
             reading = DailyReadingOut(
+                market=self.market,
                 date=day,
                 generated_at=datetime.now(timezone.utc),
                 model=model,
                 text=text,
-                disclaimer=DISCLAIMER,
+                disclaimer=self.disclaimer,
             )
-            self._store(reading)
-            _cache[day] = reading
+            self._store(key, reading)
+            _cache[key] = reading
             return reading
+
+
+class B3InsightsService(InsightsService):
+    """Reading of the last B3 session, from the same numbers as the Discover lists."""
+
+    market = Market.B3
+    system_prompt = B3_SYSTEM_PROMPT
+    disclaimer = B3_DISCLAIMER
+
+    def __init__(
+        self,
+        summaries: AssetSummariesRepository,
+        benchmarks: BenchmarksRepository,
+        client: Optional[LlmGatewayClient] = None,
+        firestore_client=None,
+    ) -> None:
+        self._summaries = summaries
+        self._benchmarks = benchmarks
+        self._rows: list[dict] = []
+        self.client = client or LlmGatewayClient()
+        self._firestore = firestore_client
+
+    def _day(self) -> str:
+        rows = self._summaries.list_market(self.market)
+        if not rows:
+            raise InsightsUnavailableError("no B3 prices yet")
+        session = reference_session(rows)
+        self._rows = [row for row in rows if row["trade_date"] == session]
+        return session
+
+    def _accepts(self, text: str, context: str) -> bool:
+        return _is_valid_reading(text) and _is_grounded(text, context)
+
+    def build_context(self) -> str:
+        """Numbers of the session loaded by ``_day``, already in the form to be copied."""
+        changes = [row["change_pct"] for row in self._rows if row["change_pct"] is not None]
+        if len(changes) < _INSUFFICIENT_DATA_THRESHOLD:
+            raise InsightsUnavailableError("not enough market data to summarize")
+        session = date.fromisoformat(self._rows[0]["trade_date"])
+        ups = sum(change > 0 for change in changes)
+        downs = sum(change < 0 for change in changes)
+        parts = [
+            f"Pregão de {session:%d/%m}. Ativos acompanhados: {len(changes)}. Subiram: {ups}. "
+            f"Caíram: {downs}. Sem variação: {len(changes) - ups - downs}."
+        ]
+        index_change = self._index_change(session)
+        if index_change is not None:
+            parts.append(f"Ibovespa: {_moved(index_change)}.")
+        for title, kind in (
+            ("Maiores altas", AssetList.GAINERS),
+            ("Maiores quedas", AssetList.LOSERS),
+        ):
+            top = rank(self._rows, kind)[:3]
+            if top:
+                items = (f"{_label(row)} {_moved(row['change_pct'])}" for row in top)
+                parts.append(f"{title}: {'; '.join(items)}.")
+        most_traded = rank(self._rows, AssetList.MOST_TRADED)[:3]
+        items = (
+            f"{_label(row)} R$ {_fmt((row['financial_volume'] or 0) / 1e6, 0)} milhões"
+            for row in most_traded
+        )
+        parts.append(f"Maiores valores negociados: {'; '.join(items)}.")
+        return " ".join(parts)
+
+    def _index_change(self, session: date) -> Optional[float]:
+        points = self._benchmarks.query(Benchmark.IBOV, limit=2, end=session)
+        if len(points) < 2 or points[0]["date"] != session.isoformat():
+            return None
+        return (points[0]["value"] / points[1]["value"] - 1) * 100
+
+
+def _label(row: dict) -> str:
+    return f"{row['symbol']} ({row['name']})"
+
+
+def _moved(change_pct: float) -> str:
+    """Direction in words, so the model never has to interpret a minus sign."""
+    if round(change_pct, 2) == 0:
+        return "ficou estável"
+    return f"{'subiu' if change_pct > 0 else 'caiu'} {_fmt(abs(change_pct))}%"

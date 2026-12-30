@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.controllers import routers
+from app.controllers.errors import register_error_handlers
 from app.schemas.market import HealthOut
 from config import get_settings, setup_logging
 
@@ -63,7 +64,7 @@ def create_app() -> FastAPI:
             {
                 "name": "insights",
                 "description": "Textos gerados por LLM (OpenCode Zen com fallback para "
-                "OpenRouter) sobre os numeros do dia. Cache global por dia UTC; nunca "
+                "OpenRouter) sobre os numeros do dia. Cache global por mercado e dia; nunca "
                 "inventa dados.",
             },
         ],
@@ -77,6 +78,7 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "PUT", "POST"],  # PUT: preferencias | POST: token Firebase
         allow_headers=["Authorization", "Content-Type"],
     )
+    register_error_handlers(application)
     for router in routers:
         application.include_router(router)
 

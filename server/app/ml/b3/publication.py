@@ -77,7 +77,6 @@ def forecast_rows(history: History, approved: dict[tuple[Target, int], str]) -> 
                 "range_is_fallback": range_model is None,
                 "volatility": np.sqrt(variance * _SESSIONS_PER_YEAR),
                 "usual_volatility": np.sqrt(np.exp(today["var_252"]) * _SESSIONS_PER_YEAR),
-                "volatility_percentile": _percentile(variance),
                 "volatility_model": volatility_model or "ewma",
                 "volatility_is_fallback": volatility_model is None,
             }

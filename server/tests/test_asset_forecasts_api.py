@@ -34,7 +34,6 @@ def _forecast(**changes) -> dict:
         "range_is_fallback": True,
         "volatility": 0.45,
         "usual_volatility": 0.30,
-        "volatility_percentile": 80,
         "volatility_model": "ewma",
         "volatility_is_fallback": True,
         "relative_percentile": None,
@@ -112,7 +111,7 @@ class AssetForecastEndpointTests(ApiTestBase):
         self.assertAlmostEqual(signals[0]["reason_values"]["price"], 36.193, places=3)
         self.assertEqual(signals[0]["date"], "2026-12-28")
         self.assertEqual(
-            signals[2]["reason_values"], {"volatility": 0.45, "usual_volatility": 0.30}
+            signals[2]["reason_values"], {"volatility": 45.0, "usual_volatility": 30.0}
         )
 
     def test_ordinary_day_has_no_signal(self):
@@ -173,4 +172,4 @@ class AssetForecastEndpointTests(ApiTestBase):
         ):
             response = client.get(f"/api/v1{path}")
             self.assertEqual(response.status_code, 503, path)
-            self.assertIn("not available yet", response.json()["detail"])
+            self.assertIn("ainda não estão disponíveis", response.json()["detail"])

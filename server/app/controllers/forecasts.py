@@ -6,7 +6,6 @@ import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.controllers.deps import AssetForecastsDep, ForecastRepoDep, KlinesRepoDep, get_claims
-from app.controllers.missing_table import unavailable_without_table
 from app.core.candles import drop_open_candles
 from app.core.timeframe import Timeframe
 from app.market_data.models import Market
@@ -46,14 +45,13 @@ def list_forecasts(
     return [ForecastOut.model_validate({**row, "model_type": model_type}) for row in rows]
 
 
-@router.get("/scorecard")
+@router.get("/scorecard", responses={503: {"description": "Placar ainda não disponível."}})
 def get_scorecard(forecasts: AssetForecastsDep, market: Market = Market.B3) -> ScorecardOut:
     """Placar público: quantas vezes a faixa publicada acertou, no total e por horizonte.
 
-    `total` é 0 até a primeira previsão vencer; 503 enquanto as tabelas não existem.
+    `total` é 0 até a primeira previsão vencer.
     """
-    with unavailable_without_table("Scorecard"):
-        return forecasts.scorecard(market)
+    return forecasts.scorecard(market)
 
 
 @router.get("/metrics")

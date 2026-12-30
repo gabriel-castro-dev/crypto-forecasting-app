@@ -28,9 +28,19 @@ class AssetCatalog:
         self._klines = klines
 
     def search(
-        self, market: Market, asset_class: AssetClass | None, text: str | None, limit: int
+        self, market: Market | None, asset_class: AssetClass | None, text: str | None, limit: int
     ) -> list[dict]:
-        """Assets in alphabetical order of symbol."""
+        """Assets in alphabetical order of symbol.
+
+        Without a market both are searched: symbols that start with ``text`` come first,
+        and B3 comes before crypto.
+        """
+        if market is None:
+            found = [
+                asset for each in Market for asset in self.search(each, asset_class, text, limit)
+            ]
+            prefix = (text or "").upper()
+            return sorted(found, key=lambda a: not a["symbol"].startswith(prefix))[:limit]
         if market is Market.B3:
             return self._assets.search(market, asset_class, text, limit)
         if asset_class not in (None, AssetClass.CRYPTO):
@@ -46,16 +56,26 @@ class AssetCatalog:
     def bars(
         self, asset: dict, limit: int, start: date | None = None, end: date | None = None
     ) -> list[dict]:
-        """Daily bars of an asset returned by this catalog, newest first."""
+        """Daily bars of an asset returned by this catalog, newest first.
+
+        Only closed days: the crypto job also stores the candle of the current day, whose
+        close is still moving (ADR-0004).
+        """
         if asset["market"] == Market.B3:
             return self._bars.query(asset["id"], limit, start, end)
         rows = self._klines.query_klines(
             Timeframe.D1,
             symbol=asset["symbol"],
-            limit=limit,
+            limit=limit + 1,  # a vela aberta sai logo abaixo
             start=datetime.combine(start, time.min, timezone.utc) if start else None,
             end=datetime.combine(end, time.max, timezone.utc) if end else None,
         )
+        now = datetime.now(timezone.utc)
+        closed = [
+            row
+            for row in rows
+            if not row.get("close_time") or datetime.fromisoformat(row["close_time"]) <= now
+        ]
         return [
             {
                 **row,
@@ -63,7 +83,7 @@ class AssetCatalog:
                 "adj_close": row["close"],
                 "source": "binance",
             }
-            for row in rows
+            for row in closed[:limit]
         ]
 
     def _crypto_assets(self) -> list[dict]:

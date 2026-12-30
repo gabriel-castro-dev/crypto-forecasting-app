@@ -85,6 +85,10 @@ export function usePreferences() {
         topics: { ...form.topics },
       },
       chart: { hollow_up_candles: !form.filledCandles },
+      // Ainda sem campo nesta tela: o PUT substitui tudo, então reenviamos o que está salvo.
+      theme: data.value?.theme ?? 'system',
+      default_market: data.value?.default_market ?? 'b3',
+      advanced_mode: data.value?.advanced_mode ?? false,
     }
   }
 

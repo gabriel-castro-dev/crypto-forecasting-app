@@ -41,7 +41,6 @@ def test_without_approved_models_everything_is_marked_as_fallback(history):
         assert row["relative_percentile"] is None and row["relative_model"] is None
         assert row["return_q10"] <= row["return_q50"] <= row["return_q90"]
         assert row["target_date"] > row["origin_date"]
-    assert {row["volatility_percentile"] for row in rows} >= {0, 100}
 
 
 def test_approved_model_signs_only_its_own_target(history):

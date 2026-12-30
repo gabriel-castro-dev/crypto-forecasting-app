@@ -9,15 +9,7 @@ from typing import Optional
 
 from pydantic import BaseModel, Field
 
-from app.market_data.models import Market
-
-
-class RiskLevel(StrEnum):
-    """Third of the followed assets, on the same date, where this one falls."""
-
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
+from app.market_data.models import Market, VolatilityLevel
 
 
 class AssetForecastOut(BaseModel):
@@ -27,7 +19,8 @@ class AssetForecastOut(BaseModel):
     received in the period. ``is_fallback`` means no model passed the gate: it is then
     the historical range of the asset, not a model forecast.
 
-    ``volatility`` is annualized and has its own ``volatility_is_fallback``.
+    ``volatility`` is expected in the horizon, in points per year (``32.5`` = 32.5%), next
+    to the ``usual_volatility`` of the last 252 sessions; it has its own ``volatility_is_fallback``.
     ``relative_percentile`` (100 = strongest against the Ibovespa) is ``null`` while no
     model passes the gate.
     """
@@ -42,7 +35,7 @@ class AssetForecastOut(BaseModel):
     is_fallback: bool
     volatility: float
     usual_volatility: float
-    volatility_level: RiskLevel
+    volatility_level: VolatilityLevel
     volatility_is_fallback: bool
     relative_percentile: Optional[int] = None
     model_version: str
@@ -63,7 +56,7 @@ class SignalOut(BaseModel):
     ``reason_values`` brings the numbers that explain it, by ``kind``:
 
     - range: ``lower``, ``upper``, ``reference_price``, ``price``;
-    - risk: ``volatility``, ``usual_volatility``;
+    - risk: ``volatility``, ``usual_volatility``, in points per year;
     - strength: ``relative_percentile``.
     """
 

@@ -13,7 +13,10 @@ export interface paths {
         };
         /**
          * List Assets
-         * @description Ativos de um mercado, em ordem alfabética de código.
+         * @description Ativos em ordem alfabética de código.
+         *
+         *     Sem `market`, busca nos dois mercados: primeiro os códigos que começam com `q`, e a B3
+         *     antes de cripto.
          */
         get: operations["list_assets_api_v1_assets_get"];
         put?: never;
@@ -33,7 +36,7 @@ export interface paths {
         };
         /**
          * Get Asset
-         * @description Cadastro do ativo com o pregão mais recente.
+         * @description Cadastro do ativo com o pregão mais recente, a variação do dia e a oscilação.
          */
         get: operations["get_asset_api_v1_assets__market___symbol__get"];
         put?: never;
@@ -77,9 +80,32 @@ export interface paths {
          *
          *     `is_fallback=true` indica faixa **histórica**: nenhum modelo passou no gate.
          *     404 quando o ativo não existe ou ainda não tem previsão (inclusive cripto,
-         *     que continua em `/forecasts`); 503 enquanto as tabelas não existem no banco.
+         *     que continua em `/forecasts`).
          */
         get: operations["get_forecast_api_v1_assets__market___symbol__forecast_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/{market}/{symbol}/indicators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Indicators
+         * @description Indicadores do modo avançado, calculados das barras diárias.
+         *
+         *     `history` traz as linhas do gráfico, da sessão mais recente para a mais antiga. Um
+         *     indicador sem sessões suficientes vem `null`.
+         */
+        get: operations["get_indicators_api_v1_assets__market___symbol__indicators_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -102,6 +128,29 @@ export interface paths {
          *     Nunca diz o que fazer. `[]` quando nada se destaca.
          */
         get: operations["list_signals_api_v1_assets__market___symbol__signals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assets/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Ranked Assets
+         * @description Mais negociados, maiores altas ou maiores baixas do último dia fechado.
+         *
+         *     Altas e baixas só trazem ativos que negociaram mais de 1 milhão no dia, na moeda do
+         *     mercado. Em cripto o dia fecha às 00:00 UTC.
+         */
+        get: operations["list_ranked_assets_api_v1_assets_lists_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -262,7 +311,7 @@ export interface paths {
          * Get Scorecard
          * @description Placar público: quantas vezes a faixa publicada acertou, no total e por horizonte.
          *
-         *     `total` é 0 até a primeira previsão vencer; 503 enquanto as tabelas não existem.
+         *     `total` é 0 até a primeira previsão vencer.
          */
         get: operations["get_scorecard_api_v1_forecasts_scorecard_get"];
         put?: never;
@@ -305,11 +354,12 @@ export interface paths {
         };
         /**
          * Get Daily Reading
-         * @description Leitura do dia gerada pelo modelo de linguagem (cache global por dia UTC).
+         * @description Leitura do dia gerada pelo modelo de linguagem (cache global por mercado e dia).
          *
-         *     O texto resume apenas números calculados no servidor (snapshot 24h,
-         *     volumes, ATR relativo) — nunca dados inventados. A primeira requisição
-         *     autenticada do dia gera e grava; as demais leem o cache. Sem cache e sem
+         *     O texto resume apenas números calculados no servidor — nunca dados
+         *     inventados. Em cripto o dia é o UTC; na B3 é o último pregão fechado, e o
+         *     texto não traz causas. A primeira requisição autenticada do dia gera e
+         *     grava; as demais leem o cache. Sem cache e sem
          *     geração possível, responde 503 e o front mostra o estado vazio.
          */
         get: operations["get_daily_reading_api_v1_insights_daily_reading_get"];
@@ -450,9 +500,14 @@ export interface components {
         /**
          * AssetDetailOut
          * @description An asset with its most recent session (``null`` before the first load).
+         *
+         *     ``change_pct`` is in points, against the previous session. ``volatility_level`` is
+         *     ``null`` with less than 60 returns of history.
          */
         AssetDetailOut: {
             asset_class: components["schemas"]["AssetClass"];
+            /** Change Pct */
+            change_pct?: number | null;
             /** Currency */
             currency: string;
             /** Forecast Enabled */
@@ -467,6 +522,7 @@ export interface components {
             sector?: string | null;
             /** Symbol */
             symbol: string;
+            volatility_level?: components["schemas"]["VolatilityLevel"] | null;
         };
         /**
          * AssetForecastOut
@@ -476,7 +532,8 @@ export interface components {
          *     received in the period. ``is_fallback`` means no model passed the gate: it is then
          *     the historical range of the asset, not a model forecast.
          *
-         *     ``volatility`` is annualized and has its own ``volatility_is_fallback``.
+         *     ``volatility`` is expected in the horizon, in points per year (``32.5`` = 32.5%), next
+         *     to the ``usual_volatility`` of the last 252 sessions; it has its own ``volatility_is_fallback``.
          *     ``relative_percentile`` (100 = strongest against the Ibovespa) is ``null`` while no
          *     model passes the gate.
          */
@@ -513,7 +570,91 @@ export interface components {
             volatility: number;
             /** Volatility Is Fallback */
             volatility_is_fallback: boolean;
-            volatility_level: components["schemas"]["RiskLevel"];
+            volatility_level: components["schemas"]["VolatilityLevel"];
+        };
+        /**
+         * AssetIndicatorsOut
+         * @description Indicators at the last session, plus the chart lines in ``history``.
+         *
+         *     ``*_pct`` fields are in points. ``max_drawdown_12m_pct`` is zero or negative.
+         *     ``volume_ratio`` is the last volume over the 20-session average (``1.1`` = 1.1x).
+         *     ``beta`` covers 12 months against ``beta_reference``: IBOV on B3, BTCUSDT in crypto.
+         */
+        AssetIndicatorsOut: {
+            /** Beta */
+            beta?: number | null;
+            /** Beta Reference */
+            beta_reference: string;
+            /** Deviation Sma 200 Pct */
+            deviation_sma_200_pct?: number | null;
+            /** History */
+            history: components["schemas"]["IndicatorPointOut"][];
+            /** Macd */
+            macd?: number | null;
+            /** Macd Histogram */
+            macd_histogram?: number | null;
+            /** Macd Signal */
+            macd_signal?: number | null;
+            /** Max Drawdown 12M Pct */
+            max_drawdown_12m_pct?: number | null;
+            /** Rsi 14 */
+            rsi_14?: number | null;
+            /** Sma 20 */
+            sma_20?: number | null;
+            /** Sma 50 */
+            sma_50?: number | null;
+            /** Sma 200 */
+            sma_200?: number | null;
+            /** Trade Date */
+            trade_date?: string | null;
+            volatility_level?: components["schemas"]["VolatilityLevel"] | null;
+            /** Volatility Pct */
+            volatility_pct?: number | null;
+            /** Volume Ratio */
+            volume_ratio?: number | null;
+        };
+        /**
+         * AssetList
+         * @enum {string}
+         */
+        AssetList: "most_traded" | "gainers" | "losers";
+        /**
+         * AssetListItemOut
+         * @description Last closed day of one asset.
+         *
+         *     ``change_pct`` is in points (``1.12`` = 1.12%) and ``financial_volume`` in the market's
+         *     currency (BRL or USDT). ``volatility_level`` is ``null`` with less than 60 sessions of
+         *     history: low is under 25% a year, medium up to 40%, high up to 60%.
+         */
+        AssetListItemOut: {
+            asset_class: components["schemas"]["AssetClass"];
+            /** Change Pct */
+            change_pct?: number | null;
+            /** Close */
+            close: number;
+            /** Financial Volume */
+            financial_volume?: number | null;
+            market: components["schemas"]["Market"];
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
+            volatility_level?: components["schemas"]["VolatilityLevel"] | null;
+        };
+        /**
+         * AssetListOut
+         * @description One page of a list; ``total`` counts every asset in it.
+         */
+        AssetListOut: {
+            /** Items */
+            items: components["schemas"]["AssetListItemOut"][];
+            /** Total */
+            total: number;
         };
         /**
          * AssetOut
@@ -605,10 +746,12 @@ export interface components {
         };
         /**
          * DailyReadingOut
-         * @description One generated market reading, cached globally per UTC day.
+         * @description One generated market reading, the same for every user.
          *
          *     Attributes:
-         *         date: UTC day the reading refers to (``YYYY-MM-DD``).
+         *         market: Market the reading is about.
+         *         date: Day the reading refers to (``YYYY-MM-DD``): the UTC day in crypto, the last
+         *             closed session on B3.
          *         generated_at: When the text was generated.
          *         model: Model slug that actually produced the text (post-fallback).
          *         text: The reading itself, in pt-BR, grounded on the day's numbers.
@@ -624,6 +767,8 @@ export interface components {
              * Format: date-time
              */
             generated_at: string;
+            /** @default crypto */
+            market: components["schemas"]["Market"];
             /** Model */
             model: string;
             /** Text */
@@ -872,6 +1017,25 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * IndicatorPointOut
+         * @description Chart lines of one session; ``null`` during warm-up.
+         */
+        IndicatorPointOut: {
+            /** Rsi 14 */
+            rsi_14?: number | null;
+            /** Sma 20 */
+            sma_20?: number | null;
+            /** Sma 50 */
+            sma_50?: number | null;
+            /** Sma 200 */
+            sma_200?: number | null;
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
+        };
+        /**
          * KlineOut
          * @description One candlestick row from klines_{15m,1h,1d}.
          */
@@ -993,12 +1157,25 @@ export interface components {
          *     always comes from the validated token, never from the request body.
          */
         PreferencesIn: {
+            /**
+             * Advanced Mode
+             * @default false
+             */
+            advanced_mode: boolean;
             chart?: components["schemas"]["ChartSettings"];
+            /** @default b3 */
+            default_market: components["schemas"]["Market"];
             /** Display Name */
             display_name?: string | null;
             notifications?: components["schemas"]["NotificationSettings"];
             /** Phone */
             phone?: string | null;
+            /**
+             * Theme
+             * @default system
+             * @enum {string}
+             */
+            theme: "system" | "light" | "dark";
         };
         /**
          * PreferencesOut
@@ -1008,7 +1185,14 @@ export interface components {
          *     schema version must never break a read.
          */
         PreferencesOut: {
+            /**
+             * Advanced Mode
+             * @default false
+             */
+            advanced_mode: boolean;
             chart?: components["schemas"]["ChartSettings"];
+            /** @default b3 */
+            default_market: components["schemas"]["Market"];
             /** Display Name */
             display_name?: string | null;
             /** Email */
@@ -1016,6 +1200,12 @@ export interface components {
             notifications?: components["schemas"]["NotificationSettings"];
             /** Phone */
             phone?: string | null;
+            /**
+             * Theme
+             * @default system
+             * @enum {string}
+             */
+            theme: "system" | "light" | "dark";
         };
         /** RealizedHorizonOut */
         RealizedHorizonOut: {
@@ -1047,12 +1237,6 @@ export interface components {
                 [key: string]: components["schemas"]["RealizedHorizonOut"];
             };
         };
-        /**
-         * RiskLevel
-         * @description Third of the followed assets, on the same date, where this one falls.
-         * @enum {string}
-         */
-        RiskLevel: "low" | "medium" | "high";
         /** ScorecardOut */
         ScorecardOut: {
             /** Expected Rate */
@@ -1089,7 +1273,7 @@ export interface components {
          *     ``reason_values`` brings the numbers that explain it, by ``kind``:
          *
          *     - range: ``lower``, ``upper``, ``reference_price``, ``price``;
-         *     - risk: ``volatility``, ``usual_volatility``;
+         *     - risk: ``volatility``, ``usual_volatility``, in points per year;
          *     - strength: ``relative_percentile``.
          */
         SignalOut: {
@@ -1224,6 +1408,11 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /**
+         * VolatilityLevel
+         * @enum {string}
+         */
+        VolatilityLevel: "low" | "medium" | "high" | "very_high";
     };
     responses: never;
     parameters: never;
@@ -1238,7 +1427,8 @@ export interface operations {
             query?: {
                 class?: components["schemas"]["AssetClass"] | null;
                 limit?: number;
-                market?: components["schemas"]["Market"];
+                /** @description sem ele, busca nos dois */
+                market?: components["schemas"]["Market"] | null;
                 /** @description parte do código ou do nome */
                 q?: string | null;
             };
@@ -1371,6 +1561,49 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Previsões ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_indicators_api_v1_assets__market___symbol__indicators_get: {
+        parameters: {
+            query?: {
+                /** @description sessões em `history` */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                market: components["schemas"]["Market"];
+                /** @description ex.: PETR4 */
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetIndicatorsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     list_signals_api_v1_assets__market___symbol__signals_get: {
@@ -1403,6 +1636,55 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description Previsões ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_ranked_assets_api_v1_assets_lists_get: {
+        parameters: {
+            query?: {
+                class?: components["schemas"]["AssetClass"] | null;
+                limit?: number;
+                list?: components["schemas"]["AssetList"];
+                market?: components["schemas"]["Market"];
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Listas ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1615,6 +1897,13 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Placar ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     list_freshness_api_v1_freshness_get: {
@@ -1639,7 +1928,10 @@ export interface operations {
     };
     get_daily_reading_api_v1_insights_daily_reading_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `crypto` por compatibilidade */
+                market?: components["schemas"]["Market"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1653,6 +1945,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DailyReadingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Leitura indisponível. */

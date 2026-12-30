@@ -82,6 +82,7 @@ Cada sinal traz motivo, data e horizonte. Nunca usa "compre", "venda", "oportuni
 - **Faixa em retorno com proventos.** O preço final do placar e dos sinais soma os proventos do período, então pode diferir do fechamento exibido na tela.
 - **Preço fora da faixa** compara o fechamento com a faixa que **vencia naquele dia**. Por construção, acontece perto de 20% das vezes.
 - **Risco subiu ou caiu:** volatilidade esperada para 21 sessões ao menos 25% acima ou abaixo da média do ativo em um ano. Um aviso por ativo.
+- **Risco em palavras** usa os mesmos limites da fase 2 (25%, 40% e 60% ao ano), agora sobre a volatilidade esperada. `volatility` vem em pontos: `32.5` é 32,5% ao ano.
 - **Placar:** cada linha traz `sessions`, os pregões distintos, e `is_conclusive`, a partir de 20. São 150 ativos por dia que andam juntos: 100 previsões vencidas cabem em um único pregão e ainda não provam nada. A tela deve usar `is_conclusive` em vez do corte de 100.
 - **Previsão publicada não muda:** nem os jobs têm permissão de alterar ou apagar. Rodar duas vezes no dia não muda nada.
 - **Espaço:** cerca de 110 mil linhas por ano, 35 MB. Sem retenção por enquanto.

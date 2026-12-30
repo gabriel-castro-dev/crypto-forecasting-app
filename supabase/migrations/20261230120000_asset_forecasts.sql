@@ -32,8 +32,6 @@ create table public.asset_forecasts (
     -- Volatilidade anualizada: prevista e a usual do próprio ativo (últimas 252 sessões).
     volatility             double precision not null check (volatility > 0),
     usual_volatility       double precision not null check (usual_volatility > 0),
-    -- Posição entre os ativos previstos na mesma data: 0 = mais calmo, 100 = mais arriscado.
-    volatility_percentile  smallint not null check (volatility_percentile between 0 and 100),
     volatility_model       text not null,
     volatility_is_fallback boolean not null,
     -- Força relativa ao Ibovespa, só com modelo aprovado: 100 = mais forte da data.

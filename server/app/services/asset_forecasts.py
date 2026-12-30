@@ -9,11 +9,11 @@ from app.schemas.asset_forecast import (
     AssetForecastOut,
     EndedForecastOut,
     HorizonHitsOut,
-    RiskLevel,
     ScorecardOut,
     SignalKind,
     SignalOut,
 )
+from app.services.asset_indicators import volatility_level
 
 EXPECTED_RATE = 0.8
 # Ativos do mesmo dia andam juntos: o que dá confiança é o número de pregões.
@@ -91,19 +91,13 @@ def _forecast(row: dict) -> AssetForecastOut:
         median=_price(row, row["return_q50"]),
         upper=_price(row, row["return_q90"]),
         is_fallback=row["range_is_fallback"],
-        volatility=row["volatility"],
-        usual_volatility=row["usual_volatility"],
-        volatility_level=_risk_level(row["volatility_percentile"]),
+        volatility=row["volatility"] * 100,
+        usual_volatility=row["usual_volatility"] * 100,
+        volatility_level=volatility_level(row["volatility"] * 100),
         volatility_is_fallback=row["volatility_is_fallback"],
         relative_percentile=row["relative_percentile"],
         model_version=row["model_version"],
     )
-
-
-def _risk_level(percentile: int) -> RiskLevel:
-    if percentile < 100 / 3:
-        return RiskLevel.LOW
-    return RiskLevel.MEDIUM if percentile < 200 / 3 else RiskLevel.HIGH
 
 
 def _out_of_range(row: dict) -> SignalOut | None:
@@ -146,8 +140,8 @@ def _risk_change(row: dict) -> SignalOut | None:
     return SignalOut(
         kind=SignalKind.RISK_UP if change > 0 else SignalKind.RISK_DOWN,
         reason_values={
-            "volatility": row["volatility"],
-            "usual_volatility": row["usual_volatility"],
+            "volatility": row["volatility"] * 100,
+            "usual_volatility": row["usual_volatility"] * 100,
         },
         date=row["origin_date"],
         horizon_sessions=row["horizon_sessions"],
