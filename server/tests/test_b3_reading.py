@@ -43,7 +43,11 @@ class B3ReadingTests(unittest.TestCase):
         environment = patch.dict("os.environ", _ENV)
         environment.start()
         self.addCleanup(environment.stop)
-        for clear in (get_settings.cache_clear, insights_service._cache.clear):
+        for clear in (
+            get_settings.cache_clear,
+            insights_service._cache.clear,
+            insights_service._retry_at.clear,
+        ):
             clear()
             self.addCleanup(clear)
 

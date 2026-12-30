@@ -19,17 +19,21 @@ o raciocínio num campo ``message.reasoning`` separado, então ``content`` já
 chega limpo e o orçamento folgado basta.
 """
 
+import asyncio
 import logging
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from time import monotonic
 from typing import Optional
 
 import httpx
 
 logger = logging.getLogger(__name__)
 
-_TIMEOUT_SECONDS = 60.0
+# Quem abre a tela espera por isto, e o site desiste aos 75 s.
+_TIMEOUT_SECONDS = 25.0
+_TOTAL_TIMEOUT_SECONDS = 50.0
 
 # Raciocínio vazado no content: bloco fechado, ou aberto e cortado no fim.
 _THINK_BLOCK = re.compile(r"<think\b[^>]*>.*?</think\s*>", re.DOTALL | re.IGNORECASE)
@@ -67,11 +71,33 @@ def strip_reasoning(content: str) -> str:
     return _UNCLOSED_THINK.sub(" ", without_blocks).strip()
 
 
-class LlmGatewayClient:
-    """Tries each attempt in order and returns the first completion."""
+def _post(url: str, *, json: dict, headers: dict, timeout: float) -> httpx.Response:
+    """POST limited by the whole time it takes.
 
-    def __init__(self, timeout: float = _TIMEOUT_SECONDS) -> None:
+    The timeout of httpx covers each read, and a gateway that sends bytes while the model
+    thinks would never reach it.
+    """
+
+    async def send() -> httpx.Response:
+        async with asyncio.timeout(timeout), httpx.AsyncClient(timeout=timeout) as client:
+            return await client.post(url, json=json, headers=headers)
+
+    return asyncio.run(send())
+
+
+class LlmGatewayClient:
+    """Tries each attempt in order and returns the first completion.
+
+    Args:
+        timeout: Seconds one attempt may take.
+        total_timeout: Seconds the whole chain may take.
+    """
+
+    def __init__(
+        self, timeout: float = _TIMEOUT_SECONDS, total_timeout: float = _TOTAL_TIMEOUT_SECONDS
+    ) -> None:
         self.timeout = timeout
+        self.total_timeout = total_timeout
 
     def _complete_once(
         self,
@@ -81,6 +107,7 @@ class LlmGatewayClient:
         user: str,
         temperature: float,
         max_tokens: int,
+        timeout: float,
     ) -> str:
         base_url = GATEWAY_BASE_URLS.get(attempt.provider)
         if not base_url:
@@ -94,11 +121,11 @@ class LlmGatewayClient:
             "temperature": temperature,
             "max_tokens": max_tokens,
         }
-        response = httpx.post(
+        response = _post(
             f"{base_url}/chat/completions",
             json=payload,
             headers={"Authorization": f"Bearer {attempt.api_key}"},
-            timeout=self.timeout,
+            timeout=timeout,
         )
         response.raise_for_status()
         body = response.json()
@@ -149,12 +176,18 @@ class LlmGatewayClient:
             Tuple ``(text, "provider/model")`` of the attempt that succeeded.
 
         Raises:
-            LlmGatewayError: When the chain is empty or every attempt failed.
+            LlmGatewayError: When the chain is empty, every attempt failed or the total
+                time ran out.
         """
         if not attempts:
             raise LlmGatewayError("no LLM gateway configured (set the API keys)")
         errors: list[str] = []
+        deadline = monotonic() + self.total_timeout
         for attempt in attempts:
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                errors.append("total time ran out")
+                break
             try:
                 text = self._complete_once(
                     attempt,
@@ -162,11 +195,15 @@ class LlmGatewayClient:
                     user=user,
                     temperature=temperature,
                     max_tokens=max_tokens,
+                    timeout=min(self.timeout, remaining),
                 )
                 if validator and not validator(text):
                     raise LlmGatewayError("completion rejected by validator")
                 return text, f"{attempt.provider}/{attempt.model}"
-            except (httpx.HTTPError, LlmGatewayError) as exc:
-                logger.warning("Falha no gateway %s (%s): %s", attempt.provider, attempt.model, exc)
-                errors.append(f"{attempt.provider}/{attempt.model}: {exc}")
+            except (httpx.HTTPError, LlmGatewayError, TimeoutError) as exc:
+                problem = str(exc) or type(exc).__name__
+                logger.warning(
+                    "Falha no gateway %s (%s): %s", attempt.provider, attempt.model, problem
+                )
+                errors.append(f"{attempt.provider}/{attempt.model}: {problem}")
         raise LlmGatewayError("; ".join(errors))

@@ -16,6 +16,7 @@ import logging
 import re
 import threading
 from datetime import date, datetime, timezone
+from time import monotonic
 from typing import Optional
 
 from app.clients.firebase import get_firestore
@@ -178,8 +179,13 @@ class InsightsUnavailableError(RuntimeError):
     """No cached reading and generation is impossible right now."""
 
 
+_RETRY_PAUSE_SECONDS = 600.0
+
 _cache: dict[str, DailyReadingOut] = {}
-_lock = threading.Lock()
+# Depois de uma falha, a partir de quando cada leitura pode ser tentada de novo.
+_retry_at: dict[str, float] = {}
+# Uma por mercado: modelos lentos em um não seguram a leitura do outro.
+_locks = {market: threading.Lock() for market in Market}
 
 
 def _today_utc() -> str:
@@ -342,6 +348,8 @@ class InsightsService:
     def get_daily_reading(self) -> DailyReadingOut:
         """Today's reading: process cache → Firestore → generate (single-flight).
 
+        After every model failed, the next visits get the error at once until the pause ends.
+
         Raises:
             InsightsUnavailableError: Generation failed and there is no cached
                 reading for today (the controller maps it to 503).
@@ -352,7 +360,7 @@ class InsightsService:
         if cached:
             return cached
 
-        with _lock:
+        with _locks[self.market]:
             cached = _cache.get(key)
             if cached:
                 return cached
@@ -361,6 +369,9 @@ class InsightsService:
             if stored:
                 _cache[key] = stored
                 return stored
+
+            if monotonic() < _retry_at.get(key, 0.0):
+                raise InsightsUnavailableError("waiting to try the models again")
 
             attempts = build_attempts(get_settings())
             context = self.build_context()
@@ -375,6 +386,7 @@ class InsightsService:
                     validator=lambda text: self._accepts(text, context),
                 )
             except LlmGatewayError as exc:
+                _retry_at[key] = monotonic() + _RETRY_PAUSE_SECONDS
                 raise InsightsUnavailableError(str(exc)) from exc
 
             reading = DailyReadingOut(
