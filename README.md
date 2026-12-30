@@ -11,7 +11,7 @@
 
 O **Investclaro** junta em uma tela só o que você tem na bolsa, em renda fixa e em fundos. É para quem investe pensando em anos, não em minutos. É gratuito, de código aberto e não comercial.
 
-![Tela Início: valor da carteira, quanto rendeu em cada mês, a conta do ano e a faixa provável em 3 meses](docs/design/mockups/v5/final/inicio.png)
+![Tela Início: valor da carteira, quanto rendeu em cada mês, a conta do ano e a faixa provável em 3 meses](docs/design/mockups/v5/noticias/inicio-resumo.png)
 
 <table>
   <tr>
@@ -26,7 +26,7 @@ O **Investclaro** junta em uma tela só o que você tem na bolsa, em renda fixa 
   </tr>
 </table>
 
-<sub>Imagens do desenho aprovado, com nomes, valores e manchetes inventados. No site, "Mudanças" agora fica dentro de "Notícias".</sub>
+<sub>Imagens do desenho do app, com nomes, valores e manchetes inventados.</sub>
 
 ## O que ele faz
 
