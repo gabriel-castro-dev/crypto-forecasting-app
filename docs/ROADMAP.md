@@ -2,7 +2,7 @@
 
 Direção (2026-12-28): **um copiloto de carteira que mostra o que você tem, o que mudou e quais cenários existem, e deixa você agir.** B3 é o modo principal, cripto é o segundo. App público, de código aberto e não comercial.
 
-O nome do produto está **a definir**. Nestes documentos ele aparece como "o app".
+O nome do produto é **Investclaro**, escolhido em 30/12/2026. Nestes documentos ele aparece como "o app". A troca na interface acontece na fase 2.
 
 Decisões em `docs/adr/` (0005 a 0012 são desta virada). Modo de trabalho em `docs/fases/README.md`: toda fase segue **plano, design, back-end, front-end**, nessa ordem.
 

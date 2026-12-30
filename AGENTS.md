@@ -2,7 +2,7 @@
 
 ## Direção atual (2026-12-28)
 
-O app está virando um **copiloto de carteira para a B3** (ações, ETF, FII e BDR), com cripto como segundo modo. É público, de código aberto e não comercial. O nome novo está a definir.
+O app está virando um **copiloto de carteira para a B3** (ações, ETF, FII e BDR), com cripto como segundo modo. É público, de código aberto e não comercial. O nome novo é **Investclaro**; a troca na interface acontece na fase 2.
 
 - **O que fazer e em que ordem:** `docs/ROADMAP.md`.
 - **Como executar uma fase:** `docs/fases/README.md`. A ordem é fixa: plano, design, back-end, front-end. Não implemente antes de o plano e o design estarem aprovados.
