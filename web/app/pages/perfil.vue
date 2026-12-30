@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { ruleChanges } from '#build/mudancas'
 import type { Market } from '~/types/api'
 import { MARKET_OPTIONS } from '~/utils/assets'
+import { CHANGES_NAV } from '~/utils/nav'
 import type { ThemePreference } from '~/composables/useTheme'
 
 /** Perfil: o nome salva ao sair do campo; tema, mercado e modo avançado, na hora. */
@@ -49,6 +51,21 @@ async function leave() {
         title="Não conseguimos salvar sua mudança"
         description="Voltamos ao que estava salvo. Tente de novo em alguns segundos."
       />
+
+      <!-- No desktop, a entrada é o item da barra lateral. -->
+      <div
+        v-if="ruleChanges.length"
+        class="ic-panel mb-7 md:hidden"
+      >
+        <InfoRow
+          :to="CHANGES_NAV.to"
+          :icon="CHANGES_NAV.icon"
+          title="Mudanças nas regras"
+          arrow
+        >
+          Impostos e regras para quem investe
+        </InfoRow>
+      </div>
 
       <ProfileSection title="Seus dados">
         <UFormField
