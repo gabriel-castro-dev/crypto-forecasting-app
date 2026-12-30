@@ -128,7 +128,13 @@ async function save(event: FormSubmitEvent<unknown>) {
       setTimeout(() => document.querySelector<HTMLElement>('#lancar-ativo input')?.focus())
       return
     }
-    toast.add({ title: `${what} salva`, duration: 6000 })
+    toast.add({
+      title: `${what} salva`,
+      duration: 6000,
+      actions: state.kind === 'sell'
+        ? [{ label: 'Ver vendas do mês', variant: 'ghost', to: { path: '/carteira/imposto', query: { mes: state.date.slice(0, 7) } } }]
+        : undefined,
+    })
     await navigateTo('/carteira')
   } catch (error) {
     problem.value = messageOf(error)

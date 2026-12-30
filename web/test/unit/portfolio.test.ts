@@ -48,6 +48,14 @@ describe('próximo passo', () => {
     expect(monthName('2026-11-14', NOW)).toBe('novembro')
     expect(monthName('2025-11-14', NOW)).toBe('novembro de 2025')
   })
+  it('vendas com prazo aberto vêm depois das ordens e antes do resto; "Já resolvi" e prazo vencido escondem', () => {
+    const due = (deadline: string) => summary({ open_issues: { unrecognized, differences, sales_deadline: { month: '2026-11', deadline } } })
+    expect(nextStep({ summary: due('2026-12-30'), now: NOW })).toEqual({ kind: 'sales', month: '2026-11', deadline: '2026-12-30' })
+    expect(nextStep({ summary: due('2026-12-30'), orders: [order()], now: NOW })?.kind).toBe('order')
+    expect(nextStep({ summary: due('2026-12-30'), salesResolved: '2026-10', now: NOW })?.kind).toBe('sales')
+    expect(nextStep({ summary: due('2026-12-30'), salesResolved: '2026-11', now: NOW })?.kind).toBe('unrecognized')
+    expect(nextStep({ summary: due('2026-12-29'), now: NOW })?.kind).toBe('unrecognized')
+  })
   it('carteira criada e vazia ainda é "sem carteira"', () => {
     expect(isEmptyPortfolio(summary({ positions: [], last_transaction_date: null }))).toBe(true)
     // Vendeu tudo: tem história, não é convite.

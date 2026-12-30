@@ -22,6 +22,7 @@ const wide = useMediaQuery('(min-width: 1100px)')
 
 const { id: accountId } = useAccount()
 const unchanged = useLocalStorage(UNCHANGED_KEY, { sub: '', until: '' })
+const { resolvedMonth, resolve: resolveSales } = useSalesResolved()
 const step = computed(() => {
   // Espera as ordens para a faixa não trocar de assunto na frente da pessoa.
   if (orders.phase.value === 'loading') return null
@@ -29,6 +30,7 @@ const step = computed(() => {
     summary: summary.value,
     orders: orders.data.value ?? [],
     unchangedUntil: unchanged.value.sub === accountId.value ? unchanged.value.until : null,
+    salesResolved: resolvedMonth.value,
   })
   return found?.kind === 'start' ? null : found
 })
@@ -94,6 +96,7 @@ function hideOutdated() {
               :answering="answering"
               :problem="answerProblem"
               @unchanged="hideOutdated"
+              @sales-resolved="resolveSales"
               @not-executed="answerNotExecuted"
             />
             <PortfolioChanges :summary="summary" />
@@ -109,6 +112,7 @@ function hideOutdated() {
               :answering="answering"
               :problem="answerProblem"
               @unchanged="hideOutdated"
+              @sales-resolved="resolveSales"
               @not-executed="answerNotExecuted"
             />
             <DataState

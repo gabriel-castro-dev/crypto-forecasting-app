@@ -361,7 +361,7 @@ Ordem da tela:
 4. **Resultado do mês**, só com os grupos que tiveram venda. Se algo ficou fora, selo "Conta parcial".
 5. **Ficou fora da conta**, com ativo, data, valor e motivo. Venda sem custo tem o link "Lançar a compra".
 6. **Prejuízo a compensar**, separado em "Ações, ETFs e BDRs" e "FIIs", com a data do primeiro lançamento.
-7. **Outros meses** do ano, só os que tiveram venda; toque troca o mês.
+7. **Outros meses** do ano, só os que tiveram venda; toque troca o mês. Mês com mais de um grupo mostra um resultado por grupo, sem somar.
 8. **Para calcular e pagar**, com o link do ReVar. Some se o lembrete já estiver na tela.
 
 | Situação | O que muda |
@@ -373,6 +373,14 @@ Ordem da tela:
 | Mais de uma carteira real | "Esta conta usa só esta carteira. O limite vale para a soma de todas." |
 | Bonificação sem valor | "O ganho pode estar maior que o real: uma bonificação está sem valor." |
 | Venda de ETF | "Se o ETF for de renda fixa, a regra é outra." |
+| Ganho com ações dentro do limite e venda de ETF ou BDR no mesmo mês | duas linhas: "Ações" e "ETFs e BDRs". O ganho dentro do limite não gasta prejuízo |
+| Vendeu só ETF, BDR ou FII | "Você vendeu R$ 3.166,00 em FIIs em julho", sem barra |
+| Só venda de código não reconhecido | "Não reconhecemos o que você vendeu em julho", sem barra nem resultado |
+| Resultado que não deu para calcular | "Não calculado", nunca R$ 0,00 |
+| Mês fechado, em Prejuízo a compensar | "Saldo no fim de novembro." antes da data do primeiro lançamento |
+| Venda fora da conta ou aviso em qualquer mês | "O saldo pode mudar: há venda fora da conta ou com aviso." |
+
+As setas andam mês a mês e, na virada do ano, pulam para o ano mais próximo que teve venda. O mês fica no endereço (`?mes=2026-11`), sem valores.
 
 Nunca mostrar valor a pagar, alíquota sobre o número da pessoa, "você deve", "ainda pode vender" ou quanto falta para o limite. "Ganho depois do prejuízo" leva sempre "Não é o valor do imposto".
 
@@ -542,6 +550,11 @@ Português do Brasil, frase curta, "você". Botão começa com verbo e diz o res
 | Regra do limite | Regra geral: até R$ 20 mil vendidos em ações no mês, o ganho com ações é isento. Conta o total vendido, não o lucro. ETFs, BDRs e FIIs não têm essa isenção. |
 | Ferramenta oficial | O Investclaro não calcula o imposto. O ReVar, da Receita, é gratuito, faz a conta e emite a guia de pagamento (DARF). |
 | Venda sem custo | Não sabemos o preço de compra. Lançar a compra |
+| Venda maior que o histórico | Você vendeu mais do que as compras que conhecemos. Importar um período maior |
+| Venda de unit | É uma unit, que reúne mais de uma ação. Não achamos regra oficial que diga se ela conta para o limite. |
+| Venda de código não reconhecido | Não reconhecemos este código, então a venda não entrou em nenhum total. Dizer qual é o código |
+| Embaixo de "Ficou fora da conta" | Estão no total vendido, mas não no resultado. Com código não reconhecido na lista: "As outras estão…"; só ele: sem a frase |
+| Próximo passo, vendas com prazo | Pela regra geral, o prazo de pagamento é 30/12. O cálculo do imposto é feito no ReVar, da Receita. |
 | Nenhuma mudança | Nenhuma mudança publicada. Quando uma regra ou imposto mudar para quem investe, o aviso aparece aqui, com a fonte oficial. |
 | Sem notícia | Nenhuma notícia encontrada nas fontes que acompanhamos: B3, InfoMoney, Valor e Agência Brasil. |
 | Variação forte sem texto | Não encontramos notícia nem documento perto dessa data. |

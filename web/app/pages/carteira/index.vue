@@ -26,7 +26,8 @@ const summary = computed(() => portfolio.data.value?.summary ?? null)
 const doubtful = computed(() => portfolio.copy.value !== null && !summary.value)
 /** Aqui só o que se resolve na própria carteira; ordens e lembretes ficam no Início. */
 const step = computed(() => {
-  const found = nextStep({ summary: summary.value })
+  // Sem tirar o lembrete de vendas da fila, ele esconderia o que se resolve aqui.
+  const found = nextStep({ summary: summary.value, salesResolved: summary.value?.open_issues.sales_deadline?.month })
   return found?.kind === 'unrecognized' || found?.kind === 'difference' ? found : null
 })
 

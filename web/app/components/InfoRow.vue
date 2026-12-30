@@ -7,7 +7,7 @@ const props = withDefaults(defineProps<{
   icon: string
   title: string
   to?: RouteLocationRaw
-  /** Seta à direita, só no Início. */
+  /** Seta à direita, no Início e em linha que abre outra tela. */
   arrow?: boolean
 }>(), { to: undefined, arrow: false })
 </script>
