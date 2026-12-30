@@ -48,6 +48,8 @@ export function payoutView(event: AssetEvent, now = new Date()): PayoutView {
 
 /** `Pagou R$ 1,92 por ação em 12 meses, antes do imposto. É 5,0% do preço atual.` */
 export function payoutsSummary(data: AssetEvents, assetClass: AssetClass): string {
+  // Lista vazia pode ser coleta que ainda não rodou: não dá para dizer que o ativo não pagou.
+  if (!data.events.length && !data.gross_per_unit_12m) return 'Ainda não temos proventos deste ativo.'
   if (!data.gross_per_unit_12m) return 'Não pagou proventos nos últimos 12 meses.'
   const share = data.yield_12m_pct == null ? '' : ` É ${formatShare(data.yield_12m_pct)} do preço atual.`
   return `Pagou ${formatMoney(data.gross_per_unit_12m)} por ${assetUnit(assetClass)} em 12 meses, antes do imposto.${share}`

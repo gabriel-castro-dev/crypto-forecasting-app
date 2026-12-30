@@ -483,7 +483,8 @@ Cada bloco carrega e falha sozinho. Uma falha em Proventos não derruba Posiçõ
 | Sem mudança publicada | nenhum aviso aprovado | menu e Perfil sem o item; no endereço, "Nenhuma mudança publicada" | `mudancas-vazia` |
 | Conta parcial | alguma venda ficou fora | selo no resultado e a lista do que faltou | `vendas-acima` |
 | Sem notícias | nenhuma ligada ao ativo em 90 dias | frase única com as fontes; "Por que mexeu?" fica, se houver variação forte | `ativo-sem-noticias` |
-| Sem previsão | 404 ou ativo fora do universo | o bloco Faixa provável dá lugar a "Ainda não há histórico suficiente para uma faixa." Sinais sem itens somem | |
+| Sem previsão | 404, faixa ainda não calculada ou ativo fora do universo | o bloco Faixa provável dá lugar a "A faixa deste ativo ainda não foi calculada." Sinais sem itens somem | |
+| Sem proventos | lista de proventos vazia | "Ainda não temos proventos deste ativo." Só dizer "Não pagou proventos nos últimos 12 meses" quando há provento mais antigo na lista | |
 | Sessão vencida | 401 após renovar | volta ao login com aviso e retorna à mesma página depois | |
 | Página inexistente | rota ou ativo | "Não encontramos esta página" + busca | |
 
