@@ -2,7 +2,7 @@
  * Avisos de mudança de regra (Design.md, seção 8). Os textos vêm de `content/mudancas`, um arquivo
  * por aviso, e só os aprovados entram no site: ver `config/rule-changes.ts`.
  */
-import type { AssetClass } from '~/types/api'
+import type { AssetClass } from '../types/api'
 import { dayOf } from './br-format'
 
 export interface RuleChange {

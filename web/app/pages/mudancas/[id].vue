@@ -45,7 +45,9 @@ useHead({ title })
             :is="part.bold ? 'strong' : 'span'"
             v-for="(part, i) in boldParts(section.text)"
             :key="i"
-          >{{ part.text }}</component>
+          >
+            {{ part.text }}
+          </component>
         </p>
       </section>
 

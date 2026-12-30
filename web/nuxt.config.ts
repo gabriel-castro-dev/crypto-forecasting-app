@@ -10,10 +10,6 @@ export default defineNuxtConfig({
     '@nuxt/test-utils/module',
   ],
 
-  // SPA estático: dashboard atrás de login, API token-only (Bearer) → nada a pré-renderizar.
-  // Ver docs/adr/0001-frontend-spa-static.md.
-  ssr: false,
-
   // Site de teste com avisos fictícios, em pastas próprias: `pnpm generate:avisos-ficticios`.
   $env: {
     'avisos-ficticios': {
@@ -22,6 +18,10 @@ export default defineNuxtConfig({
       nitro: { output: { dir: '.cache/avisos-ficticios' } },
     },
   },
+
+  // SPA estático: dashboard atrás de login, API token-only (Bearer) → nada a pré-renderizar.
+  // Ver docs/adr/0001-frontend-spa-static.md.
+  ssr: false,
 
   devtools: {
     enabled: true,

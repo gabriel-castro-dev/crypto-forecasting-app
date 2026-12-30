@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useLocalStorage, useMediaQuery } from '@vueuse/core'
 import { ruleChanges } from '#build/mudancas'
-import { CHANGES_NAV, MAIN_NAV, PROFILE_NAV, isNavActive } from '~/utils/nav'
+import { PROFILE_NAV, isNavActive, sidebarNav } from '~/utils/nav'
 
 /** Barra lateral: 232 px, ou 72 px só com ícones (de 768 a 1099 px, ou recolhida pela pessoa). */
 const route = useRoute()
@@ -11,7 +11,7 @@ const { isDark, toggleTheme } = useTheme()
 const collapsed = useLocalStorage<boolean>('ic:sidebar-collapsed', false)
 const narrow = useMediaQuery('(max-width: 1099px)')
 const compact = computed(() => narrow.value || collapsed.value)
-const items = ruleChanges.length ? [...MAIN_NAV, CHANGES_NAV] : MAIN_NAV
+const items = sidebarNav(ruleChanges.length)
 const themeLabel = computed(() => (isDark.value ? 'Tema claro' : 'Tema escuro'))
 </script>
 
