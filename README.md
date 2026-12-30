@@ -7,73 +7,94 @@
 
 <p align="center">Veja o que você tem, o que mudou e o que pode acontecer com seus investimentos.</p>
 
-[![CI](https://github.com/gabriel-castro-dev/crypto-forecasting-app/actions/workflows/ci.yml/badge.svg)](https://github.com/gabriel-castro-dev/crypto-forecasting-app/actions/workflows/ci.yml)
+<p align="center"><a href="https://crypto-forecasting-app.vercel.app"><b>Abrir o Investclaro</b></a></p>
 
-O **Investclaro** é um copiloto de carteira para quem investe no longo prazo na B3, em ações, FIIs, ETFs e BDRs, com cripto como segundo modo. É gratuito, de código aberto e não comercial.
+O **Investclaro** junta em uma tela só o que você tem na bolsa, em renda fixa e em fundos. É para quem investe pensando em anos, não em minutos. É gratuito, de código aberto e não comercial.
 
-![Tela inicial, com dados de exemplo](docs/design/mockups/v4/inicio-desktop-claro.png)
+![Tela Início: valor da carteira, quanto rendeu em cada mês, a conta do ano e a faixa provável em 3 meses](docs/design/mockups/v5/noticias/inicio-resumo.png)
+
+<table>
+  <tr>
+    <th>Carteira</th>
+    <th>Notícias</th>
+    <th>No celular</th>
+  </tr>
+  <tr>
+    <td width="40%" valign="top"><img src="docs/design/mockups/v5/final/carteira.png" alt="Tela Carteira, com um bloco de cor para cada tipo de investimento"></td>
+    <td width="40%" valign="top"><img src="docs/design/mockups/v5/noticias/noticias.png" alt="Tela Notícias, com o resumo do pregão e as manchetes por assunto"></td>
+    <td width="20%" valign="top"><img src="docs/design/mockups/v5/final/carteira-detalhe-celular.png" alt="Ficha de um investimento no celular"></td>
+  </tr>
+</table>
+
+<sub>Imagens do desenho do app, com nomes, valores e manchetes inventados.</sub>
 
 ## O que ele faz
 
-- **Carteira:** importa o Excel da Área do Investidor da B3 ou aceita lançamento à mão. O arquivo é lido e descartado.
-- **Desempenho:** compara com o CDI e o Ibovespa, mostra proventos a receber e quanto cada ativo pesa.
-- **Faixa provável:** mostra entre quais preços o ativo deve estar em 1 semana, 1 mês e 3 meses, e um placar público de quantas vezes isso acertou.
-- **Ordens:** simula com dinheiro fictício ou prepara os dados para você digitar na corretora. Nenhuma ordem real é enviada.
-- **Notícias:** manchetes e documentos oficiais ligados aos ativos, com link para a fonte.
-- **Mudanças:** avisos sobre impostos e regras, sempre com a fonte oficial.
+- **Tudo em um total:** ações, FIIs, ETFs, BDRs, CDB, LCI, LCA, Tesouro e fundos de investimento.
+- **Quanto rendeu:** mês a mês, com proventos, e comparado ao CDI. O desempenho da bolsa também é comparado ao Ibovespa.
+- **O que vem por aí:** proventos anunciados e vencimentos da renda fixa.
+- **Para onde pode ir:** uma faixa provável, nunca um valor certo. O placar conta quantas faixas dos ativos acertaram e quantas erraram. É estimativa, não promessa.
+- **Avisos no sino:** só o que afeta a sua carteira, como um vencimento próximo ou um provento.
+- **Notícias por assunto:** resumo do pregão, dividendos, economia, mundo e mudanças de impostos, sempre com o link da fonte.
+- **Vendas do mês:** quanto você já vendeu e o que isso muda no imposto.
+- **Ordens de treino:** simule com dinheiro fictício ou prepare os dados para digitar na corretora.
 
-O app informa, e a decisão é sua. Ele não recomenda compra nem venda.
+Cripto é o segundo modo: por enquanto, tem preços, previsões e simulação.
+
+## Como usar
+
+1. Abra [crypto-forecasting-app.vercel.app](https://crypto-forecasting-app.vercel.app), crie a conta e confirme o e-mail. O servidor gratuito dorme quando ninguém usa: a primeira abertura pode levar cerca de um minuto.
+2. Baixe os arquivos. Os dois primeiros ficam na [Área do Investidor da B3](https://www.investidor.b3.com.br/):
+
+   | Arquivo | O que traz | Onde baixar |
+   |---|---|---|
+   | **Movimentação** (Excel) | a história: compras, vendas e proventos | Extratos > aba Movimentação > Filtrar o **maior período** > baixar em Excel |
+   | **Posição** (Excel) | valor e vencimento da renda fixa | Minha carteira > Visão geral > botão "Ir para posição", no fim da página > baixar em Excel |
+   | **Extrato de fundos** (PDF) | os fundos de investimento, que a B3 não mostra | no Banco Inter, extrato de movimentação de fundos, no maior período |
+
+3. Em **Carteira > Enviar arquivos**, envie os três juntos. Se não tem um deles, envie os outros e complete depois.
+4. Confira o que foi lido e salve. Se faltar a taxa de algum papel, o app pergunta.
+
+> **Escolha sempre o maior período.** Uma planilha de um mês só não mostra o que você comprou antes, e esses papéis ficam sem o valor aplicado.
+
+Não quer enviar arquivo? Dá para lançar tudo à mão.
+
+## O que ele não faz
+
+- **Não recomenda** comprar nem vender. O app informa, e a decisão é sua.
+- **Não envia ordem real.** Quem executa é você, na sua corretora.
+- **Não mostra o preço de agora da B3.** O preço é o do pregão anterior.
+- **Não lê fundos de qualquer banco.** Por enquanto, só o PDF do Banco Inter.
+- **Não calcula o imposto a pagar.** Para isso, aponta a ferramenta gratuita da Receita.
+
+## Seus dados
+
+Os arquivos são lidos e descartados. CPF, nome e número de conta não são guardados. Nenhuma outra conta acessa a sua carteira. Em **Perfil**, você pode baixar tudo o que está guardado ou apagar a conta com todos os dados.
+
+## Participar
+
+Achou um problema ou tem uma ideia? [Abra uma issue](https://github.com/gabriel-castro-dev/crypto-forecasting-app/issues/new/choose), sem precisar programar. A página é pública: não envie senha, CPF nem extrato.
+
+| Quero | Leia |
+|---|---|
+| ajudar, com ou sem código | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| achar o arquivo certo para mudar algo | [ONDE-MEXER.md](ONDE-MEXER.md) |
+| entender a API e as coletas | [server/README.md](server/README.md) |
+| entender o site | [web/README.md](web/README.md) |
+| saber o que vem depois | [docs/ROADMAP.md](docs/ROADMAP.md) |
 
 ## Como é feito
+
+[![CI](https://github.com/gabriel-castro-dev/crypto-forecasting-app/actions/workflows/ci.yml/badge.svg)](https://github.com/gabriel-castro-dev/crypto-forecasting-app/actions/workflows/ci.yml)
 
 | Parte | Tecnologia | Onde roda |
 |---|---|---|
 | Site | Nuxt 4, Vue 3, Tailwind | Vercel |
-| API | FastAPI | Render |
+| API | Python, FastAPI | Render |
 | Coletas e modelos | Python, scikit-learn, LightGBM, CatBoost | GitHub Actions |
-| Banco e login | PostgreSQL com RLS | Supabase |
+| Banco e login | PostgreSQL | Supabase |
 | Preferências | Firestore | Firebase |
 
-Os dados vêm de fontes públicas e gratuitas: Yahoo Finance, B3, CVM, FNET, Banco Central, brapi, Binance e veículos de notícia por RSS. Os preços são os do último fechamento, não em tempo real.
+Os dados vêm de fontes públicas e gratuitas: Yahoo Finance, B3, CVM, FNET, Banco Central, brapi, Binance e jornais por RSS.
 
-```
-server/     API, coletas, modelos e testes (Python)
-web/        site (Nuxt)
-supabase/   migrations do banco
-docs/       roadmap, planos, decisões (ADR) e design
-```
-
-## Rodar no seu computador
-
-Você precisa de [uv](https://docs.astral.sh/uv/), Node 24 com [pnpm](https://pnpm.io/), e um projeto no Supabase com as migrations de `supabase/migrations/` aplicadas em ordem. As tabelas de cripto são anteriores às migrations; o schema delas está no [README antigo](docs/archive/2026-08-readme-cripto.md).
-
-1. Copie `.env.example` para `.env`, na raiz, e preencha. **A `SUPABASE_KEY` é secreta e só os jobs a usam.**
-2. API, em http://localhost:8000/docs:
-   ```bash
-   cd server
-   uv sync
-   uv run fastapi dev
-   ```
-3. Site, em http://localhost:3000:
-   ```bash
-   cd web
-   pnpm install
-   pnpm dev
-   ```
-4. Dados da B3 (gravam no banco do seu `.env`):
-   ```bash
-   cd server
-   uv run python jobs.py b3-universe
-   uv run python jobs.py b3-daily
-   uv run python jobs.py b3-events
-   ```
-
-Os testes rodam sem banco e sem internet: `uv run pytest` em `server/`; `pnpm test` e `pnpm test:e2e` em `web/`.
-
-## Participar
-
-Sugestões e problemas são bem-vindos nas [issues](https://github.com/gabriel-castro-dev/crypto-forecasting-app/issues). Não publique senha, chave, CPF nem extrato. Antes de programar, leia o [AGENTS.md](AGENTS.md) e o [roadmap](docs/ROADMAP.md).
-
-## Licença
-
-[MIT](LICENSE).
+Licença [MIT](LICENSE).
