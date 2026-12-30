@@ -59,4 +59,7 @@ Termos da virada de 2026-12-28 (ADR-0005). Os termos acima descrevem o pipeline 
 | **Saldo livre** | Dinheiro fictício que ainda pode ser usado: já desconta as compras que aguardam. | "saldo" sem qualificar |
 | **Executor** | Quem cumpre a ordem: simulador, a própria pessoa, a corretora de cripto ou o conector local. | "broker" |
 | **Conector local** | Programa que roda no computador da pessoa e liga o MetaTrader 5 dela ao app. | "robô", "bot" |
+| **Vendido** | Quantidade vezes preço das vendas do mês, antes das taxas. É o que se compara ao limite de R$ 20 mil em ações. | "lucro", "ganho" |
+| **Prejuízo a compensar** | Perda de vendas passadas que ainda pode abater ganho do mesmo grupo: ações, ETFs e BDRs em um, FIIs em outro. | "crédito" |
+| **Venda não calculada** | Venda sem resultado conhecido, listada com o motivo. Nunca é resultado zero. | "erro" |
 | **Mudança** | Aviso sobre regra ou imposto que afeta investimentos, com fonte oficial e aprovado por uma pessoa. | "notícia" |

@@ -7,6 +7,7 @@ from typing import Annotated, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.market_data.models import AssetClass, Market
+from app.portfolio.sales_tax import LeftOut, SalesWarning, TaxGroup
 from app.schemas.asset_forecast import SignalOut
 
 PortfolioKind = Literal["real", "simulated"]
@@ -104,9 +105,20 @@ class DifferenceOut(BaseModel):
     reported_date: dt.date
 
 
+MonthOut = Annotated[str, Field(pattern=r"^\d{4}-\d{2}$", examples=["2026-03"])]
+
+
+class SalesDeadlineOut(BaseModel):
+    """A closed month had a gain with sales, and the payment deadline has not passed."""
+
+    month: MonthOut
+    deadline: dt.date
+
+
 class OpenIssuesOut(BaseModel):
     unrecognized: list[UnrecognizedOut]
     differences: list[DifferenceOut]
+    sales_deadline: Optional[SalesDeadlineOut] = None
 
 
 class PositionOut(BaseModel):
@@ -146,7 +158,11 @@ class YearOut(BaseModel):
 
 
 class SummaryOut(BaseModel):
-    """``total`` leaves out the positions without a price, counted in ``unpriced_count``."""
+    """``total`` leaves out the positions without a price, counted in ``unpriced_count``.
+
+    ``has_sales`` tells that ``/sales-tax`` has something to show; always ``false`` in a
+    simulated portfolio.
+    """
 
     total: float
     invested: float
@@ -157,6 +173,7 @@ class SummaryOut(BaseModel):
     unpriced_count: int
     positions: list[PositionOut]
     year: Optional[YearOut] = None
+    has_sales: bool
     open_issues: OpenIssuesOut
 
 
@@ -220,7 +237,7 @@ class IncomeTotalOut(BaseModel):
 
 
 class IncomeMonthOut(IncomeTotalOut):
-    month: Annotated[str, Field(pattern=r"^\d{4}-\d{2}$", examples=["2026-03"])]
+    month: MonthOut
 
 
 class PortfolioIncomeOut(BaseModel):
@@ -233,6 +250,86 @@ class PortfolioIncomeOut(BaseModel):
     upcoming: list[IncomeOut]
     received: list[IncomeOut]
     received_by_month: list[IncomeMonthOut]
+
+
+class SalesGroupOut(BaseModel):
+    """Assets whose losses offset each other: ``common`` is stocks, ETFs and BDRs.
+
+    ``sales`` and the counts cover every sale of the group. ``result`` leaves out the sales
+    of ``not_calculated`` and the ``gain_within_limit`` of the month, and is ``null`` when
+    nothing is left. ``gain_after_losses`` is not the tax. ``loss_balance`` is the loss to
+    offset at the end of the month.
+    """
+
+    group: TaxGroup
+    sales: float
+    sales_count: int
+    calculated_count: int
+    result: Optional[float] = None
+    losses_used: float
+    gain_after_losses: float
+    loss_balance: float
+
+
+class SaleNotCalculatedOut(BaseModel):
+    """A sale without a result. It counts as sold, except for ``unknown_asset``, whose type
+    is not known. ``unit``: no official source tells if the stock limit covers units."""
+
+    symbol: str
+    trade_date: dt.date
+    amount: float
+    reason: LeftOut
+
+
+class SalesMonthOut(BaseModel):
+    """One month, with or without sales; ``groups`` always has both.
+
+    ``stock_result`` is ``null`` when no stock sale could be calculated.
+    ``gain_within_limit`` is the part of it under the limit rule, which enters no group.
+    ``is_complete`` is ``false`` when ``not_calculated`` has something.
+    """
+
+    month: MonthOut
+    is_closed: bool
+    stock_sales: float
+    stock_sales_count: int
+    stock_calculated_count: int
+    stock_result: Optional[float] = None
+    is_within_limit: bool
+    gain_within_limit: float
+    groups: list[SalesGroupOut]
+    payment_deadline: Optional[dt.date] = None
+    not_calculated: list[SaleNotCalculatedOut]
+    warnings: list[SalesWarning]
+    is_complete: bool
+
+
+class SalesReminderOut(SalesDeadlineOut):
+    """``groups`` had a gain after losses. ``has_gain_above_limit``: stocks passed the limit
+    and had a gain; otherwise the gain of ``common`` came from ETFs or BDRs."""
+
+    groups: list[TaxGroup]
+    has_gain_above_limit: bool
+
+
+class SalesTaxOut(BaseModel):
+    """Sales of a year, month by month. It never tells the tax to pay.
+
+    ``months`` goes from the first transaction to the current month, oldest first.
+    ``reminder`` does not depend on the year asked. ``is_complete`` is ``false`` when, in
+    any year, a sale was left out or a warning may change a result: losses are carried
+    from one year to the next.
+    """
+
+    as_of: dt.date
+    year: int
+    first_transaction_date: Optional[dt.date] = None
+    stock_sales_limit: float
+    months: list[SalesMonthOut]
+    years_with_sales: list[int]
+    reminder: Optional[SalesReminderOut] = None
+    warnings: list[SalesWarning | Literal["other_portfolios"]]
+    is_complete: bool
 
 
 class PortfolioSignalOut(SignalOut):

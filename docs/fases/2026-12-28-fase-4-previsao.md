@@ -70,7 +70,7 @@ Cada sinal traz motivo, data e horizonte. Nunca usa "compre", "venda", "oportuni
 - [x] Treino e gate da B3: [experiments.md, B3-1](../ml/experiments.md)
 - [x] Tabelas, jobs `b3-forecast` e `b3-evaluate`, workflow e as três rotas
 - [ ] Aplicar `supabase/migrations/20261230120000_asset_forecasts.sql`. Até lá os jobs avisam e saem com 0, e as rotas respondem 503
-- [ ] Front-end
+- [x] Front-end: faixa por prazo, sinais e proventos na página do ativo, e `/placar`
 - [ ] Cripto com os mesmos alvos, em modelo separado (não começado)
 
 **O que passou no gate: nada.** Risco usa a média exponencial, a faixa é a histórica do próprio ativo (`is_fallback = true`) e a força relativa não aparece. O candidato mais próximo foi a faixa de 63 sessões: +4,3% e positivo nos seis folds, reprovado só pelo teste estatístico. O período final não foi aberto.
@@ -86,3 +86,11 @@ Cada sinal traz motivo, data e horizonte. Nunca usa "compre", "venda", "oportuni
 - **Placar:** cada linha traz `sessions`, os pregões distintos, e `is_conclusive`, a partir de 20. São 150 ativos por dia que andam juntos: 100 previsões vencidas cabem em um único pregão e ainda não provam nada. A tela deve usar `is_conclusive` em vez do corte de 100.
 - **Previsão publicada não muda:** nem os jobs têm permissão de alterar ou apagar. Rodar duas vezes no dia não muda nada.
 - **Espaço:** cerca de 110 mil linhas por ano, 35 MB. Sem retenção por enquanto.
+
+### Decisões do front-end
+
+- **Acerto também na faixa histórica.** O desenho o escondia, mas hoje todas as faixas são históricas, e o placar ficaria sem entrada. O texto separa os dois casos.
+- **Cripto mostra 1, 3 e 7 dias**, vindos de `/forecasts`. A largura da faixa sai dos erros de todas as criptomoedas juntas, e a tela diz isso. Não há acerto, sinais nem força relativa.
+- **Sinais somem** com 503 ou sem itens: a Faixa provável, da mesma migration, já avisa.
+- **Oscilação por dia** nos sinais é a anual dividida pela raiz de 252.
+- **Simular e Preparar ordem** aparecem sozinhos quando `/ordens/nova` existir (`components/asset/OrderActions.vue`), com `?market=&symbol=&modo=simular|preparar`.
