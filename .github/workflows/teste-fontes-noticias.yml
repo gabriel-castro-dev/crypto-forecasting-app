@@ -1,0 +1,32 @@
+name: Teste temporário das fontes de notícias
+
+# Entrega 0 da fase 9: só leitura, sem secrets. Será apagado antes do PR.
+on:
+  push:
+    branches: [feat/fase-9-noticias]
+    paths: ['.github/workflows/teste-fontes-noticias.yml']
+
+permissions: {}
+
+jobs:
+  fontes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Pedir cada fonte uma vez
+        run: |
+          date -u
+          dia=$(date -u -d '1 day ago' +%F)
+          pedir() {
+            curl -sS -m 60 --max-redirs 0 -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36' \
+              -o corpo -w "$1: HTTP %{http_code}, %{size_download} bytes, %{content_type}, %{time_total}s\n" "$2" \
+              || echo "$1: falhou"
+            echo "   itens: $(grep -a -o '<item>\|"NwsMsg"' corpo | wc -l)"
+          }
+          pedir b3 "https://sistemasweb.b3.com.br/PlantaoNoticias/Noticias/ListarTitulosNoticias?agencia=18&palavra=&dataInicial=$dia&dataFinal=$dia"
+          pedir cvm "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/IPE/DADOS/ipe_cia_aberta_$(date -u +%Y).zip"
+          pedir infomoney "https://www.infomoney.com.br/feed/"
+          pedir infomoney-p2 "https://www.infomoney.com.br/feed/?paged=2"
+          pedir valor "https://pox.globo.com/rss/valor"
+          pedir valor-investe "https://pox.globo.com/rss/valorinveste"
+          pedir agencia-brasil "https://agenciabrasil.ebc.com.br/rss/economia/feed.xml"
