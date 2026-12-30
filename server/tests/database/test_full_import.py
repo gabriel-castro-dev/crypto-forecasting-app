@@ -79,7 +79,7 @@ def test_the_three_books_in_one_import(database, api):  # noqa: F811
 
     assert client.delete(f"{base}/imports/{batch['id']}").status_code == 204
     wealth = client.get(f"{base}/wealth").json()
-    assert (wealth["total"], wealth["classes"], wealth["months"]) == (0, [], [])
+    assert (wealth["total"], wealth["classes"], wealth["started_on"]) == (0, [], None)
 
 
 def test_the_order_of_the_three_files_does_not_matter(database, api):  # noqa: F811

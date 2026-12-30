@@ -307,7 +307,7 @@ class NotificationsService:
         ending = paper_ending(paper)
         amount = MoneyPart(money=ending.amount)
         if ending.basis == "current_value":
-            detail = ["Vale ", amount, " hoje. Sem a taxa, não dá para estimar o valor no fim."]
+            detail = ["Vale ", amount, " hoje. Ainda não dá para estimar o valor no fim."]
         else:
             tax = {
                 "exempt": "sem imposto de renda",
