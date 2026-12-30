@@ -2,6 +2,7 @@ import type { ImportPaperLine, ImportPreview, Resolution } from '~/types/portfol
 
 export const MAX_FILES = 10
 const MAX_FILE_BYTES = 5 * 1024 * 1024
+const MAX_PDF_BYTES = 2 * 1024 * 1024
 const MAX_TOTAL_BYTES = 15 * 1024 * 1024
 
 export interface RefusedFile { name: string, reason: string }
@@ -11,8 +12,11 @@ export function checkFiles<F extends { name: string, size: number }>(files: read
   const accepted: F[] = []
   const refused: RefusedFile[] = []
   for (const file of files) {
-    if (!/\.xlsx$/i.test(file.name)) {
-      refused.push({ name: file.name, reason: `“${file.name}” não é Excel. Baixe o arquivo .xlsx de Movimentação e tente de novo.` })
+    const isPdf = /\.pdf$/i.test(file.name)
+    if (!isPdf && !/\.xlsx$/i.test(file.name)) {
+      refused.push({ name: file.name, reason: `“${file.name}” não é Excel nem PDF. Envie o .xlsx da B3 ou o .pdf do extrato de fundos do Inter.` })
+    } else if (isPdf && file.size > MAX_PDF_BYTES) {
+      refused.push({ name: file.name, reason: `“${file.name}” passa de 2 MB. Baixe um período menor.` })
     } else if (file.size > MAX_FILE_BYTES) {
       refused.push({ name: file.name, reason: `“${file.name}” passa de 5 MB. Baixe períodos menores e envie todos juntos.` })
     } else {
@@ -71,9 +75,14 @@ export type ImportAction = 'import' | 'check' | 'later' | 'nothing'
  * quantidades, e código sem ativo ainda precisa ser guardado para depois.
  */
 export function importAction(preview: ImportPreview): ImportAction {
-  if (newEntries(preview)) return 'import'
+  if (newEntries(preview) || newInFunds(preview)) return 'import'
   if (preview.unrecognized) return 'later'
   return preview.files.some(file => file.report_type === 'position') ? 'check' : 'nothing'
+}
+
+/** Movimentos de fundos que entram; um saldo mais novo, sozinho, também vale salvar. */
+export function newInFunds(preview: ImportPreview): number {
+  return (preview.funds ?? []).reduce((sum, fund) => sum + (fund.new || (fund.is_new_balance ? 1 : 0)), 0)
 }
 
 export function countOf(count: number, one: string, many: string): string {

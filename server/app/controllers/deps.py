@@ -18,6 +18,8 @@ from app.repositories.features_repository import FeaturesRepository
 from app.repositories.fixed_income_repository import FixedIncomeRepository
 from app.repositories.forecast_repository import ForecastRepository
 from app.repositories.freshness_repository import FreshnessRepository
+from app.repositories.fund_quotes_repository import FundQuotesRepository
+from app.repositories.funds_repository import FundsRepository
 from app.repositories.klines_repository import KlinesRepository
 from app.repositories.market_sessions_repository import MarketSessionsRepository
 from app.repositories.news_repository import NewsRepository
@@ -33,6 +35,7 @@ from app.services.asset_forecasts import AssetForecasts
 from app.services.asset_indicators import AssetIndicators
 from app.services.firebase_identity import FirebaseIdentityService
 from app.services.fixed_income_service import FixedIncomeService
+from app.services.funds_service import FundsService
 from app.services.news_service import NewsService
 from app.services.orders_service import OrdersService
 from app.services.payouts_service import PayoutsService
@@ -240,14 +243,31 @@ def get_fixed_income_service(
 FixedIncomeServiceDep = Annotated[FixedIncomeService, Depends(get_fixed_income_service)]
 
 
+def get_funds_repo(supabase: SupabaseDep) -> FundsRepository:
+    return FundsRepository(supabase=supabase)
+
+
+FundsRepoDep = Annotated[FundsRepository, Depends(get_funds_repo)]
+
+
+def get_funds_service(
+    supabase: SupabaseDep, portfolios: PortfolioRepoDep, funds: FundsRepoDep
+) -> FundsService:
+    return FundsService(portfolios, funds, FundQuotesRepository(supabase=supabase))
+
+
+FundsServiceDep = Annotated[FundsService, Depends(get_funds_service)]
+
+
 def get_portfolio_import_service(
     supabase: SupabaseDep,
     portfolios: PortfolioRepoDep,
     service: PortfolioServiceDep,
     fixed_income: FixedIncomeRepoDep,
+    funds: FundsServiceDep,
 ) -> PortfolioImportService:
     return PortfolioImportService(
-        portfolios, AssetsRepository(supabase=supabase), service, fixed_income
+        portfolios, AssetsRepository(supabase=supabase), service, fixed_income, funds
     )
 
 
@@ -298,8 +318,9 @@ def get_account_service(
     identity: FirebaseIdentityDep,
     orders: OrdersRepoDep,
     fixed_income: FixedIncomeRepoDep,
+    funds: FundsRepoDep,
 ) -> AccountService:
-    return AccountService(portfolios, preferences, identity, orders, fixed_income)
+    return AccountService(portfolios, preferences, identity, orders, fixed_income, funds)
 
 
 PortfolioImportServiceDep = Annotated[PortfolioImportService, Depends(get_portfolio_import_service)]

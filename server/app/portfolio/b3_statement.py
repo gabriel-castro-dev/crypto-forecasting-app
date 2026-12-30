@@ -160,8 +160,8 @@ def _check_package(file_name: str, content: bytes) -> None:
 
 def _not_excel(file_name: str) -> str:
     return (
-        f'Este arquivo não é da B3. "{file_name}" não é Excel. '
-        "Baixe o arquivo .xlsx de Movimentação e tente de novo."
+        f'"{file_name}" não é Excel. Envie o arquivo .xlsx de Movimentação da B3 '
+        "ou o PDF do extrato de fundos do Inter."
     )
 
 

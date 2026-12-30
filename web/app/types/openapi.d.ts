@@ -460,6 +460,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/funds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Funds
+         * @description Até cinco fundos abertos com nome parecido, para escolher um.
+         */
+        get: operations["search_funds_api_v1_funds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/insights/daily-reading": {
         parameters: {
             query?: never;
@@ -832,6 +852,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portfolios/{portfolio_id}/funds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Funds
+         * @description Fundos da carteira: cotas, valor, imposto estimado e rendimento, com o total.
+         */
+        get: operations["get_funds_api_v1_portfolios__portfolio_id__funds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/funds/identify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Identify Funds
+         * @description Responde, depois da importação, qual fundo da CVM é cada nome do extrato.
+         */
+        post: operations["identify_funds_api_v1_portfolios__portfolio_id__funds_identify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/funds/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Movement
+         * @description Lança à mão uma aplicação ou um resgate, por CNPJ ou pelo nome do fundo.
+         *
+         *     As cotas vêm da CVM. Até ela publicar a cota do dia, vale o dinheiro aplicado.
+         */
+        post: operations["create_movement_api_v1_portfolios__portfolio_id__funds_movements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/funds/movements/{movement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Movement
+         * @description Exclui um lançamento feito à mão. Os do extrato saem desfazendo a importação.
+         */
+        delete: operations["delete_movement_api_v1_portfolios__portfolio_id__funds_movements__movement_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portfolios/{portfolio_id}/imports": {
         parameters: {
             query?: never;
@@ -847,7 +949,8 @@ export interface paths {
         put?: never;
         /**
          * Create Import
-         * @description Importa os mesmos arquivos da prévia, com as respostas em `resolutions`.
+         * @description Importa os mesmos arquivos da prévia, com as respostas em `resolutions` e
+         *     `fund_choices`.
          */
         post: operations["create_import_api_v1_portfolios__portfolio_id__imports_post"];
         delete?: never;
@@ -1265,6 +1368,11 @@ export interface components {
              * @default 0
              */
             fixed_income_count: number;
+            /**
+             * Fund Movements Count
+             * @default 0
+             */
+            fund_movements_count: number;
             /**
              * Orders Count
              * @default 0
@@ -1899,6 +2007,164 @@ export interface components {
              */
             target_time: string;
         };
+        /**
+         * FundChoiceIn
+         * @description Which fund of CVM a name of the statement is.
+         */
+        FundChoiceIn: {
+            /** Cnpj */
+            cnpj: string;
+            /** Fund Name */
+            fund_name: string;
+        };
+        /**
+         * FundMovementKind
+         * @enum {string}
+         */
+        FundMovementKind: "application" | "redemption" | "come_cotas";
+        /**
+         * FundMovementOut
+         * @description ``units`` and ``quota`` are ``null`` in typed entries: they come from the CVM quota.
+         *
+         *     In ``come_cotas``, the half-yearly tax, ``gross`` is the tax. Only ``manual`` entries can
+         *     be deleted one by one; the others leave with their import.
+         */
+        FundMovementOut: {
+            /** Cnpj */
+            cnpj?: string | null;
+            /** Fund Name */
+            fund_name: string;
+            /** Gross */
+            gross: number;
+            /** Id */
+            id: string;
+            /** Income Tax */
+            income_tax: number;
+            /** Iof */
+            iof: number;
+            kind: components["schemas"]["FundMovementKind"];
+            /** Quota */
+            quota?: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "statement" | "manual";
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
+            /** Units */
+            units?: number | null;
+        };
+        /**
+         * FundOptionOut
+         * @description A fund of the CVM registry.
+         */
+        FundOptionOut: {
+            /** Cnpj */
+            cnpj: string;
+            /** Fund Class */
+            fund_class?: string | null;
+            /** Name */
+            name: string;
+        };
+        /**
+         * FundOut
+         * @description One fund still held.
+         *
+         *     ``gross`` is on ``value_date``. ``value_basis``: ``reported``, by CVM or the bank;
+         *     ``estimated``, when some units were calculated by the app; ``cost``, while there is no
+         *     quota. ``quota_source`` tells which quota is in use: the statement counts until CVM
+         *     publishes a newer one.
+         *
+         *     ``income_tax``, ``iof`` and ``net`` are what would remain if everything were redeemed:
+         *     from the statement or ``estimated``; ``null`` when the app cannot estimate, because the
+         *     term of the fund (``tax_rule`` ``unknown``) or part of the purchases is not known.
+         *     ``invested``, ``result`` and ``result_pct`` are ``null`` with ``has_missing_history``: the
+         *     statement does not go back to the first purchase.
+         *
+         *     ``cnpj`` is ``null`` while the fund was not found at CVM: ``candidates`` has the closest
+         *     ones, to answer in ``/funds/identify``.
+         */
+        FundOut: {
+            /**
+             * Candidates
+             * @default []
+             */
+            candidates: components["schemas"]["FundOptionOut"][];
+            /** Cnpj */
+            cnpj?: string | null;
+            /** Gross */
+            gross: number;
+            /** Has Missing History */
+            has_missing_history: boolean;
+            /** Income Tax */
+            income_tax?: number | null;
+            /** Invested */
+            invested?: number | null;
+            /** Iof */
+            iof?: number | null;
+            /** Key */
+            key: string;
+            /** Movements */
+            movements: components["schemas"]["FundMovementOut"][];
+            /** Name */
+            name: string;
+            /** Net */
+            net?: number | null;
+            /** Quota */
+            quota?: number | null;
+            /** Quota Source */
+            quota_source?: ("cvm" | "statement") | null;
+            /** Result */
+            result?: number | null;
+            /** Result Pct */
+            result_pct?: number | null;
+            /** Statement Name */
+            statement_name: string;
+            tax_rule: components["schemas"]["FundTaxRule"];
+            /** Tax Source */
+            tax_source?: ("statement" | "estimated") | null;
+            /** Units */
+            units?: number | null;
+            value_basis: components["schemas"]["ValueBasis"];
+            /**
+             * Value Date
+             * Format: date
+             */
+            value_date: string;
+        };
+        /** FundsIdentifiedOut */
+        FundsIdentifiedOut: {
+            /** Lines */
+            lines: number;
+        };
+        /**
+         * FundTaxRule
+         * @description How the gain is taxed. ``UNKNOWN`` when CVM does not tell the term of the fund.
+         * @enum {string}
+         */
+        FundTaxRule: "stocks" | "long_term" | "short_term" | "exempt" | "unknown";
+        /**
+         * FundTotalsOut
+         * @description Sum of the funds. A total is ``null`` when some fund does not have that value.
+         */
+        FundTotalsOut: {
+            /** Gross */
+            gross: number;
+            /** Invested */
+            invested?: number | null;
+            /** Net */
+            net?: number | null;
+            /** Result */
+            result?: number | null;
+            /** Result Pct */
+            result_pct?: number | null;
+            /** Taxes */
+            taxes?: number | null;
+        };
         /** GateOut */
         GateOut: {
             /** Passed */
@@ -1968,7 +2234,7 @@ export interface components {
             /** Rejected */
             rejected: number;
             /** Reports */
-            reports: ("movements" | "position")[];
+            reports: ("movements" | "position" | "funds")[];
             /** Snapshot Date */
             snapshot_date?: string | null;
         };
@@ -1999,7 +2265,7 @@ export interface components {
              */
             rejected: components["schemas"]["ImportRowErrorOut"][];
             /** Report Type */
-            report_type?: ("movements" | "position") | null;
+            report_type?: ("movements" | "position" | "funds") | null;
         };
         /**
          * ImportFixedIncomeOut
@@ -2014,6 +2280,41 @@ export interface components {
             new: number;
             /** Reported */
             reported: number;
+        };
+        /**
+         * ImportFundOut
+         * @description A fund found in the statements.
+         *
+         *     ``new`` and ``existing`` count movements. ``cnpj`` is ``null`` when more than one fund, or
+         *     none, has this name: ask which of ``candidates`` it is and send ``fund_choices``. Without
+         *     an answer the import goes on, with the value of the statement.
+         */
+        ImportFundOut: {
+            /** Balance Date */
+            balance_date?: string | null;
+            /**
+             * Candidates
+             * @default []
+             */
+            candidates: components["schemas"]["FundOptionOut"][];
+            /** Cnpj */
+            cnpj?: string | null;
+            /** Existing */
+            existing: number;
+            /** Fund Name */
+            fund_name: string;
+            /** Gross */
+            gross?: number | null;
+            /** Is New Balance */
+            is_new_balance: boolean;
+            /** Net */
+            net?: number | null;
+            /** New */
+            new: number;
+            /** Official Name */
+            official_name?: string | null;
+            /** Units */
+            units?: number | null;
         };
         /**
          * ImportLeftOutOut
@@ -2077,8 +2378,9 @@ export interface components {
          * ImportPreviewOut
          * @description ``new`` counts known assets only; ``unrecognized`` counts the rows that wait.
          *
-         *     ``new`` and ``existing`` are about the exchange; ``fixed_income`` has its own. It is
-         *     ``null`` while the app cannot store fixed income, and its rows come in ``left_out``.
+         *     These counts and ``lines`` are of the exchange; ``fixed_income`` and ``funds`` have their
+         *     own. ``fixed_income`` is ``null`` while the app cannot store it, and its rows come in
+         *     ``left_out``. ``funds`` has what came in the fund statements.
          */
         ImportPreviewOut: {
             /** Existing */
@@ -2086,6 +2388,11 @@ export interface components {
             /** Files */
             files: components["schemas"]["ImportFileOut"][];
             fixed_income?: components["schemas"]["ImportFixedIncomeOut"] | null;
+            /**
+             * Funds
+             * @default []
+             */
+            funds: components["schemas"]["ImportFundOut"][];
             /** Lines */
             lines: components["schemas"]["ImportLineOut"][];
             /** New */
@@ -2097,7 +2404,8 @@ export interface components {
         };
         /**
          * ImportResultOut
-         * @description ``batch_id`` undoes the import, and is ``null`` when there was nothing to write.
+         * @description ``batch_id`` undoes the import, funds included, and is ``null`` when there was nothing
+         *     to write. ``fund_movements`` is not part of ``imported``.
          */
         ImportResultOut: {
             /** Batch Id */
@@ -2109,6 +2417,11 @@ export interface components {
              * @default 0
              */
             fixed_income_imported: number;
+            /**
+             * Fund Movements
+             * @default 0
+             */
+            fund_movements: number;
             /** Imported */
             imported: number;
             /** Rejected */
@@ -2365,6 +2678,35 @@ export interface components {
              * Format: date
              */
             session_date: string;
+        };
+        /**
+         * NewFundMovementIn
+         * @description An application or redemption typed by the person, by ``cnpj`` or by ``fund_name``.
+         *
+         *     With a name that may be of more than one fund, the entry is stored and the fund comes
+         *     with ``candidates`` in ``/funds``. Sending the same ``idempotency_key`` again gives back
+         *     the entry already stored.
+         */
+        NewFundMovementIn: {
+            /** Amount */
+            amount: number | string;
+            /** Cnpj */
+            cnpj?: string | null;
+            /** Fund Name */
+            fund_name?: string | null;
+            /** Idempotency Key */
+            idempotency_key?: string | null;
+            /**
+             * Kind
+             * @default application
+             * @enum {string}
+             */
+            kind: "application" | "redemption";
+            /**
+             * Trade Date
+             * @description hoje, quando omitida
+             */
+            trade_date?: string | null;
         };
         /**
          * NewPaperIn
@@ -3085,6 +3427,15 @@ export interface components {
             ibov_pct?: number | null;
             /** Portfolio Pct */
             portfolio_pct: number;
+        };
+        /**
+         * PortfolioFundsOut
+         * @description Largest first. ``result`` is before tax.
+         */
+        PortfolioFundsOut: {
+            /** Funds */
+            funds: components["schemas"]["FundOut"][];
+            totals: components["schemas"]["FundTotalsOut"];
         };
         /** PortfolioIn */
         PortfolioIn: {
@@ -4665,6 +5016,45 @@ export interface operations {
             };
         };
     };
+    search_funds_api_v1_funds_get: {
+        parameters: {
+            query: {
+                /** @description nome ou CNPJ */
+                search: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundOptionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Cadastro ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_daily_reading_api_v1_insights_daily_reading_get: {
         parameters: {
             query?: {
@@ -5730,6 +6120,207 @@ export interface operations {
             };
         };
     };
+    get_funds_api_v1_portfolios__portfolio_id__funds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioFundsOut"];
+                };
+            };
+            /** @description Carteira ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Fundos ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    identify_funds_api_v1_portfolios__portfolio_id__funds_identify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FundChoiceIn"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundsIdentifiedOut"];
+                };
+            };
+            /** @description Carteira ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Fundos ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_movement_api_v1_portfolios__portfolio_id__funds_movements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFundMovementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundMovementOut"];
+                };
+            };
+            /** @description Carteira ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Fundos ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_movement_api_v1_portfolios__portfolio_id__funds_movements__movement_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                movement_id: string;
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carteira ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Fundos ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_imports_api_v1_portfolios__portfolio_id__imports_get: {
         parameters: {
             query?: never;
@@ -5787,8 +6378,10 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": {
-                    /** @description Relatórios .xlsx da B3, até 5 MB cada e 15 MB no total */
+                    /** @description Relatórios .xlsx da B3, até 5 MB cada, e extratos de fundos do Inter em .pdf, até 2 MB cada; 15 MB no total */
                     files: string[];
+                    /** @description JSON com a lista de FundChoiceIn, opcional */
+                    fund_choices?: string;
                     /** @description JSON com a lista de ResolutionIn, opcional */
                     resolutions?: string;
                 };
@@ -5906,8 +6499,10 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": {
-                    /** @description Relatórios .xlsx da B3, até 5 MB cada e 15 MB no total */
+                    /** @description Relatórios .xlsx da B3, até 5 MB cada, e extratos de fundos do Inter em .pdf, até 2 MB cada; 15 MB no total */
                     files: string[];
+                    /** @description JSON com a lista de FundChoiceIn, opcional */
+                    fund_choices?: string;
                     /** @description JSON com a lista de ResolutionIn, opcional */
                     resolutions?: string;
                 };

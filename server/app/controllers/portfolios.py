@@ -163,7 +163,7 @@ def preview_import(
     portfolio_id: UUID, form: ImportFormDep, service: PortfolioImportServiceDep
 ) -> schemas.ImportPreviewOut:
     """Mostra o que entraria, sem gravar. Cada arquivo recusado traz o motivo em `error`."""
-    return service.preview(str(portfolio_id), form.files, form.resolutions)
+    return service.preview(str(portfolio_id), form.files, form.resolutions, form.fund_choices)
 
 
 @router.post(
@@ -179,8 +179,9 @@ def preview_import(
 def create_import(
     portfolio_id: UUID, form: ImportFormDep, service: PortfolioImportServiceDep
 ) -> schemas.ImportResultOut:
-    """Importa os mesmos arquivos da prévia, com as respostas em `resolutions`."""
-    return service.run(str(portfolio_id), form.files, form.resolutions)
+    """Importa os mesmos arquivos da prévia, com as respostas em `resolutions` e
+    `fund_choices`."""
+    return service.run(str(portfolio_id), form.files, form.resolutions, form.fund_choices)
 
 
 @router.get("/{portfolio_id}/imports")

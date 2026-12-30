@@ -31,12 +31,12 @@ test('primeira vez: importar da B3, resolver um código e desfazer', async ({ pa
   await expect(page.getByRole('heading', { name: /Veja todos os seus investimentos/ })).toBeVisible()
   await page.getByRole('link', { name: 'Importar da B3' }).click()
 
-  await pickFiles(page, [xlsx('movimentacao.xlsx'), xlsx('posicao.xlsx'), { name: 'extrato.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') }])
+  await pickFiles(page, [xlsx('movimentacao.xlsx'), xlsx('posicao.xlsx'), { name: 'extrato.png', mimeType: 'image/png', buffer: Buffer.from('x') }])
   await expect(page.getByRole('heading', { name: '34 lançamentos novos' })).toBeFocused()
-  await expect(page.getByRole('alert')).toContainText('“extrato.pdf” não é Excel')
+  await expect(page.getByRole('alert')).toContainText('“extrato.png” não é Excel')
   await expect(page.getByText('3 já estavam na carteira e não serão repetidos')).toBeVisible()
   expect(sent[0]).toContain('filename="posicao.xlsx"')
-  expect(sent[0]).not.toContain('extrato.pdf')
+  expect(sent[0]).not.toContain('extrato.png')
 
   const code = page.getByRole('combobox', { name: 'Código atual de ELET3' })
   await code.pressSequentially('axia')

@@ -8,6 +8,7 @@ from postgrest.exceptions import APIError
 from app.auth.verifier import UserClaims
 from app.repositories.errors import is_missing_table
 from app.repositories.fixed_income_repository import FixedIncomeRepository
+from app.repositories.funds_repository import FundsRepository
 from app.repositories.orders_repository import OrdersRepository
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.repositories.preferences_repository import PreferencesRepository
@@ -23,12 +24,14 @@ class AccountService:
         identity: FirebaseIdentityService,
         orders: OrdersRepository,
         fixed_income: FixedIncomeRepository,
+        funds: FundsRepository,
     ):
         self._portfolios = portfolios
         self._preferences = preferences
         self._identity = identity
         self._orders = orders
         self._fixed_income = fixed_income
+        self._funds = funds
 
     def describe(self, claims: UserClaims) -> AccountOut:
         assets = set()
@@ -41,6 +44,7 @@ class AccountService:
             transactions_count=self._portfolios.count_transactions(),
             orders_count=_unless_missing(self._orders.count, 0),
             fixed_income_count=_unless_missing(self._fixed_income.count, 0),
+            fund_movements_count=_unless_missing(self._funds.count, 0),
         )
 
     def export(self, claims: UserClaims) -> dict:
@@ -51,6 +55,7 @@ class AccountService:
             **self._portfolios.export(),
             **_unless_missing(self._orders.export, {}),
             **_unless_missing(self._fixed_income.export, {}),
+            **_unless_missing(self._funds.export, {}),
         }
 
     def delete(self, claims: UserClaims) -> None:
