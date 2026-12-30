@@ -11,17 +11,20 @@ from postgrest.exceptions import APIError
 from app.ingestion.b3_daily import ingest_bars, ingest_benchmark
 from app.ingestion.b3_universe import refresh_universe
 from app.ingestion.klines import ingest_klines
+from app.ingestion.simulated_orders import settle_simulations
 from app.ingestion.tickers import ingest_orderbook_tickers, ingest_ticker_24hr
 from app.market_data.http import build_http_client
-from app.market_data.models import Benchmark
+from app.market_data.models import Benchmark, Market
 from app.market_data.providers.bcb import BcbCdi
 from app.market_data.providers.brapi import BrapiCatalog
 from app.market_data.providers.yahoo import YahooDailyBars, YahooIbovespa
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
+from app.repositories.errors import is_missing_table
 from app.repositories.ingestion_runs_repository import IngestionRunsRepository
 from app.repositories.klines_repository import KlinesRepository
+from app.repositories.simulations_repository import SimulationsRepository
 from app.repositories.tickers_repository import TickersRepository
 from app.services.binance_market_data_service import BinanceMarketService
 from config import setup_logging
@@ -44,8 +47,32 @@ def _run_hourly() -> None:
     ingest_ticker_24hr(BinanceMarketService(), TickersRepository())
 
 
+def _settle_simulations(market: Market, read_bars, **sources) -> str | None:
+    """Execute simulated orders with the prices just stored.
+
+    Returns:
+        What went wrong, or ``None``. Nobody's prices depend on it, so it never raises.
+    """
+    try:
+        report = settle_simulations(
+            market,
+            SimulationsRepository(),
+            AssetsRepository(),
+            read_bars,
+            datetime.now(timezone.utc),
+            **sources,
+        )
+    except Exception as error:
+        if isinstance(error, APIError) and is_missing_table(error):
+            logger.warning("Simulação ainda sem tabelas no banco: %s.", error.code)
+            return None
+        logger.error("Simulação %s falhou: %s.", market, type(error).__name__)
+        return f"simulação: {type(error).__name__}"
+    return f"simulação: {report.failed} carteiras" if report.failed else None
+
+
 def _run_daily() -> None:
-    """Ingest every kline interval, isolating failures."""
+    """Ingest every kline interval, isolating failures, then execute simulated orders."""
     market_service, klines_repo = BinanceMarketService(), KlinesRepository()
     failed: list[str] = []
     for interval in _DAILY_INTERVALS:
@@ -54,6 +81,9 @@ def _run_daily() -> None:
         except Exception:
             logger.exception("Ingestão de klines %s falhou.", interval)
             failed.append(interval)
+    # Só no log: falhar aqui pararia as features e as previsões, que dependem deste job. O
+    # que ficou para trás executa no dia seguinte, com o preço do dia certo.
+    _settle_simulations(Market.CRYPTO, klines_repo.daily_bars)
     if failed:
         raise IncompleteJobError(", ".join(failed))
 
@@ -80,7 +110,7 @@ def _activate_held_assets() -> None:
 
 
 def _run_b3_daily() -> None:
-    """Prices first, then benchmarks; one source failing does not stop the others."""
+    """Prices, benchmarks and simulated orders; one part failing does not stop the others."""
     started_at = datetime.now(timezone.utc)
     problems: list[str] = []
     _activate_held_assets()
@@ -101,6 +131,13 @@ def _run_b3_daily() -> None:
             except Exception as error:
                 logger.exception("%s falhou.", code)
                 problems.append(f"{code}: {type(error).__name__}")
+        problem = _settle_simulations(
+            Market.B3,
+            lambda asset_id, _symbol, start: DailyBarsRepository().session_bars(asset_id, start),
+            splits_source=YahooDailyBars(client),
+        )
+        if problem:
+            problems.append(problem)
     IngestionRunsRepository().record(
         "b3-daily",
         started_at,

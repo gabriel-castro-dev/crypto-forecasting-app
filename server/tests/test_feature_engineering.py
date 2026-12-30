@@ -360,6 +360,7 @@ class JobsTests(unittest.TestCase):
             patch.object(jobs, "setup_logging"),
             patch.object(jobs, "BinanceMarketService") as service_cls,
             patch.object(jobs, "KlinesRepository") as klines_cls,
+            patch.object(jobs, "_settle_simulations"),
             patch.object(jobs, "TickersRepository") as tickers_cls,
             patch.object(jobs, "ingest_klines") as ingest_klines,
             patch.object(jobs, "ingest_ticker_24hr") as ingest_ticker,
@@ -395,6 +396,7 @@ class JobsTests(unittest.TestCase):
             patch.object(jobs, "setup_logging"),
             patch.object(jobs, "BinanceMarketService"),
             patch.object(jobs, "KlinesRepository"),
+            patch.object(jobs, "_settle_simulations"),
             patch.object(jobs, "ingest_klines", side_effect=ingest) as ingest_klines,
         ):
             self.assertEqual(jobs.main(), 1)
