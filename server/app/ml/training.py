@@ -32,7 +32,6 @@ from app.ml.evaluation.walkforward import (
 from app.ml.models.baselines import DriftBaseline, NaiveZeroReturn, RidgeBaseline
 from app.ml.models.ensemble import MeanEnsemble, mean_predictions
 from app.ml.models.gbm import LightGBMModel
-from app.ml.models.gru import GRUModel
 from app.ml.scaling import FeatureScaler
 from app.ml.selection import ChampionSelection, select_champion
 
@@ -63,16 +62,12 @@ class TrainingOutcome:
 
 def candidate_factories(config: MLConfig) -> dict[str, Callable[[], object]]:
     gbm_params = config.models.get("gbm", {})
-    gru_params = config.models.get("gru", {})
     seed = config.training.seed
     return {
         "naive": NaiveZeroReturn,
         "drift": DriftBaseline,
         "ridge": RidgeBaseline,
         "gbm": lambda: LightGBMModel(seed=seed, params=gbm_params),
-        "gru": lambda: GRUModel(
-            lookback=config.dataset.lookback_window, seed=seed, params=gru_params
-        ),
     }
 
 

@@ -23,7 +23,7 @@ ENSEMBLE_PREFIX = "ensemble"
 
 @dataclass(frozen=True)
 class ChampionSelection:
-    name: str  # ex.: "gbm" ou "ensemble:gbm+gru"
+    name: str  # ex.: "gbm" ou "ensemble:ridge+drift"
     skill: float
     ranking: pd.Series  # skill por candidato (inclui ensemble quando disputou)
     members: tuple[str, ...]  # candidatos que compõem o campeão (1 ou 2)
