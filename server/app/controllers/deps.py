@@ -1,5 +1,6 @@
 """Shared FastAPI dependencies: auth, RLS-scoped Supabase client, repositories."""
 
+import logging
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
@@ -21,6 +22,8 @@ from app.services.asset_catalog import AssetCatalog
 from app.services.firebase_identity import FirebaseIdentityService
 from config import get_settings
 
+logger = logging.getLogger(__name__)
+
 _bearer = HTTPBearer(auto_error=False)  # auto_error=False -> controlamos o formato do 401
 _BearerDep = Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]
 
@@ -39,7 +42,9 @@ def get_claims(credentials: _BearerDep) -> UserClaims:
         raise _unauthorized("Not authenticated")
     try:
         return get_verifier().verify(credentials.credentials)
-    except TokenError:
+    except TokenError as error:
+        # O cliente recebe só a mensagem genérica; o motivo fica no log do servidor.
+        logger.warning("Token recusado: %s", error)
         raise _unauthorized("Invalid or expired token") from None
 
 
