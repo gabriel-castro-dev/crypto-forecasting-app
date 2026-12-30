@@ -13,6 +13,7 @@ from app.ingestion.b3_daily import ingest_bars, ingest_benchmark
 from app.ingestion.b3_events import ingest_events
 from app.ingestion.b3_registry import refresh_registry
 from app.ingestion.b3_universe import refresh_universe
+from app.ingestion.funds import ingest_funds
 from app.ingestion.klines import ingest_klines
 from app.ingestion.simulated_orders import BarsReader, settle_simulations
 from app.ingestion.tickers import ingest_orderbook_tickers, ingest_ticker_24hr
@@ -23,17 +24,20 @@ from app.market_data.providers.b3 import B3Registry
 from app.market_data.providers.bcb import BcbCdi
 from app.market_data.providers.brapi import BrapiCatalog
 from app.market_data.providers.cvm import CvmPayoutNotices
+from app.market_data.providers.cvm_funds import CvmFunds
 from app.market_data.providers.fnet import FnetPayoutNotices
 from app.market_data.providers.yahoo import YahooDailyBars, YahooIbovespa
 from app.news.collect import collect_news
 from app.news.matching import AssetMatcher
 from app.news.models import AssetKey
-from app.news.sources import all_sources, company_names
+from app.news.rescue import HeadlineRescue
+from app.news.sources import all_sources, company_names, topic_rules
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.corporate_events_repository import CorporateEventsRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
-from app.repositories.errors import is_missing_table
+from app.repositories.errors import is_missing_column, is_missing_table
+from app.repositories.fund_quotes_repository import FundQuotesRepository
 from app.repositories.ingestion_runs_repository import IngestionRunsRepository
 from app.repositories.klines_repository import KlinesRepository
 from app.repositories.market_sessions_repository import MarketSessionsRepository
@@ -44,7 +48,7 @@ from app.repositories.symbols_repository import SymbolsRepository
 from app.repositories.tickers_repository import TickersRepository
 from app.services.binance_market_data_service import BinanceMarketService
 from app.services.payouts_service import PayoutsService
-from config import setup_logging
+from config import get_settings, setup_logging
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +57,6 @@ _DAILY_INTERVALS = ("1d", "1h", "15m")
 # Avisos lidos na primeira coleta de proventos, ou depois de muito tempo sem uma coleta
 # completa; o que veio antes já está na lista da B3.
 _MAX_EVENTS_PERIOD = timedelta(days=45)
-_UNDEFINED_COLUMN = "42703"
 
 # Desdobramentos vistos nas últimas coletas; o que já entrou na simulação não entra de novo.
 _SPLITS_WINDOW = timedelta(days=30)
@@ -63,12 +66,21 @@ class IncompleteJobError(Exception):
     """The job ran to the end, but part of it failed."""
 
 
-def _run_five_minutes() -> None:
-    ingest_orderbook_tickers(BinanceMarketService(), TickersRepository())
-
-
 def _run_hourly() -> None:
-    ingest_ticker_24hr(BinanceMarketService(), TickersRepository())
+    """Ingest the 24-hour summaries and the order book, isolating failures."""
+    market_service, tickers_repo = BinanceMarketService(), TickersRepository()
+    failed: list[str] = []
+    for name, ingest in (
+        ("ticker 24h", ingest_ticker_24hr),
+        ("livro de ofertas", ingest_orderbook_tickers),
+    ):
+        try:
+            ingest(market_service, tickers_repo)
+        except Exception:
+            logger.exception("Ingestão de %s falhou.", name)
+            failed.append(name)
+    if failed:
+        raise IncompleteJobError(", ".join(failed))
 
 
 def _settle_simulations(
@@ -251,18 +263,34 @@ def _followed_assets() -> list[tuple[AssetKey, str | None]]:
     ]
 
 
+def _headline_rescue() -> HeadlineRescue:
+    """The AI model that looks again at what the rules leave out, when turned on."""
+    settings = get_settings()
+    if not settings.NEWS_AI_RESCUE:
+        return HeadlineRescue()
+    if not settings.ANTHROPIC_API_KEY:
+        logger.warning("NEWS_AI_RESCUE ligado sem ANTHROPIC_API_KEY: valem só as regras.")
+        return HeadlineRescue()
+    # Só aqui: os outros jobs não precisam da biblioteca.
+    from app.clients.claude_client import ClaudeClient
+
+    return HeadlineRescue(ClaudeClient(settings.ANTHROPIC_API_KEY, settings.NEWS_AI_MODEL))
+
+
 def _run_news() -> None:
     """Headlines and official documents of the followed assets, from every enabled source."""
     started_at = datetime.now(timezone.utc)
     try:
-        matcher = AssetMatcher(_followed_assets(), company_names())
+        matcher = AssetMatcher(_followed_assets(), company_names(), topic_rules())
         with build_http_client() as client:
             # Nenhuma fonte redireciona: seguir levaria o job a um endereço fora da lista.
             client.follow_redirects = False
             providers = [source.build(client) for source in all_sources() if source.enabled]
-            report = collect_news(providers, matcher, NewsRepository(), started_at)
+            report = collect_news(
+                providers, matcher, NewsRepository(), started_at, _headline_rescue()
+            )
     except APIError as error:
-        if not (is_missing_table(error) or error.code == _UNDEFINED_COLUMN):
+        if not (is_missing_table(error) or is_missing_column(error)):
             raise
         logger.warning(
             "Nenhuma notícia coletada: falta aplicar as migrations de supabase/migrations/ até "
@@ -282,14 +310,48 @@ def _run_news() -> None:
         raise IncompleteJobError("; ".join(report.problems))
 
 
+def _run_funds() -> None:
+    """Registry of investment funds, then the quotas of the ones people have."""
+    started_at = datetime.now(timezone.utc)
+    runs_repo = IngestionRunsRepository()
+    last_success = runs_repo.last_success("funds")
+    try:
+        with build_http_client() as client:
+            report = ingest_funds(
+                CvmFunds(client),
+                FundQuotesRepository(),
+                started_at.date(),
+                last_success and last_success.date(),
+            )
+    except APIError as error:
+        if not is_missing_table(error):
+            raise
+        logger.warning(
+            "Nenhuma cota de fundo coletada: falta aplicar a migration "
+            "20261230190000_funds.sql (%s).",
+            error.message,
+        )
+        return
+    runs_repo.record(
+        "funds",
+        started_at,
+        datetime.now(timezone.utc),
+        rows_written=report.registry_written + report.quotes_written,
+        details=asdict(report),
+        error="; ".join(report.problems) or None,
+    )
+    if report.problems:
+        raise IncompleteJobError("; ".join(report.problems))
+
+
 _JOBS: dict[str, Callable[[], None]] = {
-    "five-minutes": _run_five_minutes,
     "hourly": _run_hourly,
     "daily": _run_daily,
     "b3-universe": _run_b3_universe,
     "b3-daily": _run_b3_daily,
     "b3-events": _run_b3_events,
     "news": _run_news,
+    "funds": _run_funds,
 }
 
 
@@ -297,8 +359,8 @@ def main() -> int:
     """Run the scheduled ingestion job named by the CLI argument.
 
     Supported job types:
-    - 'five-minutes': persist order book tickers.
-    - 'hourly': persist 24-hour ticker summaries.
+    - 'hourly': persist 24-hour ticker summaries and order book tickers. One failing
+      does not stop the other, but still yields exit code 1.
     - 'daily': persist klines for the 1d, 1h, and 15m timeframes. One failing
       timeframe does not stop the others, but still yields exit code 1.
     - 'b3-universe': choose which B3 assets are followed (quarterly).
@@ -307,6 +369,8 @@ def main() -> int:
       Without its tables yet, warns and exits 0.
     - 'news': bring headlines and official documents up to date. Without its tables yet,
       warns and exits 0.
+    - 'funds': bring the fund registry and the quotas of the funds people have up to date.
+      Without its tables yet, warns and exits 0.
 
     Returns:
         Process exit code: 0 on success, 1 on failure, 2 on unknown job.

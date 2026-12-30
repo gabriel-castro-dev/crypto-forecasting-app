@@ -15,6 +15,7 @@ Vocabulário único do projeto (back-end, API, front-end e docs). Use estes term
 | **Warm-up** | Janela inicial em que um indicador é `null` porque ainda não há velas suficientes para a janela de cálculo (ex.: SMA 200 só a partir da 200ª vela). É **normal**, não erro: no gráfico vira gap (`WhitespaceData`), na legenda `—` + "warm-up até <data>" ou "faltam N velas". | "dado faltante", "bug" |
 | **Snapshot 24h** / **resumo 24h** | Linha mais recente de `ticker_24hr_history` por ativo (`/tickers/24h`): último preço, variação, abertura/máx/mín, preço médio ponderado, bid/ask, volumes, nº de trades. Atualiza **de hora em hora**. | "ticker" isolado, "cotação ao vivo" |
 | **Snapshot** (selo) | Declaração de frescor na UI: "Velas: 19 ago 00:00 UTC · há 6 h". Candles e indicadores atualizam **1×/dia (~00:05 UTC)**; nada é tempo real. | "live", "ao vivo", "tempo real" (proibidos na UI) |
+| **Cotação atual** | Preço da B3 pedido na hora em `/quotes`, com cerca de 15 min de atraso e nunca gravado (ADR-0015). A tela mostra a hora do negócio. O fechamento gravado continua sendo a base do rendimento. | "ao vivo", "tempo real" |
 | **Stale** / **dados velhos** | Estado do selo quando a última vela passa de 26 h (15m/1h) ou 50 h (1d), ou o snapshot 24h passa de 2 h. Mostra aviso; nunca bloqueia o gráfico. | "offline", "erro" |
 | **Linha de corte** | Linha vertical tracejada após a última vela observada; à direita fica a área reservada à **previsão** (marco ML). | "agora", "presente" |
 | **Previsão** / **forecast** | Saída dos modelos: curva de 1–7 dias por ativo em `/api/v1/forecasts` (tabelas `predictions`/`model_metrics`, run diário ~00:15 UTC). A UI reserva a aba "Previsões" e o slot à direita da linha de corte. | "predição", "projeção" |
@@ -45,10 +46,13 @@ Termos da virada de 2026-12-28 (ADR-0005). Os termos acima descrevem o pipeline 
 | **Posição informada** | "Hoje tenho X deste ativo", sem a história. Substitui o que os lançamentos anteriores somavam. | "saldo inicial" |
 | **Diferença** | Quantidade calculada pelo app que não bate com a informada pela B3. É mostrada, nunca corrigida sozinha. | "erro" |
 | **Impressão digital** | Resumo do conteúdo de uma linha do arquivo, com a contagem de linhas iguais. Evita importar a mesma linha duas vezes. | "hash" na tela |
+| **Fundo** | Fundo de investimento comprado pelo banco ou corretora, fora da bolsa. Identificado pelo CNPJ da classe na CVM. FII e ETF não entram aqui: são ativos. | "ativo" |
+| **Cota do fundo** | Valor de uma unidade do fundo, publicado por dia. Vem da CVM ou, até ela publicar, do extrato. | "preço" |
+| **Come-cotas** | Imposto de renda adiantado que o fundo cobra em maio e novembro, tirando cotas. Não é resgate. | "taxa" |
 | **Provento** | Dividendo, JCP, rendimento de FII ou outra distribuição. **Anunciado** até ser **pago**. | "dividendo" como termo geral |
 | **Data-com** | Último dia em que ter o ativo dá direito ao provento. | "data de corte" |
 | **Faixa provável** | Intervalo onde o preço deve ficar no horizonte, com 80% de chance segundo o modelo. | "alvo", "preço-alvo" |
-| **Faixa histórica** | Intervalo calculado da oscilação passada, exibido quando nenhum modelo passou no gate. | "previsão" |
+| **Faixa histórica** | Intervalo em volta do preço de hoje, com a largura da oscilação passada, exibido quando nenhum modelo passou no gate. | "previsão" |
 | **Força relativa** | Retorno do ativo comparado ao Ibovespa, ou ao Bitcoin em cripto. | "recomendação" |
 | **Sinal** | Fato observável sobre um ativo, com motivo, data e horizonte. Nunca manda comprar ou vender. | "recomendação", "oportunidade" |
 | **Placar** | Comparação pública entre previsões passadas e o que aconteceu. | "acurácia" sem contexto |
@@ -61,6 +65,9 @@ Termos da virada de 2026-12-28 (ADR-0005). Os termos acima descrevem o pipeline 
 | **Conector local** | Programa que roda no computador da pessoa e liga o MetaTrader 5 dela ao app. | "robô", "bot" |
 | **Notícia** | Manchete de um veículo, com link, data e fonte. O app não guarda nem abre o texto da matéria. | "artigo", "matéria" |
 | **Documento oficial** | Aviso que a empresa ou o fundo entregou à B3 ou à CVM: **fato relevante**, comunicado ou outro. | "notícia" |
+| **Assunto** | Do que uma notícia trata: pregão, proventos, empresas, analistas, economia, mundo ou imposto. Sai das palavras do título. | "categoria", "tag" |
+| **Rótulo** | Uma palavra que separa as notícias de economia e mundo: Juros, Petróleo, Guerra. | "assunto" |
+| **Resumo do pregão** | Índice, dólar, maiores altas e baixas, efeito na carteira e manchetes de fechamento do último pregão. | "leitura do dia", que é o texto por IA |
 | **Variação forte** | Sessão em que o ativo se afastou do índice bem mais que o normal dele. Os textos ao lado saíram perto da data; não são a causa. | "motivo", "causa" |
 | **Tom das notícias** | Se as manchetes de um ativo são boas, ruins ou neutras. Ainda não existe: depende de teste (ADR-0013). | "sentimento" na tela |
 | **Humor do mercado** | O mesmo, para o mercado inteiro. Nunca substitui o tom de um ativo. | "sentimento do investidor" |
@@ -68,4 +75,14 @@ Termos da virada de 2026-12-28 (ADR-0005). Os termos acima descrevem o pipeline 
 | **Vendido** | Quantidade vezes preço das vendas do mês, antes das taxas. É o que se compara ao limite de R$ 20 mil em ações. | "lucro", "ganho" |
 | **Prejuízo a compensar** | Perda de vendas passadas que ainda pode abater ganho do mesmo grupo: ações, ETFs e BDRs em um, FIIs em outro. | "crédito" |
 | **Venda não calculada** | Venda sem resultado conhecido, listada com o motivo. Nunca é resultado zero. | "erro" |
+| **Renda fixa** | CDB, LCI, LCA, LIG, Tesouro e outros títulos com taxa contratada, sem código de bolsa. Fica fora do resumo de bolsa. | "ativo" para o título |
+| **Papel** | Um título de renda fixa da pessoa, identificado pelo código na B3 ou, no Tesouro, pelo nome. | "ativo", "produto" |
+| **Aplicação** e **resgate** | Dinheiro que entra em um papel ou sai dele. | "compra", "venda" para CDB |
+| **Origem do valor** | De onde vem o valor de um papel: **informado** pela B3, **estimado** ou **valor aplicado**. Sempre aparece junto do valor. | "preço" |
 | **Mudança** | Aviso sobre regra ou imposto que afeta investimentos, com fonte oficial e aprovado por uma pessoa. | "notícia" |
+| **Patrimônio** | Tudo o que a pessoa tem em uma carteira real: bolsa, renda fixa e fundos. O resumo da carteira continua sendo só a bolsa. | "saldo" |
+| **Aportes do mês** | O que entrou menos o que saiu. Provento não conta: ele vai para a conta da pessoa. Posição informada conta pelo preço do dia. | "depósito" |
+| **Projeção da carteira** | Faixa provável do conjunto do que a pessoa tem hoje, em reais, com a parte da carteira que ela cobre. Um ativo sozinho tem faixa provável, não projeção. | "meta", "promessa", "rentabilidade esperada" |
+| **Aviso** | Fato que afeta a carteira, mostrado no sino. Calculado na hora; só a leitura é gravada. | "alerta", "notificação push" |
+| **Para ver agora** | Até três avisos que pedem resposta ou têm data próxima, mostrados no Início. São os mesmos do sino. | "tarefas", "pendências" |
+| **Assunto** | O que faz dois avisos serem o mesmo. Mudou o assunto, o aviso volta a ser não lido. | — |

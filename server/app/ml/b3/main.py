@@ -21,7 +21,12 @@ from postgrest.exceptions import APIError
 from app.market_data.calendar import HISTORY_START, closed_sessions
 from app.market_data.models import Benchmark, Market
 from app.ml.b3.history import History
-from app.ml.b3.publication import approved_models, forecast_rows, outcome_rows
+from app.ml.b3.publication import (
+    approved_models,
+    forecast_rows,
+    historical_rows,
+    outcome_rows,
+)
 from app.repositories.asset_forecasts_repository import AssetForecastsRepository
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
@@ -47,7 +52,10 @@ def load_history(assets: list[dict], start: date, last_session: date) -> History
         )
         for asset in assets
     ]
-    bars = pd.concat([table for table in tables if len(table)], ignore_index=True)
+    tables = [table for table in tables if "trade_date" in table]
+    if not tables:  # ativos novos, ainda sem preço
+        tables = [pd.DataFrame(columns=["symbol", "trade_date"])]
+    bars = pd.concat(tables, ignore_index=True)
     bars["trade_date"] = pd.to_datetime(bars["trade_date"])
     points = pd.DataFrame(BenchmarksRepository().history(Benchmark.IBOV, start))
     ibov = points.set_index(pd.to_datetime(points["date"]))["value"]
@@ -56,9 +64,11 @@ def load_history(assets: list[dict], start: date, last_session: date) -> History
 
 
 def publish_forecasts(now: datetime) -> None:
+    """Publish the universe and, after it, the historical range of the other priced assets."""
     last_session = closed_sessions(now)[-1]
     forecasts = AssetForecastsRepository()
-    assets = AssetsRepository().list_forecast_universe(Market.B3)
+    assets_repo = AssetsRepository()
+    assets = assets_repo.list_forecast_universe(Market.B3)
     cycle = yaml.safe_load(CYCLE_FILE.read_text(encoding="utf-8"))
     approved = approved_models(cycle)
     start = HISTORY_START if approved else last_session - _BASELINE_HISTORY
@@ -66,18 +76,30 @@ def publish_forecasts(now: datetime) -> None:
 
     git_sha = os.environ.get("GITHUB_SHA", "local")
     version = f"b3-{last_session:%Y%m%d}-{git_sha[:7]}"
-    ids = {asset["symbol"]: asset["id"] for asset in assets}
-    forecasts.publish(
-        {
-            "model_version": version,
-            "market": Market.B3,
-            "origin_date": last_session.isoformat(),
-            "git_sha": git_sha,
-            "metrics": cycle,
-        },
-        [{"asset_id": ids[row.pop("symbol")], "model_version": version, **row} for row in rows],
-    )
+    run = {
+        "model_version": version,
+        "market": Market.B3,
+        "origin_date": last_session.isoformat(),
+        "git_sha": git_sha,
+        "metrics": cycle,
+    }
+
+    def publish(assets: list[dict], rows: list[dict]) -> None:
+        ids = {asset["symbol"]: asset["id"] for asset in assets}
+        forecasts.publish(
+            run,
+            [{"asset_id": ids[row.pop("symbol")], "model_version": version, **row} for row in rows],
+        )
+
+    publish(assets, rows)
     logger.info("%s previsões publicadas para %s (%s).", len(rows), last_session, version)
+
+    others = assets_repo.list_priced_outside_universe(Market.B3)
+    if others:
+        started = last_session - _BASELINE_HISTORY
+        rows = historical_rows(load_history(others, started, last_session))
+        publish(others, rows)
+        logger.info("%s faixas históricas de ativos fora do universo.", len(rows))
 
 
 def evaluate_forecasts(now: datetime) -> None:

@@ -8,6 +8,14 @@ from datetime import date
 from app.market_data.models import Market
 from app.repositories.base import BaseRepository
 
+# Método da faixa histórica, em ``range_model``. As publicadas como "historical", até 30/12/2026,
+# eram centradas na alta ou na queda passada do ativo.
+CENTERED = "historical-centered"
+# Final do nome na faixa de ativo fora do universo, em todos os métodos: ela serve à carteira de
+# quem o tem, e não ao placar.
+OUTSIDE_UNIVERSE = "outside-universe"
+CENTERED_OUTSIDE_UNIVERSE = f"{CENTERED}-{OUTSIDE_UNIVERSE}"
+
 
 class AssetForecastsRepository(BaseRepository):
     _VERSIONS = "asset_model_versions"
@@ -20,7 +28,11 @@ class AssetForecastsRepository(BaseRepository):
         self._insert_new(self._FORECASTS, forecasts, "asset_id,origin_date,horizon_sessions")
 
     def due_without_outcome(self, since: date, until: date) -> list[dict]:
-        """Forecasts whose horizon ended in the period and were not compared yet."""
+        """Forecasts whose horizon ended in the period and were not compared yet.
+
+        Those of assets outside the universe are never compared: the scorecard counts every
+        comparison, and must keep measuring the same set of assets.
+        """
         return self._fetch_all(
             lambda: (
                 self.supabase.table(self._FORECASTS)
@@ -29,6 +41,7 @@ class AssetForecastsRepository(BaseRepository):
                     f"{self._OUTCOMES}(forecast_id)"
                 )
                 .is_(self._OUTCOMES, "null")
+                .not_.like("range_model", f"%{OUTSIDE_UNIVERSE}")
                 .gte("target_date", since.isoformat())
                 .lte("target_date", until.isoformat())
                 .order("id")
@@ -63,6 +76,37 @@ class AssetForecastsRepository(BaseRepository):
     def ended_on(self, asset_ids: list[int], day: str) -> list[dict]:
         """Forecasts of these assets for the session ``day``, with ``outcome`` (or ``None``)."""
         return self._of_assets(f"*,outcome:{self._OUTCOMES}(*)", asset_ids, "target_date", day)
+
+    def missed_ranges(self, asset_ids: list[int], start: date, until: date) -> list[dict]:
+        """Forecasts that ended in the period with the price out of the range, oldest first,
+        with ``outcome``."""
+        return self._fetch_all(
+            lambda: (
+                self.supabase.table(self._FORECASTS)
+                .select(f"*,outcome:{self._OUTCOMES}!inner(*)")
+                .in_("asset_id", asset_ids)
+                .gte("target_date", start.isoformat())
+                .lte("target_date", until.isoformat())
+                .eq("outcome.in_range", False)
+                .order("target_date")
+                .order("horizon_sessions")
+                .order("asset_id")
+            )
+        )
+
+    def since(self, asset_ids: list[int], start: date, horizon: int) -> list[dict]:
+        """Forecasts of one horizon made from ``start`` on, by asset, oldest first."""
+        return self._fetch_all(
+            lambda: (
+                self.supabase.table(self._FORECASTS)
+                .select("*")
+                .in_("asset_id", asset_ids)
+                .eq("horizon_sessions", horizon)
+                .gte("origin_date", start.isoformat())
+                .order("asset_id")
+                .order("origin_date")
+            )
+        )
 
     def scorecard(self, market: Market) -> list[dict]:
         """Hits per horizon, shortest first."""

@@ -11,41 +11,41 @@ const props = withDefaults(defineProps<{
 }>(), { description: undefined, icon: undefined })
 
 const LOOK = {
-  next: { box: 'border-notice-line bg-notice', mark: 'text-notice-text', icon: 'i-lucide-clipboard-list', role: undefined },
-  error: { box: 'border-fall-line bg-fall-soft', mark: 'text-fall', icon: 'i-lucide-triangle-alert', role: 'alert' },
-  done: { box: 'border-line bg-selected', mark: 'text-default', icon: 'i-lucide-circle-check', role: 'status' },
+  next: { box: 'bg-unread', mark: 'text-default', icon: 'i-ph-clipboard-text-bold', role: undefined },
+  error: { box: 'bg-error-soft', mark: 'text-fall', icon: 'i-ph-warning-bold', role: 'alert' },
+  done: { box: 'bg-surface-2', mark: 'text-default', icon: 'i-ph-check-circle-bold', role: 'status' },
 } as const
 const look = computed(() => LOOK[props.kind])
 </script>
 
 <template>
   <section
-    class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 rounded-panel border p-4"
+    class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 rounded-panel p-4"
     :class="look.box"
     :role="look.role"
   >
     <UIcon
       :name="props.icon ?? look.icon"
-      class="mt-0.5 size-5"
+      class="size-[22px]"
       :class="look.mark"
       aria-hidden="true"
     />
     <div>
       <component
         :is="props.kind === 'next' ? 'h2' : 'p'"
-        class="font-semibold tracking-normal"
+        class="ic-h3"
       >
         {{ props.title }}
       </component>
       <div
         v-if="props.description || $slots.default"
-        class="mt-1 text-[0.9375rem] text-toned"
+        class="mt-0.5 text-toned"
       >
         <slot>{{ props.description }}</slot>
       </div>
       <div
         v-if="$slots.actions"
-        class="mt-3 flex flex-wrap items-center gap-1 md:gap-2"
+        class="mt-2.5 flex flex-wrap items-center gap-2"
       >
         <slot name="actions" />
       </div>

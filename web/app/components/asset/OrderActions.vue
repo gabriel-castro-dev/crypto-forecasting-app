@@ -13,11 +13,10 @@ const target = (modo: 'simular' | 'preparar') => ({ path: NEW_ORDER, query: { ma
 <template>
   <div
     v-if="available"
-    class="flex gap-2.5 max-md:w-full max-md:*:flex-1"
+    class="flex gap-2 max-md:w-full max-md:*:flex-1"
   >
     <UButton
       :to="target('simular')"
-      icon="i-lucide-flask-conical"
       label="Simular"
     />
     <!-- Cripto só tem simulação. -->

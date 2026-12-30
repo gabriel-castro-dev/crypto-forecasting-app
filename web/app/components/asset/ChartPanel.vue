@@ -6,7 +6,7 @@ import { formatDay, formatMoney, type Currency } from '~/utils/br-format'
 import { chartColorVar } from '~/utils/chart-colors'
 import { formatNumber } from '~/utils/format'
 import { alignIndicator, candleStep, chartTitle, PERIODS, priceNumber, toCandles, type Period } from '~/utils/price-chart'
-import { rangeTitle, termAxisLabel, termLabel } from '~/utils/price-range'
+import { rangeEnd, rangeTitle, termLabel } from '~/utils/price-range'
 
 /** Gráfico de preço com período, tabela com os mesmos dados e a chave do modo avançado. */
 const props = defineProps<{
@@ -40,7 +40,7 @@ const chartLines = computed(() => {
   return lines.value.map(line => ({ ...line, values: alignIndicator(candles.value, history, line.key) }))
 })
 const chartRange = computed(() => (props.range
-  ? { lower: props.range.lower, upper: props.range.upper, title: rangeTitle(props.range), text: termAxisLabel(props.range.sessions, props.market) }
+  ? { lower: props.range.lower, upper: props.range.upper, title: rangeTitle(props.range), text: rangeEnd(props.range) }
   : null))
 
 const money = (value: number) => formatMoney(value, { currency: props.currency })
@@ -53,12 +53,10 @@ const label = computed(() => {
 })
 
 const legend = computed(() => {
-  const series = advanced.value
-    ? chartLines.value.map((line) => {
-        const value = line.values.findLast(item => item !== null)
-        return { label: `${line.label}: ${line.key === 'rsi_14' ? (value == null ? 'Sem dado' : formatNumber(value, 0)) : priceNumber(value)}`, color: chartColorVar(line.color), band: false }
-      })
-    : [{ label: 'Preço', color: chartColorVar('line'), band: false }]
+  const series = chartLines.value.map((line) => {
+    const value = line.values.findLast(item => item !== null)
+    return { label: `${line.label}: ${line.key === 'rsi_14' ? (value == null ? 'Sem dado' : formatNumber(value, 0)) : priceNumber(value)}`, color: chartColorVar(line.color), band: false }
+  })
   return props.range ? [...series, { label: rangeTitle(props.range), color: chartColorVar('band'), band: true }] : series
 })
 const hollow = computed(() => preferences.value?.chart?.hollow_up_candles ?? true)
@@ -71,13 +69,14 @@ const asTable = ref(false)
 </script>
 
 <template>
-  <section class="ic-panel p-4 md:p-5">
-    <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+  <section>
+    <div class="mb-3.5 flex flex-wrap items-center justify-between gap-3">
       <h2 class="ic-h2">
         {{ chartTitle(drawnPeriod, props.currency) }}
       </h2>
       <SegmentedControl
         v-model="period"
+        class="max-md:flex max-md:w-full max-md:*:flex-1"
         :options="PERIODS"
         label="Período do gráfico"
       />
@@ -90,7 +89,7 @@ const asTable = ref(false)
       unavailable-title="Os preços ainda não estão disponíveis"
     >
       <template #skeleton>
-        <USkeleton class="h-[260px] w-full md:h-[300px]" />
+        <USkeleton class="h-[270px] w-full md:h-[340px]" />
       </template>
       <template #missing>
         <p class="py-10 text-center text-toned">
@@ -100,13 +99,13 @@ const asTable = ref(false)
       <template #default>
         <div
           v-if="asTable"
-          class="max-h-[360px] overflow-auto rounded-control border border-line"
+          class="max-h-[360px] overflow-auto rounded-control"
           role="region"
           aria-label="Tabela de preços"
           tabindex="0"
         >
           <table class="ic-table">
-            <thead class="sticky top-0">
+            <thead class="sticky top-0 bg-default">
               <tr>
                 <th data-left>
                   Data
@@ -165,7 +164,7 @@ const asTable = ref(false)
         </div>
         <template v-else>
           <AssetPriceChart
-            :class="advanced ? 'h-[340px] md:h-[420px]' : 'h-[260px] md:h-[300px]'"
+            :class="advanced ? 'h-[340px] md:h-[420px]' : 'h-[270px] md:h-[340px]'"
             :label="label"
             :candles="candles"
             :step="step"
@@ -175,7 +174,10 @@ const asTable = ref(false)
             :hollow-up="hollow"
             :lines="chartLines"
           />
-          <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-toned">
+          <ul
+            v-if="advanced"
+            class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-toned"
+          >
             <li
               v-for="item in legend"
               :key="item.label"
@@ -183,7 +185,7 @@ const asTable = ref(false)
             >
               <span
                 class="size-3 rounded-[4px]"
-                :class="item.band ? 'inset-ring-2 inset-ring-(--ic-band-edge)' : ''"
+                :class="item.band ? 'inset-ring-2 inset-ring-(--ic-range-edge)' : ''"
                 :style="{ background: item.color }"
                 aria-hidden="true"
               />
@@ -200,7 +202,7 @@ const asTable = ref(false)
       </template>
     </DataState>
 
-    <div class="mt-2 flex flex-wrap items-center justify-between gap-x-4 max-md:flex-col max-md:items-start">
+    <div class="mt-2 flex flex-wrap items-center justify-between gap-x-4">
       <UButton
         v-if="bars.data.value"
         class="-ml-2.5"
@@ -208,7 +210,7 @@ const asTable = ref(false)
         :label="asTable ? 'Ver o gráfico' : 'Ver como tabela'"
         @click="asTable = !asTable"
       />
-      <label class="ml-auto flex min-h-11 cursor-pointer items-center gap-2.5 text-[0.9375rem] font-medium max-md:ml-0">
+      <label class="ml-auto flex min-h-11 cursor-pointer items-center gap-2.5 font-semibold">
         Modo avançado
         <USwitch
           v-model="advanced"

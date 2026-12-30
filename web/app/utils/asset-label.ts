@@ -1,9 +1,10 @@
 import type { AssetClass, Market } from '~/types/api'
+import { assetName } from './asset-name'
 import { baseAsset, symbolName } from './constants'
 
 /** Como o ativo aparece na tela. A API devolve o par inteiro em cripto (`ETHUSDT`), sem nome. */
 export function assetLabel(asset: { market: Market, symbol: string, name?: string | null }): { code: string, name: string } {
-  if (asset.market === 'b3') return { code: asset.symbol, name: asset.name ?? '' }
+  if (asset.market === 'b3') return { code: asset.symbol, name: assetName(asset.symbol, asset.name) ?? '' }
   const known = symbolName(asset.symbol)?.split(' / ')[0]
   const given = asset.name && asset.name !== asset.symbol ? asset.name : undefined
   return { code: baseAsset(asset.symbol), name: known ?? given ?? '' }

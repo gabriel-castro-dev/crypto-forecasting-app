@@ -32,12 +32,7 @@ const buttonLabel = computed(() => {
 
 <template>
   <div class="grid gap-[18px]">
-    <UIcon
-      name="i-lucide-mail"
-      class="size-5"
-      aria-hidden="true"
-    />
-    <h1 class="ic-h1">
+    <h1 class="text-[1.875rem] leading-[1.2] font-extrabold md:text-4xl">
       Confirme seu e-mail
     </h1>
     <p class="text-toned">
@@ -53,6 +48,7 @@ const buttonLabel = computed(() => {
       color="neutral"
       variant="outline"
       block
+      size="xl"
       :disabled="remaining > 0"
       :loading="sending"
       :label="buttonLabel"

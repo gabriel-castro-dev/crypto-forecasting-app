@@ -3,7 +3,6 @@ import type { Page } from '@playwright/test'
 import { expect, reply, signedIn, test } from './fixtures'
 import { NOW, withMarketData } from './market-data'
 import { move, newsPage, withNews } from './news-data'
-import { day, PORTFOLIO, withPortfolio } from './portfolio-data'
 
 const why = (page: Page) => page.getByRole('region', { name: 'Por que mexeu?' })
 const news = (page: Page) => page.getByRole('region', { name: /otícias e documentos$/ })
@@ -25,10 +24,9 @@ test.describe('página do ativo', () => {
     await expect(link).toHaveAttribute('target', '_blank')
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
 
-    await expect(news(page).getByRole('heading')).toHaveText('Outras notícias e documentos')
+    await expect(news(page).getByRole('heading', { level: 2 })).toHaveText('Outras notícias e documentos')
     await expect(news(page).getByRole('listitem')).toHaveCount(3)
-    await expect(news(page)).toContainText('CVM · 22/12')
-    await expect(news(page)).not.toContainText('22/12,')
+    await expect(news(page)).toContainText('Documento oficial, CVM')
     // Manchete é texto puro, e endereço sem https não vira link.
     await expect(news(page)).toContainText('<b>conselho</b>')
     await expect(news(page).getByRole('link')).toHaveCount(2)
@@ -72,7 +70,7 @@ test.describe('página do ativo', () => {
     api.answers['GET /assets/b3/ITUB4/moves'] = [{ ...move, is_latest_session: false }]
     api.answers['GET /assets/b3/ITUB4/news'] = newsPage
     await page.reload()
-    await expect(news(page).getByRole('heading')).toHaveText('Notícias e documentos')
+    await expect(news(page).getByRole('heading', { level: 2 })).toHaveText('Notícias e documentos')
     await expect(why(page)).toBeHidden()
 
     for (const route of ['moves', 'news']) api.answers[`GET /assets/b3/ITUB4/${route}`] = reply(503, { detail: 'Notícias ainda não disponíveis.' })
@@ -97,25 +95,4 @@ test.describe('página do ativo', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
     }
   })
-})
-
-test('Início: abre o que saiu no dia e o fato relevante', async ({ page, api }) => {
-  withPortfolio(api)
-  withNews(api, 'b3/WEGE3')
-  withNews(api, 'b3/HGLG11')
-  for (const symbol of ['WEGE3', 'HGLG11']) {
-    api.answers[`GET /assets/b3/${symbol}`] = { market: 'b3', symbol, name: symbol, asset_class: 'stock', currency: 'BRL', forecast_enabled: true, change_pct: 1.94, last_bar: { trade_date: day(-1), open: 47, high: 48, low: 46, close: 47.15, adj_close: 47.15, volume: 1, source: 'teste' } }
-  }
-  const fact = (symbol: string) => ({ symbol, published_at: `${day(-1)}T22:05:00Z`, time_known: true, news_id: 7 })
-  api.answers[`GET ${PORTFOLIO}/news-highlights`] = { moves: [{ symbol: 'WEGE3', session_date: day(-1), items_count: 3 }], material_facts: [fact('HGLG11')] }
-  await signedIn(page)
-  await page.goto('/')
-  await page.getByRole('link', { name: /HGLG11 publicou um fato relevante Documento oficial de .*, 19:05/ }).click()
-  await expect(page).toHaveURL(/\/ativo\/b3\/HGLG11#noticias$/)
-  await expect(news(page).getByRole('heading')).toBeInViewport()
-
-  await page.goto('/')
-  await page.getByRole('link', { name: /WEGE3 subiu 1,94%.*Veja o que saiu nesse dia\./ }).click()
-  await expect(page).toHaveURL(/\/ativo\/b3\/WEGE3#por-que-mexeu$/)
-  await expect(why(page).getByRole('heading')).toBeInViewport()
 })

@@ -34,6 +34,8 @@ test('entrar, navegar pelo menu e trocar o tema', async ({ page, api }) => {
   await menu(page).getByRole('link', { name: 'Descobrir' }).click()
   await expect(page.getByRole('heading', { name: 'Descobrir', level: 1 })).toBeFocused()
 
+  // No celular, a entrada do Perfil é um botão no topo do Início.
+  if (isMobile(page)) await menu(page).getByRole('link', { name: 'Início' }).click()
   await page.getByRole('link', { name: /Perfil/ }).click()
   await page.getByRole('radio', { name: 'Escuro' }).click()
   await expect(page.locator('html')).toHaveClass(/dark/)
@@ -81,8 +83,7 @@ test('endereços antigos levam às telas novas', async ({ page }) => {
   await expect(page).toHaveURL(/\/perfil$/)
 })
 
-test('gráfico troca de cor com o tema sem ser recriado', async ({ page, api }, info) => {
-  test.skip(info.project.name !== 'desktop', 'o botão de tema fica na barra lateral')
+test('gráfico troca de cor com o tema sem ser recriado', async ({ page, api }) => {
   withMarketData(api)
   await signedIn(page)
   await page.emulateMedia({ colorScheme: 'light' })
@@ -92,7 +93,8 @@ test('gráfico troca de cor com o tema sem ser recriado', async ({ page, api }, 
   await canvas.evaluate(el => el.setAttribute('data-antes', ''))
   const light = await canvas.screenshot()
 
-  await page.getByRole('button', { name: 'Tema escuro' }).click()
+  // O tema da conta é o do sistema, que muda com a tela aberta.
+  await page.emulateMedia({ colorScheme: 'dark' })
   await expect(page.locator('html')).toHaveClass(/dark/)
   await expect(canvas).toHaveAttribute('data-antes', '')
   await expect.poll(async () => (await canvas.screenshot()).equals(light)).toBe(false)
@@ -113,6 +115,32 @@ test('busca pelo teclado abre o ativo', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/ativo\/b3\/PETR4$/)
   await expect(page.getByText('queda de 2,14%')).toBeAttached()
+})
+
+test('endereço errado oferece a busca, e cripto aparece como moeda', async ({ page }) => {
+  await signedIn(page)
+  await page.goto('/nao-existe')
+  await expect(page.getByRole('heading', { name: 'Não encontramos esta página', level: 1 })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Buscar ativo' }).fill('btc')
+  const option = page.getByRole('option', { name: /BTC/ })
+  await expect(option).toContainText('Bitcoin')
+  await expect(option).toContainText('Cripto')
+  await expect(option).not.toContainText('BTCUSDT')
+  await option.click()
+  await expect(page).toHaveURL(/\/ativo\/crypto\/BTCUSDT$/)
+})
+
+test('ícone da aba e prévia do link estão no HTML e os arquivos existem', async ({ request }) => {
+  // Quem mostra a prévia lê só o HTML, sem rodar o site.
+  const html = await (await request.get('/')).text()
+  expect(html).toContain('property="og:title" content="Investclaro"')
+  const image = /property="og:image" content="https:\/\/[^/"]+(\/[^"]+)"/.exec(html)?.[1]
+  const icon = /rel="icon" href="([^"]+)" type="image\/svg/.exec(html)?.[1]
+  expect([image, icon]).toEqual(['/brand/compartilhar.png', '/favicon.svg'])
+  for (const [file, type] of [[image!, 'image/png'], [icon!, 'image/svg+xml']] as const) {
+    const answer = await request.get(file)
+    expect(answer.headers()['content-type']).toContain(type)
+  }
 })
 
 test('API acordando avisa e abre sozinha; 503 fica só no bloco', async ({ page, api }) => {

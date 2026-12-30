@@ -6,9 +6,10 @@ from datetime import date, datetime, time, timedelta, timezone
 from app.market_data.calendar import closed_sessions, session_closes
 from app.market_data.models import Benchmark, Market
 from app.news.collect import RETENTION
-from app.news.models import AssetKey, FilingType
+from app.news.models import AssetKey, FilingType, NewsKind
 from app.news.moves import Close, Move, strong_moves
-from app.news.sources import all_sources
+from app.news.sources import all_sources, source_name, topic_rules
+from app.news.topics import NewsTopic
 from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
 from app.repositories.news_repository import Cursor, NewsRepository
@@ -42,9 +43,23 @@ class NewsService:
         rows = self._news.list_for_asset(key, limit + 1, before)
         return self._page(key.market, rows, limit, with_filings=True)
 
-    def headlines(self, market: Market, limit: int, before: Cursor | None) -> out.NewsPageOut:
-        rows = self._news.list_headlines(market, limit + 1, before)
+    def headlines(
+        self,
+        market: Market,
+        limit: int,
+        before: Cursor | None,
+        topics: Collection[NewsTopic] = (),
+    ) -> out.NewsPageOut:
+        rows = self._news.list_headlines(market, limit + 1, before, topics)
         return self._page(market, rows, limit, with_filings=False)
+
+    def for_assets(
+        self, assets: Collection[dict], limit: int, before: Cursor | None
+    ) -> out.NewsPageOut:
+        """Headlines and documents about held B3 assets."""
+        symbols = {asset["symbol"] for asset in assets if asset["market"] == Market.B3}
+        rows = self._news.list_for_symbols(Market.B3, symbols, limit + 1, before)
+        return self._page(Market.B3, rows, limit, with_filings=True)
 
     def moves(self, asset: dict, limit: int) -> list[out.MoveOut]:
         """Strong moves while there are news to show for them, newest first."""
@@ -64,7 +79,7 @@ class NewsService:
                 benchmark=_BENCHMARK_NAMES[market] if benchmark is not None else None,
                 benchmark_return_pct=move.benchmark_return_pct,
                 is_latest_session=move.day == latest,
-                items=[_item(row) for row in self._items_of(move, market, symbol)],
+                items=[news_item(row) for row in self._items_of(move, market, symbol)],
             )
             for move in found[:limit]
         ]
@@ -125,10 +140,15 @@ class NewsService:
             if source.id in states and states[source.id].last_success_at
         ]
         shown = rows[:limit]
+        # O Valor e o Valor Investe publicam a mesma matéria com links diferentes.
+        unique: dict[str | int, dict] = {}
+        for row in shown:
+            is_headline = row["kind"] == NewsKind.NEWS
+            unique.setdefault(row["title"].casefold() if is_headline else row["id"], row)
         return out.NewsPageOut(
-            items=[_item(row) for row in shown],
+            items=[news_item(row) for row in unique.values()],
             updated_at=max(answered, default=None),
-            sources=[source.name for source in sources],
+            sources=list(dict.fromkeys(source.name for source in sources)),
             next_before=write_cursor(shown[-1]) if len(rows) > limit else None,
         )
 
@@ -168,7 +188,6 @@ class NewsService:
 
 _BENCHMARK_NAMES = {Market.B3: "IBOV", Market.CRYPTO: "BTC"}
 _ORDER = {FilingType.MATERIAL_FACT: 0, FilingType.NOTICE: 1, FilingType.OTHER: 2, None: 3}
-_SOURCE_NAMES = {source.id: source.name for source in all_sources()}
 
 
 def _closing(market: Market, day: date) -> datetime:
@@ -192,9 +211,17 @@ def _inside(row: dict, start: datetime, end: datetime) -> bool:
     return start < first and (first if row["time_known"] else first + _ONE_DAY) <= end
 
 
-def _item(row: dict) -> out.NewsItemOut:
-    name = _SOURCE_NAMES.get(row["source"], row["source"])
-    return out.NewsItemOut.model_validate(row | {"source_name": name})
+def news_item(row: dict) -> out.NewsItemOut:
+    """The answer for one stored row, with ``symbols`` when it was read with them."""
+    label = topic_rules().labels.get(row.get("label"))
+    return out.NewsItemOut.model_validate(
+        row
+        | {
+            "source_name": source_name(row["source"]),
+            "label": label and out.NewsLabelOut(id=label.id, name=label.name),
+            "symbols": sorted(row.get("symbols", ())),
+        }
+    )
 
 
 def write_cursor(row: dict) -> str:

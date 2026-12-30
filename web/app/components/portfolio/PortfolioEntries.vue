@@ -26,10 +26,10 @@ function detail(row: Transaction): TextPart[] {
         v-for="row in shown"
         :key="row.id"
         class="flex flex-wrap items-center justify-between gap-x-3 border-t border-line px-4 py-2.5 first:border-t-0"
-        :class="row.id === props.editing ? 'bg-selected' : ''"
+        :class="row.id === props.editing ? 'bg-surface-2' : ''"
       >
         <span>
-          <span class="block font-[550]">{{ transactionLabel(row.kind) }} em {{ formatDay(row.trade_date) }}</span>
+          <span class="block font-semibold">{{ transactionLabel(row.kind) }} em {{ formatDay(row.trade_date) }}</span>
           <PersonalText
             class="text-sm text-toned"
             :parts="detail(row)"

@@ -12,7 +12,7 @@ _ATTEMPTS = 4
 _MAX_BYTES = 50 * 1024 * 1024
 
 
-def build_http_client(keep_alive: bool = True) -> httpx.Client:
+def build_http_client(keep_alive: bool = True, timeout: float = 30) -> httpx.Client:
     """Client with a browser-like agent: Yahoo rejects the default library one.
 
     ``keep_alive=False`` opens a connection per request, for sources whose load balancer
@@ -20,13 +20,15 @@ def build_http_client(keep_alive: bool = True) -> httpx.Client:
     """
     return httpx.Client(
         headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"},
-        timeout=30,
+        timeout=timeout,
         follow_redirects=True,
         limits=httpx.Limits(max_keepalive_connections=None if keep_alive else 0),
     )
 
 
-def get_json(client: httpx.Client, url: str, params: dict | None = None) -> object:
+def get_json(
+    client: httpx.Client, url: str, params: dict | None = None, attempts: int = _ATTEMPTS
+) -> object:
     """GET a JSON document, retrying only failures that may be temporary.
 
     Raises:
@@ -34,13 +36,17 @@ def get_json(client: httpx.Client, url: str, params: dict | None = None) -> obje
             the body is not JSON.
     """
     try:
-        return json.loads(get_bytes(client, url, params))
+        return json.loads(get_bytes(client, url, params, attempts=attempts))
     except ValueError:
         raise MarketDataError(f"Resposta sem JSON em {httpx.URL(url).host}") from None
 
 
 def get_bytes(
-    client: httpx.Client, url: str, params: dict | None = None, max_bytes: int = _MAX_BYTES
+    client: httpx.Client,
+    url: str,
+    params: dict | None = None,
+    max_bytes: int = _MAX_BYTES,
+    attempts: int = _ATTEMPTS,
 ) -> bytes:
     """GET a file, with the same retries as ``get_json``.
 
@@ -49,7 +55,7 @@ def get_bytes(
     """
     host = httpx.URL(url).host
     problem = ""
-    for attempt in range(_ATTEMPTS):
+    for attempt in range(attempts):
         if attempt:
             time.sleep(2**attempt)
         try:
@@ -67,4 +73,4 @@ def get_bytes(
                 return bytes(body)
         except httpx.TransportError as error:
             problem = type(error).__name__
-    raise MarketDataError(f"{problem} em {host} após {_ATTEMPTS} tentativas")
+    raise MarketDataError(f"{problem} em {host} após {attempts} tentativa(s)")

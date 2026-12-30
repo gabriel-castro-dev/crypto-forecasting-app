@@ -5,11 +5,30 @@ from datetime import date, datetime, time, timedelta, timezone
 from functools import lru_cache
 
 import exchange_calendars
+import numpy as np
 import pandas as pd
 
 from app.market_data.models import Market
 
 HISTORY_START = date(2016, 1, 1)
+# Como a biblioteca chama cada feriado, e como a pessoa o conhece.
+_HOLIDAYS = {
+    "Dia da Confraternizacao Universal": "Feriado de Ano-Novo",
+    "Ano Novo": "Último dia do ano",
+    "Carnaval Segunda": "Carnaval",
+    "Carnaval Terca": "Carnaval",
+    "Good Friday": "Sexta-feira Santa",
+    "Tiradentes": "Feriado de Tiradentes",
+    "Dia Trabalho": "Dia do Trabalho",
+    "Corpus Christi": "Corpus Christi",
+    "Independencia": "Dia da Independência",
+    "Nossa Senhora de Aparecida": "Dia de Nossa Senhora Aparecida",
+    "Dia dos Finados": "Dia de Finados",
+    "Proclamacao da Republica": "Proclamação da República",
+    "Dia Nacional de Zumbi e da Consciencia Negra": "Dia da Consciência Negra",
+    "Vespera Natal": "Véspera de Natal",
+    "Natal": "Natal",
+}
 # O leilão de fechamento e a fonte demoram a publicar o preço final.
 _SETTLEMENT = timedelta(minutes=30)
 
@@ -50,6 +69,15 @@ def session_after(day: date, count: int) -> date:
     return sessions[sessions.get_loc(pd.Timestamp(day)) + count].date()
 
 
+def sessions_between(start: date, end: date) -> int:
+    """Sessions after ``start`` and up to ``end``; weekdays stand in beyond the calendar."""
+    index = _closes().index
+    first, last = (index.searchsorted(pd.Timestamp(day), side="right") for day in (start, end))
+    beyond = max(start, index[-1].date()) + timedelta(days=1)
+    weekdays = np.busday_count(beyond, end + timedelta(days=1)) if end >= beyond else 0
+    return max(int(last - first) + int(weekdays), 0)
+
+
 def opening(market: Market, day: date) -> datetime:
     """Instant (UTC) at which the session ``day`` opens."""
     if market is Market.CRYPTO:
@@ -65,10 +93,33 @@ def first_session_after(market: Market, moment: datetime) -> date:
     return opens.index[opens.searchsorted(pd.Timestamp(moment), side="right")].date()
 
 
+def session_hours(day: date) -> tuple[datetime, datetime]:
+    """Opening and closing instants (UTC) of the B3 session ``day``."""
+    closing = _closes()[pd.Timestamp(day)].to_pydatetime()
+    return opening(Market.B3, day), closing
+
+
 def session_open_or_next(now: datetime) -> date:
     """B3 session in progress, or the next one: the first that has not closed yet."""
     closes = _closes()
     return closes.index[closes.searchsorted(pd.Timestamp(now), side="right")].date()
+
+
+def closing_reason(day: date) -> str | None:
+    """Why B3 does not open on ``day``, in Portuguese; ``None`` in a session."""
+    calendar = _calendar()
+    moment = pd.Timestamp(day)
+    if calendar.is_session(moment):
+        return None
+    if day.weekday() >= 5:
+        return "Fim de semana"
+    names = calendar.regular_holidays.holidays(moment, moment, return_name=True)
+    return _HOLIDAYS.get(names.iloc[0], "Feriado") if len(names) else "Sem pregão"
+
+
+def is_session_open(now: datetime) -> bool:
+    opens_at, closes_at = session_hours(session_open_or_next(now))
+    return opens_at <= now < closes_at
 
 
 def last_session(market: Market, until: date, opened_by: datetime | None = None) -> date | None:

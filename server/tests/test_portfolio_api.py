@@ -16,7 +16,9 @@ _ID = "11111111-1111-1111-1111-111111111111"
 _ROUTES = (
     ("GET", ""),
     ("POST", ""),
+    ("PATCH", f"/{_ID}"),
     ("GET", f"/{_ID}/summary"),
+    ("GET", f"/{_ID}/wealth"),
     ("GET", f"/{_ID}/performance"),
     ("GET", f"/{_ID}/income"),
     ("GET", f"/{_ID}/risk"),
@@ -33,6 +35,10 @@ _ROUTES = (
     ("POST", f"/{_ID}/resolutions"),
     ("GET", f"/{_ID}/differences"),
     ("POST", f"/{_ID}/differences/WEGE3/adjust"),
+    ("GET", f"/{_ID}/funds"),
+    ("POST", f"/{_ID}/funds/movements"),
+    ("DELETE", f"/{_ID}/funds/movements/{_ID}"),
+    ("POST", f"/{_ID}/funds/identify"),
 )
 _PREVIEW = f"/api/v1/portfolios/{_ID}/imports/preview"
 
@@ -91,6 +97,7 @@ class PortfolioApiTests(ApiTestBase):
             {"files": {"outro": file}},
             {"files": [("files", file)] * 11},
             {"files": {"files": file}, "data": {"resolutions": "x"}},
+            {"files": {"files": file}, "data": {"fund_choices": '[{"cnpj": "1"}]'}},
             {"files": {"files": file}, "data": {"resolutions": '[{"source_symbol": "ELET3"}]'}},
         ):
             self.assertEqual(client.post(_PREVIEW, **arguments).status_code, 400, arguments)
@@ -103,7 +110,8 @@ class PortfolioApiTests(ApiTestBase):
     def test_missing_tables_answer_503(self):
         for code in ("PGRST205", "PGRST202"):
             client = self._failing_client(code)
-            for path in ("", f"/{_ID}/summary", f"/{_ID}/sales-tax"):
+            for screen in ("", "/summary", "/wealth", "/sales-tax", "/funds"):
+                path = screen and f"/{_ID}{screen}"
                 response = client.get(f"/api/v1/portfolios{path}")
                 self.assertEqual(response.status_code, 503)
 
@@ -134,6 +142,13 @@ class PortfolioApiTests(ApiTestBase):
             (response.status_code, response.json()["detail"]), (409, "Só na carteira real.")
         )
 
+    def test_wealth_is_validated_and_belongs_to_the_person(self):
+        client, _, _ = self._authed_client([])
+        path = f"/api/v1/portfolios/{_ID}/wealth"
+        self.assertEqual(client.get(path).status_code, 404)
+        for months in (0, 61):
+            self.assertEqual(client.get(f"{path}?months={months}").status_code, 422)
+
     def test_storage_limit_is_explained(self):
         response = self._failing_client("PT409", "portfolio_limit").post(
             "/api/v1/portfolios", json={}
@@ -146,6 +161,38 @@ class PortfolioApiTests(ApiTestBase):
         response = client.get(f"/api/v1/portfolios/{_ID}/summary")
         self.assertEqual(response.status_code, 404)
         self.assertEqual(client.get("/api/v1/portfolios/1/summary").status_code, 422)
+
+    def test_the_site_may_send_every_method_it_uses(self):
+        client = TestClient(self.app)
+        for method, path in _ROUTES:
+            headers = {
+                "Origin": "http://localhost:3000",
+                "Access-Control-Request-Method": method,
+            }
+            response = client.options(f"/api/v1/portfolios{path}", headers=headers)
+            self.assertEqual(response.status_code, 200, (method, path))
+
+    def test_rename(self):
+        path = f"/api/v1/portfolios/{_ID}"
+        row = {
+            "id": _ID,
+            "name": "Aposentadoria",
+            "kind": "real",
+            "created_at": "2026-01-01T00:00:00Z",
+        }
+        client, _, builder = self._authed_client([row])
+        response = client.patch(path, json={"name": "  Aposentadoria "})
+        self.assertEqual((response.status_code, response.json()["name"]), (200, "Aposentadoria"))
+        builder.update.assert_called_once_with({"name": "Aposentadoria"})
+
+        for body in ({}, {"name": " "}, {"name": "x" * 61}, {"name": "x", "kind": "simulated"}):
+            self.assertEqual(client.patch(path, json=body).status_code, 422, body)
+
+        client, _, _ = self._authed_client([])
+        self.assertEqual(client.patch(path, json={"name": "x"}).status_code, 404)
+        response = self._failing_client("23505").patch(path, json={"name": "x"})
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["detail"], "Você já tem uma carteira com este nome.")
 
     def test_entries_are_validated(self):
         client, _, _ = self._authed_client([])

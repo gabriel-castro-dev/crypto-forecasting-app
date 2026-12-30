@@ -51,7 +51,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       error.value = r.message ?? AUTH_COPY.passwordUpdateFailed
       return
     }
-    toast.add({ title: AUTH_COPY.passwordUpdated, color: 'neutral', icon: 'i-lucide-check' })
+    toast.add({ title: AUTH_COPY.passwordUpdated, color: 'neutral', icon: 'i-ph-check-bold' })
     await navigateTo('/', { replace: true })
   } finally {
     submitting.value = false
@@ -61,7 +61,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
 <template>
   <div>
-    <h1 class="ic-h1">
+    <h1 class="text-[1.875rem] leading-[1.2] font-extrabold md:text-4xl">
       Escolha a senha nova
     </h1>
 
@@ -76,6 +76,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       <UButton
         to="/forgot-password"
         block
+        size="xl"
         label="Pedir outro link"
       />
     </div>
@@ -85,7 +86,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       role="status"
     >
       <UIcon
-        name="i-lucide-loader-circle"
+        name="i-ph-circle-notch-bold"
         class="size-5 animate-spin"
         aria-hidden="true"
       />
@@ -131,6 +132,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       <UButton
         type="submit"
         block
+        size="xl"
         :loading="submitting"
         :aria-busy="submitting"
         :label="submitting ? 'Salvando…' : 'Salvar e entrar'"

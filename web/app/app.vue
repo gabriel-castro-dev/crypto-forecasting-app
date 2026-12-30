@@ -6,7 +6,7 @@ const colorMode = useColorMode()
 useHead({
   titleTemplate: title => (title ? `${title} · Investclaro` : 'Investclaro'),
   // Barra do navegador no celular: a cor da página (tokens --ic-bg).
-  meta: [{ name: 'theme-color', content: () => (colorMode.value === 'dark' ? '#0B1D25' : '#FAF8F3') }],
+  meta: [{ name: 'theme-color', content: () => (colorMode.value === 'dark' ? '#0A1F27' : '#FFFFFF') }],
 })
 </script>
 

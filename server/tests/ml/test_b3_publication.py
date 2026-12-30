@@ -15,9 +15,14 @@ from app.ml.b3.publication import (
     OutdatedPricesError,
     approved_models,
     forecast_rows,
+    historical_rows,
     outcome_rows,
 )
 from app.ml.b3.targets import Target
+from app.repositories.asset_forecasts_repository import (
+    CENTERED,
+    CENTERED_OUTSIDE_UNIVERSE,
+)
 from tests.ml.b3_synthetic import synthetic_history
 
 
@@ -39,7 +44,8 @@ def test_without_approved_models_everything_is_marked_as_fallback(history):
     for row in rows:
         assert row["range_is_fallback"] and row["volatility_is_fallback"]
         assert row["relative_percentile"] is None and row["relative_model"] is None
-        assert row["return_q10"] <= row["return_q50"] <= row["return_q90"]
+        assert row["range_model"] == CENTERED
+        assert row["return_q10"] < 0 == row["return_q50"] < row["return_q90"]
         assert row["target_date"] > row["origin_date"]
 
 
@@ -56,6 +62,37 @@ def test_nothing_is_published_before_the_prices_arrive(history):
     few = history.bars[(history.bars["trade_date"] < last) | (history.bars["symbol"] < "AAA05")]
     with pytest.raises(OutdatedPricesError):
         forecast_rows(History(few, history.ibov), {})
+
+
+def test_an_asset_outside_the_universe_gets_only_the_historical_range(history):
+    last = history.ibov.index[-1]
+    held = history.bars[history.bars["symbol"].isin(["AAA03", "AAA04"])]
+    # AAA04 não negociou no último pregão: fica sem faixa e não atrapalha AAA03.
+    held = held[(held["symbol"] == "AAA03") | (held["trade_date"] < last)]
+    rows = historical_rows(History(held, history.ibov))
+    assert [(row["symbol"], row["horizon_sessions"]) for row in rows] == [
+        ("AAA03", 5),
+        ("AAA03", 21),
+        ("AAA03", 63),
+    ]
+    assert {row["range_model"] for row in rows} == {CENTERED_OUTSIDE_UNIVERSE}
+    assert all(row["range_is_fallback"] for row in rows)
+    # A mesma faixa que o ativo teria dentro do universo.
+    (inside,) = [
+        r
+        for r in forecast_rows(history, {})
+        if (r["symbol"], r["horizon_sessions"]) == ("AAA03", 21)
+    ]
+    assert rows[1]["return_q10"] == pytest.approx(inside["return_q10"], abs=1e-6)
+
+
+def test_new_assets_without_prices_get_no_range(history):
+    assert historical_rows(History(pd.DataFrame(columns=["symbol"]), history.ibov)) == []
+    recent = history.bars[
+        (history.bars["symbol"] == "AAA03")
+        & (history.bars["trade_date"] >= history.ibov.index[-100])
+    ]
+    assert historical_rows(History(recent, history.ibov)) == []
 
 
 def test_ended_forecast_is_compared_with_what_happened(history):
@@ -111,16 +148,32 @@ def test_forecast_job_writes_the_rows_of_the_last_session(monkeypatch, history):
         for i, symbol in enumerate(sorted(set(moved.bars["symbol"])))
     ]
     monkeypatch.setattr(jobs, "AssetForecastsRepository", lambda: repo)
+    universe, held = assets[:20], assets[20:]
     monkeypatch.setattr(
-        jobs, "AssetsRepository", lambda: MagicMock(list_forecast_universe=lambda _: assets)
+        jobs,
+        "AssetsRepository",
+        lambda: MagicMock(
+            list_forecast_universe=lambda _: universe,
+            list_priced_outside_universe=lambda _: held,
+        ),
     )
-    monkeypatch.setattr(jobs, "load_history", lambda *_: moved)
+
+    def load(assets, *_):
+        symbols = {asset["symbol"] for asset in assets}
+        return History(moved.bars[moved.bars["symbol"].isin(symbols)], moved.ibov)
+
+    monkeypatch.setattr(jobs, "load_history", load)
     monkeypatch.setattr(jobs, "approved_models", lambda _: {})
 
     jobs.publish_forecasts(now)
 
-    version, rows = repo.publish.call_args.args
+    (version, rows), (same_version, others) = [call.args for call in repo.publish.call_args_list]
     assert version["model_version"].startswith("b3-20230717-")
-    assert len(rows) == 72
-    assert "symbol" not in rows[0] and rows[-1]["asset_id"] == 23
+    assert len(rows) == 60
+    assert "symbol" not in rows[0] and rows[-1]["asset_id"] == 19
     assert rows[0]["model_version"] == version["model_version"]
+    # Os de fora do universo vão depois, na mesma rodada, sem entrar no primeiro grupo.
+    assert same_version == version
+    assert {row["asset_id"] for row in others} == {20, 21, 22, 23}
+    assert {row["range_model"] for row in others} == {CENTERED_OUTSIDE_UNIVERSE}
+    assert {row["range_model"] for row in rows} == {CENTERED}

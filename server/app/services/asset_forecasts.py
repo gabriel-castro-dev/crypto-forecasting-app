@@ -2,6 +2,7 @@
 
 import math
 from collections import defaultdict
+from datetime import date
 
 from app.market_data.models import Market
 from app.repositories.asset_forecasts_repository import AssetForecastsRepository
@@ -68,6 +69,32 @@ class AssetForecasts:
             ]
             for asset_id, signals in self._signals(asset_ids, latest).items()
         }
+
+    def changes_since(
+        self, asset_ids: list[int], start: date, until: date
+    ) -> dict[int, list[SignalOut]]:
+        """At most one missed range and one change of risk by asset, the latest of each.
+
+        A change of risk counts from the session where it began, and only while it lasts.
+        """
+        if not asset_ids:
+            return {}
+        result = defaultdict(list)
+        missed = {r["asset_id"]: r for r in self._repo.missed_ranges(asset_ids, start, until)}
+        for asset_id, row in missed.items():
+            result[asset_id].append(_out_of_range(row))
+        began: dict[int, SignalOut | None] = {}
+        for row in self._repo.since(asset_ids, start, _RISK_HORIZON):
+            asset_id, signal = row["asset_id"], _risk_change(row)
+            if asset_id not in began:
+                # O primeiro pregão da janela é só o ponto de partida.
+                began[asset_id] = signal and signal.model_copy(update={"date": start})
+            elif (signal and signal.kind) != (began[asset_id] and began[asset_id].kind):
+                began[asset_id] = signal
+        for asset_id, signal in began.items():
+            if signal and signal.date > start:
+                result[asset_id].append(signal)
+        return dict(result)
 
     def _signals(self, asset_ids: list[int], latest: list[dict]) -> dict[int, list[SignalOut]]:
         if not latest:

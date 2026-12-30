@@ -128,7 +128,7 @@ async function skip(key: string) {
           <h2 class="text-xl leading-[1.35]">
             <span translate="no">{{ split.symbol }}</span> teve {{ SPLIT_NOUN[split.kind] }} em {{ formatDay(split.ex_date) }}
           </h2>
-          <dl class="ic-panel px-4 py-2 md:px-5">
+          <dl class="ic-block px-4 py-2 md:px-5">
             <div class="flex items-center justify-between gap-4 py-3">
               <dt class="text-toned">
                 Você tinha
@@ -178,7 +178,7 @@ async function skip(key: string) {
             <PersonalText :parts="[{ units: difference.computed_quantity }]" />, a B3 informa
             <PersonalText :parts="[{ units: difference.reported_quantity }]" />
           </h2>
-          <dl class="ic-panel px-4 py-2 md:px-5">
+          <dl class="ic-block px-4 py-2 md:px-5">
             <div class="flex items-center justify-between gap-4 py-3">
               <dt class="text-toned">
                 Nossa conta<span class="ic-meta block">soma dos lançamentos</span>
@@ -230,7 +230,7 @@ async function skip(key: string) {
 
         <EmptyState
           v-else
-          icon="i-lucide-circle-check"
+          icon="i-ph-check-circle-bold"
           title="Nada para conferir"
           description="Todos os ativos foram reconhecidos e as quantidades batem com o último arquivo de Posição."
           :actions="[{ label: 'Ver carteira', to: '/carteira' }]"

@@ -18,8 +18,17 @@ class AccountApiTests(ApiTestBase):
         self.calls.portfolios.export.return_value = {"portfolios": [], "portfolio_transactions": []}
         self.calls.preferences.get.return_value = {"theme": "dark"}
         self.calls.orders.export.return_value = {"orders": []}
+        self.calls.fixed_income.export.return_value = {"fixed_income_papers": []}
+        self.calls.funds.export.return_value = {"fund_movements": [], "fund_balances": []}
+        self.calls.notifications.export.return_value = {"notification_reads": []}
         service = AccountService(
-            self.calls.portfolios, self.calls.preferences, self.calls.identity, self.calls.orders
+            self.calls.portfolios,
+            self.calls.preferences,
+            self.calls.identity,
+            self.calls.orders,
+            self.calls.fixed_income,
+            self.calls.funds,
+            self.calls.notifications,
         )
         self.client, _, _ = self._authed_client([])
         self.app.dependency_overrides[get_account_service] = lambda: service
@@ -76,11 +85,27 @@ class AccountApiTests(ApiTestBase):
         self.assertEqual(body["preferences"], {"theme": "dark"})
         self.assertIn("portfolio_transactions", body)
         self.assertIn("orders", body)
+        self.assertIn("fixed_income_papers", body)
+        self.assertIn("fund_movements", body)
+        self.assertIn("fund_balances", body)
+        self.assertIn("notification_reads", body)
+
+    def test_the_account_works_without_the_funds_migration(self):
+        self.calls.portfolios.list_portfolios.return_value = []
+        self.calls.portfolios.count_transactions.return_value = 0
+        self.calls.orders.count.return_value = 0
+        self.calls.funds.count.return_value = 4
+        self.assertEqual(self.client.get("/api/v1/account").json()["fund_movements_count"], 4)
+        self.calls.funds.count.side_effect = APIError({"code": "PGRST205"})
+        self.calls.funds.export.side_effect = APIError({"code": "PGRST205"})
+        self.assertEqual(self.client.get("/api/v1/account").json()["fund_movements_count"], 0)
+        self.assertNotIn("fund_movements", self.client.get("/api/v1/account/export").json())
 
     def test_the_account_works_without_the_orders_migration(self):
         missing = APIError({"code": "PGRST205"})
         self.calls.portfolios.list_portfolios.return_value = []
         self.calls.portfolios.count_transactions.return_value = 3
+        self.calls.funds.count.return_value = 0
         self.calls.orders.count.return_value = 2
         self.assertEqual(self.client.get("/api/v1/account").json()["orders_count"], 2)
         self.calls.orders.count.side_effect = self.calls.orders.export.side_effect = missing

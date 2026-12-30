@@ -1,6 +1,6 @@
 """Regras de vela compartilhadas por jobs de ML e API.
 
-A coleta diária (00:05 UTC) guarda a vela do dia corrente ainda aberta — um
+A coleta diária (00:11 UTC) guarda a vela do dia corrente ainda aberta — um
 "close" parcial que não pode virar origem de previsão, target, realização nem
 ponto observado no gráfico. Todo consumidor de ``klines_1d`` filtra por
 ``close_time`` (ADR-0004).

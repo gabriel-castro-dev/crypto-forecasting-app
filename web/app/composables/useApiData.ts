@@ -11,6 +11,8 @@ interface ApiDataOptions<T> {
    * data dos preços. Só para Início e Carteira; nada de CPF, conta, token ou arquivo importado.
    */
   copy?: (data: T) => string | null
+  /** Dado de apoio (nome no topo, sino): a cópia dele não esconde o "Ligando o servidor" da tela. */
+  background?: boolean
 }
 
 /**
@@ -62,13 +64,15 @@ export function useApiData<T>(key: MaybeRefOrGetter<string>, load: () => Promise
   })
 
   const isCopy = computed(() => view.value.source === 'copy')
-  const copies = useCopiesOnScreen()
-  watch(isCopy, (now, before) => {
-    if (now !== Boolean(before)) copies.value += now ? 1 : -1
-  }, { immediate: true })
-  onScopeDispose(() => {
-    if (isCopy.value) copies.value -= 1
-  })
+  if (!options.background) {
+    const copies = useCopiesOnScreen()
+    watch(isCopy, (now, before) => {
+      if (now !== Boolean(before)) copies.value += now ? 1 : -1
+    }, { immediate: true })
+    onScopeDispose(() => {
+      if (isCopy.value) copies.value -= 1
+    })
+  }
 
   return {
     data: computed(() => view.value.data),

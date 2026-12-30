@@ -115,7 +115,7 @@ Entregue em 30/12/2026:
 - [x] Carteira: Posições, Desempenho, Proventos e Raio-X. "Adicionar" com as duas opções.
 - [x] Importar, conferir diferença ou código não reconhecido, lançar, corrigir e excluir.
 - [x] Perfil: exportar e apagar conta.
-- [ ] Conferir no site da B3 o caminho dos menus descrito na ajuda; ele veio de um guia de 2022.
+- [x] Conferir no site da B3 o caminho dos menus descrito na ajuda; ele veio de um guia de 2022.
 
 | Decisão | Motivo |
 |---|---|

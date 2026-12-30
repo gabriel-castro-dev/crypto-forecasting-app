@@ -33,11 +33,19 @@ def create_app() -> FastAPI:
                 "description": "Ativos da B3 e de cripto no mesmo formato, com barras diárias "
                 "e proventos.",
             },
+            {
+                "name": "quotes",
+                "description": "Preço atual da B3, com cerca de 15 minutos de atraso. Nada é gravado.",
+            },
             {"name": "benchmarks", "description": "CDI e Ibovespa, para comparação."},
             {
                 "name": "news",
                 "description": "Manchetes por mercado, com fonte e link. As de um ativo ficam em "
                 "`/assets/{market}/{symbol}/news`.",
+            },
+            {
+                "name": "market",
+                "description": "Resumo do último pregão da B3 e proventos anunciados.",
             },
             {"name": "symbols", "description": "Pares de cripto rastreados pela plataforma."},
             {"name": "klines", "description": "Candles OHLCV por timeframe (15m, 1h, 1d)."},
@@ -59,9 +67,23 @@ def create_app() -> FastAPI:
                 "lançamentos e importação dos relatórios da B3. Só a dona vê e altera.",
             },
             {
+                "name": "fixed-income",
+                "description": "Renda fixa de uma carteira: papéis, movimentos e valor, com a "
+                "origem do valor de cada um.",
+            },
+            {
+                "name": "funds",
+                "description": "Fundos de investimento da pessoa, vindos do extrato do banco ou "
+                "lançados à mão, com a cota diária da CVM.",
+            },
+            {
                 "name": "orders",
                 "description": "Ordens simuladas, com dinheiro fictício, e preparadas, que a "
                 "pessoa executa na corretora. Nenhuma ordem é enviada a uma corretora.",
+            },
+            {
+                "name": "notifications",
+                "description": "Avisos do sino, calculados na hora. Só o que foi lido é gravado.",
             },
             {"name": "account", "description": "Cópia e exclusão dos dados da pessoa."},
             {
@@ -92,7 +114,7 @@ def create_app() -> FastAPI:
             origin.strip() for origin in settings.API_CORS_ORIGINS.split(",") if origin.strip()
         ],
         allow_credentials=True,
-        allow_methods=["GET", "PUT", "POST", "DELETE"],
+        allow_methods=["GET", "PUT", "PATCH", "POST", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
     register_error_handlers(application)

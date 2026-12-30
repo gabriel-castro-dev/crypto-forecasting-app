@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from postgrest.exceptions import APIError
 
-from app.repositories.errors import is_missing_table
+from app.repositories.errors import is_missing_column, is_missing_table
 from app.services.portfolio_service import (
     NotFoundError,
     PortfolioError,
@@ -23,6 +23,7 @@ _REFUSAL_STATUS = {"PT404": status.HTTP_404_NOT_FOUND, "PT409": status.HTTP_409_
 _REFUSALS = {
     "portfolio_not_found": "Carteira não encontrada.",
     "portfolio_limit": "Você chegou ao limite de lançamentos guardados. Apague os que não usa.",
+    "fixed_income_exists": "Este papel já está na carteira. Lance a nova aplicação nele.",
     "asset_not_found": "Não encontramos este código.",
     "order_not_found": "Ordem não encontrada.",
     "order_state": "A situação desta ordem mudou. Atualize a página.",
@@ -41,7 +42,7 @@ _PRIVATE_ERROR_CLASSES = ("22", "23")
 
 
 def _handle_database_error(request: Request, error: APIError) -> JSONResponse:
-    if is_missing_table(error):
+    if is_missing_table(error) or is_missing_column(error):
         logger.error("Falta aplicar uma migration no banco: %s", error.message)
         return JSONResponse({"detail": _NOT_READY}, status.HTTP_503_SERVICE_UNAVAILABLE)
     code = error.code or ""
@@ -64,7 +65,7 @@ def _handle_portfolio_error(_request: Request, error: PortfolioError) -> JSONRes
 
 
 def register_error_handlers(application: FastAPI) -> None:
-    """Answer 503 on any route that reads a table the database does not have yet.
+    """Answer 503 on any route that reads a table or column the database does not have yet.
 
     The code is deployed before migrations are applied by hand, so a missing table is
     an expected, temporary state. Other database errors remain a 500, logged without

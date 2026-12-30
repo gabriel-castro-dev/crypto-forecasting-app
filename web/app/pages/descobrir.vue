@@ -2,6 +2,7 @@
 import { until } from '@vueuse/core'
 import type { AssetListItem, Market } from '~/types/api'
 import { MARKET_OPTIONS } from '~/utils/assets'
+import { closedOn } from '~/utils/br-format'
 import { CLASS_OPTIONS, LIST_OPTIONS, PAGE_SIZE, readDiscoverQuery, writeDiscoverQuery, type DiscoverState } from '~/utils/discover'
 
 /** Descobrir: busca e listas do último dia fechado. Mercado, tipo, lista e busca ficam no endereço. */
@@ -82,26 +83,33 @@ const EMPTY_TEXT = {
 
 <template>
   <div>
-    <ScreenHeader title="Descobrir">
-      <SegmentedControl
-        v-if="market"
-        v-model="marketChoice"
-        :options="MARKET_OPTIONS"
-        label="Mercado"
-      />
+    <!-- A tela já tem o próprio campo de busca. -->
+    <ScreenHeader
+      title="Descobrir"
+      :search="false"
+    >
+      <template #actions>
+        <SegmentedControl
+          v-if="market"
+          v-model="marketChoice"
+          class="max-[359px]:*:px-1.5"
+          :options="MARKET_OPTIONS"
+          label="Mercado"
+        />
+      </template>
     </ScreenHeader>
 
-    <div class="grid grid-cols-[minmax(0,1fr)] gap-5">
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
       <UInput
         ref="search"
         v-model="term"
         type="search"
-        icon="i-lucide-search"
+        icon="i-ph-magnifying-glass-bold"
         :placeholder="marketChoice === 'b3' ? 'Nome ou código, como ITUB4' : 'Nome ou código, como BTC'"
         aria-label="Buscar ativo por nome ou código"
         autocomplete="off"
         maxlength="40"
-        :ui="{ base: 'min-h-13 text-base [&::-webkit-search-cancel-button]:hidden', trailing: 'pe-1' }"
+        :ui="{ base: 'min-h-[54px] ps-[50px] text-base [&::-webkit-search-cancel-button]:hidden', trailing: 'pe-1', leading: 'ps-4', leadingIcon: 'size-[22px] text-default' }"
       >
         <template
           v-if="term"
@@ -110,7 +118,7 @@ const EMPTY_TEXT = {
           <UButton
             color="neutral"
             variant="ghost"
-            icon="i-lucide-x"
+            icon="i-ph-x-bold"
             aria-label="Limpar busca"
             @click="clearSearch"
           />
@@ -124,25 +132,20 @@ const EMPTY_TEXT = {
       />
 
       <template v-else>
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- No celular, as opções vão até a borda da tela para mostrar que rolam. -->
+        <div class="flex flex-wrap items-center justify-between gap-3 max-md:-mr-4 max-md:*:min-w-full max-md:*:rounded-r-none">
           <SegmentedControl
             v-if="marketChoice === 'b3'"
             v-model="assetClass"
             :options="CLASS_OPTIONS"
             label="Tipo de ativo"
           />
-          <label
+          <SegmentedControl
             v-if="assets.phase.value !== 'unavailable'"
-            class="ml-auto flex items-center gap-2 text-[0.9375rem] text-toned max-md:ml-0"
-          >
-            Mostrar
-            <USelect
-              v-model="list"
-              :items="LIST_OPTIONS"
-              class="min-w-44"
-              :ui="{ base: 'min-h-11 text-base bg-surface text-default ring-strong' }"
-            />
-          </label>
+            v-model="list"
+            :options="LIST_OPTIONS"
+            label="Lista"
+          />
         </div>
 
         <DataState
@@ -152,7 +155,7 @@ const EMPTY_TEXT = {
           unavailable-title="As listas do mercado ainda não estão disponíveis"
         >
           <template #skeleton>
-            <div class="ic-panel grid gap-6 p-5">
+            <div class="grid gap-5 py-3">
               <USkeleton
                 v-for="i in 8"
                 :key="i"
@@ -174,43 +177,40 @@ const EMPTY_TEXT = {
             />
             <div
               v-else
-              class="grid grid-cols-[minmax(0,1fr)] gap-4"
+              class="grid grid-cols-[minmax(0,1fr)] gap-3"
             >
               <DiscoverAssetTable
                 :market="shownMarket"
                 :items="data.items"
                 :caption="listLabel"
               />
-              <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-                <DataDate
-                  :trade-date="tradeDate"
-                  :stale="shownMarket === 'b3' && behind > 0"
-                  :sessions-behind="behind"
+              <div class="flex min-h-11 items-center justify-between gap-4">
+                <div class="ic-meta">
+                  <DataDate
+                    class="inline!"
+                    :text="shownMarket === 'b3' && behind || !tradeDate ? null : closedOn(tradeDate)"
+                    :trade-date="tradeDate"
+                    :stale="shownMarket === 'b3' && behind > 0"
+                    :sessions-behind="behind"
+                  />
+                  {{ data.items.length }} de {{ data.total }} ativos.
+                  <template v-if="shownMarket === 'crypto'">
+                    Em cripto, o dia fecha às 21h de Brasília.
+                  </template>
+                  <template v-if="list !== 'most_traded'">
+                    Só entram ativos com mais de {{ shownMarket === 'b3' ? 'R$' : 'US$' }} 1 milhão negociado no dia.
+                  </template>
+                </div>
+                <UButton
+                  v-if="data.items.length < data.total"
+                  class="shrink-0"
+                  color="neutral"
+                  variant="outline"
+                  label="Mostrar mais"
+                  :loading="assets.updating.value"
+                  @click="shown += PAGE_SIZE"
                 />
-                <p class="ic-meta">
-                  {{ data.items.length }} de {{ data.total }} ativos
-                </p>
               </div>
-              <p
-                v-if="shownMarket === 'crypto' || list !== 'most_traded'"
-                class="ic-meta -mt-3"
-              >
-                <template v-if="shownMarket === 'crypto'">
-                  Em cripto, o dia fecha às 21h de Brasília.
-                </template>
-                <template v-if="list !== 'most_traded'">
-                  Só entram ativos com mais de {{ shownMarket === 'b3' ? 'R$' : 'US$' }} 1 milhão negociado no dia.
-                </template>
-              </p>
-              <UButton
-                v-if="data.items.length < data.total"
-                class="justify-self-center"
-                color="neutral"
-                variant="outline"
-                label="Mostrar mais"
-                :loading="assets.updating.value"
-                @click="shown += PAGE_SIZE"
-              />
             </div>
           </template>
         </DataState>

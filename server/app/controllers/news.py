@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.controllers.deps import NewsServiceDep, get_claims
 from app.market_data.models import Market
+from app.news.topics import NewsTopic
 from app.schemas.news import NewsPageOut
 from app.services.news_service import read_cursor
 
@@ -29,6 +30,12 @@ def list_headlines(
     market: Market = Market.B3,
     limit: NewsLimit = 20,
     before: NewsCursor = None,
+    topic: Annotated[
+        list[NewsTopic], Query(max_length=7, description="pode repetir; sem ele, todos")
+    ] = [],
 ) -> NewsPageOut:
-    """Manchetes do mercado, da mais nova para a mais antiga, sem documentos oficiais."""
-    return news.headlines(market, limit, read_cursor(before) if before else None)
+    """Manchetes do mercado, da mais nova para a mais antiga, sem documentos oficiais.
+
+    `topic` só existe na B3. `updated_at` é a hora da última coleta.
+    """
+    return news.headlines(market, limit, read_cursor(before) if before else None, topic)

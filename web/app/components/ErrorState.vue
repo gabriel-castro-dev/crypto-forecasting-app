@@ -7,32 +7,35 @@ const props = withDefaults(defineProps<{
   detail?: string
   retryLabel?: string
   retrying?: boolean
-}>(), { description: '', detail: undefined, retryLabel: 'Tentar de novo', retrying: false })
+  /** Ocupa a tela, à esquerda e sem bloco em volta. */
+  page?: boolean
+}>(), { page: false, description: '', detail: undefined, retryLabel: 'Tentar de novo', retrying: false })
 
 const emit = defineEmits<{ retry: [] }>()
 </script>
 
 <template>
   <div
-    class="flex min-h-[220px] flex-col items-center justify-center gap-2.5 px-6 py-14 text-center"
+    class="flex flex-col"
+    :class="props.page ? 'items-start gap-3 pt-10 md:pt-16' : 'ic-block min-h-[220px] items-center justify-center gap-2.5 px-6 py-12 text-center'"
     role="alert"
   >
     <UIcon
-      name="i-lucide-cloud-off"
-      class="size-5"
+      :name="props.page ? 'i-ph-warning-circle-bold' : 'i-ph-cloud-slash-bold'"
+      :class="props.page ? 'size-[34px] text-fall' : 'size-7'"
       aria-hidden="true"
     />
-    <h2 class="ic-h2">
+    <h2 :class="props.page ? 'text-[1.75rem] md:text-[2.1875rem]' : 'ic-h2'">
       {{ props.title }}
     </h2>
     <p
       v-if="props.description"
-      class="max-w-[46ch] text-toned"
+      :class="props.page ? 'ic-lead max-w-[60ch]' : 'max-w-[46ch] text-toned'"
     >
       {{ props.description }}
     </p>
     <UButton
-      icon="i-lucide-refresh-cw"
+      icon="i-ph-arrows-clockwise-bold"
       :label="props.retryLabel"
       :loading="props.retrying"
       @click="emit('retry')"

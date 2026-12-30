@@ -7,14 +7,17 @@ const props = withDefaults(defineProps<{
 </script>
 
 <template>
-  <div class="flex items-baseline justify-between gap-4 border-t border-line py-2.5 first:border-t-0">
-    <dt class="text-[0.9375rem] text-toned">
+  <div
+    class="flex items-baseline justify-between gap-4 border-t py-[9px] first:border-t-0"
+    :class="props.strong ? 'border-t-2 border-(--ic-text) text-lg' : 'border-line'"
+  >
+    <dt :class="props.strong ? 'font-bold' : 'text-toned'">
       {{ props.label }}
       <slot name="help" />
     </dt>
     <dd
-      class="num text-right font-[550]"
-      :class="props.strong ? 'text-xl font-semibold' : 'text-[0.9375rem]'"
+      class="num text-right font-semibold"
+      :class="props.strong ? 'font-bold' : ''"
     >
       <slot />
     </dd>

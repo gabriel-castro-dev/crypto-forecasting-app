@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { decimalsOf, formatUnits, parseBrNumber, toInputNumber } from '../../app/utils/br-number'
-import { compareBars, comparisonSentence, periodTitle } from '../../app/utils/comparison'
+import { comparisonSentence, periodTitle } from '../../app/utils/comparison'
 import { dropCopies, readCopy, writeCopy } from '../../app/utils/local-copy'
-import { monthName, nextStep, type OrderToAnswer } from '../../app/utils/next-step'
-import { classWeights, incomeAmounts, incomeYear, isEmptyPortfolio, sortPositions, splitUpcoming, taxNote } from '../../app/utils/portfolio'
-import { approximate, drawdownText, riskHeadline, sectorRows, weightText } from '../../app/utils/risk-text'
+import { monthName, pendingSteps } from '../../app/utils/next-step'
+import { incomeAmounts, incomeYear, isEmptyPortfolio, splitUpcoming, taxNote } from '../../app/utils/portfolio'
+import { approximate, drawdownText, sectorRows } from '../../app/utils/risk-text'
 import { splitEntry } from '../../app/utils/splits'
-import { whatChanged } from '../../app/utils/what-changed'
-import type { RuleChange } from '../../app/utils/rule-changes'
-import type { NewsHighlights } from '../../app/types/news'
-import type { Income, MissingSplit, PortfolioSignal, Position, Risk, Summary } from '../../app/types/portfolio'
+import type { Income, MissingSplit, Position, Risk, Summary } from '../../app/types/portfolio'
 
 const NOW = new Date('2026-12-30T12:00:00Z')
 
@@ -23,23 +20,21 @@ const summary = (over: Partial<Summary> = {}): Summary => ({
 const income = (over: Partial<Income> = {}): Income => ({
   symbol: 'KNCR11', name: 'Kinea', kind: 'fii_income', status: 'paid', quantity: 50, gross_amount: 52.5, net_amount: 52.5, tax_status: 'exempt', record_date: '2026-12-15', payment_date: '2026-12-29', ...over,
 })
-const signal = (over: Partial<PortfolioSignal> = {}): PortfolioSignal => ({
-  symbol: 'WEGE3', name: 'WEG', kind: 'risk_up', reason_values: {}, date: '2026-12-29', horizon_sessions: 5, is_fallback: false, is_new: true, ...over,
-})
 
 const split = (over: Partial<MissingSplit>): MissingSplit => ({ symbol: 'MGLU3', name: 'Magazine Luiza', kind: 'split', ex_date: '2026-12-10', ratio: 2, quantity_before: 100, quantity_after: 200, entry_quantity: 100, ...over })
 
-describe('próximo passo', () => {
+/** O primeiro da lista. */
+const nextStep = (input: Parameters<typeof pendingSteps>[0]) => pendingSteps(input)[0] ?? null
+
+describe('pendências da carteira', () => {
   const unrecognized = [{ source_symbol: 'ELET3', quantity: 40, first_date: '2021-03-10' }]
   const differences = [{ symbol: 'ITUB4', name: 'Itaú', computed_quantity: 180, reported_quantity: 200, reported_date: '2026-12-29' }]
-  const order = (over: Partial<OrderToAnswer> = {}): OrderToAnswer => ({ id: '1', state: 'handed_off', needs_answer: true, side: 'buy', symbol: 'WEGE3', quantity: 50, limit_price: 46.5, confirmed_at: '2026-12-28T12:00:00Z', ...over })
   const all = summary({ open_issues: { unrecognized, differences }, last_transaction_date: '2026-01-10' })
 
-  it('segue a ordem do design e mostra um só', () => {
-    expect(nextStep({ summary: null, now: NOW })?.kind).toBe('start')
-    expect(nextStep({ summary: all, orders: [order({ state: 'expired', id: '2' }), order()], now: NOW })).toMatchObject({ kind: 'order', order: { id: '1' } })
-    expect(nextStep({ summary: all, orders: [order({ state: 'expired' })], now: NOW })?.kind).toBe('expired-order')
-    expect(nextStep({ summary: all, orders: [order({ needs_answer: false })], now: NOW })?.kind).toBe('unrecognized')
+  it('segue a ordem do design', () => {
+    expect(pendingSteps({ summary: null, now: NOW })).toEqual([])
+    expect(nextStep({ summary: all, now: NOW })?.kind).toBe('unrecognized')
+    expect(pendingSteps({ summary: all, now: NOW }).map(step => step.kind)).toEqual(['unrecognized', 'difference', 'outdated'])
     expect(nextStep({ summary: summary({ open_issues: { unrecognized: [], differences } }), now: NOW })?.kind).toBe('difference')
     expect(nextStep({ summary: summary(), now: NOW })).toBeNull()
   })
@@ -52,10 +47,9 @@ describe('próximo passo', () => {
     expect(monthName('2026-11-14', NOW)).toBe('novembro')
     expect(monthName('2025-11-14', NOW)).toBe('novembro de 2025')
   })
-  it('vendas com prazo aberto vêm depois das ordens e antes do resto; "Já resolvi" e prazo vencido escondem', () => {
+  it('vendas com prazo aberto vêm antes do resto; "Já resolvi" e prazo vencido escondem', () => {
     const due = (deadline: string) => summary({ open_issues: { unrecognized, differences, sales_deadline: { month: '2026-11', deadline } } })
     expect(nextStep({ summary: due('2026-12-30'), now: NOW })).toEqual({ kind: 'sales', month: '2026-11', deadline: '2026-12-30' })
-    expect(nextStep({ summary: due('2026-12-30'), orders: [order()], now: NOW })?.kind).toBe('order')
     expect(nextStep({ summary: due('2026-12-30'), salesResolved: '2026-10', now: NOW })?.kind).toBe('sales')
     expect(nextStep({ summary: due('2026-12-30'), salesResolved: '2026-11', now: NOW })?.kind).toBe('unrecognized')
     expect(nextStep({ summary: due('2026-12-29'), now: NOW })?.kind).toBe('unrecognized')
@@ -78,76 +72,6 @@ describe('próximo passo', () => {
   })
 })
 
-describe('o que mudou', () => {
-  it('provento pago, o que mais pesou e sinal novo, sem repetir ativo', () => {
-    const items = whatChanged({
-      summary: summary({ positions: [position(), position({ symbol: 'PETR4', day_change_pct: -2.14, day_contribution: -101.88 })] }),
-      received: [income(), income({ symbol: 'HGLG11', payment_date: '2026-12-28' })],
-      signals: [signal({ symbol: 'PETR4' }), signal({ is_new: false, symbol: 'VALE3' }), signal({ kind: 'stronger_than_ibovespa', symbol: 'BBAS3' }), signal()],
-      now: NOW,
-    })
-    expect(items.map(item => item.title)).toEqual(['PETR4 caiu 2,14%', 'KNCR11 pagou rendimento', 'O risco de WEGE3 subiu'])
-    expect(items[1]?.detail).toEqual(['Você recebeu ', { money: 52.5 }, '', ' em 29/12.'])
-    expect(items[0]?.detail).toContainEqual({ money: -101.88, sign: true })
-  })
-  it('movimento pequeno não entra; faixa diz os números', () => {
-    const quiet = summary({ positions: [position({ day_contribution: 2 })] })
-    expect(whatChanged({ summary: quiet, received: [], signals: [], now: NOW })).toEqual([])
-    const [item] = whatChanged({ summary: quiet, received: [], signals: [signal({ kind: 'above_range', reason_values: { upper: 39.8, price: 40.15 } })], now: NOW })
-    expect(String(item?.detail).replaceAll('\u00a0', ' ')).toBe('A faixa de 1 semana ia até R$ 39,80; fechou em R$ 40,15.')
-  })
-})
-
-describe('notícias em "o que mudou"', () => {
-  const petr = position({ symbol: 'PETR4', day_change_pct: -2.14, day_contribution: -101.88, weight_pct: 12 })
-  const weg = position({ symbol: 'WEGE3', day_contribution: 1, weight_pct: 14 })
-  const fact = (symbol: string, news_id: number, over = {}) => ({ symbol, news_id, published_at: '2026-12-29T22:05:00Z', time_known: true, ...over })
-  const move = { symbol: 'PETR4', session_date: '2026-12-29', items_count: 2 }
-  const changed = (news: NewsHighlights | null, over: Partial<Parameters<typeof whatChanged>[0]> = {}) =>
-    whatChanged({ summary: summary({ positions: [petr, weg] }), received: [], signals: [], news, now: NOW, ...over })
-
-  it('liga ao que saiu no dia só com variação forte, texto e o mesmo pregão', () => {
-    expect(changed({ moves: [move], material_facts: [] })[0]).toMatchObject({ to: '/ativo/b3/PETR4#por-que-mexeu' })
-    expect(changed({ moves: [move], material_facts: [] })[0]?.detail).toContain(' Veja o que saiu nesse dia.')
-    for (const other of [null, { ...move, items_count: 0 }, { ...move, session_date: '2026-12-28' }, { ...move, symbol: 'WEGE3' }]) {
-      const [item] = changed({ moves: other ? [other] : [], material_facts: [] })
-      expect(item?.to).toBe('/ativo/b3/PETR4')
-      expect(item?.detail).not.toContain(' Veja o que saiu nesse dia.')
-    }
-    expect(changed(null)).toHaveLength(1)
-  })
-  it('um fato relevante: o de maior peso fora da lista, com a hora só quando ela é conhecida', () => {
-    const items = changed({ moves: [], material_facts: [fact('PETR4', 1), fact('BBAS3', 2), fact('WEGE3', 3)] })
-    expect(items.map(item => item.title)).toEqual(['PETR4 caiu 2,14%', 'WEGE3 publicou um fato relevante'])
-    expect(items[1]).toMatchObject({ detail: ['Documento oficial de 29/12, 19:05.'], to: '/ativo/b3/WEGE3#noticias' })
-    const [, dayOnly] = changed({ moves: [], material_facts: [fact('WEGE3', 3, { published_at: '2026-12-29T03:00:00Z', time_known: false })] })
-    expect(dayOnly?.detail).toEqual(['Documento oficial de 29/12.'])
-  })
-  it('junta o mesmo documento em dois ativos e não repete nenhum deles', () => {
-    const quiet = summary({ positions: [position({ symbol: 'PETR3', weight_pct: 5, day_contribution: 0 }), { ...petr, day_contribution: 0 }] })
-    const facts = { moves: [], material_facts: [fact('PETR3', 1), fact('PETR4', 1)] }
-    expect(changed(facts, { summary: quiet, signals: [signal({ symbol: 'PETR3' })] }).map(item => item.title)).toEqual(['PETR4 e PETR3 publicaram um fato relevante'])
-    // PETR4 já está na lista: o documento é o mesmo, então PETR3 também não entra.
-    expect(changed(facts)).toHaveLength(1)
-  })
-  it('respeita o limite de 3 e fica à frente do sinal novo', () => {
-    const items = changed({ moves: [move], material_facts: [fact('WEGE3', 3)] }, { received: [income()], signals: [signal({ symbol: 'VALE3' })] })
-    expect(items.map(item => item.symbol)).toEqual(['PETR4', 'KNCR11', 'WEGE3'])
-  })
-  it('mudança de regra fica à frente do fato relevante e não tira a vez do ativo que cita', () => {
-    const rule: RuleChange = {
-      id: 'regra', title: 'Fundos passam a pagar 5%', topic: 'imposto', effective_date: '2027-01-01', published_on: '2026-12-30', checked_on: '2026-12-30',
-      what_changes: '', who: '', when: '', what_to_do: '', affects: { asset_classes: ['fii'], crypto_mode: false }, sources: [],
-    }
-    const news = { moves: [], material_facts: [fact('WEGE3', 3)] }
-    const ruleChange = { change: rule, symbols: ['KNCR11', 'HGLG11'] }
-    const items = changed(news, { received: [income()], ruleChange })
-    expect(items.map(item => item.symbol)).toEqual(['PETR4', 'KNCR11', 'regra'])
-    expect(items[2]).toMatchObject({ title: rule.title, detail: ['Regra nova em 01/01/2027. Pode afetar KNCR11 e HGLG11.'], to: '/mudancas/regra' })
-    expect(changed(null, { ruleChange, now: new Date('2027-01-02T12:00:00Z') }).at(-1)?.detail).toEqual(['Regra nova desde 01/01/2027. Pode afetar KNCR11 e HGLG11.'])
-  })
-})
-
 describe('comparação', () => {
   it('escreve a conclusão', () => {
     expect(comparisonSentence({ portfolio: 11.8, cdi: 13.9, ibov: 3.2 })).toBe('rendeu mais que o Ibovespa e menos que o CDI')
@@ -162,20 +86,9 @@ describe('comparação', () => {
     expect(periodTitle('12m', '2026-06-30', NOW)).toBe('Desde 30/06')
     expect(periodTitle('all', '2021-03-10', NOW)).toBe('Desde 10/03/2021')
   })
-  it('valor negativo sai para a esquerda do zero', () => {
-    expect(compareBars([10, 5]).bars).toEqual([{ left: 0, width: 100 }, { left: 0, width: 50 }])
-    expect(compareBars([-10, 10])).toEqual({ zero: 50, bars: [{ left: 0, width: 50 }, { left: 50, width: 50 }] })
-    expect(compareBars([0, 0]).bars[0]).toEqual({ left: 0, width: 0 })
-  })
 })
 
-describe('posições e proventos', () => {
-  it('ordena, com quem não tem dado no fim nos dois sentidos', () => {
-    const rows = [position({ symbol: 'A', value: null }), position({ symbol: 'B', value: 1 }), position({ symbol: 'C', value: 2 })]
-    expect(sortPositions(rows, 'value', true).map(r => r.symbol)).toEqual(['C', 'B', 'A'])
-    expect(sortPositions(rows, 'value', false).map(r => r.symbol)).toEqual(['B', 'C', 'A'])
-    expect(classWeights([position({ asset_class: 'fii', weight_pct: 30 }), position({ weight_pct: 70 })]).map(c => [c.label, c.color, c.weight])).toEqual([['Ações', 'c1', 70], ['FIIs', 'c2', 30]])
-  })
+describe('proventos', () => {
   it('líquido nulo é "antes do imposto"; sem data vai para depois', () => {
     expect(incomeAmounts({ gross_amount: 18.4, net_amount: null })).toEqual({ main: 18.4, beforeTax: null, unknownTax: true })
     expect(incomeAmounts({ gross_amount: 35.5, net_amount: 29.29 })).toEqual({ main: 29.29, beforeTax: 35.5, unknownTax: false })
@@ -192,18 +105,8 @@ describe('posições e proventos', () => {
   })
 })
 
-describe('raio-x', () => {
+describe('risco', () => {
   const risk = (over: Partial<Risk> = {}): Risk => ({ positions_count: 7, top_position: { symbol: 'ITUB4', weight_pct: 19.8 }, top3_weight_pct: 49, equal_weight_pct: 14.3, sector_weights: [], class_weights: [], ...over })
-  it('usa fração só quando ela é boa', () => {
-    expect(weightText(19.8)).toBe('1/5')
-    expect(weightText(23.4)).toBe('23,4%')
-    expect(riskHeadline(risk())).toEqual({
-      title: 'Sua maior posição é ITUB4, com 1/5 da carteira. As 3 maiores somam 49%.',
-      reference: 'Se os 7 ativos tivessem partes iguais, cada um teria 14,3%.',
-    })
-    expect(riskHeadline(risk({ positions_count: 3 })).title).not.toContain('As 3 maiores')
-    expect(riskHeadline(risk({ positions_count: 1 })).title).toBe('Toda a sua carteira está em ITUB4.')
-  })
   it('valores aproximados, queda e setores', () => {
     expect([approximate(768.4), approximate(12345), approximate(7), approximate(0)]).toEqual([770, 12000, 7, 0])
     const fall = { max_drawdown_pct: -12.4, start_date: '2026-10-14', end_date: '2026-10-26', to_recover_pct: 2.8 }

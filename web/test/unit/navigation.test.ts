@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { legacyTarget } from '../../app/utils/legacy-routes'
-import { assetBackTarget, assetOrigin, backTarget, isNavActive, MAIN_NAV, sidebarNav } from '../../app/utils/nav'
+import { assetBackTarget, assetOrigin, backTarget, isNavActive, MAIN_NAV } from '../../app/utils/nav'
 
 describe('endereços antigos', () => {
   it('gráficos e previsões abrem o ativo e preservam tf', () => {
@@ -11,6 +11,10 @@ describe('endereços antigos', () => {
   it('mercado e preferências', () => {
     expect(legacyTarget('/mercado', { symbol: 'BTCUSDT', tf: '1h' })).toEqual({ path: '/descobrir', query: { symbol: 'BTCUSDT', tf: '1h', mercado: 'crypto' } })
     expect(legacyTarget('/preferencias', {})).toEqual({ path: '/perfil' })
+    expect(legacyTarget('/carteira/imposto', { mes: '2026-11' })).toEqual({ path: '/carteira', query: { mes: '2026-11', aba: 'imposto' } })
+  })
+  it('a lista de mudanças virou um assunto de Notícias', () => {
+    expect(legacyTarget('/mudancas', {})).toEqual({ path: '/noticias', query: { assunto: 'regras' } })
   })
 })
 
@@ -23,9 +27,9 @@ describe('menu', () => {
     expect(active('/carteira/importar')).toEqual(['Carteira'])
     expect(active('/perfil')).toEqual([])
   })
-  it('Mudanças só entra na barra lateral com aviso publicado', () => {
-    expect(sidebarNav(0)).toEqual(MAIN_NAV)
-    expect(sidebarNav(1).at(-1)?.to).toBe('/mudancas')
+  it('uma mudança de regra fica dentro de Notícias', () => {
+    expect(active('/noticias')).toEqual(['Notícias'])
+    expect(active('/mudancas/regra-futura')).toEqual(['Notícias'])
   })
   it('voltar leva à origem; sem ela, ao padrão', () => {
     expect(backTarget('/', '/descobrir')).toEqual({ label: 'Início', to: '/' })

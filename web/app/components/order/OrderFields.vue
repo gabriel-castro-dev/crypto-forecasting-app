@@ -106,7 +106,7 @@ watch([() => form.value.priceType, reference], ([type, price]) => {
       Em cripto, por enquanto, só simulação com dinheiro fictício.
     </p>
     <div v-else>
-      <p class="mb-1.5 text-[0.9375rem] font-[550]">
+      <p class="mb-[7px] font-semibold">
         O que você quer fazer
       </p>
       <SegmentedControl
@@ -134,7 +134,7 @@ watch([() => form.value.priceType, reference], ([type, price]) => {
     </UFormField>
 
     <div>
-      <p class="mb-1.5 text-[0.9375rem] font-[550]">
+      <p class="mb-[7px] font-semibold">
         Operação
       </p>
       <SegmentedControl
@@ -178,7 +178,7 @@ watch([() => form.value.priceType, reference], ([type, price]) => {
             <UButton
               color="neutral"
               variant="ghost"
-              icon="i-lucide-minus"
+              icon="i-ph-minus-bold"
               tabindex="-1"
               :disabled="props.disabled"
               aria-label="Menos 1"
@@ -195,7 +195,7 @@ watch([() => form.value.priceType, reference], ([type, price]) => {
               v-else
               color="neutral"
               variant="ghost"
-              icon="i-lucide-plus"
+              icon="i-ph-plus-bold"
               tabindex="-1"
               :disabled="props.disabled"
               aria-label="Mais 1"
@@ -235,7 +235,7 @@ watch([() => form.value.priceType, reference], ([type, price]) => {
     </div>
 
     <div>
-      <p class="mb-1.5 text-[0.9375rem] font-[550]">
+      <p class="mb-[7px] font-semibold">
         Preço
       </p>
       <SegmentedControl

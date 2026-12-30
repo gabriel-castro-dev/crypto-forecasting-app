@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { ruleChanges } from '#build/mudancas'
 import type { Market } from '~/types/api'
 import { MARKET_OPTIONS } from '~/utils/assets'
-import { CHANGES_NAV } from '~/utils/nav'
+import { backTarget } from '~/utils/nav'
 import type { ThemePreference } from '~/composables/useTheme'
 
 /** Perfil: o nome salva ao sair do campo; tema, mercado e modo avançado, na hora. */
 useHead({ title: 'Perfil' })
+
+// No celular, o Perfil não está na barra de baixo: abre por um botão no topo do Início.
+const back = backTarget(window.history.state?.back, '/')
 
 const { preferences, status, refresh, update, saving, saveFailed } = usePreferences()
 const { email } = useAccountIdentity()
@@ -15,7 +17,7 @@ const { signOut } = useAuthActions()
 const { exporting, exportError, exportData } = useAccountActions()
 
 const THEME_OPTIONS: { value: ThemePreference, label: string }[] = [
-  { value: 'system', label: 'Do aparelho' },
+  { value: 'system', label: 'Do sistema' },
   { value: 'light', label: 'Claro' },
   { value: 'dark', label: 'Escuro' },
 ]
@@ -42,7 +44,10 @@ async function leave() {
 
 <template>
   <div>
-    <ScreenHeader title="Perfil" />
+    <ScreenHeader
+      title="Perfil"
+      :back="back"
+    />
 
     <div class="max-w-[860px]">
       <AppNotice
@@ -52,21 +57,6 @@ async function leave() {
         title="Não conseguimos salvar sua mudança"
         description="Voltamos ao que estava salvo. Tente de novo em alguns segundos."
       />
-
-      <!-- No desktop, a entrada é o item da barra lateral. -->
-      <div
-        v-if="ruleChanges.length"
-        class="ic-panel mb-7 md:hidden"
-      >
-        <InfoRow
-          :to="CHANGES_NAV.to"
-          :icon="CHANGES_NAV.icon"
-          title="Mudanças nas regras"
-          arrow
-        >
-          Impostos e regras para quem investe
-        </InfoRow>
-      </div>
 
       <ProfileSection title="Seus dados">
         <UFormField
@@ -91,7 +81,7 @@ async function leave() {
             :model-value="email"
             readonly
             class="w-full"
-            :ui="{ base: 'bg-surface-2 text-toned ring-line' }"
+            :ui="{ base: 'bg-surface-2 text-toned ring-0' }"
           />
         </UFormField>
         <div>
@@ -106,7 +96,7 @@ async function leave() {
 
       <ProfileSection title="Aparência">
         <div class="grid gap-1.5">
-          <p class="text-[0.9375rem] font-[550]">
+          <p class="font-semibold">
             Tema
           </p>
           <SegmentedControl
@@ -120,7 +110,7 @@ async function leave() {
 
         <template v-if="preferences">
           <div class="grid gap-1.5">
-            <p class="text-[0.9375rem] font-[550]">
+            <p class="font-semibold">
               Mercado que abre primeiro
             </p>
             <SegmentedControl
@@ -169,7 +159,7 @@ async function leave() {
           <UButton
             color="neutral"
             variant="outline"
-            icon="i-lucide-download"
+            icon="i-ph-download-simple-bold"
             :loading="exporting"
             :label="exporting ? 'Baixando…' : 'Baixar arquivo'"
             @click="exportData"
@@ -195,7 +185,7 @@ async function leave() {
         <div>
           <UButton
             variant="ghost"
-            icon="i-lucide-log-out"
+            icon="i-ph-sign-out-bold"
             class="-ml-2.5"
             :loading="leaving"
             :label="leaving ? 'Saindo…' : 'Sair'"

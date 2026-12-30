@@ -1,75 +1,89 @@
 <script setup lang="ts">
+import { PROFILE_NAV } from '~/utils/nav'
+
 /**
- * Cabeçalho de toda tela com menu. No celular vira a barra do topo: logo e busca, ou voltar e
- * título em tela interna. Ações da tela vão no slot padrão.
+ * Topo de toda tela com menu: título à esquerda; ações da tela, busca e avisos à direita.
+ * Botões da tela vão em `actions`. O slot padrão é para controle largo (escolha de mercado): no
+ * celular ele desce para a linha de baixo.
  */
 const props = withDefaults(defineProps<{
+  /** Vai no `h1`, sempre. */
   title: string
-  /** O título existe para leitor de tela, mas a tela abre com a resposta (Início). */
-  hideTitle?: boolean
+  /** Início e Carteira: mostra o nome da carteira, e o `h1` fica só para leitor de tela. */
+  portfolio?: boolean
   back?: { label: string, to: string }
-  /** Nome curto na barra do celular. O título inteiro fica embaixo dela, em toda largura. */
+  /** Nome curto do topo. O título inteiro fica embaixo. */
   barTitle?: string
-  /** Busca no topo do desktop. No celular o ícone está sempre lá. */
+  /** Início: no celular o Perfil não está na barra de baixo, e a entrada é um botão aqui. */
+  profile?: boolean
+  /** Sem carteira ou com a tela em erro não há aviso para mostrar. */
+  bell?: boolean
+  /**
+   * Botão de busca. Sem escolha, some em tela interna no celular, onde o título precisa do espaço.
+   * `false` em tela que já tem o próprio campo.
+   */
   search?: boolean
-}>(), { hideTitle: false, back: undefined, barTitle: undefined, search: false })
+}>(), { bell: true, search: undefined, profile: false, portfolio: false, back: undefined, barTitle: undefined })
 </script>
 
 <template>
-  <div>
-    <div class="sticky top-0 z-20 -mx-4 -mt-5 mb-5 flex min-h-14 items-center gap-1 border-b border-line bg-default pr-2 pl-4 md:hidden">
-      <template v-if="props.back">
+  <div :class="props.portfolio ? 'mb-6 md:mb-7' : 'mb-3 md:mb-[22px]'">
+    <div class="flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-3">
+      <div class="mr-auto flex min-w-0 flex-1 items-center gap-3.5">
         <UButton
+          v-if="props.back"
           :to="props.back.to"
           color="neutral"
-          variant="ghost"
-          icon="i-lucide-arrow-left"
-          class="-ml-3"
+          variant="outline"
+          size="xl"
+          icon="i-ph-arrow-left-bold"
+          class="shrink-0"
+          square
           :aria-label="`Voltar para ${props.back.label}`"
         />
-        <span class="mr-auto truncate text-[1.0625rem] font-semibold">{{ props.barTitle ?? props.title }}</span>
-      </template>
-      <NuxtLink
-        v-else
-        to="/"
-        class="mr-auto rounded-option"
-        aria-label="Investclaro, início"
+        <PortfolioSwitcher v-if="props.portfolio" />
+        <span
+          v-if="props.barTitle"
+          class="ic-h1 truncate"
+        >{{ props.barTitle }}</span>
+        <h1
+          v-else
+          tabindex="-1"
+          class="outline-none"
+          :class="props.portfolio ? 'sr-only' : 'ic-h1'"
+        >
+          {{ props.title }}
+        </h1>
+      </div>
+      <div
+        v-if="$slots.default"
+        class="max-md:order-last max-md:w-full"
       >
-        <AppBrand class="h-[30px]" />
-      </NuxtLink>
-      <AssetSearchDialog />
-    </div>
-
-    <div
-      class="mb-5 flex-wrap items-center gap-4 md:mb-7 md:flex"
-      :class="(props.back && !props.barTitle) || props.hideTitle ? 'max-md:sr-only' : 'flex'"
-    >
-      <NuxtLink
-        v-if="props.back"
-        :to="props.back.to"
-        class="hidden min-h-11 items-center gap-1.5 rounded-option text-[0.9375rem] text-toned hover:text-default md:inline-flex"
-      >
-        <UIcon
-          name="i-lucide-arrow-left"
-          class="size-4"
-          aria-hidden="true"
-        />
-        {{ props.back.label }}
-      </NuxtLink>
-      <h1
-        tabindex="-1"
-        class="mr-auto outline-none"
-        :class="props.hideTitle ? 'sr-only' : props.barTitle ? 'ic-h1 w-full text-balance' : props.back ? 'text-[1.375rem] leading-tight' : 'ic-h1'"
-      >
-        {{ props.title }}
-      </h1>
-      <slot />
-      <AssetSearch
-        v-if="props.search"
-        shortcut
-        class="hidden w-[300px] md:inline-flex"
-        :class="props.hideTitle ? 'ml-auto' : ''"
+        <slot />
+      </div>
+      <slot name="actions" />
+      <AssetSearchDialog
+        v-if="props.search !== false"
+        :class="props.back && !props.search ? 'max-md:hidden' : ''"
+      />
+      <NotificationsBell v-if="props.bell" />
+      <UButton
+        v-if="props.profile"
+        class="md:hidden"
+        :to="PROFILE_NAV.to"
+        color="neutral"
+        variant="outline"
+        size="xl"
+        :icon="PROFILE_NAV.icon"
+        :aria-label="PROFILE_NAV.label"
       />
     </div>
+    <h1
+      v-if="props.barTitle"
+      tabindex="-1"
+      class="ic-h1 mt-5 outline-none"
+    >
+      {{ props.title }}
+    </h1>
   </div>
 </template>

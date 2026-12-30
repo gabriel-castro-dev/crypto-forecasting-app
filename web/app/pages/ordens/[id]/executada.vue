@@ -25,7 +25,7 @@ const source = useApiData(`order:${id}`, () => api.get('/api/v1/orders/{order_id
         />
         <EmptyState
           v-else
-          icon="i-lucide-receipt-text"
+          icon="i-ph-receipt-bold"
           title="Esta ordem não espera resposta"
           description="Ela já foi resolvida, ou é uma simulação."
           :actions="[{ label: 'Ver a ordem', to: `/ordens/${id}` }]"
@@ -34,7 +34,7 @@ const source = useApiData(`order:${id}`, () => api.get('/api/v1/orders/{order_id
       <template #missing>
         <EmptyState
           title="Não encontramos esta ordem"
-          icon="i-lucide-receipt-text"
+          icon="i-ph-receipt-bold"
           :actions="[{ label: 'Ver minhas ordens', to: '/ordens' }]"
         />
       </template>

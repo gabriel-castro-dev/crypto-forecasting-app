@@ -1,7 +1,7 @@
 """Source-independent market-data records exchanged between providers and jobs."""
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 
@@ -56,6 +56,26 @@ class ListedAsset:
 
 
 @dataclass(frozen=True, slots=True)
+class ListedFund:
+    """An investment fund in the registry. ``tax_rule`` is a ``FundTaxRule``."""
+
+    cnpj: str
+    name: str
+    fund_class: str | None
+    tax_rule: str
+
+
+@dataclass(frozen=True, slots=True)
+class FundQuote:
+    """Value of one quota on ``day``. ``subclass`` is empty in funds without subclasses."""
+
+    cnpj: str
+    subclass: str
+    day: date
+    quota: Decimal
+
+
+@dataclass(frozen=True, slots=True)
 class DailyBar:
     """One session. ``close`` is split-adjusted; ``adj_close`` also discounts payouts."""
 
@@ -66,6 +86,21 @@ class DailyBar:
     close: float
     adj_close: float
     volume: int
+
+
+@dataclass(frozen=True, slots=True)
+class LiveQuote:
+    """Last trade a source knows of, which may be from an earlier session.
+
+    Attributes:
+        at: When the trade happened, not when it was read.
+        previous_close: Close of the session before the one of ``at``; only reliable once
+            the asset has traded today (sources reset it before the opening).
+    """
+
+    price: Decimal
+    at: datetime
+    previous_close: Decimal | None = None
 
 
 @dataclass(frozen=True, slots=True)

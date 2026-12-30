@@ -9,6 +9,7 @@ from decimal import Decimal
 from app.market_data.calendar import settlement_date
 from app.portfolio.b3_format import RENAMED
 from app.portfolio.b3_statement import Statement
+from app.portfolio.fixed_income_import import FixedIncomePlan
 from app.portfolio.ledger import positions_at
 from app.portfolio.models import Transaction, TransactionKind, TransactionSource
 
@@ -42,6 +43,8 @@ class ImportPlan:
         assets: Asset of each known symbol of the files.
         lookalikes: Date of the order entry that may be the same trade as a new row, by
             fingerprint. The dates do not match, so only the person can tell.
+        fixed_income: Papers and their movements; ``None`` while the app has no table for
+            them, and then only what is traded on the exchange is written.
     """
 
     new: list[Transaction] = field(default_factory=list)
@@ -55,10 +58,12 @@ class ImportPlan:
     reports: list[str] = field(default_factory=list)
     assets: dict[str, int] = field(default_factory=dict)
     lookalikes: dict[str, date] = field(default_factory=dict)
+    fixed_income: FixedIncomePlan | None = None
 
     @property
     def is_empty(self) -> bool:
-        return not (self.new or self.pending or self.matches or self.holdings)
+        has_fixed_income = self.fixed_income and not self.fixed_income.is_empty
+        return not (self.new or self.pending or self.matches or self.holdings or has_fixed_income)
 
 
 def plan_import(

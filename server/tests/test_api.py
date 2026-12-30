@@ -40,7 +40,7 @@ _KLINE_ROW = {
 
 def _chainable(rows):
     builder = MagicMock()
-    for method in ("select", "eq", "gte", "lte", "order", "limit"):
+    for method in ("select", "update", "eq", "gte", "lte", "order", "limit"):
         getattr(builder, method).return_value = builder
     builder.execute.return_value.data = rows
     supabase = MagicMock()

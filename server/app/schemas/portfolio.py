@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 from app.market_data.models import AssetClass, Market, SplitKind
 from app.portfolio.sales_tax import LeftOut, SalesWarning, TaxGroup
 from app.schemas.asset_forecast import SignalOut
+from app.schemas.funds import ImportFundOut
 
 PortfolioKind = Literal["real", "simulated"]
 Period = Literal["6m", "ytd", "12m", "all"]
@@ -22,13 +23,22 @@ _Price = Annotated[Decimal, Field(ge=0, max_digits=20, decimal_places=8)]
 _Costs = Annotated[Decimal, Field(ge=0, max_digits=14, decimal_places=2)]
 
 
+PortfolioName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)
+]
+
+
 class PortfolioIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)] = (
-        "Minha carteira"
-    )
+    name: PortfolioName = "Minha carteira"
     kind: Literal["real"] = "real"
+
+
+class PortfolioRenameIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: PortfolioName
 
 
 class PortfolioOut(BaseModel):
@@ -157,8 +167,10 @@ class OpenIssuesOut(BaseModel):
 class PositionOut(BaseModel):
     """One asset held.
 
-    ``price`` and what depends on it are ``null`` until the asset has a collected price,
-    usually the morning after it enters the portfolio. ``average_price`` and ``result_pct``
+    ``price`` is the close of ``price_date``, read from the source when the asset is not in
+    the database yet, usually until the morning after it enters the portfolio; it is ``null``
+    only when the source fails too. ``price_at`` has the time of a price of the day, and only
+    exists while the server is configured to show those. ``average_price`` and ``result_pct``
     are ``null`` when part of the units came without a price. ``has_missing_history`` tells
     that some sale was larger than the purchases known.
     """
@@ -172,6 +184,7 @@ class PositionOut(BaseModel):
     invested: Optional[float] = None
     price: Optional[float] = None
     price_date: Optional[dt.date] = None
+    price_at: Optional[dt.datetime] = None
     value: Optional[float] = None
     weight_pct: Optional[float] = None
     day_change_pct: Optional[float] = None
@@ -193,6 +206,9 @@ class YearOut(BaseModel):
 class SummaryOut(BaseModel):
     """``total`` leaves out the positions without a price, counted in ``unpriced_count``.
 
+    ``year`` is ``null`` while ``awaiting_prices`` lists what is missing from it: assets held
+    whose closes were not collected yet and that are a relevant part of the portfolio.
+
     ``has_sales`` tells that ``/sales-tax`` has something to show; always ``false`` in a
     simulated portfolio.
     """
@@ -206,6 +222,7 @@ class SummaryOut(BaseModel):
     unpriced_count: int
     positions: list[PositionOut]
     year: Optional[YearOut] = None
+    awaiting_prices: list[str]
     has_sales: bool
     open_issues: OpenIssuesOut
 
@@ -222,7 +239,8 @@ class PerformancePointOut(BaseModel):
 class PerformanceOut(BaseModel):
     """Time-weighted return, so deposits and withdrawals do not change the comparison.
 
-    ``points`` starts at zero and is empty while no session closed after ``start_date``.
+    ``points`` starts at zero and is empty while no session closed after ``start_date``, or
+    while ``awaiting_prices`` is not empty (see ``SummaryOut``).
     ``from_position_only`` tells that nothing older than the B3 position is known.
 
     The amounts cover the whole life of the portfolio, whatever the period:
@@ -235,6 +253,7 @@ class PerformanceOut(BaseModel):
     start_date: Optional[dt.date] = None
     from_position_only: bool
     points: list[PerformancePointOut]
+    awaiting_prices: list[str]
     invested: float
     market_value: float
     realized_result: float
@@ -440,13 +459,25 @@ class ImportRowErrorOut(BaseModel):
     reason: str
 
 
+class ImportLeftOutOut(BaseModel):
+    """Rows left out on purpose, by reason. ``rows`` has the first ones."""
+
+    reason: str
+    count: int
+    rows: list[int]
+
+
 class ImportFileOut(BaseModel):
-    """``error`` explains why the whole file was refused; ``rejected`` lists single rows."""
+    """``error`` explains why the whole file was refused; ``rejected`` lists single rows.
+
+    ``ignored`` is the total of ``left_out``.
+    """
 
     file_name: str
-    report_type: Optional[Literal["movements", "position"]] = None
+    report_type: Optional[Literal["movements", "position", "funds"]] = None
     error: Optional[str] = None
     ignored: int = 0
+    left_out: list[ImportLeftOutOut] = []
     rejected: list[ImportRowErrorOut] = []
 
 
@@ -464,8 +495,32 @@ class ImportLineOut(BaseModel):
     possible_duplicate_of: Optional[dt.date] = None
 
 
+class ImportPaperLineOut(BaseModel):
+    """A movement of fixed income. ``amount`` is ``null`` when B3 does not tell the cost."""
+
+    movement_date: dt.date
+    kind: Literal["application", "opening", "redemption", "sale", "interest"]
+    code: str
+    name: str
+    amount: Optional[float] = None
+
+
+class ImportFixedIncomeOut(BaseModel):
+    """``reported`` counts the papers whose current value came in Posição."""
+
+    new: int
+    existing: int
+    reported: int
+    lines: list[ImportPaperLineOut]
+
+
 class ImportPreviewOut(BaseModel):
-    """``new`` counts known assets only; ``unrecognized`` counts the rows that wait."""
+    """``new`` counts known assets only; ``unrecognized`` counts the rows that wait.
+
+    These counts and ``lines`` are of the exchange; ``fixed_income`` and ``funds`` have their
+    own. ``fixed_income`` is ``null`` while the app cannot store it, and its rows come in
+    ``left_out``. ``funds`` has what came in the fund statements.
+    """
 
     files: list[ImportFileOut]
     new: int
@@ -473,23 +528,28 @@ class ImportPreviewOut(BaseModel):
     unrecognized: int
     lines: list[ImportLineOut]
     unrecognized_symbols: list[UnrecognizedOut]
+    fixed_income: Optional[ImportFixedIncomeOut] = None
+    funds: list[ImportFundOut] = []
 
 
 class ImportResultOut(BaseModel):
-    """``batch_id`` undoes the import, and is ``null`` when there was nothing to write."""
+    """``batch_id`` undoes the import, funds included, and is ``null`` when there was nothing
+    to write. ``fund_movements`` is not part of ``imported``."""
 
     batch_id: Optional[str] = None
     imported: int
+    fixed_income_imported: int = 0
     existing: int
     unrecognized: int
     rejected: int
+    fund_movements: int = 0
 
 
 class ImportBatchOut(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     id: str
-    reports: list[Literal["movements", "position"]]
+    reports: list[Literal["movements", "position", "funds"]]
     accepted: int
     rejected: int
     snapshot_date: Optional[dt.date] = None
@@ -503,3 +563,5 @@ class AccountOut(BaseModel):
     assets_count: int
     transactions_count: int
     orders_count: int = 0
+    fixed_income_count: int = 0
+    fund_movements_count: int = 0

@@ -6,7 +6,7 @@ const { waking, seconds } = useServerWaking()
 <template>
   <section
     v-if="waking"
-    class="ic-panel mb-7 max-w-[640px] p-5"
+    class="ic-block mb-7 max-w-[640px] p-5"
     aria-labelledby="ligando-servidor"
   >
     <div role="status">
@@ -26,7 +26,7 @@ const { waking, seconds } = useServerWaking()
       aria-valuemin="0"
       aria-valuemax="60"
       :aria-valuenow="Math.min(seconds, 60)"
-      class="mt-4 h-1.5 overflow-hidden rounded-full bg-surface-2"
+      class="mt-4 h-1.5 overflow-hidden rounded-full bg-line"
     >
       <div
         class="h-full origin-left rounded-full bg-primary transition-transform duration-160"

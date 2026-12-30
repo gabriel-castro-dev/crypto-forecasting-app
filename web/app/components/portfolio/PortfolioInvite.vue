@@ -1,76 +1,73 @@
 <script setup lang="ts">
-/** Quem ainda não tem carteira: o convite, o que vai aparecer aqui e a saída para o mercado. */
+import { CLASS_LOOK, type WealthClass } from '~/utils/asset-class'
+
+/** Quem ainda não tem carteira: o convite, o que cabe nela e a saída para o mercado. */
 const props = defineProps<{ headingLevel: 'h1' | 'h2' }>()
+
+const FITS: { assetClass: WealthClass, examples: string }[] = [
+  { assetClass: 'fixed_income', examples: 'CDB, LCI, LCA, LIG e Tesouro' },
+  { assetClass: 'stock', examples: 'Empresas da B3' },
+  { assetClass: 'fii', examples: 'Fundos imobiliários' },
+  { assetClass: 'fund', examples: 'Os do seu banco' },
+  { assetClass: 'etf', examples: 'Fundos que seguem um índice' },
+  { assetClass: 'bdr', examples: 'Empresas de fora' },
+]
 </script>
 
 <template>
-  <div class="grid gap-7 md:gap-9">
+  <div class="grid gap-8 md:gap-11">
     <!-- Sempre petróleo, nos dois temas: as cores da marca não mudam. -->
-    <section class="grid items-center gap-6 rounded-[20px] bg-brand p-6 text-brand-paper [--ic-focus:var(--ic-amber)] md:grid-cols-[1fr_auto] md:p-9">
+    <section class="flex flex-col gap-3 rounded-panel bg-brand px-[22px] pt-7 pb-7 text-brand-paper [--ic-focus:var(--ic-sun)] md:flex-row-reverse md:items-center md:justify-between md:gap-10 md:py-11 md:pr-14 md:pl-12">
+      <AppOwl class="size-[88px] shrink-0 text-sun md:size-[220px]" />
       <div>
         <component
           :is="props.headingLevel"
-          class="ic-h1"
+          class="max-w-[15em] [text-wrap:wrap] text-[2rem] leading-[1.08] font-extrabold tracking-[-0.015em] md:text-[2.75rem]"
         >
-          Veja todos os seus investimentos da B3 em um lugar
+          Veja tudo o que você investiu em um lugar só
         </component>
-        <p class="mt-2.5 mb-5.5 max-w-[52ch] opacity-80">
-          Baixe um arquivo na Área do Investidor da B3 e envie aqui. Leva cerca de 3 minutos e o arquivo não fica guardado.
+        <p class="ic-lead mt-3.5 max-w-[32em]">
+          Bolsa, renda fixa e fundos. Envie os arquivos da B3 e do seu banco, e a conta aparece aqui.
         </p>
-        <div class="flex flex-wrap gap-3">
+        <div class="mt-[26px] flex flex-wrap gap-2">
           <UButton
             to="/carteira/importar"
-            icon="i-lucide-upload"
-            label="Importar da B3"
-            class="bg-brand-amber text-brand hover:bg-brand-amber/90 active:bg-brand-amber/90"
+            icon="i-ph-upload-simple-bold"
+            label="Enviar arquivos"
+            class="bg-sun text-on-sun hover:bg-sun/90 active:bg-sun/90"
           />
           <UButton
             to="/carteira/lancar"
             color="neutral"
             variant="outline"
             label="Lançar à mão"
-            class="bg-transparent text-brand-paper ring-brand-paper/60 hover:bg-brand-paper/10 active:bg-brand-paper/10"
+            class="bg-brand-paper/12 text-brand-paper hover:bg-brand-paper/20 active:bg-brand-paper/20"
           />
         </div>
       </div>
-      <AppBrand
-        symbol
-        on-brand
-        class="hidden w-[168px] md:block"
-        aria-hidden="true"
-      />
     </section>
 
-    <section class="max-w-[720px]">
-      <h2 class="ic-h2 mb-3">
-        O que você vai ver aqui
+    <section>
+      <h2 class="ic-h2">
+        O que cabe na sua carteira
       </h2>
-      <div class="ic-panel">
-        <InfoRow
-          icon="i-lucide-wallet"
-          title="Quanto você tem"
+      <ul class="mt-3.5 grid grid-cols-2 gap-2 md:grid-cols-3 wide:grid-cols-6">
+        <li
+          v-for="{ assetClass, examples } in FITS"
+          :key="assetClass"
+          class="flex min-h-[104px] flex-col justify-between gap-2 rounded-panel p-3.5 md:min-h-[132px] md:p-4"
+          :class="CLASS_LOOK[assetClass].fill"
         >
-          O total de hoje e quanto mudou no último pregão.
-        </InfoRow>
-        <InfoRow
-          icon="i-lucide-scale"
-          title="Se está rendendo bem"
-        >
-          Seu resultado ao lado do CDI e do Ibovespa.
-        </InfoRow>
-        <InfoRow
-          icon="i-lucide-coins"
-          title="O que vai receber"
-        >
-          Dividendos, JCP e rendimentos de FII, com data e valor.
-        </InfoRow>
-      </div>
-      <p class="mt-4">
+          <b class="text-xl leading-[1.2] font-bold">{{ CLASS_LOOK[assetClass].plural }}</b>
+          <span class="text-sm leading-[1.3]">{{ examples }}</span>
+        </li>
+      </ul>
+      <p class="mt-3.5 text-toned">
         Prefere só olhar?
         <NuxtLink
           to="/descobrir"
           class="ic-link"
-        >Olhar o mercado</NuxtLink>
+        >Ver o mercado</NuxtLink>
       </p>
     </section>
   </div>

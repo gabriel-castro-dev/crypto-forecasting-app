@@ -30,6 +30,9 @@ _NEEDED = (
     "portfolios",
     "_news",
     "orders",
+    "fixed_income",
+    "_funds",
+    "notifications",
 )
 
 
@@ -71,6 +74,14 @@ class Database:
         sub = str(uuid.uuid4())
         self.sql(f"insert into auth.users values ('{sub}', '{sub}@example.com')")
         return sub, self.client("authenticated", sub)
+
+
+@pytest.fixture(autouse=True)
+def no_market_source(monkeypatch):
+    """Assets without stored prices would be read from the real source."""
+    from app.market_data.providers.yahoo import YahooQuotes
+
+    monkeypatch.setattr(YahooQuotes, "fetch_past_closes", lambda _self, _symbols: {})
 
 
 @pytest.fixture(scope="session")

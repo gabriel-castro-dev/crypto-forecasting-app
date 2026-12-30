@@ -64,7 +64,7 @@ async function save() {
 
 <template>
   <section
-    class="ic-sim p-5"
+    class="ic-sim px-[22px] py-5"
     aria-label="Carteira simulada"
   >
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -131,7 +131,7 @@ async function save() {
       >
         <span class="min-w-0">
           <span
-            class="block font-[550]"
+            class="block font-semibold"
             translate="no"
           >{{ position.code }}</span>
           <span class="block truncate text-sm text-toned"><PersonalNumber

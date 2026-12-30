@@ -48,6 +48,37 @@ def trade(day: str, symbol: str, quantity, price, way: str = "Credito") -> tuple
     )
 
 
+def papers_position(*rows: tuple) -> list[list]:
+    """The sheet "Renda Fixa". ``rows``: product, issuer, code, index, issued, due, units, value."""
+    header = [
+        "Produto", "Instituição", "Emissor", "Código", "Indexador", "Tipo de regime",
+        "Data de Emissão", "Vencimento", "Quantidade", "Quantidade Disponível",
+        "Preço Atualizado MTM", "Valor Atualizado MTM", "Preço Atualizado CURVA",
+        "Valor Atualizado CURVA",
+    ]  # fmt: skip
+    lines = [
+        [item, BROKER, issuer, code, index, "DEPOSITADO", issued, due, units, units, "-", "-",
+         value / units, value]
+        for item, issuer, code, index, issued, due, units, value in rows
+    ]  # fmt: skip
+    return [header, *lines, [None] * 12 + ["Total", 1.0]]
+
+
+def treasury_position(*rows: tuple) -> list[list]:
+    """The sheet "Tesouro Direto". ``rows``: name, index, due, units, applied, gross value."""
+    header = [
+        "Produto", "Instituição", "Código ISIN", "Indexador", "Vencimento", "Quantidade",
+        "Valor Aplicado", "Valor bruto", "Valor líquido", "Valor Atualizado",
+    ]  # fmt: skip
+    return [
+        header,
+        *(
+            [name, BROKER, "BRSTNCLF0000", index, due, units, applied, gross, gross - 1, gross]
+            for name, index, due, units, applied, gross in rows
+        ),
+    ]
+
+
 def position(**quantities) -> bytes:
     header = [
         "Produto", "Instituição", "Conta", "Código de Negociação", "CNPJ da Empresa",

@@ -12,6 +12,8 @@ export interface PriceRange {
   isHistorical: boolean
   /** Fechamento de onde a faixa saiu. */
   referenceDate: string
+  /** Dia em que o prazo termina. */
+  targetDate: string
   /** Pontos por ano. Cripto não informa. */
   volatility: number | null
   modelVersion: string
@@ -31,6 +33,7 @@ export function rangesFromAssetForecast(rows: readonly AssetForecast[]): PriceRa
       upper: row.upper,
       isHistorical: row.is_fallback,
       referenceDate: row.reference_date,
+      targetDate: row.target_date,
       volatility: row.volatility,
       modelVersion: row.model_version,
     }))
@@ -47,6 +50,7 @@ export function rangesFromCryptoForecasts(points: readonly ForecastPoint[]): Pri
       upper: point.pred_upper,
       isHistorical: point.is_fallback,
       referenceDate: new Date(Date.parse(point.target_time) - point.horizon_days * 86_400_000).toISOString().slice(0, 10),
+      targetDate: point.target_time.slice(0, 10),
       volatility: null,
       modelVersion: point.model_version,
     }))
@@ -67,12 +71,10 @@ export function termLabel(sessions: number, market: Market): string {
   return ({ 5: '1 semana', 21: '1 mês', 63: '3 meses' } as Record<number, string>)[sessions] ?? `${sessions} pregões`
 }
 
-/** Texto curto embaixo da faixa, no eixo do gráfico. */
-export function termAxisLabel(sessions: number, market: Market): string {
-  if (market === 'b3' && sessions === 5) return 'próx. semana'
-  if (sessions === 1) return 'próximo dia'
-  if (market === 'b3' && sessions === 21) return 'próximo mês'
-  return `próx. ${termLabel(sessions, market)}`
+/** `até 29/01`, embaixo da faixa, no eixo do gráfico. O prazo é curto: o ano não faz falta. */
+export function rangeEnd(range: PriceRange): string {
+  const [, month, day] = range.targetDate.split('-')
+  return `até ${day}/${month}`
 }
 
 export function rangeTitle(range: PriceRange | null): string {
@@ -106,4 +108,25 @@ export function hitRateText(scorecard: Scorecard | null, sessions: number): { te
     return { text: 'Ainda há poucas faixas encerradas para dizer quanto acertamos.', conclusive: false }
   }
   return { text: `Nesse prazo, acertamos ${Math.round((row.hits / row.total) * 100)} de 100 vezes`, conclusive: true }
+}
+
+/**
+ * Em quantas vezes o preço termina na faixa. O alvo é 8 de cada 10, e em ações a medida em prazo curto
+ * confirma (79% em 1 semana, 78% em 1 mês). Em 3 meses foi menos: 75% de 2019 a 2025, 73% no último
+ * ano (docs/ml/experiments.md, B3-2). Ao medir de novo, mude aqui e em `wealth-chart.ts`.
+ */
+export function hitChance(sessions: number, market: Market): { inside: number, total: number, isMeasured: boolean } {
+  const isLong = market === 'b3' && sessions >= 63
+  return isLong ? { inside: 3, total: 4, isMeasured: true } : { inside: 8, total: 10, isMeasured: false }
+}
+
+/** A ajuda ao lado de "Faixa provável". */
+export function rangeHelp(range: Pick<PriceRange, 'sessions' | 'isHistorical'>, market: Market): string {
+  const { inside, total, isMeasured } = hitChance(range.sessions, market)
+  const meaning = isMeasured
+    ? `Onde o preço deve estar no fim do prazo. Nos testes com o passado, terminou dentro dela em cerca de ${inside} de cada ${total} vezes.`
+    : range.isHistorical
+      ? `Onde o preço terminou, em ${inside} de cada ${total} casos, em prazos iguais no passado.`
+      : `Onde o preço deve estar no fim do prazo, em ${inside} de cada ${total} casos, segundo nosso modelo.`
+  return market === 'b3' ? `${meaning} Conta também os proventos do período.` : meaning
 }

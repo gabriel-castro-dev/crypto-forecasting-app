@@ -1,3 +1,4 @@
+import type { Wealth } from '../../app/types/portfolio'
 import type { FakeApi } from './fixtures'
 
 /** Carteira dos mockups da v4 (docs/design/prototypes/v4/src/data.mjs). Nenhum número é real. */
@@ -41,6 +42,17 @@ export const summary = {
 }
 
 export const empty = { ...summary, total: 0, invested: 0, day_change: null, day_change_pct: null, session_date: null, last_transaction_date: null, positions: [], year: null }
+
+/** O mesmo dinheiro de um `/summary` como o Início o recebe: só bolsa, sem história nem faixa. */
+export function wealthOf(from: typeof summary | typeof empty): Wealth {
+  const date = from.session_date
+  return {
+    portfolio_id: PORTFOLIO_ID, name: 'Minha carteira', total: from.total, invested: from.invested, result: null, result_pct: null, value_date: date, oldest_value_date: date,
+    classes: date ? [{ asset_class: 'stock', value: from.total, weight_pct: 100, invested: from.invested, items_count: from.positions.length, value_date: date, oldest_value_date: date, is_estimated: false }] : [],
+    unavailable_classes: [], incomplete: [], started_on: date ? `${year}-01-05` : null, months: [], history_left_out: [], year: null, upcoming: [], projections: [],
+    day: null,
+  }
+}
 
 const payout = (symbol: string, kind: string, gross: number, net: number, pays: number) => ({
   symbol, name: symbol, kind, status: 'announced', quantity: 50, gross_amount: gross, net_amount: net,
@@ -111,6 +123,7 @@ export function withPortfolio(api: FakeApi) {
   Object.assign(api.answers, {
     'GET /portfolios': [{ id: PORTFOLIO_ID, name: 'Minha carteira', kind: 'real', created_at: '2026-01-01T00:00:00Z' }],
     [`GET ${PORTFOLIO}/summary`]: summary,
+    [`GET ${PORTFOLIO}/wealth`]: wealthOf(summary),
     [`GET ${PORTFOLIO}/income`]: income,
     [`GET ${PORTFOLIO}/signals`]: signals,
     [`GET ${PORTFOLIO}/performance`]: performance,
@@ -132,5 +145,6 @@ export function withoutPortfolio(api: FakeApi) {
       return portfolio
     },
     [`GET ${PORTFOLIO}/summary`]: empty,
+    [`GET ${PORTFOLIO}/wealth`]: wealthOf(empty),
   })
 }

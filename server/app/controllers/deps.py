@@ -1,6 +1,7 @@
 """Shared FastAPI dependencies: auth, RLS-scoped Supabase client, repositories."""
 
 import logging
+from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
@@ -8,6 +9,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from supabase import Client, ClientOptions, create_client
 
 from app.auth.verifier import TokenError, UserClaims, get_verifier
+from app.market_data.http import build_http_client
+from app.market_data.providers.bcb import BcbDollar
+from app.market_data.providers.yahoo import YahooQuotes
+from app.portfolio.off_exchange import OffExchangeClass
 from app.repositories.asset_forecasts_repository import AssetForecastsRepository
 from app.repositories.asset_summaries_repository import AssetSummariesRepository
 from app.repositories.assets_repository import AssetsRepository
@@ -15,11 +20,15 @@ from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.corporate_events_repository import CorporateEventsRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
 from app.repositories.features_repository import FeaturesRepository
+from app.repositories.fixed_income_repository import FixedIncomeRepository
 from app.repositories.forecast_repository import ForecastRepository
 from app.repositories.freshness_repository import FreshnessRepository
+from app.repositories.fund_quotes_repository import FundQuotesRepository
+from app.repositories.funds_repository import FundsRepository
 from app.repositories.klines_repository import KlinesRepository
 from app.repositories.market_sessions_repository import MarketSessionsRepository
 from app.repositories.news_repository import NewsRepository
+from app.repositories.notifications_repository import NotificationsRepository
 from app.repositories.orders_repository import OrdersRepository
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.repositories.preferences_repository import PreferencesRepository
@@ -30,14 +39,23 @@ from app.services.account_service import AccountService
 from app.services.asset_catalog import AssetCatalog
 from app.services.asset_forecasts import AssetForecasts
 from app.services.asset_indicators import AssetIndicators
+from app.services.current_quotes import CurrentQuotes
 from app.services.firebase_identity import FirebaseIdentityService
+from app.services.fixed_income_service import FixedIncomeService
+from app.services.funds_service import FundsService
+from app.services.live_quotes import LiveQuotes
+from app.services.market_session_service import MarketSessionService
 from app.services.news_service import NewsService
+from app.services.notifications_service import NotificationsService
+from app.services.official_dollar import OfficialDollar
 from app.services.orders_service import OrdersService
 from app.services.payouts_service import PayoutsService
 from app.services.portfolio_import_service import PortfolioImportService
 from app.services.portfolio_service import PortfolioService
+from app.services.previous_closes import PreviousCloses
 from app.services.quotes import Quotes
 from app.services.simulated_accounts import SimulatedAccounts
+from app.services.wealth_service import OffExchangeBooks, WealthService
 from config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -193,6 +211,46 @@ PreferencesRepoDep = Annotated[PreferencesRepository, Depends(get_preferences_re
 FirebaseIdentityDep = Annotated[FirebaseIdentityService, Depends(get_firebase_identity)]
 
 
+# Uma cópia em memória por processo: os preços são os mesmos para todos.
+@lru_cache(maxsize=1)
+def get_live_quotes() -> LiveQuotes | None:
+    """Prices of the day, only when the server is configured to show them (ADR-0015)."""
+    if not get_settings().B3_PRICES_OF_THE_DAY:
+        return None
+    return LiveQuotes(YahooQuotes(build_http_client(timeout=4)))
+
+
+@lru_cache(maxsize=1)
+def get_previous_closes() -> PreviousCloses:
+    return PreviousCloses(YahooQuotes(build_http_client(timeout=4)))
+
+
+@lru_cache(maxsize=1)
+def get_official_dollar() -> OfficialDollar:
+    return OfficialDollar(BcbDollar(build_http_client(timeout=4), attempts=1))
+
+
+LiveQuotesDep = Annotated[LiveQuotes | None, Depends(get_live_quotes)]
+PreviousClosesDep = Annotated[PreviousCloses, Depends(get_previous_closes)]
+
+
+def get_current_quotes(
+    credentials: _BearerDep,
+    claims: CurrentClaimsDep,
+    live: LiveQuotesDep,
+    previous: PreviousClosesDep,
+) -> CurrentQuotes:
+    def open_database() -> tuple[AssetsRepository, Quotes]:
+        # Criar o client custa mais que toda a resposta em memória: só quando faz falta.
+        supabase = get_rls_supabase(credentials, claims)
+        return AssetsRepository(supabase=supabase), get_quotes(supabase, get_tickers_repo(supabase))
+
+    return CurrentQuotes(live, previous, open_database)
+
+
+CurrentQuotesDep = Annotated[CurrentQuotes, Depends(get_current_quotes)]
+
+
 def get_portfolio_repo(supabase: SupabaseDep) -> PortfolioRepository:
     return PortfolioRepository(supabase=supabase)
 
@@ -207,6 +265,8 @@ def get_portfolio_service(
     forecasts: AssetForecastsDep,
     payouts: PayoutsServiceDep,
     splits: SplitsRepoDep,
+    live: LiveQuotesDep,
+    previous: PreviousClosesDep,
 ) -> PortfolioService:
     return PortfolioService(
         portfolios=portfolios,
@@ -216,16 +276,105 @@ def get_portfolio_service(
         forecasts=forecasts,
         payouts=payouts,
         splits=splits,
+        live=live,
+        previous=previous,
     )
 
 
 PortfolioServiceDep = Annotated[PortfolioService, Depends(get_portfolio_service)]
 
 
+def get_market_session_service(
+    supabase: SupabaseDep,
+    summaries: AssetSummariesRepoDep,
+    benchmarks: BenchmarksRepoDep,
+    dollar: Annotated[OfficialDollar, Depends(get_official_dollar)],
+    portfolios: PortfolioServiceDep,
+) -> MarketSessionService:
+    return MarketSessionService(
+        summaries,
+        benchmarks,
+        NewsRepository(supabase=supabase),
+        dollar,
+        portfolios,
+        shows_today=get_settings().B3_PRICES_OF_THE_DAY,
+    )
+
+
+MarketSessionServiceDep = Annotated[MarketSessionService, Depends(get_market_session_service)]
+
+
+def get_fixed_income_repo(supabase: SupabaseDep) -> FixedIncomeRepository:
+    return FixedIncomeRepository(supabase=supabase)
+
+
+FixedIncomeRepoDep = Annotated[FixedIncomeRepository, Depends(get_fixed_income_repo)]
+
+
+def get_fixed_income_service(
+    fixed_income: FixedIncomeRepoDep, portfolios: PortfolioRepoDep, benchmarks: BenchmarksRepoDep
+) -> FixedIncomeService:
+    return FixedIncomeService(fixed_income, portfolios, benchmarks)
+
+
+FixedIncomeServiceDep = Annotated[FixedIncomeService, Depends(get_fixed_income_service)]
+
+
+def get_funds_repo(supabase: SupabaseDep) -> FundsRepository:
+    return FundsRepository(supabase=supabase)
+
+
+FundsRepoDep = Annotated[FundsRepository, Depends(get_funds_repo)]
+
+
+def get_funds_service(
+    supabase: SupabaseDep, portfolios: PortfolioRepoDep, funds: FundsRepoDep
+) -> FundsService:
+    return FundsService(portfolios, funds, FundQuotesRepository(supabase=supabase))
+
+
+FundsServiceDep = Annotated[FundsService, Depends(get_funds_service)]
+
+
+def get_off_exchange_books(
+    fixed_income: FixedIncomeServiceDep, funds: FundsServiceDep
+) -> OffExchangeBooks:
+    """Readers of fixed income and funds, by class. The only place that connects them.
+
+    Each one receives the portfolio id and returns its ``OffExchangeBook``. A class whose
+    tables do not exist yet is told as unavailable by whoever reads it.
+    """
+    return {
+        OffExchangeClass.FIXED_INCOME: fixed_income.book,
+        OffExchangeClass.FUND: funds.book,
+    }
+
+
+OffExchangeBooksDep = Annotated[OffExchangeBooks, Depends(get_off_exchange_books)]
+
+
+def get_wealth_service(
+    portfolios: PortfolioServiceDep,
+    forecasts: AssetForecastsDep,
+    benchmarks: BenchmarksRepoDep,
+    books: OffExchangeBooksDep,
+) -> WealthService:
+    return WealthService(portfolios, forecasts, benchmarks, books)
+
+
+WealthServiceDep = Annotated[WealthService, Depends(get_wealth_service)]
+
+
 def get_portfolio_import_service(
-    supabase: SupabaseDep, portfolios: PortfolioRepoDep, service: PortfolioServiceDep
+    supabase: SupabaseDep,
+    portfolios: PortfolioRepoDep,
+    service: PortfolioServiceDep,
+    fixed_income: FixedIncomeRepoDep,
+    funds: FundsServiceDep,
 ) -> PortfolioImportService:
-    return PortfolioImportService(portfolios, AssetsRepository(supabase=supabase), service)
+    return PortfolioImportService(
+        portfolios, AssetsRepository(supabase=supabase), service, fixed_income, funds
+    )
 
 
 def get_orders_repo(supabase: SupabaseDep) -> OrdersRepository:
@@ -238,6 +387,29 @@ def get_quotes(supabase: SupabaseDep, tickers: TickersRepoDep) -> Quotes:
 
 OrdersRepoDep = Annotated[OrdersRepository, Depends(get_orders_repo)]
 QuotesDep = Annotated[Quotes, Depends(get_quotes)]
+
+
+def get_notifications_repo(supabase: SupabaseDep) -> NotificationsRepository:
+    return NotificationsRepository(supabase=supabase)
+
+
+NotificationsRepoDep = Annotated[NotificationsRepository, Depends(get_notifications_repo)]
+
+
+def get_notifications_service(
+    supabase: SupabaseDep,
+    reads: NotificationsRepoDep,
+    portfolios: PortfolioServiceDep,
+    orders: OrdersRepoDep,
+    forecasts: AssetForecastsDep,
+    books: OffExchangeBooksDep,
+) -> NotificationsService:
+    return NotificationsService(
+        reads, portfolios, orders, NewsRepository(supabase=supabase), forecasts, books
+    )
+
+
+NotificationsServiceDep = Annotated[NotificationsService, Depends(get_notifications_service)]
 
 
 def get_simulated_accounts(
@@ -274,8 +446,13 @@ def get_account_service(
     preferences: PreferencesRepoDep,
     identity: FirebaseIdentityDep,
     orders: OrdersRepoDep,
+    fixed_income: FixedIncomeRepoDep,
+    funds: FundsRepoDep,
+    notifications: NotificationsRepoDep,
 ) -> AccountService:
-    return AccountService(portfolios, preferences, identity, orders)
+    return AccountService(
+        portfolios, preferences, identity, orders, fixed_income, funds, notifications
+    )
 
 
 PortfolioImportServiceDep = Annotated[PortfolioImportService, Depends(get_portfolio_import_service)]

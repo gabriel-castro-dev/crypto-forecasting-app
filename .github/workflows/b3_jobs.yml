@@ -7,12 +7,17 @@ on:
   schedule:
     # De terça a sábado, com o pregão da véspera: o Yahoo só publica o fechamento das
     # ações de madrugada. A segunda rodada cobre atraso do GitHub e falha da primeira.
-    # Rodar duas vezes não duplica nem altera linhas.
-    - cron: '0 10 * * 2-6'
+    # Rodar duas vezes não duplica nem altera linhas. Nada no minuto 0, o mais disputado
+    # no GitHub. Ao mudar um horário, mude também onde `github.event.schedule` é comparado.
+    - cron: '7 10 * * 2-6'
     - cron: '30 13 * * 2-6'
     # Proventos: depois da primeira rodada de preços, com os avisos publicados na véspera.
     - cron: '30 11 * * 2-6'
-    - cron: '0 12 1 1,4,7,10 *'   # início do trimestre: universo dos 150 ativos
+    # À noite, os anúncios do próprio dia. Não publica previsão: o preço só chega de manhã.
+    - cron: '40 21 * * 1-5'
+    # Cotas de fundos: a CVM publica de madrugada, com um ou dois dias de atraso.
+    - cron: '15 12 * * 2-6'
+    - cron: '7 12 1 1,4,7,10 *'   # início do trimestre: universo dos 150 ativos
 
   workflow_dispatch:
     inputs:
@@ -25,6 +30,7 @@ on:
           - b3-daily
           - b3-events
           - b3-universe
+          - funds
           - b3-forecast
           - b3-evaluate
 
@@ -44,7 +50,7 @@ jobs:
     timeout-minutes: 45
     env:
       JOBS_IMAGE: ghcr.io/${{ github.repository }}/crypto-jobs:latest
-      JOB: ${{ inputs.job_to_run || (github.event.schedule == '0 12 1 1,4,7,10 *' && 'b3-universe') || (github.event.schedule == '30 11 * * 2-6' && 'b3-events') || 'b3-daily' }}
+      JOB: ${{ inputs.job_to_run || (github.event.schedule == '7 12 1 1,4,7,10 *' && 'b3-universe') || (contains(fromJSON('["30 11 * * 2-6", "40 21 * * 1-5"]'), github.event.schedule || '') && 'b3-events') || (github.event.schedule == '15 12 * * 2-6' && 'funds') || 'b3-daily' }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
     steps:
@@ -69,7 +75,8 @@ jobs:
     if: >-
       always() && !cancelled() &&
       (contains(fromJSON('["b3-daily", "b3-forecast", "b3-evaluate"]'), inputs.job_to_run || '') ||
-       github.event_name == 'schedule' && github.event.schedule != '0 12 1 1,4,7,10 *')
+       github.event_name == 'schedule' &&
+       !contains(fromJSON('["7 12 1 1,4,7,10 *", "15 12 * * 2-6", "40 21 * * 1-5"]'), github.event.schedule))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:

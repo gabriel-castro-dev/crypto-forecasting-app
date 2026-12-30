@@ -22,26 +22,35 @@ class Quote:
     at: datetime | None = None
 
 
+def close_quote(day: date, close: float) -> Quote:
+    return Quote(Decimal(str(close)).quantize(Decimal("0.01")), day)
+
+
 class Quotes:
     def __init__(self, bars: DailyBarsRepository, tickers: TickersRepository):
         self._bars = bars
         self._tickers = tickers
 
-    def last(self, market: Market, assets: Collection[dict]) -> dict[str, Quote]:
-        """Quote by symbol; an asset without a recent price is left out."""
+    def last(
+        self, market: Market, assets: Collection[dict], before: date | None = None
+    ) -> dict[str, Quote]:
+        """Quote by symbol; an asset without a recent price is left out.
+
+        Args:
+            before: In B3, only closes of days before this one count.
+        """
         if not assets:
             return {}
         if market is Market.CRYPTO:
             return self._crypto({asset["symbol"] for asset in assets})
         symbols = {asset["id"]: asset["symbol"] for asset in assets}
         start = datetime.now(timezone.utc).date() - _LOOKBACK
-        return {
-            symbols[asset_id]: Quote(
-                Decimal(str(bars[-1][1])).quantize(Decimal("0.01")), bars[-1][0]
-            )
-            for asset_id, bars in self._bars.closes_by_asset(symbols, start).items()
-            if bars
-        }
+        quotes = {}
+        for asset_id, bars in self._bars.closes_by_asset(symbols, start).items():
+            known = [bar for bar in bars if before is None or bar[0] < before]
+            if known:
+                quotes[symbols[asset_id]] = close_quote(known[-1][0], known[-1][1])
+        return quotes
 
     def _crypto(self, symbols: set[str]) -> dict[str, Quote]:
         quotes = {}

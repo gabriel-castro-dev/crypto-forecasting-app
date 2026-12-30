@@ -15,7 +15,11 @@ logger = logging.getLogger(__name__)
 
 
 class OrderbookPipeline(BasePipeline):
-    """Aggregate order-book snapshots and persist liquidity features."""
+    """Aggregate order-book snapshots and persist liquidity features.
+
+    Snapshots are hourly, so at most one 15-minute window per hour has these features;
+    the others stay null.
+    """
 
     _FREQUENCIES: dict[str, str] = {"15m": "15min", "1h": "1h", "24h": "1D"}
 

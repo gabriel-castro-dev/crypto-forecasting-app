@@ -18,10 +18,10 @@ const unitPriceDecimals = (line: ImportLine) => Math.min(4, decimalsOf(unitPrice
 
 <template>
   <div>
-    <div class="ic-panel hidden overflow-hidden md:block">
-      <table class="w-full text-[0.9375rem]">
-        <thead class="bg-surface-2 text-left text-[0.8125rem] text-toned">
-          <tr class="*:px-5 *:py-2.5 *:font-medium">
+    <div class="hidden md:block">
+      <table class="w-full">
+        <thead class="text-left text-sm text-toned">
+          <tr class="*:px-2 *:py-2 *:font-medium *:first:pl-0 *:last:pr-0">
             <th scope="col">
               Data
             </th>
@@ -49,7 +49,7 @@ const unitPriceDecimals = (line: ImportLine) => Math.min(4, decimalsOf(unitPrice
           <tr
             v-for="(line, i) in shown"
             :key="i"
-            class="border-t border-line *:px-5 *:py-3 first:border-t-0"
+            class="border-t border-line *:px-2 *:py-3 *:first:pl-0 *:last:pr-0"
           >
             <td class="num">
               {{ formatDay(line.trade_date) }}
@@ -83,14 +83,14 @@ const unitPriceDecimals = (line: ImportLine) => Math.min(4, decimalsOf(unitPrice
         </tbody>
       </table>
     </div>
-    <ul class="ic-panel md:hidden">
+    <ul class="md:hidden">
       <li
         v-for="(line, i) in shown"
         :key="i"
-        class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-line px-4 py-3 first:border-t-0"
+        class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-line py-3 first:border-t-0"
       >
         <span>
-          <span class="block font-[550]">{{ transactionLabel(line.kind) }} · {{ line.symbol }}</span>
+          <span class="block font-semibold">{{ transactionLabel(line.kind) }} · {{ line.symbol }}</span>
           <span class="text-sm text-toned">{{ formatDay(line.trade_date) }}</span>
           <span
             v-if="line.possible_duplicate_of"

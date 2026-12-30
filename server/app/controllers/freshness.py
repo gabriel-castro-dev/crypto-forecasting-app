@@ -28,10 +28,11 @@ class _Source(NamedTuple):
 
 # Limiares do Design.md §13.1. As fontes 1d usam 50 h porque o registro mais novo
 # leva a hora de abertura do dia; previsões levam a hora da rodada diária.
+# O resumo de 24 h é coletado uma vez por hora: 3 h toleram uma rodada descartada pelo GitHub.
 _SOURCES = (
     _Source("klines_1d", "klines_1d", "open_time", 50),
     _Source("features_1d", "features_24h", "timestamp", 50),
-    _Source("tickers_24h", "ticker_24hr_history", "close_time", 2),
+    _Source("tickers_24h", "ticker_24hr_history", "close_time", 3),
     _Source("forecasts", "predictions", "run_at", 26),
 )
 

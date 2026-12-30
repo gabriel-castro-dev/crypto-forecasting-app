@@ -1,11 +1,11 @@
 import type { AssetClass, AssetEvent, AssetEvents } from '~/types/api'
 import { assetUnit } from './asset-label'
-import { formatDay, formatMoney, formatShare } from './br-format'
+import { dayOf, formatDay, formatMoney, formatShare } from './br-format'
 
 export const JCP_HELP = 'Juros sobre capital próprio: outra forma de a empresa dividir o lucro. Tem imposto de 17,5%, já descontado antes de cair na sua conta.'
 export const RECORD_DATE_HELP = 'Quem tem o ativo no fim deste dia recebe o provento. É a data-com.'
 
-const KIND: Record<AssetEvent['kind'], string> = { dividend: 'Dividendo', jcp: 'JCP', fii_income: 'Rendimento', other: 'Provento' }
+export const PAYOUT_KIND: Record<AssetEvent['kind'], string> = { dividend: 'Dividendo', jcp: 'JCP', fii_income: 'Rendimento', other: 'Provento' }
 
 /** Valor por ação ou cota: até 4 casas quando os centavos não bastam. */
 export function unitMoney(value: number): string {
@@ -20,29 +20,26 @@ export interface PayoutView {
   amount: string
   /** `R$ 0,1775 antes do imposto`, ou só `antes do imposto` quando não há valor líquido. */
   beforeTax: string | null
-  recordDate: string
-  paymentDate: string
-  status: string
-  /** Linhas do celular. */
-  payment: string
-  entitlement: string
+  /** Dia do pagamento, no quadradinho. */
+  date: string | null
+  /** `Anunciado. Ter até 30/12`. */
+  text: string
 }
 
 export function payoutView(event: AssetEvent, now = new Date()): PayoutView {
   const net = event.net_per_unit
-  const paid = event.status === 'paid'
-  const [record, payment] = [formatDay(event.record_date, now), event.payment_date ? formatDay(event.payment_date, now) : null]
   return {
-    kind: KIND[event.kind],
+    kind: PAYOUT_KIND[event.kind],
     isJcp: event.kind === 'jcp',
     amount: unitMoney(net ?? event.gross_per_unit),
     beforeTax: net == null ? 'antes do imposto' : net < event.gross_per_unit ? `${unitMoney(event.gross_per_unit)} antes do imposto` : null,
-    recordDate: record,
-    paymentDate: payment ?? 'A definir',
-    status: paid ? 'Pago' : 'Anunciado',
-    payment: payment ? `${paid ? 'Pago em' : 'Paga em'} ${payment}` : 'Pagamento sem data',
+    date: event.payment_date ?? null,
     // A data-com pode já ter passado mesmo antes do pagamento.
-    entitlement: `${event.record_date < now.toISOString().slice(0, 10) ? 'Quem tinha até' : 'Ter até'} ${record}`,
+    text: [
+      event.status === 'paid' ? 'Pago.' : 'Anunciado.',
+      event.payment_date ? '' : 'Ainda sem data de pagamento.',
+      `${event.record_date < dayOf(now) ? 'Quem tinha até' : 'Ter até'} ${formatDay(event.record_date, now)}`,
+    ].filter(Boolean).join(' '),
   }
 }
 

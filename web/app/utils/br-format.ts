@@ -56,7 +56,7 @@ export function dayOf(value: string | Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(date)
 }
 
-function daysBetween(from: string, to: string): number {
+export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)
 }
 
@@ -65,6 +65,12 @@ export function formatDay(value: string | Date, now = new Date()): string {
   const [year, month, day] = dayOf(value).split('-')
   if (!day) return NO_DATA
   return year === dayOf(now).slice(0, 4) ? `${day}/${month}` : `${day}/${month}/${year}`
+}
+
+/** `04/01` também na virada do ano: o ano só entra a mais de dez meses, onde o dia e o mês confundem. */
+export function formatNearDay(value: string | Date, now = new Date()): string {
+  const day = dayOf(value)
+  return Math.abs(daysBetween(day, dayOf(now))) > 300 ? formatDay(day, now) : formatDay(day, new Date(`${day}T15:00:00Z`))
 }
 
 /** `09:12`, horário de Brasília. */
@@ -91,6 +97,11 @@ export function closingLabel(tradeDate: string, now = new Date()): string {
   return `Preços do fechamento de ${relative ? `${relative}, ` : ''}${formatDay(tradeDate, now)}`
 }
 
+/** Embaixo de um preço ou de uma lista: `Fechamento de ontem, 29/12.` */
+export function closedOn(tradeDate: string, now = new Date()): string {
+  return `${closingLabel(tradeDate, now).replace('Preços do fechamento', 'Fechamento')}.`
+}
+
 /** Preços parados em 23/12, 2 pregões atrás. O valor pode ter mudado. */
 export function staleLabel(tradeDate: string, sessionsBehind?: number | null, now = new Date()): string {
   const behind = sessionsBehind ? `, ${sessionsBehind} ${sessionsBehind === 1 ? 'pregão' : 'pregões'} atrás` : ''
@@ -109,4 +120,9 @@ export function copyLabel(dataDate: string | null, seenAt: string, now = new Dat
   const relative = relativeDay(seenAt, now)
   const seen = relative === 'hoje' || relative === 'ontem' ? relative : `em ${formatDay(seenAt, now)}`
   return `Valores ${dataDate ? `de ${formatDay(dataDate, now)}, ` : ''}vistos ${seen} às ${formatTime(seenAt)}.`
+}
+
+/** `em 2027` quando faltam mais de 10 meses: "30 dez" sozinho pareceria o deste ano. */
+export function farYear(day: string | null | undefined, now = new Date()): string {
+  return day && Date.parse(day) - now.getTime() > 300 * 86_400_000 ? `em ${day.slice(0, 4)}` : ''
 }

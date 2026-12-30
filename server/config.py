@@ -51,6 +51,9 @@ class Settings(BaseSettings):
         None  # fallback HS256 legado; prefira signing keys assimetricas
     )
     API_CORS_ORIGINS: str = "http://localhost:3000"  # separado por virgula; default dev Nuxt
+    # Mostra o preço do dia da B3, com 15 minutos de atraso. Desligado: só fechamentos de dias
+    # anteriores. A B3 exige contrato de distribuição para o preço do dia (ADR-0015).
+    B3_PRICES_OF_THE_DAY: bool = False
     API_VERSION: str = "0.1.0"
 
     # --- Firebase / Firestore (preferencias do usuario) ---
@@ -74,6 +77,12 @@ class Settings(BaseSettings):
     OPENROUTER_MODEL: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
     DAILY_READINGS_COLLECTION: str = "daily_readings"
 
+    # --- Resgate de manchetes por IA (so o job news; ADR-0013, item 7) ---
+    # Desligado, sem chave ou com erro, valem so as regras de palavras.
+    NEWS_AI_RESCUE: bool = False
+    NEWS_AI_MODEL: str = "claude-haiku-5-5"
+    ANTHROPIC_API_KEY: Optional[str] = None
+
     @field_validator(
         "BINANCE_API_KEY",
         "BINANCE_API_SECRET",
@@ -84,6 +93,7 @@ class Settings(BaseSettings):
         "FIREBASE_CREDENTIALS_JSON",
         "OPENCODE_ZEN_API_KEY",
         "OPENROUTER_API_KEY",
+        "ANTHROPIC_API_KEY",
     )
     @classmethod
     def strip_values(cls, v: str) -> str:

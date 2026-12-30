@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ruleChanges } from '#build/mudancas'
+import { newsTopicRoute } from '~/utils/news-topics'
 import { boldParts, CHANGES_OPENED_KEY, fullDate, noticeVersion, ruleChangeImpact, ruleChangeSections } from '~/utils/rule-changes'
 
 /** Um aviso: isso me afeta? O que faço? */
@@ -9,8 +10,11 @@ const title = change?.title ?? 'Não encontramos este aviso'
 
 // A carteira é só apoio: o aviso abre sem esperar por ela, e sem ela o bloco não aparece.
 const portfolio = usePortfolioSummary()
-const symbols = computed(() => (change ? ruleChangeImpact(change, { positions: portfolio.data.value?.summary?.positions ?? [] }).symbols : []))
-const sections = computed(() => (change ? ruleChangeSections(change, { withNote: !symbols.value.length }) : []))
+const fixedIncome = usePortfolioFixedIncome()
+const impact = computed(() => (change
+  ? ruleChangeImpact(change, { positions: portfolio.data.value?.summary?.positions ?? [], papers: fixedIncome.data.value?.papers })
+  : null))
+const sections = computed(() => (change ? ruleChangeSections(change, { withNote: !impact.value?.mayAffect && !impact.value?.spared.length }) : []))
 
 const opened = useDeviceList(CHANGES_OPENED_KEY)
 onMounted(() => {
@@ -21,16 +25,16 @@ useHead({ title })
 </script>
 
 <template>
-  <div class="max-w-[680px]">
+  <div>
     <ScreenHeader
       :title="title"
       bar-title="Mudança"
-      :back="{ label: 'Mudanças', to: '/mudancas' }"
+      :back="{ label: 'Regras e impostos', to: '/noticias?assunto=regras' }"
     />
 
     <article
       v-if="change"
-      class="grid gap-[26px]"
+      class="grid max-w-[680px] gap-[26px]"
     >
       <div class="-mt-2 md:-mt-4">
         <ChangesEffectiveBadge :change="change" />
@@ -43,16 +47,21 @@ useHead({ title })
       </div>
 
       <ChangesChangeImpact
-        v-if="symbols.length"
-        :symbols="symbols"
+        v-if="impact?.mayAffect"
+        :symbols="impact.symbols"
+        :papers="impact.papers"
         :note="change.affects.note"
+      />
+      <ChangesNotAffected
+        v-else-if="impact?.spared.length"
+        :papers="impact.spared"
       />
 
       <section
         v-for="section in sections"
         :key="section.title"
       >
-        <h2 class="mb-1.5 text-[1.0625rem]">
+        <h2 class="ic-h2-2 mb-1.5">
           {{ section.title }}
         </h2>
         <p class="max-w-[62ch]">
@@ -67,7 +76,7 @@ useHead({ title })
       </section>
 
       <section>
-        <h2 class="mb-1.5 text-[1.0625rem]">
+        <h2 class="ic-h2-2 mb-1.5">
           Fonte oficial
         </h2>
         <ul class="grid justify-items-start">
@@ -83,7 +92,7 @@ useHead({ title })
             >
               {{ source.label }}
               <UIcon
-                name="i-lucide-external-link"
+                name="i-ph-arrow-square-out-bold"
                 class="size-4 shrink-0"
                 aria-hidden="true"
               />
@@ -102,7 +111,7 @@ useHead({ title })
         O endereço pode estar incompleto. Veja a lista ou confira o link que você recebeu.
       </p>
       <UButton
-        to="/mudancas"
+        :to="newsTopicRoute('regras')"
         label="Ver as mudanças"
       />
     </template>

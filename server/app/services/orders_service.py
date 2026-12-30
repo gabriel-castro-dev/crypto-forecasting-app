@@ -351,7 +351,10 @@ class OrdersService:
         )
         return {
             **{name: row[name] for name in out.OrderOut.model_fields if name in row},
-            **{name: asset[name] for name in ("market", "symbol", "name", "currency")},
+            **{
+                name: asset[name]
+                for name in ("market", "symbol", "name", "asset_class", "currency")
+            },
             "executes_at": executes_at,
             "total": total,
             "broker_symbol": lots[0].symbol if lots else None,

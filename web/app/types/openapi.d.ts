@@ -460,6 +460,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/funds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Funds
+         * @description Até cinco fundos abertos com nome parecido, para escolher um.
+         */
+        get: operations["search_funds_api_v1_funds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/insights/daily-reading": {
         parameters: {
             query?: never;
@@ -506,6 +526,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/market/indexes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Indexes
+         * @description Ibovespa e dólar do último pregão com preço, para a linha do Início.
+         */
+        get: operations["get_indexes_api_v1_market_indexes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Market Payouts
+         * @description Proventos a pagar de todas as empresas e fundos acompanhados, do anúncio mais novo.
+         */
+        get: operations["list_market_payouts_api_v1_market_payouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/market/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Session
+         * @description Resumo do último pregão fechado: índice, dólar, altas, baixas e a carteira da pessoa.
+         *
+         *     `status` diz se os números são desse pregão ou se, por enquanto, só há manchetes: os
+         *     preços chegam na manhã seguinte. Diz também se hoje tem pregão e quando a bolsa abre.
+         */
+        get: operations["get_session_api_v1_market_session_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/news": {
         parameters: {
             query?: never;
@@ -516,10 +599,55 @@ export interface paths {
         /**
          * List Headlines
          * @description Manchetes do mercado, da mais nova para a mais antiga, sem documentos oficiais.
+         *
+         *     `topic` só existe na B3. `updated_at` é a hora da última coleta.
          */
         get: operations["list_headlines_api_v1_news_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Notifications
+         * @description O que importa agora nas carteiras reais, por importância e data.
+         *
+         *     Aviso que não pede resposta tem limite por dia. Mudança de regra não vem aqui: os textos
+         *     aprovados estão no site, e a API só guarda quais já foram lidos.
+         */
+        get: operations["list_notifications_api_v1_notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Notifications Read
+         * @description Marca como lidos. Repetir não muda nada.
+         */
+        post: operations["mark_notifications_read_api_v1_notifications_read_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -678,6 +806,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portfolios/{portfolio_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename Portfolio
+         * @description Muda o nome da carteira. Só o nome: nada do que está dentro dela é tocado.
+         */
+        patch: operations["rename_portfolio_api_v1_portfolios__portfolio_id__patch"];
+        trace?: never;
+    };
     "/api/v1/portfolios/{portfolio_id}/differences": {
         parameters: {
             query?: never;
@@ -718,6 +866,202 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portfolios/{portfolio_id}/fixed-income": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fixed Income
+         * @description Papéis ainda não resgatados, com valor, origem do valor e imposto estimado.
+         */
+        get: operations["get_fixed_income_api_v1_portfolios__portfolio_id__fixed_income_get"];
+        put?: never;
+        /**
+         * Create Paper
+         * @description Lança um papel à mão, com a primeira aplicação.
+         */
+        post: operations["create_paper_api_v1_portfolios__portfolio_id__fixed_income_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/fixed-income/{paper_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Paper
+         * @description Informa ou corrige taxa, vencimento e emissor. Substitui todos os campos enviados.
+         */
+        put: operations["update_paper_api_v1_portfolios__portfolio_id__fixed_income__paper_id__put"];
+        post?: never;
+        /**
+         * Delete Paper
+         * @description Exclui o papel e todos os movimentos dele.
+         */
+        delete: operations["delete_paper_api_v1_portfolios__portfolio_id__fixed_income__paper_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/fixed-income/{paper_id}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Movement
+         * @description Lança outra aplicação, um resgate ou juros recebidos.
+         */
+        post: operations["create_movement_api_v1_portfolios__portfolio_id__fixed_income__paper_id__movements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/fixed-income/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Movements
+         * @description Aplicações, resgates e juros, do mais recente para o mais antigo.
+         */
+        get: operations["list_movements_api_v1_portfolios__portfolio_id__fixed_income_movements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/fixed-income/movements/{movement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Movement
+         * @description Corrige um movimento, inclusive importado. O mesmo arquivo não o traz de volta.
+         */
+        put: operations["update_movement_api_v1_portfolios__portfolio_id__fixed_income_movements__movement_id__put"];
+        post?: never;
+        /**
+         * Delete Movement
+         * @description Exclui um movimento. O último movimento leva o papel junto.
+         *
+         *     Se veio de arquivo, importar de novo o traz de volta.
+         */
+        delete: operations["delete_movement_api_v1_portfolios__portfolio_id__fixed_income_movements__movement_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/funds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Funds
+         * @description Fundos da carteira: cotas, valor, imposto estimado e rendimento, com o total.
+         */
+        get: operations["get_funds_api_v1_portfolios__portfolio_id__funds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/funds/identify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Identify Funds
+         * @description Responde, depois da importação, qual fundo da CVM é cada nome do extrato.
+         */
+        post: operations["identify_funds_api_v1_portfolios__portfolio_id__funds_identify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/funds/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Movement
+         * @description Lança à mão uma aplicação ou um resgate, por CNPJ ou pelo nome do fundo.
+         *
+         *     As cotas vêm da CVM. Até ela publicar a cota do dia, vale o dinheiro aplicado.
+         */
+        post: operations["create_movement_api_v1_portfolios__portfolio_id__funds_movements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/funds/movements/{movement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Movement
+         * @description Exclui um lançamento feito à mão. Os do extrato saem desfazendo a importação.
+         */
+        delete: operations["delete_movement_api_v1_portfolios__portfolio_id__funds_movements__movement_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portfolios/{portfolio_id}/imports": {
         parameters: {
             query?: never;
@@ -733,7 +1077,8 @@ export interface paths {
         put?: never;
         /**
          * Create Import
-         * @description Importa os mesmos arquivos da prévia, com as respostas em `resolutions`.
+         * @description Importa os mesmos arquivos da prévia, com as respostas em `resolutions` e
+         *     `fund_choices`.
          */
         post: operations["create_import_api_v1_portfolios__portfolio_id__imports_post"];
         delete?: never;
@@ -802,6 +1147,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portfolios/{portfolio_id}/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Portfolio News
+         * @description Notícias e documentos oficiais que citam o que a pessoa tem na bolsa hoje.
+         */
+        get: operations["list_portfolio_news_api_v1_portfolios__portfolio_id__news_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portfolios/{portfolio_id}/news-highlights": {
         parameters: {
             query?: never;
@@ -816,6 +1181,28 @@ export interface paths {
          *     Nunca traz manchete de jornal.
          */
         get: operations["get_news_highlights_api_v1_portfolios__portfolio_id__news_highlights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portfolios/{portfolio_id}/news-labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List News Labels
+         * @description O que a pessoa tem que costuma sentir cada rótulo de notícia: "Pode mexer com PETR4".
+         *
+         *     Vem de uma tabela fixa, nunca da manchete. Basta pedir uma vez por visita.
+         */
+        get: operations["list_news_labels_api_v1_portfolios__portfolio_id__news_labels_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -996,6 +1383,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portfolios/{portfolio_id}/wealth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Wealth
+         * @description Tudo o que a pessoa tem: total por classe, evolução mês a mês e faixa provável.
+         *
+         *     A projeção é uma faixa, nunca promessa, e diz quanto da carteira ela cobre.
+         */
+        get: operations["get_wealth_api_v1_portfolios__portfolio_id__wealth_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/preferences": {
         parameters: {
             query?: never;
@@ -1025,6 +1434,29 @@ export interface paths {
          *     rejeitados com 422.
          */
         put: operations["save_preferences_api_v1_preferences_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Quotes
+         * @description Preço de um ou mais ativos da B3: o último fechamento de um dia anterior (`kind=close`)
+         *     ou, se o servidor estiver configurado para isso, o do dia, com o atraso da fonte.
+         *
+         *     Volte a perguntar só depois de `refresh_in_seconds`. Preço de cripto não passa por aqui: o site lê da Binance.
+         */
+        get: operations["list_quotes_api_v1_quotes_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1146,6 +1578,16 @@ export interface components {
             assets_count: number;
             /** Email */
             email?: string | null;
+            /**
+             * Fixed Income Count
+             * @default 0
+             */
+            fixed_income_count: number;
+            /**
+             * Fund Movements Count
+             * @default 0
+             */
+            fund_movements_count: number;
             /**
              * Orders Count
              * @default 0
@@ -1420,6 +1862,25 @@ export interface components {
             symbol: string;
         };
         /**
+         * CdiComparisonOut
+         * @description The same money, on the same days, at 100% of the CDI, before tax.
+         *
+         *     What left the portfolio, payouts included, leaves the comparison on the same day.
+         *     ``difference`` is ``earned`` of the year minus this ``earned``: negative when the CDI would
+         *     have made more. ``until``: last day the CDI is known for.
+         */
+        CdiComparisonOut: {
+            /** Difference */
+            difference: number;
+            /** Earned */
+            earned: number;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+        };
+        /**
          * ChartSettings
          * @description Chart rendering preferences (accessibility).
          */
@@ -1439,6 +1900,12 @@ export interface components {
             /** Worst */
             worst?: number | null;
         };
+        /**
+         * CostReason
+         * @description Why a paper is shown by the amount applied.
+         * @enum {string}
+         */
+        CostReason: "rate_unknown" | "index_not_available" | "cdi_missing";
         /**
          * DailyBarOut
          * @description One session. ``close`` is split-adjusted; ``adj_close`` also discounts payouts.
@@ -1495,6 +1962,50 @@ export interface components {
             text: string;
         };
         /**
+         * DayChangeOut
+         * @description What moved the value in the last closed session, trades of the day discounted.
+         *
+         *     Only what has a price on the exchange. The ``change`` of the items adds up to ``change``,
+         *     to the cent. ``change_pct`` is over everything the person has, fixed income and funds
+         *     included. ``without_close``: held, with an older price and no close of this session, so in
+         *     no amount here.
+         */
+        DayChangeOut: {
+            /** Change */
+            change: number;
+            /** Change Pct */
+            change_pct?: number | null;
+            /** Items */
+            items: components["schemas"]["DayItemOut"][];
+            /**
+             * Previous Date
+             * Format: date
+             */
+            previous_date: string;
+            /**
+             * Session Date
+             * Format: date
+             */
+            session_date: string;
+            /** Without Close */
+            without_close: string[];
+        };
+        /**
+         * DayItemOut
+         * @description What one asset made or lost in the session. ``change_pct`` is of its price.
+         */
+        DayItemOut: {
+            asset_class: components["schemas"]["AssetClass"];
+            /** Change */
+            change: number;
+            /** Change Pct */
+            change_pct?: number | null;
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
+        };
+        /**
          * DifferenceOut
          * @description ``reported_quantity`` is what B3 informed on ``reported_date``.
          */
@@ -1512,6 +2023,17 @@ export interface components {
             reported_quantity: number;
             /** Symbol */
             symbol: string;
+        };
+        /**
+         * DollarOut
+         * @description Official rate of the Central Bank (PTAX, selling), in reais. It is published around
+         *     13h and is not the last price of the market.
+         */
+        DollarOut: {
+            /** Change Pct */
+            change_pct?: number | null;
+            /** Rate */
+            rate: number;
         };
         /**
          * DrawdownOut
@@ -1668,6 +2190,33 @@ export interface components {
              */
             expires_in: number;
         };
+        /** FixedIncomeOut */
+        FixedIncomeOut: {
+            /** Missing History */
+            missing_history: components["schemas"]["MissingHistoryOut"][];
+            /** Papers */
+            papers: components["schemas"]["PaperOut"][];
+            totals: components["schemas"]["FixedIncomeTotalsOut"];
+        };
+        /**
+         * FixedIncomeTotalsOut
+         * @description ``gain`` and ``estimated_tax`` add only the papers that have them. ``at_cost`` is the
+         *     part of ``value`` that is only the amount applied.
+         */
+        FixedIncomeTotalsOut: {
+            /** At Cost */
+            at_cost: number;
+            /** At Cost Count */
+            at_cost_count: number;
+            /** Estimated Tax */
+            estimated_tax: number;
+            /** Gain */
+            gain: number;
+            /** Invested */
+            invested: number;
+            /** Value */
+            value: number;
+        };
         /**
          * ForecastMetricsOut
          * @description Metrics of the run that signed the latest forecasts (one ``model_metrics`` row).
@@ -1747,6 +2296,164 @@ export interface components {
              */
             target_time: string;
         };
+        /**
+         * FundChoiceIn
+         * @description Which fund of CVM a name of the statement is.
+         */
+        FundChoiceIn: {
+            /** Cnpj */
+            cnpj: string;
+            /** Fund Name */
+            fund_name: string;
+        };
+        /**
+         * FundMovementKind
+         * @enum {string}
+         */
+        FundMovementKind: "application" | "redemption" | "come_cotas";
+        /**
+         * FundMovementOut
+         * @description ``units`` and ``quota`` are ``null`` in typed entries: they come from the CVM quota.
+         *
+         *     In ``come_cotas``, the half-yearly tax, ``gross`` is the tax. Only ``manual`` entries can
+         *     be deleted one by one; the others leave with their import.
+         */
+        FundMovementOut: {
+            /** Cnpj */
+            cnpj?: string | null;
+            /** Fund Name */
+            fund_name: string;
+            /** Gross */
+            gross: number;
+            /** Id */
+            id: string;
+            /** Income Tax */
+            income_tax: number;
+            /** Iof */
+            iof: number;
+            kind: components["schemas"]["FundMovementKind"];
+            /** Quota */
+            quota?: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "statement" | "manual";
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
+            /** Units */
+            units?: number | null;
+        };
+        /**
+         * FundOptionOut
+         * @description A fund of the CVM registry.
+         */
+        FundOptionOut: {
+            /** Cnpj */
+            cnpj: string;
+            /** Fund Class */
+            fund_class?: string | null;
+            /** Name */
+            name: string;
+        };
+        /**
+         * FundOut
+         * @description One fund still held.
+         *
+         *     ``gross`` is on ``value_date``. ``value_basis``: ``reported``, by CVM or the bank;
+         *     ``estimated``, when some units were calculated by the app; ``cost``, while there is no
+         *     quota. ``quota_source`` tells which quota is in use: the statement counts until CVM
+         *     publishes a newer one.
+         *
+         *     ``income_tax``, ``iof`` and ``net`` are what would remain if everything were redeemed:
+         *     from the statement or ``estimated``; ``null`` when the app cannot estimate, because the
+         *     term of the fund (``tax_rule`` ``unknown``) or part of the purchases is not known.
+         *     ``invested``, ``result`` and ``result_pct`` are ``null`` with ``has_missing_history``: the
+         *     statement does not go back to the first purchase.
+         *
+         *     ``cnpj`` is ``null`` while the fund was not found at CVM: ``candidates`` has the closest
+         *     ones, to answer in ``/funds/identify``.
+         */
+        FundOut: {
+            /**
+             * Candidates
+             * @default []
+             */
+            candidates: components["schemas"]["FundOptionOut"][];
+            /** Cnpj */
+            cnpj?: string | null;
+            /** Gross */
+            gross: number;
+            /** Has Missing History */
+            has_missing_history: boolean;
+            /** Income Tax */
+            income_tax?: number | null;
+            /** Invested */
+            invested?: number | null;
+            /** Iof */
+            iof?: number | null;
+            /** Key */
+            key: string;
+            /** Movements */
+            movements: components["schemas"]["FundMovementOut"][];
+            /** Name */
+            name: string;
+            /** Net */
+            net?: number | null;
+            /** Quota */
+            quota?: number | null;
+            /** Quota Source */
+            quota_source?: ("cvm" | "statement") | null;
+            /** Result */
+            result?: number | null;
+            /** Result Pct */
+            result_pct?: number | null;
+            /** Statement Name */
+            statement_name: string;
+            tax_rule: components["schemas"]["FundTaxRule"];
+            /** Tax Source */
+            tax_source?: ("statement" | "estimated") | null;
+            /** Units */
+            units?: number | null;
+            value_basis: components["schemas"]["ValueBasis"];
+            /**
+             * Value Date
+             * Format: date
+             */
+            value_date: string;
+        };
+        /** FundsIdentifiedOut */
+        FundsIdentifiedOut: {
+            /** Lines */
+            lines: number;
+        };
+        /**
+         * FundTaxRule
+         * @description How the gain is taxed. ``UNKNOWN`` when CVM does not tell the term of the fund.
+         * @enum {string}
+         */
+        FundTaxRule: "stocks" | "long_term" | "short_term" | "exempt" | "unknown";
+        /**
+         * FundTotalsOut
+         * @description Sum of the funds. A total is ``null`` when some fund does not have that value.
+         */
+        FundTotalsOut: {
+            /** Gross */
+            gross: number;
+            /** Invested */
+            invested?: number | null;
+            /** Net */
+            net?: number | null;
+            /** Result */
+            result?: number | null;
+            /** Result Pct */
+            result_pct?: number | null;
+            /** Taxes */
+            taxes?: number | null;
+        };
         /** GateOut */
         GateOut: {
             /** Passed */
@@ -1816,13 +2523,15 @@ export interface components {
             /** Rejected */
             rejected: number;
             /** Reports */
-            reports: ("movements" | "position")[];
+            reports: ("movements" | "position" | "funds")[];
             /** Snapshot Date */
             snapshot_date?: string | null;
         };
         /**
          * ImportFileOut
          * @description ``error`` explains why the whole file was refused; ``rejected`` lists single rows.
+         *
+         *     ``ignored`` is the total of ``left_out``.
          */
         ImportFileOut: {
             /** Error */
@@ -1835,12 +2544,78 @@ export interface components {
              */
             ignored: number;
             /**
+             * Left Out
+             * @default []
+             */
+            left_out: components["schemas"]["ImportLeftOutOut"][];
+            /**
              * Rejected
              * @default []
              */
             rejected: components["schemas"]["ImportRowErrorOut"][];
             /** Report Type */
-            report_type?: ("movements" | "position") | null;
+            report_type?: ("movements" | "position" | "funds") | null;
+        };
+        /**
+         * ImportFixedIncomeOut
+         * @description ``reported`` counts the papers whose current value came in Posição.
+         */
+        ImportFixedIncomeOut: {
+            /** Existing */
+            existing: number;
+            /** Lines */
+            lines: components["schemas"]["ImportPaperLineOut"][];
+            /** New */
+            new: number;
+            /** Reported */
+            reported: number;
+        };
+        /**
+         * ImportFundOut
+         * @description A fund found in the statements.
+         *
+         *     ``new`` and ``existing`` count movements. ``cnpj`` is ``null`` when more than one fund, or
+         *     none, has this name: ask which of ``candidates`` it is and send ``fund_choices``. Without
+         *     an answer the import goes on, with the value of the statement.
+         */
+        ImportFundOut: {
+            /** Balance Date */
+            balance_date?: string | null;
+            /**
+             * Candidates
+             * @default []
+             */
+            candidates: components["schemas"]["FundOptionOut"][];
+            /** Cnpj */
+            cnpj?: string | null;
+            /** Existing */
+            existing: number;
+            /** Fund Name */
+            fund_name: string;
+            /** Gross */
+            gross?: number | null;
+            /** Is New Balance */
+            is_new_balance: boolean;
+            /** Net */
+            net?: number | null;
+            /** New */
+            new: number;
+            /** Official Name */
+            official_name?: string | null;
+            /** Units */
+            units?: number | null;
+        };
+        /**
+         * ImportLeftOutOut
+         * @description Rows left out on purpose, by reason. ``rows`` has the first ones.
+         */
+        ImportLeftOutOut: {
+            /** Count */
+            count: number;
+            /** Reason */
+            reason: string;
+            /** Rows */
+            rows: number[];
         };
         /**
          * ImportLineOut
@@ -1867,14 +2642,46 @@ export interface components {
             trade_date: string;
         };
         /**
+         * ImportPaperLineOut
+         * @description A movement of fixed income. ``amount`` is ``null`` when B3 does not tell the cost.
+         */
+        ImportPaperLineOut: {
+            /** Amount */
+            amount?: number | null;
+            /** Code */
+            code: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "application" | "opening" | "redemption" | "sale" | "interest";
+            /**
+             * Movement Date
+             * Format: date
+             */
+            movement_date: string;
+            /** Name */
+            name: string;
+        };
+        /**
          * ImportPreviewOut
          * @description ``new`` counts known assets only; ``unrecognized`` counts the rows that wait.
+         *
+         *     These counts and ``lines`` are of the exchange; ``fixed_income`` and ``funds`` have their
+         *     own. ``fixed_income`` is ``null`` while the app cannot store it, and its rows come in
+         *     ``left_out``. ``funds`` has what came in the fund statements.
          */
         ImportPreviewOut: {
             /** Existing */
             existing: number;
             /** Files */
             files: components["schemas"]["ImportFileOut"][];
+            fixed_income?: components["schemas"]["ImportFixedIncomeOut"] | null;
+            /**
+             * Funds
+             * @default []
+             */
+            funds: components["schemas"]["ImportFundOut"][];
             /** Lines */
             lines: components["schemas"]["ImportLineOut"][];
             /** New */
@@ -1886,13 +2693,24 @@ export interface components {
         };
         /**
          * ImportResultOut
-         * @description ``batch_id`` undoes the import, and is ``null`` when there was nothing to write.
+         * @description ``batch_id`` undoes the import, funds included, and is ``null`` when there was nothing
+         *     to write. ``fund_movements`` is not part of ``imported``.
          */
         ImportResultOut: {
             /** Batch Id */
             batch_id?: string | null;
             /** Existing */
             existing: number;
+            /**
+             * Fixed Income Imported
+             * @default 0
+             */
+            fixed_income_imported: number;
+            /**
+             * Fund Movements
+             * @default 0
+             */
+            fund_movements: number;
             /** Imported */
             imported: number;
             /** Rejected */
@@ -1968,6 +2786,43 @@ export interface components {
             has_unknown_tax: boolean;
         };
         /**
+         * IncompleteItemOut
+         * @description An item that does not enter some number, and why.
+         *
+         *     ``no_price``: held, but outside every amount; ``invested`` tells how much was paid.
+         *     ``no_cost``: in ``total``, outside ``invested`` and ``result``.
+         *     The others count by the amount invested. ``no_rate``: the person can tell the rate.
+         *     ``no_index``: the rate is known, but not the index it follows. ``no_quota``: the fund has
+         *     not published the quota of the application yet.
+         */
+        IncompleteItemOut: {
+            /** Asset Class */
+            asset_class: components["schemas"]["AssetClass"] | components["schemas"]["OffExchangeClass"];
+            /** Invested */
+            invested?: number | null;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "no_price" | "no_cost" | "no_rate" | "no_index" | "no_quota";
+        };
+        /**
+         * Indexer
+         * @enum {string}
+         */
+        Indexer: "cdi" | "cdi_plus" | "prefixed" | "selic" | "ipca" | "other";
+        /** IndexOut */
+        IndexOut: {
+            /** Change Pct */
+            change_pct?: number | null;
+            /** Points */
+            points: number;
+        };
+        /**
          * IndicatorPointOut
          * @description Chart lines of one session; ``null`` during warm-up.
          */
@@ -2020,6 +2875,31 @@ export interface components {
             volume: number;
         };
         /**
+         * LabelEffectOut
+         * @description What the person has that usually feels a subject: "Pode mexer com PETR4".
+         *
+         *     It comes from a fixed table, never from reading the headline, and does not tell whether
+         *     it is good or bad. ``papers`` are names of fixed income papers.
+         */
+        LabelEffectOut: {
+            label: components["schemas"]["NewsLabelOut"];
+            /** Papers */
+            papers: string[];
+            /** Symbols */
+            symbols: string[];
+        };
+        /**
+         * LabelEffectsOut
+         * @description Labels without anything of the person are left out. With ``has_fixed_income``
+         *     ``false``, the papers could not be read. Investment funds are never matched.
+         */
+        LabelEffectsOut: {
+            /** Effects */
+            effects: components["schemas"]["LabelEffectOut"][];
+            /** Has Fixed Income */
+            has_fixed_income: boolean;
+        };
+        /**
          * LeftOut
          * @description Why the result of a sale is not calculated.
          * @enum {string}
@@ -2030,6 +2910,97 @@ export interface components {
          * @enum {string}
          */
         Market: "b3" | "crypto";
+        /**
+         * MarketIndexesOut
+         * @description One line for the home screen. Hide it when ``session_date`` is not the day of the values
+         *     shown. ``dollar`` is ``null`` when the Central Bank did not answer for the day.
+         */
+        MarketIndexesOut: {
+            dollar?: components["schemas"]["DollarOut"] | null;
+            ibovespa: components["schemas"]["IndexOut"];
+            /**
+             * Session Date
+             * Format: date
+             */
+            session_date: string;
+        };
+        /**
+         * MarketPayoutOut
+         * @description A payout still to be paid, per share or quota, in BRL.
+         *
+         *     ``gross_per_unit`` is before tax and ``net_per_unit`` after it, by the general rule: ``null``
+         *     when there is no rule to work it out. ``record_date`` ("ter até") is the last day that gives
+         *     right to it. ``announced_on`` is the day of the company's decision or, in funds, the day
+         *     we learned of it. ``payment_date`` is ``null`` while the company did not set it.
+         *
+         *     ``you_receive`` is for the whole position, after the tax that can be worked out;
+         *     ``tax_status`` ``unknown`` means it is before tax. It is ``null`` when the person has no
+         *     right to it, even if the asset ``is_held``.
+         */
+        MarketPayoutOut: {
+            /**
+             * Announced On
+             * Format: date
+             */
+            announced_on: string;
+            asset_class: components["schemas"]["AssetClass"];
+            /** Gross Per Unit */
+            gross_per_unit: number;
+            /** Is Held */
+            is_held: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "dividend" | "jcp" | "fii_income" | "other";
+            /** Name */
+            name: string;
+            /** Net Per Unit */
+            net_per_unit?: number | null;
+            /** Payment Date */
+            payment_date?: string | null;
+            /**
+             * Record Date
+             * Format: date
+             */
+            record_date: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Tax Status
+             * @enum {string}
+             */
+            tax_status: "exempt" | "estimated" | "unknown";
+            /** You Receive */
+            you_receive?: number | null;
+        };
+        /**
+         * MarketPayoutsOut
+         * @description One page, newest announcement first. ``total`` counts what the filters let through.
+         */
+        MarketPayoutsOut: {
+            /** Items */
+            items: components["schemas"]["MarketPayoutOut"][];
+            /** Total */
+            total: number;
+        };
+        /**
+         * MarketSessionOut
+         * @description ``closed_session`` is the last one that ended. ``headlines`` were published between its
+         *     close and the end of that day; empty while no newspaper was read after it.
+         */
+        MarketSessionOut: {
+            /**
+             * Closed Session
+             * Format: date
+             */
+            closed_session: string;
+            /** Headlines */
+            headlines: components["schemas"]["NewsItemOut"][];
+            numbers?: components["schemas"]["SessionNumbersOut"] | null;
+            status: components["schemas"]["SessionStatus"];
+            today: components["schemas"]["TodayOut"];
+        };
         /** MaterialFactOut */
         MaterialFactOut: {
             /** News Id */
@@ -2043,6 +3014,18 @@ export interface components {
             symbol: string;
             /** Time Known */
             time_known: boolean;
+        };
+        /**
+         * MissingHistoryOut
+         * @description More was redeemed than the portfolio knows was applied: an older file has the rest.
+         */
+        MissingHistoryOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
         };
         /**
          * MissingSplitOut
@@ -2073,6 +3056,11 @@ export interface components {
             /** Symbol */
             symbol: string;
         };
+        /** MoneyPart */
+        MoneyPart: {
+            /** Money */
+            money: number;
+        };
         /**
          * MonteCarloSeriesOut
          * @description ``MonteCarloSeries`` do front (camelCase): nuvem real simulada pelo job.
@@ -2096,6 +3084,28 @@ export interface components {
             stepSeconds: number;
             /** Symbol */
             symbol: string;
+        };
+        /**
+         * MonthBeforeStartOut
+         * @description A month before the portfolio began. It has no amounts, which is not the same as zero.
+         */
+        MonthBeforeStartOut: {
+            /**
+             * Exists
+             * @default false
+             * @constant
+             */
+            exists: false;
+            /**
+             * Month
+             * @example 2026-03
+             */
+            month: string;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
         };
         /** MoveHighlightOut */
         MoveHighlightOut: {
@@ -2134,6 +3144,95 @@ export interface components {
             session_date: string;
         };
         /**
+         * NewFundMovementIn
+         * @description An application or redemption typed by the person, by ``cnpj`` or by ``fund_name``.
+         *
+         *     With a name that may be of more than one fund, the entry is stored and the fund comes
+         *     with ``candidates`` in ``/funds``. Sending the same ``idempotency_key`` again gives back
+         *     the entry already stored.
+         */
+        NewFundMovementIn: {
+            /** Amount */
+            amount: number | string;
+            /** Cnpj */
+            cnpj?: string | null;
+            /** Fund Name */
+            fund_name?: string | null;
+            /** Idempotency Key */
+            idempotency_key?: string | null;
+            /**
+             * Kind
+             * @default application
+             * @enum {string}
+             */
+            kind: "application" | "redemption";
+            /**
+             * Trade Date
+             * @description hoje, quando omitida
+             */
+            trade_date?: string | null;
+        };
+        /**
+         * NewPaperIn
+         * @description A paper typed by the person, with its first application.
+         *
+         *     ``code`` is the code at B3, or the name of a Tesouro bond ("Tesouro Selic 2029"). With it,
+         *     a later import recognizes the same paper. Repeating ``idempotency_key`` gives back the
+         *     paper already stored.
+         */
+        NewPaperIn: {
+            /** Amount */
+            amount: number | string;
+            /**
+             * Applied On
+             * Format: date
+             */
+            applied_on: string;
+            /** Code */
+            code?: string | null;
+            /**
+             * Idempotency Key
+             * Format: uuid
+             */
+            idempotency_key: string;
+            indexer?: components["schemas"]["Indexer"] | null;
+            /** Issued On */
+            issued_on?: string | null;
+            /** Issuer */
+            issuer?: string | null;
+            kind: components["schemas"]["PaperKind"];
+            /** Liquidity */
+            liquidity?: ("daily" | "at_maturity") | null;
+            /** Maturity Date */
+            maturity_date?: string | null;
+            /** Quantity */
+            quantity?: number | string | null;
+            /** Rate */
+            rate?: number | string | null;
+        };
+        /** NewPaperMovementIn */
+        NewPaperMovementIn: {
+            /** Amount */
+            amount: number | string;
+            /**
+             * Idempotency Key
+             * Format: uuid
+             */
+            idempotency_key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "application" | "redemption" | "interest";
+            /**
+             * Movement Date
+             * Format: date
+             */
+            movement_date: string;
+            /** Quantity */
+            quantity?: number | string | null;
+        };
+        /**
          * NewsHighlightsOut
          * @description What the home screen needs to know about the assets of one portfolio.
          *
@@ -2152,12 +3251,18 @@ export interface components {
          *
          *     ``time_known=false``: the source informs only the day (CVM), and ``published_at`` is the
          *     midnight of that day in Brasília, so the screen shows the date without a time.
+         *
+         *     ``topic`` is ``null`` in documents, in crypto and in headlines older than the
+         *     classification. ``label`` exists only in ``economy``, ``world`` and ``market_close``.
+         *     ``symbols``: assets the headline names; in the news of one asset or portfolio, only the
+         *     ones of it. In ``analysts`` the title is somebody's opinion: show the newspaper with it.
          */
         NewsItemOut: {
             filing_type?: components["schemas"]["FilingType"] | null;
             /** Id */
             id: number;
             kind: components["schemas"]["NewsKind"];
+            label?: components["schemas"]["NewsLabelOut"] | null;
             /**
              * Published At
              * Format: date-time
@@ -2165,10 +3270,16 @@ export interface components {
             published_at: string;
             /** Source Name */
             source_name: string;
+            /**
+             * Symbols
+             * @default []
+             */
+            symbols: string[];
             /** Time Known */
             time_known: boolean;
             /** Title */
             title: string;
+            topic?: components["schemas"]["NewsTopic"] | null;
             /** Url */
             url: string;
         };
@@ -2178,8 +3289,19 @@ export interface components {
          */
         NewsKind: "news" | "filing";
         /**
+         * NewsLabelOut
+         * @description The word in the colored square. ``id`` never changes; ``name`` is to be shown.
+         */
+        NewsLabelOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
          * NewsPageOut
-         * @description Newest first.
+         * @description Newest first. A title repeated in the page comes once, so ``items`` may be fewer than
+         *     asked while there is a next page.
          *
          *     ``updated_at`` is the last time any of the ``sources`` answered (``null`` before the
          *     first collection). ``next_before`` goes back in ``before`` as it came, and is ``null`` at
@@ -2195,6 +3317,11 @@ export interface components {
             /** Updated At */
             updated_at?: string | null;
         };
+        /**
+         * NewsTopic
+         * @enum {string}
+         */
+        NewsTopic: "market_close" | "payouts" | "companies" | "analysts" | "economy" | "world" | "tax";
         /**
          * NewTransactionIn
          * @description Sending the same ``idempotency_key`` again gives back the entry already stored.
@@ -2230,6 +3357,81 @@ export interface components {
             trade_date?: string | null;
         };
         /**
+         * NoticeKind
+         * @enum {string}
+         */
+        NoticeKind: "order_answer" | "quantity_difference" | "maturity" | "missing_rate" | "payout_paid" | "payout_announced" | "material_fact" | "out_of_range" | "risk_change" | "news";
+        /**
+         * NoticeOut
+         * @description One notice. ``detail`` is a sentence in pieces: amounts and units of the person come
+         *     apart from the text, so that the screen can hide them. ``importance``: ``high`` asks
+         *     something of the person, ``medium`` is about money or an official document, ``low`` is
+         *     good to know.
+         *
+         *     The colored square: color of ``asset_class`` (neutral when ``null``: several classes, or the
+         *     whole market), with the day of ``event_date`` in a ``maturity`` and ``label`` in the others.
+         *     ``event_date`` is when the thing happens; ``date`` is when it became known. In ``news``,
+         *     ``title`` is the headline as published by ``source_name``.
+         */
+        NoticeOut: {
+            /** Asset Class */
+            asset_class?: components["schemas"]["AssetClass"] | components["schemas"]["OffExchangeClass"] | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Detail */
+            detail: (string | components["schemas"]["MoneyPart"] | components["schemas"]["UnitsPart"])[];
+            /** Event Date */
+            event_date?: string | null;
+            /**
+             * Importance
+             * @enum {string}
+             */
+            importance: "high" | "medium" | "low";
+            /** Is Read */
+            is_read: boolean;
+            /** Key */
+            key: string;
+            kind: components["schemas"]["NoticeKind"];
+            /**
+             * Label
+             * @description símbolo ou palavra curta, como Taxa, Juros e Bolsa
+             */
+            label: string;
+            /** Source Name */
+            source_name?: string | null;
+            /** Symbol */
+            symbol?: string | null;
+            target: components["schemas"]["NoticeTargetOut"];
+            /** Title */
+            title: string;
+        };
+        /**
+         * NoticeTargetOut
+         * @description Where the touch goes. ``symbol`` in ``asset`` and
+         *     ``asset_news``, and the code of the paper in the ``fixed_income`` of a ``maturity``; ``order_id`` in
+         *     ``order``; ``orders``, ``payouts``, ``differences`` and ``fixed_income`` are lists;
+         *     ``external`` opens ``url``, an https page of the newspaper. ``portfolio_id`` is ``null``
+         *     when the notice is about more than one portfolio, or about none.
+         */
+        NoticeTargetOut: {
+            /** Order Id */
+            order_id?: string | null;
+            /** Portfolio Id */
+            portfolio_id?: string | null;
+            /**
+             * Screen
+             * @enum {string}
+             */
+            screen: "asset" | "asset_news" | "order" | "orders" | "payouts" | "differences" | "fixed_income" | "external";
+            /** Symbol */
+            symbol?: string | null;
+            /** Url */
+            url?: string | null;
+        };
+        /**
          * NotificationSettings
          * @description Digest switch, delivery channel and selected topics.
          */
@@ -2246,6 +3448,28 @@ export interface components {
              */
             enabled: boolean;
             topics?: components["schemas"]["NotificationTopics"];
+        };
+        /**
+         * NotificationsOut
+         * @description ``items`` by importance and then by date. ``unread_count`` counts only them.
+         *
+         *     ``see_now``: keys of up to 3 of the ``items`` that ask for something or have a day coming,
+         *     in the order of the home screen. Reading them does not take them out.
+         *     ``omitted_count``: less important ones left out by the limit of each day.
+         *     ``read_rule_changes``: keys of the rule changes already read, ``rule_change:<id>@<date>``.
+         *     The approved texts live in the site, which adds them to this list.
+         */
+        NotificationsOut: {
+            /** Items */
+            items: components["schemas"]["NoticeOut"][];
+            /** Omitted Count */
+            omitted_count: number;
+            /** Read Rule Changes */
+            read_rule_changes: string[];
+            /** See Now */
+            see_now: string[];
+            /** Unread Count */
+            unread_count: number;
         };
         /**
          * NotificationTopics
@@ -2273,6 +3497,25 @@ export interface components {
              */
             volume_movers: boolean;
         };
+        /**
+         * NotProjectedOut
+         * @description ``no_forecast``: no range for this item. ``no_rate``: fixed income of unknown rate.
+         */
+        NotProjectedOut: {
+            /** Asset Class */
+            asset_class: components["schemas"]["AssetClass"] | components["schemas"]["OffExchangeClass"];
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "no_forecast" | "no_rate";
+            /** Value */
+            value: number;
+        };
         /** ObservedPointOut */
         ObservedPointOut: {
             /** Time */
@@ -2280,6 +3523,11 @@ export interface components {
             /** Value */
             value: number;
         };
+        /**
+         * OffExchangeClass
+         * @enum {string}
+         */
+        OffExchangeClass: "fixed_income" | "fund";
         /**
          * OpenIssuesOut
          * @description ``missing_splits`` has at most one per asset, the oldest: the next depends on it.
@@ -2301,6 +3549,7 @@ export interface components {
          * @description ``events`` is the history, oldest first.
          */
         OrderDetailOut: {
+            asset_class?: components["schemas"]["AssetClass"] | null;
             /** Broker Lots */
             broker_lots: components["schemas"]["BrokerLotOut"][];
             /** Broker Symbol */
@@ -2439,6 +3688,7 @@ export interface components {
          *     the next prices. ``can_mark_executed`` stays true for an expired prepared order.
          */
         OrderOut: {
+            asset_class?: components["schemas"]["AssetClass"] | null;
             /** Broker Lots */
             broker_lots: components["schemas"]["BrokerLotOut"][];
             /** Broker Symbol */
@@ -2599,6 +3849,153 @@ export interface components {
          */
         OrderType: "market" | "limit";
         /**
+         * Owner
+         * @description Whose payouts to list.
+         * @enum {string}
+         */
+        Owner: "all" | "mine" | "others";
+        /**
+         * PaperKind
+         * @enum {string}
+         */
+        PaperKind: "cdb" | "rdb" | "lc" | "lci" | "lca" | "lcd" | "lig" | "lf" | "cri" | "cra" | "debenture" | "treasury" | "other";
+        /**
+         * PaperMovementIn
+         * @description An application, a redemption or an interest payment, by the gross amount.
+         *
+         *     Without ``quantity``, a redemption takes everything that is held on that day, and an
+         *     application is converted by the price of the first one.
+         */
+        PaperMovementIn: {
+            /** Amount */
+            amount: number | string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "application" | "redemption" | "interest";
+            /**
+             * Movement Date
+             * Format: date
+             */
+            movement_date: string;
+            /** Quantity */
+            quantity?: number | string | null;
+        };
+        /**
+         * PaperMovementOut
+         * @description ``opening``: the paper came from Posição, without history. ``sale``: sold at market
+         *     price. ``amount`` is ``null`` only in an opening whose cost B3 does not tell.
+         */
+        PaperMovementOut: {
+            /** Amount */
+            amount?: number | null;
+            /** Code */
+            code: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "application" | "opening" | "redemption" | "sale" | "interest";
+            /**
+             * Movement Date
+             * Format: date
+             */
+            movement_date: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "manual" | "b3_movements" | "b3_position";
+        };
+        /**
+         * PaperOut
+         * @description A paper still held.
+         *
+         *     ``basis`` tells where ``value`` comes from: ``reported`` by B3, ``estimated`` or ``cost``.
+         *     With ``cost``, ``value`` is only what was applied, ``gain`` is ``null`` and ``cost_reason``
+         *     tells why. ``rate`` is what the person told. Without it, ``inferred_rate`` is the one the
+         *     app deduced, in the same unit, and ``rate_source`` tells from what: the value of ``report``
+         *     or earlier ``redemptions`` of the same paper. Say that it was deduced and let the person
+         *     correct it, sending ``rate``. ``observed_cdi_pct`` is what a deduced rate is worth in
+         *     percent of the CDI. ``invested`` is ``null`` when B3 does not tell the cost.
+         *     ``reported_quantity`` is present when it differs from ``quantity``. ``tax`` is ``null``
+         *     when it cannot be calculated.
+         */
+        PaperOut: {
+            basis: components["schemas"]["ValueBasis"];
+            /** Code */
+            code: string;
+            cost_reason?: components["schemas"]["CostReason"] | null;
+            /** Gain */
+            gain?: number | null;
+            /** Gain Pct */
+            gain_pct?: number | null;
+            /** Id */
+            id: string;
+            indexer?: components["schemas"]["Indexer"] | null;
+            /** Inferred Rate */
+            inferred_rate?: number | null;
+            /** Invested */
+            invested?: number | null;
+            /** Is Matured */
+            is_matured: boolean;
+            /** Issued On */
+            issued_on?: string | null;
+            /** Issuer */
+            issuer?: string | null;
+            kind: components["schemas"]["PaperKind"];
+            /** Liquidity */
+            liquidity?: ("daily" | "at_maturity") | null;
+            /** Maturity Date */
+            maturity_date?: string | null;
+            /** Name */
+            name: string;
+            /** Observed Cdi Pct */
+            observed_cdi_pct?: number | null;
+            /** Quantity */
+            quantity: number;
+            /** Rate */
+            rate?: number | null;
+            rate_source?: components["schemas"]["RateSource"] | null;
+            /** Reported Quantity */
+            reported_quantity?: number | null;
+            tax?: components["schemas"]["RedemptionTaxOut"] | null;
+            /** Value */
+            value: number;
+            /**
+             * Value Date
+             * Format: date
+             */
+            value_date: string;
+        };
+        /**
+         * PaperTermsIn
+         * @description What the person knows about a paper.
+         *
+         *     ``rate`` depends on ``indexer``: percent of the CDI for ``cdi`` (102 is 102% of the CDI),
+         *     percent a year for the others.
+         */
+        PaperTermsIn: {
+            indexer?: components["schemas"]["Indexer"] | null;
+            /** Issued On */
+            issued_on?: string | null;
+            /** Issuer */
+            issuer?: string | null;
+            /** Liquidity */
+            liquidity?: ("daily" | "at_maturity") | null;
+            /** Maturity Date */
+            maturity_date?: string | null;
+            /** Rate */
+            rate?: number | string | null;
+        };
+        /**
          * PayoutKind
          * @description Kind as the screens name it.
          * @enum {string}
@@ -2608,7 +4005,8 @@ export interface components {
          * PerformanceOut
          * @description Time-weighted return, so deposits and withdrawals do not change the comparison.
          *
-         *     ``points`` starts at zero and is empty while no session closed after ``start_date``.
+         *     ``points`` starts at zero and is empty while no session closed after ``start_date``, or
+         *     while ``awaiting_prices`` is not empty (see ``SummaryOut``).
          *     ``from_position_only`` tells that nothing older than the B3 position is known.
          *
          *     The amounts cover the whole life of the portfolio, whatever the period:
@@ -2617,6 +4015,8 @@ export interface components {
          *     ``invested``, and are listed in ``left_out``.
          */
         PerformanceOut: {
+            /** Awaiting Prices */
+            awaiting_prices: string[];
             /** From Position Only */
             from_position_only: boolean;
             /** Income Received */
@@ -2657,6 +4057,15 @@ export interface components {
             ibov_pct?: number | null;
             /** Portfolio Pct */
             portfolio_pct: number;
+        };
+        /**
+         * PortfolioFundsOut
+         * @description Largest first. ``result`` is before tax.
+         */
+        PortfolioFundsOut: {
+            /** Funds */
+            funds: components["schemas"]["FundOut"][];
+            totals: components["schemas"]["FundTotalsOut"];
         };
         /** PortfolioIn */
         PortfolioIn: {
@@ -2710,6 +4119,11 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** PortfolioRenameIn */
+        PortfolioRenameIn: {
+            /** Name */
+            name: string;
+        };
         /**
          * PortfolioSignalOut
          * @description A signal of an asset the person holds. ``is_new``: the previous session did not have
@@ -2741,8 +4155,10 @@ export interface components {
          * PositionOut
          * @description One asset held.
          *
-         *     ``price`` and what depends on it are ``null`` until the asset has a collected price,
-         *     usually the morning after it enters the portfolio. ``average_price`` and ``result_pct``
+         *     ``price`` is the close of ``price_date``, read from the source when the asset is not in
+         *     the database yet, usually until the morning after it enters the portfolio; it is ``null``
+         *     only when the source fails too. ``price_at`` has the time of a price of the day, and only
+         *     exists while the server is configured to show those. ``average_price`` and ``result_pct``
          *     are ``null`` when part of the units came without a price. ``has_missing_history`` tells
          *     that some sale was larger than the purchases known.
          */
@@ -2766,6 +4182,8 @@ export interface components {
             name: string;
             /** Price */
             price?: number | null;
+            /** Price At */
+            price_at?: string | null;
             /** Price Date */
             price_date?: string | null;
             /** Quantity */
@@ -2840,6 +4258,128 @@ export interface components {
              */
             theme: "system" | "light" | "dark";
         };
+        /**
+         * ProjectionOut
+         * @description Probable range of what is held now, without new deposits. Never a promise.
+         *
+         *     ``lower`` to ``upper`` should hold the result about ``confidence_pct`` times out of 100.
+         *     They, ``middle`` and ``covered_value`` are only about the part that has a forecast:
+         *     compare them with ``covered_value``, never with ``total``. The changes are from it.
+         *     Amounts have three significant digits. ``represents_portfolio`` is ``false`` when less
+         *     than half of the total is covered: do not show it as the range of the portfolio, and
+         *     ``whole`` is ``null``.
+         *     ``uses_historical_ranges``: some range is the past swing of the asset, not a model.
+         */
+        ProjectionOut: {
+            /** Confidence Pct */
+            confidence_pct: number;
+            /** Covered Pct */
+            covered_pct: number;
+            /** Covered Value */
+            covered_value: number;
+            /**
+             * Horizon Months
+             * @enum {integer}
+             */
+            horizon_months: 1 | 3;
+            /** Horizon Sessions */
+            horizon_sessions: number;
+            /** Left Out */
+            left_out: components["schemas"]["NotProjectedOut"][];
+            /** Lower */
+            lower: number;
+            /** Lower Change */
+            lower_change: number;
+            /** Lower Change Pct */
+            lower_change_pct: number;
+            /** Middle */
+            middle: number;
+            /** Middle Change */
+            middle_change: number;
+            /** Middle Change Pct */
+            middle_change_pct: number;
+            /** Represents Portfolio */
+            represents_portfolio: boolean;
+            /**
+             * Target Date
+             * Format: date
+             */
+            target_date: string;
+            /** Upper */
+            upper: number;
+            /** Upper Change */
+            upper_change: number;
+            /** Upper Change Pct */
+            upper_change_pct: number;
+            /** Uses Historical Ranges */
+            uses_historical_ranges: boolean;
+            whole?: components["schemas"]["WholeRangeOut"] | null;
+        };
+        /**
+         * QuoteOut
+         * @description Current price of one B3 asset, in BRL.
+         *
+         *     ``kind``: ``delayed`` is the last trade the source knows of, at ``traded_at``; ``close``
+         *     is the close of ``trade_date`` and has no time. While the prices of the day are turned off
+         *     in the server, every quote is the ``close`` of an earlier day. ``source`` is ``stored``
+         *     when the close came from the database.
+         *     ``change_pct`` is in points, against ``previous_close``. Both are ``null`` until the asset
+         *     trades today, and in a ``close``.
+         */
+        QuoteOut: {
+            /** Change Pct */
+            change_pct?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "delayed" | "close";
+            /** Previous Close */
+            previous_close?: number | null;
+            /** Price */
+            price: number;
+            /** Source */
+            source: string;
+            /** Symbol */
+            symbol: string;
+            /**
+             * Trade Date
+             * Format: date
+             */
+            trade_date: string;
+            /** Traded At */
+            traded_at?: string | null;
+        };
+        /**
+         * QuotesOut
+         * @description ``delay_minutes`` is how late the source publishes a trade; ``null`` while the prices of
+         *     the day are turned off, and then ``refresh_in_seconds`` waits for the next morning.
+         *
+         *     ``refresh_in_seconds`` is how long until a new price may exist: asking before that gives
+         *     the same answer. It is a wait, not an instant, because device clocks may be wrong.
+         *     Assets that do not exist or never had a price are left out of ``quotes``.
+         */
+        QuotesOut: {
+            /** Delay Minutes */
+            delay_minutes?: number | null;
+            /** Market Open */
+            market_open: boolean;
+            /** Quotes */
+            quotes: components["schemas"]["QuoteOut"][];
+            /** Refresh In Seconds */
+            refresh_in_seconds: number;
+        };
+        /**
+         * RateSource
+         * @description Where the rate used in an estimate comes from.
+         * @enum {string}
+         */
+        RateSource: "informed" | "report" | "redemptions";
+        /** ReadNoticesIn */
+        ReadNoticesIn: {
+            /** Keys */
+            keys: string[];
+        };
         /** RealizedHorizonOut */
         RealizedHorizonOut: {
             /** Mae Log Return */
@@ -2869,6 +4409,18 @@ export interface components {
             per_horizon: {
                 [key: string]: components["schemas"]["RealizedHorizonOut"];
             };
+        };
+        /**
+         * RedemptionTaxOut
+         * @description Estimate for a redemption on ``value_date``, by the general rules.
+         */
+        RedemptionTaxOut: {
+            /** Income Tax */
+            income_tax: number;
+            /** Iof */
+            iof: number;
+            /** Net Value */
+            net_value: number;
         };
         /**
          * RejectReason
@@ -3102,6 +4654,47 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** SessionMoverOut */
+        SessionMoverOut: {
+            asset_class: components["schemas"]["AssetClass"];
+            /** Change Pct */
+            change_pct: number;
+            /** Close */
+            close: number;
+            /** Name */
+            name: string;
+            /** Symbol */
+            symbol: string;
+        };
+        /**
+         * SessionNumbersOut
+         * @description ``gainers`` and ``losers``: only assets with more than R$ 1 million traded in the day.
+         *     ``dollar`` and ``ibovespa`` are ``null`` when their source did not answer for the day.
+         *
+         *     ``portfolio`` is ``null`` without ``portfolio_id``, or when nothing in it has a price of
+         *     this session. Its ``change_pct`` is over the exchange part only.
+         */
+        SessionNumbersOut: {
+            dollar?: components["schemas"]["DollarOut"] | null;
+            /** Gainers */
+            gainers: components["schemas"]["SessionMoverOut"][];
+            ibovespa?: components["schemas"]["IndexOut"] | null;
+            /** Losers */
+            losers: components["schemas"]["SessionMoverOut"][];
+            portfolio?: components["schemas"]["DayChangeOut"] | null;
+            /**
+             * Session Date
+             * Format: date
+             */
+            session_date: string;
+        };
+        /**
+         * SessionStatus
+         * @description ``complete``: ``numbers`` are of ``closed_session``. ``headlines_only``: its prices
+         *     arrive in the next morning, and ``numbers``, when present, are of an earlier session.
+         * @enum {string}
+         */
+        SessionStatus: "complete" | "headlines_only";
         /**
          * Side
          * @enum {string}
@@ -3247,10 +4840,15 @@ export interface components {
          * SummaryOut
          * @description ``total`` leaves out the positions without a price, counted in ``unpriced_count``.
          *
+         *     ``year`` is ``null`` while ``awaiting_prices`` lists what is missing from it: assets held
+         *     whose closes were not collected yet and that are a relevant part of the portfolio.
+         *
          *     ``has_sales`` tells that ``/sales-tax`` has something to show; always ``false`` in a
          *     simulated portfolio.
          */
         SummaryOut: {
+            /** Awaiting Prices */
+            awaiting_prices: string[];
             /** Day Change */
             day_change?: number | null;
             /** Day Change Pct */
@@ -3363,6 +4961,27 @@ export interface components {
          * @enum {string}
          */
         Timeframe: "15m" | "1h" | "1d";
+        /**
+         * TodayOut
+         * @description The B3 calendar for today, in Brasília. ``closed_reason`` is ready to be shown and is
+         *     ``null`` in a session. ``next_opening`` is the next one that has not started yet.
+         */
+        TodayOut: {
+            /** Closed Reason */
+            closed_reason?: string | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Has Session */
+            has_session: boolean;
+            /**
+             * Next Opening
+             * Format: date-time
+             */
+            next_opening: string;
+        };
         /** TopPositionOut */
         TopPositionOut: {
             /** Symbol */
@@ -3439,6 +5058,11 @@ export interface components {
              */
             trade_date: string;
         };
+        /** UnitsPart */
+        UnitsPart: {
+            /** Units */
+            units: number;
+        };
         /** UnrecognizedOut */
         UnrecognizedOut: {
             /**
@@ -3452,6 +5076,43 @@ export interface components {
             source_symbol: string;
             /** Suggested Symbol */
             suggested_symbol?: string | null;
+        };
+        /**
+         * UpcomingOut
+         * @description Money on its way to the bank account.
+         *
+         *     ``basis``: ``announced`` by the company or fund; ``estimated`` for the end of a paper, by
+         *     its rate; ``current_value`` when the rate is unknown, and then ``amount`` is what the paper
+         *     is worth today, not what will come. ``tax``: ``exempt``, ``deducted`` from ``amount`` or
+         *     ``unknown``, and then ``amount`` is before tax. ``date`` is ``null`` for a payout without a
+         *     day of payment.
+         */
+        UpcomingOut: {
+            /** Amount */
+            amount: number;
+            /** Asset Class */
+            asset_class: components["schemas"]["AssetClass"] | components["schemas"]["OffExchangeClass"];
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "announced" | "estimated" | "current_value";
+            /** Date */
+            date?: string | null;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "dividend" | "jcp" | "fii_income" | "other" | "maturity";
+            /** Name */
+            name: string;
+            /**
+             * Tax
+             * @enum {string}
+             */
+            tax: "exempt" | "deducted" | "unknown";
         };
         /** ValidationError */
         ValidationError: {
@@ -3467,10 +5128,193 @@ export interface components {
             type: string;
         };
         /**
+         * ValueBasis
+         * @description Where the value of a position comes from, from the best to the weakest.
+         * @enum {string}
+         */
+        ValueBasis: "reported" | "estimated" | "cost";
+        /**
          * VolatilityLevel
          * @enum {string}
          */
         VolatilityLevel: "low" | "medium" | "high" | "very_high";
+        /**
+         * WealthClassOut
+         * @description One class with something in it.
+         *
+         *     ``value`` and ``items_count`` leave out what has no price. ``result`` compares only the
+         *     items whose cost is known, and is ``null`` when none is. ``is_estimated``: some value
+         *     was calculated from the rate, or is still the amount invested.
+         */
+        WealthClassOut: {
+            /** Asset Class */
+            asset_class: components["schemas"]["AssetClass"] | components["schemas"]["OffExchangeClass"];
+            /** Invested */
+            invested: number;
+            /** Is Estimated */
+            is_estimated: boolean;
+            /** Items Count */
+            items_count: number;
+            /**
+             * Oldest Value Date
+             * Format: date
+             */
+            oldest_value_date: string;
+            /** Result */
+            result?: number | null;
+            /** Result Pct */
+            result_pct?: number | null;
+            /** Value */
+            value: number;
+            /**
+             * Value Date
+             * Format: date
+             */
+            value_date: string;
+            /** Weight Pct */
+            weight_pct: number;
+        };
+        /**
+         * WealthMonthOut
+         * @description ``previous_value + contributions + result = value``, to the cent.
+         *
+         *     ``contributions`` is what was put in minus what was taken out. Positions informed without
+         *     a purchase (``has_informed_positions``) enter it by the price of that day. ``income`` is
+         *     the payouts received in the month: they went to the bank account, so they are outside
+         *     the equation. ``earned`` is ``result + income``. ``contributions_total`` is everything put
+         *     in minus taken out since the portfolio began, up to ``until``. ``is_partial``: the current
+         *     month, up to ``until``.
+         */
+        WealthMonthOut: {
+            /** Contributions */
+            contributions: number;
+            /** Contributions Total */
+            contributions_total: number;
+            /** Earned */
+            earned: number;
+            /**
+             * Exists
+             * @default true
+             * @constant
+             */
+            exists: true;
+            /** Has Informed Positions */
+            has_informed_positions: boolean;
+            /** Income */
+            income: number;
+            /** Is Estimated */
+            is_estimated: boolean;
+            /** Is Partial */
+            is_partial: boolean;
+            /**
+             * Month
+             * @example 2026-03
+             */
+            month: string;
+            /** Previous Value */
+            previous_value: number;
+            /** Result */
+            result: number;
+            /**
+             * Until
+             * Format: date
+             */
+            until: string;
+            /** Value */
+            value: number;
+        };
+        /**
+         * WealthOut
+         * @description Everything in one real portfolio.
+         *
+         *     ``unavailable_classes`` could not be read now, so they are in no amount: say so next to
+         *     ``total``. ``result`` compares only items with a known cost. ``months`` is oldest first and
+         *     has one entry for each month asked, even before ``started_on``.
+         *     ``history_left_out`` lists assets held in these months that have no price at all.
+         *     ``projections`` is empty when nothing held can be projected. ``day`` is ``null`` before two
+         *     sessions with prices, and ``year`` in an empty portfolio. ``upcoming`` is by date, up to
+         *     one year ahead, with what has no date at the end.
+         */
+        WealthOut: {
+            /** Classes */
+            classes: components["schemas"]["WealthClassOut"][];
+            day?: components["schemas"]["DayChangeOut"] | null;
+            /** History Left Out */
+            history_left_out: string[];
+            /** Incomplete */
+            incomplete: components["schemas"]["IncompleteItemOut"][];
+            /** Invested */
+            invested: number;
+            /** Months */
+            months: (components["schemas"]["WealthMonthOut"] | components["schemas"]["MonthBeforeStartOut"])[];
+            /** Name */
+            name: string;
+            /** Oldest Value Date */
+            oldest_value_date?: string | null;
+            /** Portfolio Id */
+            portfolio_id: string;
+            /** Projections */
+            projections: components["schemas"]["ProjectionOut"][];
+            /** Result */
+            result?: number | null;
+            /** Result Pct */
+            result_pct?: number | null;
+            /** Started On */
+            started_on?: string | null;
+            /** Total */
+            total: number;
+            /** Unavailable Classes */
+            unavailable_classes: components["schemas"]["OffExchangeClass"][];
+            /** Upcoming */
+            upcoming: components["schemas"]["UpcomingOut"][];
+            /**
+             * Value Date
+             * @description a mais recente
+             */
+            value_date?: string | null;
+            year?: components["schemas"]["WealthYearOut"] | null;
+        };
+        /**
+         * WealthYearOut
+         * @description ``previous_value + contributions + earned - income = value``, to the cent.
+         *
+         *     ``earned`` includes ``income``, the payouts that went to the bank account, after tax.
+         *     ``income_has_gross``: some of them has no known tax rule and is before tax.
+         *     ``contributions`` is negative when more was taken out than put in. ``cdi`` is ``null``
+         *     when it cannot be compared.
+         */
+        WealthYearOut: {
+            cdi?: components["schemas"]["CdiComparisonOut"] | null;
+            /** Contributions */
+            contributions: number;
+            /** Earned */
+            earned: number;
+            /**
+             * First Month
+             * @example 2026-03
+             */
+            first_month: string;
+            /** Has Informed Positions */
+            has_informed_positions: boolean;
+            /** Income */
+            income: number;
+            /** Income Has Gross */
+            income_has_gross: boolean;
+            /** Is Estimated */
+            is_estimated: boolean;
+            /** Previous Value */
+            previous_value: number;
+            /**
+             * Start Date
+             * Format: date
+             * @description 31/12 anterior, ou o dia em que a carteira começou
+             */
+            start_date: string;
+            /** Value */
+            value: number;
+            /** Year */
+            year: number;
+        };
         /**
          * WeightOut
          * @description ``sector`` is ``null`` for assets without one: group them by ``asset_class``.
@@ -3481,6 +5325,25 @@ export interface components {
             sector?: string | null;
             /** Weight Pct */
             weight_pct: number;
+        };
+        /**
+         * WholeRangeOut
+         * @description The range on the scale of ``total``, for the chart: what has no projection stands still.
+         *     Amounts are in whole reais, and percentages are over ``total``.
+         */
+        WholeRangeOut: {
+            /** Lower */
+            lower: number;
+            /** Lower Pct */
+            lower_pct: number;
+            /** Middle */
+            middle: number;
+            /** Middle Pct */
+            middle_pct: number;
+            /** Upper */
+            upper: number;
+            /** Upper Pct */
+            upper_pct: number;
         };
         /**
          * YearOut
@@ -4219,6 +6082,45 @@ export interface operations {
             };
         };
     };
+    search_funds_api_v1_funds_get: {
+        parameters: {
+            query: {
+                /** @description nome ou CNPJ */
+                search: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundOptionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Cadastro ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_daily_reading_api_v1_insights_daily_reading_get: {
         parameters: {
             query?: {
@@ -4297,6 +6199,138 @@ export interface operations {
             };
         };
     };
+    get_indexes_api_v1_market_indexes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketIndexesOut"];
+                };
+            };
+            /** @description Carteira não encontrada. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dados ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_market_payouts_api_v1_market_payouts_get: {
+        parameters: {
+            query?: {
+                /** @description só os anunciados nos últimos dias */
+                days?: number | null;
+                limit?: number;
+                offset?: number;
+                /** @description `mine` e `others` dependem de `portfolio_id` */
+                owner?: components["schemas"]["Owner"];
+                /** @description marca o que é da pessoa; sem ela, só o mercado */
+                portfolio_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketPayoutsOut"];
+                };
+            };
+            /** @description Carteira não encontrada. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dados ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_session_api_v1_market_session_get: {
+        parameters: {
+            query?: {
+                /** @description marca o que é da pessoa; sem ela, só o mercado */
+                portfolio_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketSessionOut"];
+                };
+            };
+            /** @description Carteira não encontrada. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Dados ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_headlines_api_v1_news_get: {
         parameters: {
             query?: {
@@ -4304,6 +6338,8 @@ export interface operations {
                 before?: string | null;
                 limit?: number;
                 market?: components["schemas"]["Market"];
+                /** @description pode repetir; sem ele, todos */
+                topic?: components["schemas"]["NewsTopic"][];
             };
             header?: never;
             path?: never;
@@ -4330,6 +6366,71 @@ export interface operations {
                 };
             };
             /** @description Notícias ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_notifications_api_v1_notifications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationsOut"];
+                };
+            };
+            /** @description Avisos ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mark_notifications_read_api_v1_notifications_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadNoticesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Avisos ainda não disponíveis. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -4787,6 +6888,62 @@ export interface operations {
             };
         };
     };
+    rename_portfolio_api_v1_portfolios__portfolio_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortfolioRenameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_differences_api_v1_portfolios__portfolio_id__differences_get: {
         parameters: {
             query?: never;
@@ -4879,6 +7036,612 @@ export interface operations {
             };
         };
     };
+    get_fixed_income_api_v1_portfolios__portfolio_id__fixed_income_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedIncomeOut"];
+                };
+            };
+            /** @description Carteira, papel ou movimento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Renda fixa ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_paper_api_v1_portfolios__portfolio_id__fixed_income_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPaperIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperOut"];
+                };
+            };
+            /** @description Carteira, papel ou movimento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Renda fixa ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_paper_api_v1_portfolios__portfolio_id__fixed_income__paper_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paper_id: string;
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaperTermsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperOut"];
+                };
+            };
+            /** @description Carteira, papel ou movimento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Renda fixa ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_paper_api_v1_portfolios__portfolio_id__fixed_income__paper_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paper_id: string;
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carteira, papel ou movimento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Renda fixa ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_movement_api_v1_portfolios__portfolio_id__fixed_income__paper_id__movements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paper_id: string;
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPaperMovementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperMovementOut"];
+                };
+            };
+            /** @description Carteira, papel ou movimento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Renda fixa ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_movements_api_v1_portfolios__portfolio_id__fixed_income_movements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperMovementOut"][];
+                };
+            };
+            /** @description Carteira, papel ou movimento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Renda fixa ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_movement_api_v1_portfolios__portfolio_id__fixed_income_movements__movement_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                movement_id: string;
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaperMovementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaperMovementOut"];
+                };
+            };
+            /** @description Carteira, papel ou movimento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Renda fixa ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_movement_api_v1_portfolios__portfolio_id__fixed_income_movements__movement_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                movement_id: string;
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carteira, papel ou movimento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Renda fixa ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_funds_api_v1_portfolios__portfolio_id__funds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortfolioFundsOut"];
+                };
+            };
+            /** @description Carteira ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Fundos ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    identify_funds_api_v1_portfolios__portfolio_id__funds_identify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FundChoiceIn"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundsIdentifiedOut"];
+                };
+            };
+            /** @description Carteira ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Fundos ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_movement_api_v1_portfolios__portfolio_id__funds_movements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFundMovementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundMovementOut"];
+                };
+            };
+            /** @description Carteira ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido recusado; `detail` traz o motivo para a pessoa. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Fundos ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_movement_api_v1_portfolios__portfolio_id__funds_movements__movement_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                movement_id: string;
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carteira ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Fundos ainda não disponíveis. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_imports_api_v1_portfolios__portfolio_id__imports_get: {
         parameters: {
             query?: never;
@@ -4936,8 +7699,10 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": {
-                    /** @description Relatórios .xlsx da B3, até 5 MB cada e 15 MB no total */
+                    /** @description Relatórios .xlsx da B3, até 5 MB cada, e extratos de fundos do Inter em .pdf, até 2 MB cada; 15 MB no total */
                     files: string[];
+                    /** @description JSON com a lista de FundChoiceIn, opcional */
+                    fund_choices?: string;
                     /** @description JSON com a lista de ResolutionIn, opcional */
                     resolutions?: string;
                 };
@@ -5055,8 +7820,10 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": {
-                    /** @description Relatórios .xlsx da B3, até 5 MB cada e 15 MB no total */
+                    /** @description Relatórios .xlsx da B3, até 5 MB cada, e extratos de fundos do Inter em .pdf, até 2 MB cada; 15 MB no total */
                     files: string[];
+                    /** @description JSON com a lista de FundChoiceIn, opcional */
+                    fund_choices?: string;
                     /** @description JSON com a lista de ResolutionIn, opcional */
                     resolutions?: string;
                 };
@@ -5156,6 +7923,55 @@ export interface operations {
             };
         };
     };
+    list_portfolio_news_api_v1_portfolios__portfolio_id__news_get: {
+        parameters: {
+            query?: {
+                /** @description `next_before` da página anterior */
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewsPageOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_news_highlights_api_v1_portfolios__portfolio_id__news_highlights_get: {
         parameters: {
             query?: never;
@@ -5174,6 +7990,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewsHighlightsOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_news_labels_api_v1_portfolios__portfolio_id__news_labels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelEffectsOut"];
                 };
             };
             /** @description Carteira, ativo ou lançamento não encontrado. */
@@ -5691,6 +8552,61 @@ export interface operations {
             };
         };
     };
+    get_wealth_api_v1_portfolios__portfolio_id__wealth_get: {
+        parameters: {
+            query?: {
+                /** @description inclui o mês atual */
+                months?: number;
+            };
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WealthOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carteira simulada: não é patrimônio. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_preferences_api_v1_preferences_get: {
         parameters: {
             query?: never;
@@ -5731,6 +8647,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreferencesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_quotes_api_v1_quotes_get: {
+        parameters: {
+            query: {
+                /** @description Até 40 códigos separados por vírgula, ex.: PETR4,BOVA11 */
+                symbols: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotesOut"];
                 };
             };
             /** @description Validation Error */

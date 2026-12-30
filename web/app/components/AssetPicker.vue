@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { assetLabel } from '~/utils/asset-label'
-import { ASSET_CLASS_LABEL, type PickedAsset } from '~/utils/assets'
+import { CLASS_LOOK } from '~/utils/asset-class'
+import type { PickedAsset } from '~/utils/assets'
 
 /** Campo "Escolher ativo", por nome ou código. Só B3, porque a Carteira ainda não reúne cripto; `any-market` inclui cripto. */
 const props = withDefaults(defineProps<{ placeholder?: string, disabled?: boolean, label?: string, anyMarket?: boolean }>(), {
@@ -16,7 +17,7 @@ const { results, status, query } = useAssetSearch(term, 8, props.anyMarket ? und
 
 function toItem(asset: PickedAsset) {
   const { code, name } = assetLabel({ ...asset, market: asset.market ?? 'b3' })
-  return { label: name ? `${code}, ${name}` : code, symbol: asset.symbol, code, name, kind: ASSET_CLASS_LABEL[asset.asset_class], asset }
+  return { label: name ? `${code}, ${name}` : code, symbol: asset.symbol, code, name, kind: CLASS_LOOK[asset.asset_class].label, asset }
 }
 type Item = ReturnType<typeof toItem>
 const items = computed(() => results.value.map(toItem))
@@ -54,7 +55,10 @@ const emptyText = computed(() => {
       <span class="ml-2 text-toned">{{ (item as Item).name }}</span>
     </template>
     <template #item-trailing="{ item }">
-      <span class="text-[0.8125rem] text-dimmed">{{ (item as Item).kind }}</span>
+      <ClassTag
+        :asset-class="(item as Item).asset.asset_class"
+        :code="(item as Item).kind"
+      />
     </template>
     <template #empty>
       {{ emptyText }}

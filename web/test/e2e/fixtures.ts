@@ -46,6 +46,10 @@ export class FakeApi {
       this.saved.push(body)
       return this.preferences = { ...body, email: USER.email }
     },
+    'GET /notifications': { items: [], unread_count: 0, omitted_count: 0, read_rule_changes: [] },
+    'POST /notifications/read': async (route: Route) => {
+      await route.fulfill({ status: 204, headers: CORS })
+    },
     'GET /assets': (_route: Route, url: URL) => {
       const q = (url.searchParams.get('q') ?? '').toLowerCase()
       return ASSETS.filter(asset => `${asset.symbol} ${asset.name}`.toLowerCase().includes(q))
@@ -57,6 +61,8 @@ export class FakeApi {
   async attach(page: Page) {
     // Rede de segurança: nada sai para a internet.
     await page.route(url => url.hostname !== 'localhost', route => route.abort())
+    // Os preços de cripto vêm por WebSocket: aqui ele abre e não diz nada.
+    await page.routeWebSocket(url => url.hostname !== 'localhost', () => {})
     await page.route(`${SUPABASE}/auth/v1/**`, (route) => {
       const path = new URL(route.request().url()).pathname
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })

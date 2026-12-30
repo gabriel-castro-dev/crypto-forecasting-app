@@ -20,7 +20,7 @@ O projeto não gera receita, então custo recorrente precisa ficar perto de zero
 
 - Cada necessidade é uma **porta** (interface) própria. O resto do sistema nunca importa o cliente de uma fonte.
 - Toda linha guarda `source`. Trocar de fonte não pode misturar séries com ajustes diferentes no mesmo ativo.
-- A API do produto nunca consulta a fonte externa durante uma requisição do usuário; lê só o que os jobs gravaram.
+- A API do produto nunca consulta a fonte externa durante uma requisição do usuário; lê só o que os jobs gravaram. Exceção desde 30/12/2026: o preço atual ([ADR-0015](0015-preco-atual-sem-gravar.md)).
 - Nenhum dado de mercado entra no repositório git.
 
 **Atualização de 30/12/2026:** o JSON da B3 virou a referência dos proventos, e não só a confirmação: é a única fonte com o tipo e já traz as retificações. CVM e FNET continuam necessários porque avisam antes. Como as três se juntam está no plano da fase 1.

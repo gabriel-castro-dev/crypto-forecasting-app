@@ -11,7 +11,7 @@ const emit = defineEmits<{ resolved: [] }>()
 <template>
   <AppNotice
     kind="next"
-    icon="i-lucide-calendar-days"
+    icon="i-ph-calendar-dots-bold"
     :title="reminderTitle(props.reminder)"
     :description="`Pela regra geral, o prazo de pagamento é ${formatDay(props.reminder.deadline)}. O Investclaro não calcula o imposto: o ReVar, da Receita, faz a conta e emite a guia (DARF).`"
   >
@@ -20,7 +20,7 @@ const emit = defineEmits<{ resolved: [] }>()
         :to="REVAR_URL"
         target="_blank"
         rel="noopener noreferrer"
-        trailing-icon="i-lucide-external-link"
+        trailing-icon="i-ph-arrow-square-out-bold"
       >
         Abrir o ReVar<span class="sr-only">, abre em outra aba</span>
       </UButton>

@@ -4,17 +4,27 @@ from typing import Annotated, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
+from postgrest.exceptions import APIError
 
 from app.controllers.deps import (
+    FixedIncomeServiceDep,
     NewsServiceDep,
     PortfolioImportServiceDep,
     PortfolioRepoDep,
     PortfolioServiceDep,
+    WealthServiceDep,
     get_claims,
 )
+from app.controllers.news import NewsCursor, NewsLimit
 from app.controllers.uploads import IMPORT_BODY, ImportFormDep
+from app.news.sources import topic_rules
+from app.repositories.errors import UNIQUE_VIOLATION, is_missing_table
 from app.schemas import portfolio as schemas
-from app.schemas.news import NewsHighlightsOut
+from app.schemas.news import LabelEffectsOut, NewsHighlightsOut, NewsPageOut
+from app.schemas.wealth import WealthOut
+from app.services.news_effects import effects_on
+from app.services.news_service import read_cursor
+from app.services.portfolio_service import NotFoundError, PortfolioError
 
 router = APIRouter(
     prefix="/api/v1/portfolios",
@@ -46,10 +56,42 @@ def create_portfolio(payload: schemas.PortfolioIn, repo: PortfolioRepoDep) -> sc
     return schemas.PortfolioOut.model_validate(repo.get_or_create(payload.name, payload.kind))
 
 
+@router.patch("/{portfolio_id}", responses=_REFUSED)
+def rename_portfolio(
+    portfolio_id: UUID, payload: schemas.PortfolioRenameIn, repo: PortfolioRepoDep
+) -> schemas.PortfolioOut:
+    """Muda o nome da carteira. Só o nome: nada do que está dentro dela é tocado."""
+    try:
+        row = repo.rename(str(portfolio_id), payload.name)
+    except APIError as error:
+        if error.code != UNIQUE_VIOLATION:
+            raise
+        raise PortfolioError("Você já tem uma carteira com este nome.") from error
+    if row is None:
+        raise NotFoundError("Carteira não encontrada.")
+    return schemas.PortfolioOut.model_validate(row)
+
+
 @router.get("/{portfolio_id}/summary")
 def get_summary(portfolio_id: UUID, service: PortfolioServiceDep) -> schemas.SummaryOut:
     """Valor, posições, resultado do ano e o que precisa da pessoa."""
     return service.summary(str(portfolio_id))
+
+
+@router.get(
+    "/{portfolio_id}/wealth",
+    responses={409: {"description": "Carteira simulada: não é patrimônio."}},
+)
+def get_wealth(
+    portfolio_id: UUID,
+    service: WealthServiceDep,
+    months: Annotated[int, Query(ge=1, le=60, description="inclui o mês atual")] = 12,
+) -> WealthOut:
+    """Tudo o que a pessoa tem: total por classe, evolução mês a mês e faixa provável.
+
+    A projeção é uma faixa, nunca promessa, e diz quanto da carteira ela cobre.
+    """
+    return service.wealth(str(portfolio_id), months)
 
 
 @router.get("/{portfolio_id}/performance")
@@ -109,6 +151,40 @@ def get_news_highlights(
     return news.highlights(service.held_assets(str(portfolio_id)))
 
 
+@router.get("/{portfolio_id}/news")
+def list_portfolio_news(
+    portfolio_id: UUID,
+    service: PortfolioServiceDep,
+    news: NewsServiceDep,
+    limit: NewsLimit = 10,
+    before: NewsCursor = None,
+) -> NewsPageOut:
+    """Notícias e documentos oficiais que citam o que a pessoa tem na bolsa hoje."""
+    held = service.held_assets(str(portfolio_id))
+    return news.for_assets(held, limit, read_cursor(before) if before else None)
+
+
+@router.get("/{portfolio_id}/news-labels")
+def list_news_labels(
+    portfolio_id: UUID, service: PortfolioServiceDep, fixed_income: FixedIncomeServiceDep
+) -> LabelEffectsOut:
+    """O que a pessoa tem que costuma sentir cada rótulo de notícia: "Pode mexer com PETR4".
+
+    Vem de uma tabela fixa, nunca da manchete. Basta pedir uma vez por visita.
+    """
+    held = service.held_assets(str(portfolio_id))
+    try:
+        papers, has_fixed_income = fixed_income.overview(str(portfolio_id)).papers, True
+    except APIError as error:
+        if not is_missing_table(error):
+            raise
+        papers, has_fixed_income = [], False
+    return LabelEffectsOut(
+        effects=effects_on(topic_rules().labels.values(), held, papers),
+        has_fixed_income=has_fixed_income,
+    )
+
+
 @router.get("/{portfolio_id}/transactions")
 def list_transactions(
     portfolio_id: UUID,
@@ -163,7 +239,7 @@ def preview_import(
     portfolio_id: UUID, form: ImportFormDep, service: PortfolioImportServiceDep
 ) -> schemas.ImportPreviewOut:
     """Mostra o que entraria, sem gravar. Cada arquivo recusado traz o motivo em `error`."""
-    return service.preview(str(portfolio_id), form.files, form.resolutions)
+    return service.preview(str(portfolio_id), form.files, form.resolutions, form.fund_choices)
 
 
 @router.post(
@@ -179,8 +255,9 @@ def preview_import(
 def create_import(
     portfolio_id: UUID, form: ImportFormDep, service: PortfolioImportServiceDep
 ) -> schemas.ImportResultOut:
-    """Importa os mesmos arquivos da prévia, com as respostas em `resolutions`."""
-    return service.run(str(portfolio_id), form.files, form.resolutions)
+    """Importa os mesmos arquivos da prévia, com as respostas em `resolutions` e
+    `fund_choices`."""
+    return service.run(str(portfolio_id), form.files, form.resolutions, form.fund_choices)
 
 
 @router.get("/{portfolio_id}/imports")

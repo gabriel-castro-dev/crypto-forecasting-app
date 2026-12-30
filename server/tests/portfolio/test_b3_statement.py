@@ -8,7 +8,7 @@ from decimal import Decimal as D
 import pytest
 from b3_files import SETTLEMENT, movements, position, trade, workbook
 
-from app.portfolio import b3_statement
+from app.portfolio import b3_format, b3_statement
 from app.portfolio.b3_statement import StatementError, read_statement
 
 TODAY = date(2026, 12, 30)
@@ -80,7 +80,15 @@ def test_rows_outside_the_portfolio_are_ignored_and_unknown_events_are_reported(
         )
     )
     assert statement.transactions == []
-    assert statement.ignored == 7
+    assert [(m.code, m.kind.value) for m in statement.paper_movements] == [
+        ("TESOURO SELIC 2029", "sale")
+    ]
+    assert {reason: entry.rows for reason, entry in statement.left_out.items()} == {
+        b3_format.CUSTODY: [2, 4],
+        b3_format.LENDING: [3],
+        b3_format.NOT_FOLLOWED: [6, 7, 8],
+    }
+    assert statement.ignored == 6
     assert [(row.row, row.reason) for row in statement.rejected] == [
         (9, 'PETR4: "Incorporação" ainda não é calculado pelo app'),
         (10, 'PETR4: "Dividendo" ainda não é calculado pelo app'),

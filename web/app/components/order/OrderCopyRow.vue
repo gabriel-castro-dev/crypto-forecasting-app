@@ -17,7 +17,7 @@ async function run() {
 </script>
 
 <template>
-  <div class="grid min-h-14 grid-cols-[minmax(0,1fr)_auto_44px] items-center gap-3 border-t border-line py-1 pr-2 pl-5 first:border-t-0">
+  <div class="grid min-h-14 grid-cols-[minmax(0,1fr)_auto_44px] items-center gap-3 border-t border-line py-1 pr-2 pl-[22px] first:border-t-0">
     <span class="text-toned">{{ props.label }}</span>
     <b
       class="num text-right font-semibold"
@@ -27,7 +27,7 @@ async function run() {
       v-if="props.copy"
       color="neutral"
       variant="ghost"
-      :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'"
+      :icon="copied ? 'i-ph-check-bold' : 'i-ph-copy-bold'"
       :aria-label="`Copiar ${props.label.toLowerCase()}${props.of}`"
       @click="run"
     />

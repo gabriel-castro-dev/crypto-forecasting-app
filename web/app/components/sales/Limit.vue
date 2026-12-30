@@ -18,18 +18,19 @@ const anySale = computed(() => props.month.groups.some(group => group.sales_coun
 
 <template>
   <div>
-    <p class="mt-2 text-[1.375rem] leading-[1.3] font-semibold tracking-[-0.01em]">
+    <p class="mt-2 text-[1.375rem] leading-[1.25] font-bold md:text-[1.625rem]">
       <PersonalText :parts="salesHeadline(props.month)" />
     </p>
+    <slot />
     <template v-if="props.month.stock_sales_count">
       <div
         v-if="!hidden"
-        class="relative mt-3.5 h-3.5 overflow-hidden rounded-[4px] bg-surface-2"
+        class="relative mt-3 h-[19px] overflow-hidden rounded-option bg-surface-2"
         role="img"
         :aria-label="`Vendido ${formatMoney(props.month.stock_sales)}; limite da regra ${formatMoney(props.limit)}`"
       >
         <span
-          class="block h-full bg-c1"
+          class="block h-full bg-(--ic-line)"
           :style="{ width: `${bar.sold}%` }"
         />
         <span
@@ -38,15 +39,15 @@ const anySale = computed(() => props.month.groups.some(group => group.sales_coun
           :style="{ left: `${bar.limit}%` }"
         />
         <!-- Contorno por cima do preenchimento, para a barra ter fim visível. -->
-        <span class="absolute inset-0 rounded-[4px] ring ring-strong ring-inset" />
+        <span class="absolute inset-0 rounded-option ring-2 ring-strong ring-inset" />
       </div>
-      <p class="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-[0.9375rem]">
+      <p class="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1">
         <b class="font-semibold">{{ limitLabel(props.month) }}</b>
         <span class="text-toned">Limite da regra: {{ formatMoney(props.limit) }}</span>
       </p>
     </template>
     <template v-if="anySale">
-      <p class="mt-3 max-w-[62ch] text-[0.9375rem] text-toned">
+      <p class="ic-meta mt-3 max-w-[70ch]">
         {{ limitRule(props.limit) }}
       </p>
       <p class="ic-meta mt-2">

@@ -1,10 +1,10 @@
 {
-  "approved": false,
+  "approved": true,
   "id": "2027-01-espera-envio-cripto",
   "title": "Enviar cripto para fora da corretora pode levar 24 horas",
   "topic": "cripto",
   "effective_date": "2027-01-01",
-  "published_on": "2026-12-31",
+  "published_on": "2026-12-30",
   "checked_on": "2026-12-30",
   "what_changes": "A empresa brasileira precisa esperar 24 horas, contadas da entrada do dinheiro ou da cripto na conta, antes de enviar cripto para carteira própria ou para empresa no exterior.",
   "who": "Quem envia mais que o equivalente a US$ 10 mil em uma operação ou no mesmo dia. Valores menores também podem esperar, se a empresa vir risco. Ela pode liberar antes, com justificativa.",

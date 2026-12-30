@@ -1,26 +1,42 @@
 <script setup lang="ts">
+import type { WealthClass } from '~/utils/asset-class'
 import type { RuleChange } from '~/utils/rule-changes'
+import { effectiveLabel } from '~/utils/rule-changes'
 
-/** Linha da lista de Mudanças, dentro de `ic-panel`. A linha inteira é o link. */
-const props = defineProps<{ change: RuleChange }>()
+/** Linha da lista de mudanças de regra, em `<ul>`. A linha inteira é o link. */
+const props = withDefaults(defineProps<{
+  change: RuleChange
+  /** Quando a regra pega uma classe só do que a pessoa tem. */
+  assetClass?: WealthClass | null
+  /** "Pode afetar KNCR11 e HGLG11." */
+  effect?: string
+  /** Resumo em Notícias: o efeito no lugar da data, e sem a seta. */
+  compact?: boolean
+}>(), { assetClass: null, effect: '', compact: false })
+
+const label = computed(() => `${effectiveLabel(props.change)}.`)
+const detail = computed(() => (props.compact ? props.effect || label.value : [label.value, props.effect].filter(Boolean).join(' ')))
 </script>
 
 <template>
-  <NuxtLink
+  <TileRow
     :to="`/mudancas/${props.change.id}`"
-    class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3.5 border-t border-line px-4 py-3.5 -outline-offset-2! first:rounded-t-[15px] first:border-t-0 last:rounded-b-[15px] hover:bg-surface-2 md:px-5"
+    :date="props.change.effective_date"
+    :asset-class="props.assetClass"
+    :title="props.change.title"
   >
-    <span>
-      <span class="block font-[550]">{{ props.change.title }}</span>
-      <ChangesEffectiveBadge
-        class="mt-2"
-        :change="props.change"
+    <p class="text-sm">
+      {{ detail }}
+    </p>
+    <template
+      v-if="!props.compact"
+      #end
+    >
+      <UIcon
+        name="i-ph-caret-right-bold"
+        class="size-[18px]"
+        aria-hidden="true"
       />
-    </span>
-    <UIcon
-      name="i-lucide-chevron-right"
-      class="size-4"
-      aria-hidden="true"
-    />
-  </NuxtLink>
+    </template>
+  </TileRow>
 </template>

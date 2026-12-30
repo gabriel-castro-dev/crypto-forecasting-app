@@ -6,7 +6,7 @@ const { hidden, toggle } = useHiddenValues()
   <UButton
     color="neutral"
     variant="ghost"
-    :icon="hidden ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+    :icon="hidden ? 'i-ph-eye-slash-bold' : 'i-ph-eye-bold'"
     aria-label="Ocultar valores"
     :aria-pressed="hidden"
     @click="toggle"

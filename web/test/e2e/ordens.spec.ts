@@ -4,7 +4,8 @@ import type { OrderIn } from '../../app/types/orders'
 import { expect, reply, signedIn, test } from './fixtures'
 import { withMarketData } from './market-data'
 import { NOW, notReady, ORDERS, serveOrders } from './orders-data'
-import { PORTFOLIO, summary as portfolioSummary, withPortfolio } from './portfolio-data'
+import { bell, notices } from './home-data'
+import { PORTFOLIO, summary as portfolioSummary, wealthOf, withPortfolio } from './portfolio-data'
 
 const summary = (page: Page) => page.getByRole('region', { name: 'Resumo' })
 const simulatedTag = (page: Page) => page.getByRole('main').getByText('Simulado', { exact: true })
@@ -70,7 +71,8 @@ test('Simular e o Placar não apagam de onde a pessoa veio', async ({ page, api 
   serveOrders(api)
   const back = (name: string) => page.getByRole('main').getByRole('link', { name: new RegExp(`^(Voltar para )?${name}$`) }).filter({ visible: true })
   await page.goto('/carteira')
-  await page.getByRole('main').getByRole('link', { name: /ITUB4/ }).filter({ visible: true }).click()
+  await page.getByRole('button', { name: /^ITUB4/ }).click()
+  await page.getByRole('link', { name: 'Ver a página de ITUB4' }).click()
   await expect(back('Carteira')).toBeVisible()
   await page.getByRole('link', { name: 'Simular' }).click()
   await back('ITUB4').click()
@@ -131,9 +133,16 @@ test('preparar 150: duas ordens para copiar, e só "Já executei" muda a carteir
 test('do Início: ordem pendente, "Já executei" e a carteira atualizada', async ({ page, api }) => {
   withPortfolio(api)
   const { executed } = serveOrders(api)
-  api.answers[`GET ${PORTFOLIO}/summary`] = () => (executed.length ? { ...portfolioSummary, total: 98_765.43 } : portfolioSummary)
+  // A Carteira soma os papéis: o que a ordem mudou aparece no papel e no total.
+  const [first, ...others] = portfolioSummary.positions
+  const after = { ...portfolioSummary, total: 98_765.43, positions: [{ ...first!, value: first!.value + 98_765.43 - portfolioSummary.total }, ...others] }
+  const now = () => (executed.length ? after : portfolioSummary)
+  api.answers[`GET ${PORTFOLIO}/summary`] = now
+  api.answers[`GET ${PORTFOLIO}/wealth`] = () => wealthOf(now())
+  const waiting = { ...notices[0]!, target: { screen: 'order', order_id: ORDERS[0]!.id } }
+  api.answers['GET /notifications'] = () => (executed.length ? bell([], []) : bell([waiting] as typeof notices, [waiting.key]))
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Você já executou esta ordem?' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Você executou a ordem de WEGE3?' })).toBeVisible()
   await expect(page.getByRole('main')).not.toContainText(/simulad/i)
 
   await page.getByRole('link', { name: 'Já executei' }).click()
@@ -148,7 +157,7 @@ test('do Início: ordem pendente, "Já executei" e a carteira atualizada', async
   await expect(page.getByRole('main')).not.toContainText(/simulad/i)
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Início' }).click()
   await expect(page.getByText('R$ 98.765,43')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Você já executou esta ordem?' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Você executou a ordem de WEGE3?' })).toHaveCount(0)
 })
 
 test('já executei: negócio igual ao da B3 vira pergunta, e as duas respostas funcionam', async ({ page, api }) => {

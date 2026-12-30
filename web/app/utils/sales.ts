@@ -1,4 +1,5 @@
 import type { SaleLeftOut, SalesGroup, SalesMonth, SalesReminder, SalesTax } from '~/types/portfolio'
+import type { WealthClass } from './asset-class'
 import { dayOf } from './br-format'
 import { formatNumber } from './format'
 import { monthName } from './next-step'
@@ -82,6 +83,14 @@ export function resultRows(month: SalesMonth): ResultRow[] {
     })
   }
   return rows
+}
+
+/** Quadradinho de cada conta. */
+export const ROW_TILE: Record<ResultRow['key'], { code: string, assetClass: WealthClass }> = {
+  stock: { code: 'Ações', assetClass: 'stock' },
+  other: { code: 'ETFs', assetClass: 'etf' },
+  common: { code: 'Bolsa', assetClass: 'stock' },
+  fii: { code: 'FIIs', assetClass: 'fii' },
 }
 
 /** `3 vendas` ou, com venda fora da conta, `6 vendas, 4 na conta`. */

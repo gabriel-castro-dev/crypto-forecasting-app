@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { assetName } from '~/utils/asset-name'
 import { assetPath } from '~/utils/assets'
 
 /** A carteira ainda não existe no servidor (503): o que dá para fazer enquanto isso. */
@@ -8,7 +9,7 @@ const traded = useApiData('home:most-traded', () => api.get('/api/v1/assets/list
 
 <template>
   <div class="grid gap-7 md:gap-9">
-    <section class="ic-panel p-5 md:p-7">
+    <section class="ic-block p-5 md:p-7">
       <h2 class="ic-h1">
         Sua carteira ainda não está disponível
       </h2>
@@ -17,7 +18,7 @@ const traded = useApiData('home:most-traded', () => api.get('/api/v1/assets/list
       </p>
       <UButton
         to="/descobrir"
-        icon="i-lucide-compass"
+        icon="i-ph-compass-bold"
         label="Olhar o mercado"
       />
     </section>
@@ -29,12 +30,12 @@ const traded = useApiData('home:most-traded', () => api.get('/api/v1/assets/list
       <h2 class="ic-h2 mb-3">
         Mais negociados na B3
       </h2>
-      <div class="ic-panel">
+      <div>
         <AssetRow
           v-for="asset in traded.data.value.items"
           :key="asset.symbol"
           :symbol="asset.symbol"
-          :name="asset.name"
+          :name="assetName(asset.symbol, asset.name) ?? asset.symbol"
           :asset-class="asset.asset_class"
           :to="assetPath('b3', asset.symbol)"
         >

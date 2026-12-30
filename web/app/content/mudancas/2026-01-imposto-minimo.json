@@ -1,14 +1,14 @@
 {
-  "approved": false,
-  "review_note": "A lista completa de exclusões e descontos é longa. Reler o art. 16-A antes de publicar; é o aviso com mais risco de simplificar demais.",
+  "approved": true,
+  "review_note": "Art. 16-A relido em 30/12/2026. Uma decisão provisória do STF (ADIs 7912 e 7914) mexe no prazo de aprovação dos lucros de 2025; por isso o texto diz \"no prazo da lei\", sem data.",
   "id": "2026-01-imposto-minimo",
   "title": "Renda acima de R$ 600 mil no ano passa a ter imposto mínimo",
   "topic": "imposto",
   "effective_date": "2026-01-01",
-  "published_on": "2026-12-31",
+  "published_on": "2026-12-30",
   "checked_on": "2026-12-30",
   "what_changes": "A declaração passa a calcular um imposto mínimo. Ele sobe aos poucos, de zero até 10%, entre R$ 600 mil e R$ 1,2 milhão de renda no ano. Acima disso, é de 10%. O imposto já pago é descontado na conta, conforme a lei.",
-  "who": "Quem somou mais de R$ 600 mil de renda no ano. Dividendos e ganhos em bolsa entram na soma. Poupança, LCI, LCA, CRI, CRA e os FII que cumprem as condições da lei não entram na base do cálculo.",
+  "who": "Quem somou mais de R$ 600 mil de renda no ano. Dividendos e ganhos em bolsa entram na conta. Ficam fora da base do cálculo, entre outros: dividendos de lucros apurados até 2025 e aprovados no prazo da lei; rendimentos de poupança, LCI, LCA, LIG, CRI e CRA; e rendimentos de FII que cumprem as condições da lei.",
   "when": "Na declaração de 2027, sobre o que foi recebido em 2026.",
   "what_to_do": "Se você está perto desse valor, reúna os informes de 2026, inclusive de rendimentos isentos, e faça a conta no programa oficial da Receita quando ele sair.",
   "affects": {

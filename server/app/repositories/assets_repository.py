@@ -68,6 +68,10 @@ class AssetsRepository(BaseRepository):
             )
         )
 
+    def list_priced_outside_universe(self, market: Market) -> list[dict]:
+        """Assets with a daily price and no model: held by someone, or once in the universe."""
+        return [row for row in self.list_active(market) if not row["forecast_enabled"]]
+
     def search(
         self, market: Market, asset_class: str | None, text: str | None, limit: int
     ) -> list[dict]:

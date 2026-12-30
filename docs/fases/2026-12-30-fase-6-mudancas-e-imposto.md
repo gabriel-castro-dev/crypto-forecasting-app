@@ -138,7 +138,7 @@ Por isso o app **não compete**: explica, acompanha durante o mês e aponta para
   "who": "…",
   "when": "…",
   "what_to_do": "…",
-  "affects": { "asset_classes": [], "crypto_mode": false, "note": "O app ainda não acompanha renda fixa." },
+  "affects": { "asset_classes": [], "crypto_mode": false, "papers": { "kinds": ["lci", "lca", "cri", "cra", "lig"], "issued_from": "2027-01-01" }, "note": "Não sabemos a data de emissão de todos os títulos." },
   "sources": [{ "label": "Lei 15.588/2026, arts. 36, 38 e 40", "url": "https://www.planalto.gov.br/…" }]
 }
 ```
@@ -146,6 +146,7 @@ Por isso o app **não compete**: explica, acompanha durante o mês e aponta para
 - `topic`: `bolsa`, `renda_fixa`, `cripto` ou `imposto`.
 - "Vai valer" ou "Já vale" sai de `effective_date`, no fuso de Brasília.
 - "Pode afetar sua carteira" aparece quando a pessoa tem um ativo de `asset_classes`, pelo `/summary` que a tela já usa. Sem carteira, ou com erro na API, o aviso aparece sem essa linha.
+- `papers`, opcional, é a renda fixa por tipo, porque a regra de LCI não é a de CDB. Com `issued_from`, o título emitido antes desse dia fica de fora; sem data de emissão, ele entra. Vale na lista e no detalhe, pela rota `/fixed-income`. O Início e o sino ainda olham só a bolsa, e fundos ainda não podem ser marcados.
 - Correção relevante acrescenta `correction` (data e o que mudou). Não se apaga aviso publicado.
 - `id` é igual ao nome do arquivo. `**negrito**` é a única marcação aceita nos textos.
 - O módulo `web/modules/mudancas.ts` lê os arquivos no build, valida (`web/config/rule-changes.ts`) e põe só os aprovados no JavaScript do site. Rascunho e `review_note` não saem do repositório; um teste procura esses textos no site gerado.
@@ -358,15 +359,18 @@ Entrega 5, em 30/12/2026.
 ## O mantenedor decide
 
 - [ ] Avisos em arquivos, com merge como aprovação (recomendado).
-- [ ] Quais dos nove rascunhos publicar.
+- [x] Quais dos nove rascunhos publicar: aprovados em 30/12/2026; oito publicados e um retido.
+- [x] Aprovar o texto corrigido do aviso 5: aprovado em 30/12/2026.
+- [ ] Liberar o aviso 4, retido até confirmar a situação no STF ([proposta](2026-12-30-fase-6-avisos.md#conferência-de-30122026)).
 - [ ] Não mostrar o valor do imposto (recomendado).
 - [ ] Criar conta no INLABS para cobrir a Receita, ou manter a conferência mensal.
 
 ## Pendências de pesquisa
 
-- [ ] Abrir no navegador a IN 1.585/2015 e a IN 2.291/2025 no site da Receita e conferir os artigos citados.
-- [ ] Achar regulamentação da Lei 15.588 sobre a declaração da pessoa física.
-- [ ] Localizar a lista do BC de empresas de cripto em transição.
+- [x] IN 2.291/2025 conferida no site da Receita.
+- [ ] Abrir no navegador a IN 1.585/2015 no site da Receita e conferir os artigos citados.
+- [ ] Achar regulamentação da Lei 15.588 sobre a declaração da pessoa física: não havia nenhuma em 30/12/2026.
+- [x] Lista do BC de empresas de cripto em transição: localizada, está nas fontes do aviso 8.
 - [ ] Confirmar o tratamento de units no limite de R$ 20 mil: segue sem fonte oficial (ver "Back-end: o que foi decidido").
 - [x] Fiagro na compensação: o manual do ReVar junta com FII.
 - [ ] Confirmar se vendas de day trade entram na soma dos R$ 20 mil. As fontes lidas só dizem que a isenção não vale para elas.

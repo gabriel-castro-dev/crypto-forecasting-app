@@ -8,7 +8,7 @@ from datetime import date
 from decimal import Decimal
 
 from app.market_data.models import Market
-from app.orders.models import ExecutorName, OrderDraft
+from app.orders.models import ExecutorName, OrderDraft, OrderState
 from app.repositories.base import BaseRepository
 
 _NUMERIC = (
@@ -46,6 +46,23 @@ class OrdersRepository(BaseRepository):
             return query.order("confirmed_at", desc=True).order("id")
 
         return [_to_order(row) for row in self._fetch_all(build_query)]
+
+    def awaiting_answer(self) -> list[dict]:
+        """Prepared orders that ask if they were executed, oldest first, with ``asset``.
+
+        In one read: the ones that ran out and were not expired yet still have the old state.
+        """
+        rows = (
+            self.supabase.table(self._ORDERS)
+            .select(f"{_ORDER_COLUMNS},asset:assets(symbol,asset_class)")
+            .eq("executor", ExecutorName.PREPARED)
+            .in_("state", [OrderState.HANDED_OFF, OrderState.EXPIRED])
+            .is_("answered_at", "null")
+            .order("confirmed_at")
+            .order("id")
+            .execute()
+        ).data
+        return [_to_order(row) for row in rows]
 
     def find(self, order_id: str) -> dict | None:
         self.supabase.rpc("expire_prepared_orders", {}).execute()
