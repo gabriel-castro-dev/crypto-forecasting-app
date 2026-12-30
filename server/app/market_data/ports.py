@@ -5,7 +5,7 @@ adapter in ``providers/`` and changing where it is built in ``jobs.py``.
 """
 
 from collections.abc import Collection
-from datetime import date
+from datetime import date, timedelta
 from typing import Protocol
 
 from app.market_data.models import (
@@ -18,6 +18,7 @@ from app.market_data.models import (
     FundQuote,
     ListedAsset,
     ListedFund,
+    LiveQuote,
     NoticeBatch,
 )
 
@@ -27,6 +28,20 @@ class DailyBarsProvider(Protocol):
 
     def fetch_bars(self, symbol: str, start: date) -> list[DailyBar]:
         """Bars from ``start`` until now, oldest first."""
+        ...
+
+
+class LiveQuotesProvider(Protocol):
+    """Prices during the session. ``delay`` is how old the source says a new trade is."""
+
+    source: str
+    delay: timedelta
+
+    def fetch_quotes(self, symbols: Collection[str]) -> dict[str, LiveQuote]:
+        """Quote by symbol, in one attempt; a symbol the source does not know is left out.
+
+        A person is waiting for the answer: it fails fast instead of trying again.
+        """
         ...
 
 

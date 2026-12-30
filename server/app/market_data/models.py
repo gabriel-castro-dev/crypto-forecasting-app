@@ -1,7 +1,7 @@
 """Source-independent market-data records exchanged between providers and jobs."""
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 
@@ -86,6 +86,21 @@ class DailyBar:
     close: float
     adj_close: float
     volume: int
+
+
+@dataclass(frozen=True, slots=True)
+class LiveQuote:
+    """Last trade a source knows of, which may be from an earlier session.
+
+    Attributes:
+        at: When the trade happened, not when it was read.
+        previous_close: Close of the session before the one of ``at``; only reliable once
+            the asset has traded today (sources reset it before the opening).
+    """
+
+    price: Decimal
+    at: datetime
+    previous_close: Decimal | None = None
 
 
 @dataclass(frozen=True, slots=True)

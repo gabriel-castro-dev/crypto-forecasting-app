@@ -8,6 +8,8 @@ const props = defineProps<{
   label: string
   summary: Summary
   source: Pick<ApiData<unknown>, 'copy' | 'updateFailed' | 'refresh'>
+  /** De quando são os preços, quando são os do momento e não os do fechamento. */
+  liveNote?: string | null
 }>()
 
 const behind = useMarketDelay()
@@ -27,12 +29,16 @@ const late = computed(() => behind.value > 0 || props.source.copy.value !== null
         <template v-if="waitingPrices">
           Sem preço ainda
         </template>
-        <MoneyValue
+        <PriceFlash
           v-else
           :value="props.summary.total"
-          personal
-          :decimals="2"
-        />
+        >
+          <MoneyValue
+            :value="props.summary.total"
+            personal
+            :decimals="2"
+          />
+        </PriceFlash>
       </p>
       <HideValuesButton />
     </div>
@@ -56,6 +62,7 @@ const late = computed(() => behind.value > 0 || props.source.copy.value !== null
       :stale="behind > 0"
       :sessions-behind="behind"
       :source="props.source"
+      :live-note="props.liveNote"
     />
     <p
       v-if="unpriced"

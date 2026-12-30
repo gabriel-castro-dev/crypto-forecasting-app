@@ -15,12 +15,14 @@ from app.controllers import (
     orders,
     portfolios,
     preferences,
+    quotes,
     symbols,
     tickers,
 )
 
 routers = [
     assets.router,
+    quotes.router,
     benchmarks.router,
     news.router,
     symbols.router,

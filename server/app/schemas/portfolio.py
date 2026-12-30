@@ -158,8 +158,9 @@ class OpenIssuesOut(BaseModel):
 class PositionOut(BaseModel):
     """One asset held.
 
-    ``price`` and what depends on it are ``null`` until the asset has a collected price,
-    usually the morning after it enters the portfolio. ``average_price`` and ``result_pct``
+    ``price`` is the last stored close. An asset that has none yet, usually until the morning
+    after it enters the portfolio, gets the delayed price of the moment, with its time in
+    ``price_at``; ``price`` is ``null`` only when that is not available either. ``average_price`` and ``result_pct``
     are ``null`` when part of the units came without a price. ``has_missing_history`` tells
     that some sale was larger than the purchases known.
     """
@@ -173,6 +174,7 @@ class PositionOut(BaseModel):
     invested: Optional[float] = None
     price: Optional[float] = None
     price_date: Optional[dt.date] = None
+    price_at: Optional[dt.datetime] = None
     value: Optional[float] = None
     weight_pct: Optional[float] = None
     day_change_pct: Optional[float] = None
@@ -194,6 +196,9 @@ class YearOut(BaseModel):
 class SummaryOut(BaseModel):
     """``total`` leaves out the positions without a price, counted in ``unpriced_count``.
 
+    ``year`` is ``null`` while ``awaiting_prices`` lists what is missing from it: assets held
+    whose closes were not collected yet and that are a relevant part of the portfolio.
+
     ``has_sales`` tells that ``/sales-tax`` has something to show; always ``false`` in a
     simulated portfolio.
     """
@@ -207,6 +212,7 @@ class SummaryOut(BaseModel):
     unpriced_count: int
     positions: list[PositionOut]
     year: Optional[YearOut] = None
+    awaiting_prices: list[str]
     has_sales: bool
     open_issues: OpenIssuesOut
 
@@ -223,7 +229,8 @@ class PerformancePointOut(BaseModel):
 class PerformanceOut(BaseModel):
     """Time-weighted return, so deposits and withdrawals do not change the comparison.
 
-    ``points`` starts at zero and is empty while no session closed after ``start_date``.
+    ``points`` starts at zero and is empty while no session closed after ``start_date``, or
+    while ``awaiting_prices`` is not empty (see ``SummaryOut``).
     ``from_position_only`` tells that nothing older than the B3 position is known.
 
     The amounts cover the whole life of the portfolio, whatever the period:
@@ -236,6 +243,7 @@ class PerformanceOut(BaseModel):
     start_date: Optional[dt.date] = None
     from_position_only: bool
     points: list[PerformancePointOut]
+    awaiting_prices: list[str]
     invested: float
     market_value: float
     realized_result: float

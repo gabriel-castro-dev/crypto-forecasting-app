@@ -22,6 +22,8 @@ const api = useApi()
 const path = { market, symbol }
 const asset = useApiData(`asset:${market}:${symbol}`, () => api.get('/api/v1/assets/{market}/{symbol}', { params: { path } }))
 
+const live = useLivePrice(market, symbol, () => asset.data.value?.last_bar?.trade_date)
+
 const move = useAssetMove(market, symbol)
 // Link do Início para uma seção que ainda vai carregar: a página abre do topo, não de onde a outra estava.
 onMounted(() => {
@@ -69,7 +71,11 @@ const indicators = useApiData<AssetIndicators>(
           </div>
         </template>
         <template #default="{ data }">
-          <AssetSummary :asset="data" />
+          <AssetSummary
+            :asset="data"
+            :live-price="live.price.value"
+            :live-note="live.note.value"
+          />
         </template>
         <template #missing>
           <EmptyState
@@ -105,6 +111,7 @@ const indicators = useApiData<AssetIndicators>(
           <AssetPositionPanel
             v-if="market === 'b3'"
             :symbol="symbol"
+            :live-price="live.price.value"
           />
         </div>
         <div

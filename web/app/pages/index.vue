@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useLocalStorage, useMediaQuery } from '@vueuse/core'
 import { messageOf } from '~/utils/api-errors'
+import { awaitingPricesText } from '~/utils/live-prices'
 import { legacyTarget } from '~/utils/legacy-routes'
 import { nextStep, OUTDATED_AFTER_DAYS } from '~/utils/next-step'
 import { SPLITS_SETTLED_KEY } from '~/utils/splits'
@@ -16,6 +17,8 @@ const portfolio = usePortfolioSummary()
 const income = usePortfolioIncome()
 const orders = useOrdersToAnswer()
 const summary = computed(() => portfolio.data.value?.summary ?? null)
+/** Só o topo usa o preço do momento; o resto da tela fala do último pregão fechado. */
+const live = useLivePortfolio(summary)
 /** Cópia de quando ainda não havia carteira: esperar a resposta em vez de mostrar o convite. */
 const doubtful = computed(() => portfolio.copy.value !== null && !summary.value)
 
@@ -90,7 +93,8 @@ function hideOutdated() {
           <div class="grid grid-cols-[minmax(0,1fr)] gap-7 md:gap-9">
             <PortfolioValue
               label="Sua carteira"
-              :summary="summary"
+              :summary="live.summary.value ?? summary"
+              :live-note="live.note.value"
               :source="portfolio"
             />
             <PortfolioNextStep
@@ -107,6 +111,12 @@ function hideOutdated() {
               v-if="summary.year"
               :year="summary.year"
             />
+            <p
+              v-else-if="summary.awaiting_prices?.length"
+              class="max-w-[60ch] text-toned"
+            >
+              {{ awaitingPricesText(summary.awaiting_prices) }}
+            </p>
           </div>
           <div class="grid grid-cols-[minmax(0,1fr)] gap-7 md:gap-9">
             <PortfolioNextStep

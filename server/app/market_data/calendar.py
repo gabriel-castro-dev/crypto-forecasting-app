@@ -65,6 +65,12 @@ def first_session_after(market: Market, moment: datetime) -> date:
     return opens.index[opens.searchsorted(pd.Timestamp(moment), side="right")].date()
 
 
+def session_hours(day: date) -> tuple[datetime, datetime]:
+    """Opening and closing instants (UTC) of the B3 session ``day``."""
+    closing = _closes()[pd.Timestamp(day)].to_pydatetime()
+    return opening(Market.B3, day), closing
+
+
 def session_open_or_next(now: datetime) -> date:
     """B3 session in progress, or the next one: the first that has not closed yet."""
     closes = _closes()

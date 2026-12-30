@@ -24,6 +24,7 @@ const tabs = computed(() => TABS.map(item => ({
 
 const portfolio = usePortfolioSummary()
 const summary = computed(() => portfolio.data.value?.summary ?? null)
+const live = useLivePortfolio(summary)
 const doubtful = computed(() => portfolio.copy.value !== null && !summary.value)
 const { items: splitsSettled } = useDeviceList(SPLITS_SETTLED_KEY)
 /** Aqui só o que se resolve na própria carteira; ordens e lembretes ficam no Início. */
@@ -135,7 +136,8 @@ async function undo() {
           <PortfolioValue
             class="mb-5"
             label="Valor total"
-            :summary="summary"
+            :summary="live.summary.value ?? summary"
+            :live-note="live.note.value"
             :source="portfolio"
           />
           <PortfolioNextStep
@@ -149,7 +151,7 @@ async function undo() {
           />
           <PortfolioPositions
             v-if="tab === 'posicoes'"
-            :summary="summary"
+            :summary="live.summary.value ?? summary"
           />
           <PortfolioPerformance v-else-if="tab === 'desempenho'" />
           <PortfolioIncome v-else-if="tab === 'proventos'" />

@@ -57,6 +57,8 @@ export class FakeApi {
   async attach(page: Page) {
     // Rede de segurança: nada sai para a internet.
     await page.route(url => url.hostname !== 'localhost', route => route.abort())
+    // Os preços de cripto vêm por WebSocket: aqui ele abre e não diz nada.
+    await page.routeWebSocket(url => url.hostname !== 'localhost', () => {})
     await page.route(`${SUPABASE}/auth/v1/**`, (route) => {
       const path = new URL(route.request().url()).pathname
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })

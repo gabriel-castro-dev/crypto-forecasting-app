@@ -3,6 +3,7 @@ import type { Performance, Period } from '~/types/portfolio'
 import { formatDay } from '~/utils/br-format'
 import { comparisonSentence, periodTitle } from '~/utils/comparison'
 import { formatPercent, toneOf } from '~/utils/format'
+import { awaitingPricesText } from '~/utils/live-prices'
 import { tableRows } from '~/utils/line-chart'
 
 /** Aba Desempenho: rendimento contra CDI e Ibovespa, e o resultado em reais. */
@@ -73,7 +74,13 @@ const facts = (data: Performance) => [
           <div class="ic-panel p-4 md:p-5">
             <template v-if="tooShort(data)">
               <p
-                v-if="data.from_position_only && data.start_date"
+                v-if="data.awaiting_prices?.length"
+                class="max-w-[60ch] text-toned"
+              >
+                {{ awaitingPricesText(data.awaiting_prices) }}
+              </p>
+              <p
+                v-else-if="data.from_position_only && data.start_date"
                 class="max-w-[60ch] text-toned"
               >
                 O rendimento começa a ser contado em {{ formatDay(data.start_date) }}. Para ver o passado,

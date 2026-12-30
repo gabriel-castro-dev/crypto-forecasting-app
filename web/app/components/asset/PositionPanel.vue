@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import type { Position } from '~/types/portfolio'
 import { assetUnit } from '~/utils/asset-label'
 import { formatShare } from '~/utils/br-format'
+import { applyToPosition, type LivePrice } from '~/utils/live-prices'
 
 /** O que a pessoa tem deste ativo na carteira real. Só existe para a B3; em 503, não aparece. */
-const props = defineProps<{ symbol: string }>()
+const props = defineProps<{ symbol: string, livePrice?: LivePrice | null }>()
 
 const position = usePortfolioPosition(() => props.symbol)
+
+const live = (position: Position) => applyToPosition(position, props.livePrice ?? undefined)
 
 const ENTRY = '/carteira/lancar'
 const canEnter = useRouteExists(ENTRY)
@@ -44,7 +48,7 @@ const entry = computed(() => ({ path: ENTRY, query: { market: 'b3', symbol: prop
               <dt>Valor hoje</dt>
               <dd>
                 <MoneyValue
-                  :value="data.value"
+                  :value="live(data).value"
                   personal
                 />
               </dd>
@@ -62,7 +66,7 @@ const entry = computed(() => ({ path: ENTRY, query: { market: 'b3', symbol: prop
               <dt>Resultado, sem proventos</dt>
               <dd>
                 <ChangeValue
-                  :value="data.result_pct"
+                  :value="live(data).result_pct"
                   :decimals="1"
                 />
               </dd>
