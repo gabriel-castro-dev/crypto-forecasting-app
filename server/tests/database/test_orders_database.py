@@ -563,3 +563,23 @@ def test_execution_replaces_the_row_that_the_import_had_brought(ana, bruno, asse
         other, ana.real, D(100), D("9.90"), D("0.30"), TODAY, imported_id=of_bruno.id
     )
     assert bruno.portfolios.transactions(bruno.real) == [of_bruno]
+
+
+@pytest.mark.parametrize("field", ["p_limit_price", "p_reference_price"])
+def test_order_refuses_a_price_that_is_not_a_number(ana, field):
+    """O PostgREST é público, e "NaN" passa por "> 0": faria o job da B3 falhar todo dia."""
+    arguments = {
+        "p_idempotency_key": str(uuid.uuid4()),
+        "p_executor": "simulated",
+        "p_market": "b3",
+        "p_symbol": "ABEV3",
+        "p_side": "buy",
+        "p_order_type": "limit",
+        "p_quantity": "1",
+        "p_limit_price": "10",
+        "p_valid_until": TODAY.isoformat(),
+        "p_reference_price": "10",
+        "p_estimated_costs": "0",
+    }
+    send = ana.client.rpc("place_order", arguments | {field: "NaN"})
+    refused(lambda: send.execute(), "23514")

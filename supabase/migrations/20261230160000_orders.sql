@@ -31,10 +31,12 @@ create table public.orders (
     side                text not null check (side in ('buy', 'sell')),
     order_type          text not null check (order_type in ('market', 'limit')),
     quantity            numeric(20, 8) not null check (quantity > 0 and quantity <= 1000000000),
-    limit_price         numeric(20, 8) check (limit_price > 0),
+    -- "NaN" é maior que qualquer número: sem a segunda parte, passaria.
+    limit_price         numeric(20, 8) check (limit_price > 0 and limit_price < 'NaN'),
     valid_until         date not null,
     -- O que a tela mostrou na confirmação. Referência, nunca preço de execução.
-    reference_price     numeric(20, 8) not null check (reference_price > 0),
+    reference_price     numeric(20, 8) not null
+        check (reference_price > 0 and reference_price < 'NaN'),
     estimated_costs     numeric(16, 2) not null check (estimated_costs >= 0),
     state               text not null default 'confirmed' check (state in (
         'draft', 'confirmed', 'pending', 'filled', 'partially_filled', 'handed_off',
