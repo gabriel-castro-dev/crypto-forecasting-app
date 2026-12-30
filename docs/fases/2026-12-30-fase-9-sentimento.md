@@ -174,19 +174,20 @@ Go ou TypeScript não ajudam aqui: são poucas centenas de textos por execução
 - **Nunca escrever "caiu por causa de".** A lista mostra proximidade no tempo, não causa.
 - O tom não usa verde e vermelho como única pista, não vira sinal e não aparece ao lado do botão de ordem.
 
-"Por que mexeu?" aparece quando o retorno do ativo menos o do Ibovespa passa de 2 desvios-padrão das últimas 60 sessões. A janela vai das 18h da sessão anterior às 20h da sessão. **Não usa IA:** é consulta ao banco com frase fixa.
+"Por que mexeu?" aparece quando o retorno do ativo menos o do Ibovespa passa de 2 desvios-padrão das últimas 60 sessões. A diferença também precisa passar de 1 ponto percentual. A janela vai do fechamento da sessão anterior ao fechamento da sessão. **Não usa IA:** é consulta ao banco com frase fixa.
 
 ## Banco
 
 | Tabela | Conteúdo | Chave |
 |---|---|---|
-| `news_items` | `source`, `kind` (`news`, `filing`), `title` (até 300 caracteres), `url`, `published_at`, `fetched_at`, `market` | `id`; `url` única |
-| `news_item_assets` | ligação com `assets` e como foi feita (`symbol`, `root`, `name`) | `(news_item_id, asset_id)` |
+| `news_items` | `source`, `kind` (`news`, `filing`), `filing_type`, `time_known`, `title` (até 300 caracteres), `url`, `published_at`, `fetched_at`, `market` | `id`; `url` única |
+| `news_item_assets` | mercado, símbolo e como a ligação foi feita (`symbol`, `root`, `cnpj`, `name`) | `(news_item_id, market, symbol)` |
+| `news_sources` | última coleta concluída e falhas seguidas de cada fonte | `source` |
 | `news_sentiment` | rótulo, confiança, `model_version`, `created_at` | `(news_item_id, model_version)` |
 | `sentiment_daily` | por dia, mercado e ativo (nulo = mercado): positivos, negativos, neutros, número de fontes, `model_version` | única, com `nulls not distinct` |
 
 - RLS com leitura para `authenticated` e escrita só pelos jobs, com grants explícitos como em `20261229120000_b3_market_data.sql`.
-- As duas últimas tabelas só são criadas na entrega 4.
+- `news_sentiment` e `sentiment_daily` só são criadas na entrega 4.
 - Guardar só texto ligado a um ativo ou a termos de mercado; o feed do Valor também traz notícia policial.
 - **Retenção:** 90 dias em `news_items`, com exclusão em cascata; `sentiment_daily` é permanente. Estimativa: até 300 textos por dia, 27 mil linhas, na casa de 15 MB. Medir após uma semana.
 
@@ -212,7 +213,7 @@ class SentimentClassifier(Protocol):
     def classify(self, titles: list[str]) -> list[SentimentResult | None]: ...
 ```
 
-- **RSS:** biblioteca `feedparser`, recebendo bytes já baixados pelo cliente HTTP do projeto, com limite de 5 MB. Os formatos de data variam entre os feeds.
+- **RSS:** `defusedxml`, que o projeto já usa, com os bytes baixados pelo cliente HTTP do projeto e limite de 5 MB. Os quatro feeds são RSS 2.0, então o `feedparser` não traria ganho.
 - **Ligação com o ativo:** código exato; raiz de quatro letras na B3 (`TEND` liga a `TEND3`); nome da empresa por lista revisada à mão. Nomes ambíguos ("Vale", "Azul", "B3") exigem código ou contexto. No teste, "Itaú BBA" como fonte de análise se confundia com Itaú.
 - **Repetição:** a mesma `url` não entra duas vezes. Mesma história em veículos diferentes conta como textos diferentes; por isso existe o mínimo de fontes.
 - **Uma fonte com erro não derruba as outras.** O job termina com erro se todas falharem ou se a mesma fonte falhar 3 vezes seguidas.
@@ -230,6 +231,7 @@ class SentimentClassifier(Protocol):
 | `GET /api/v1/assets/{market}/{symbol}/news?limit=&before=` | notícias e documentos, do mais novo ao mais antigo |
 | `GET /api/v1/news?market=` | notícias do mercado |
 | `GET /api/v1/assets/{market}/{symbol}/moves?limit=` | variações fortes, com a do Ibovespa e os textos da janela |
+| `GET /api/v1/portfolios/{id}/news-highlights` | variações fortes do último pregão e fatos relevantes, só dos ativos da carteira |
 | `GET /api/v1/assets/{market}/{symbol}/sentiment` (entrega 4) | `status` (`ok` ou `insufficient_data`), contagens, fontes, janela, `model_version` |
 | `GET /api/v1/markets/{market}/sentiment` (entrega 4) | idem, do mercado |
 
@@ -249,17 +251,61 @@ Tabela ausente responde 503 só nessas rotas. Com `insufficient_data`, a API man
 
 ## Design
 
-Entregue em 30/12/2026, no [Design.md](../design/Design.md): notícias no Início (seção 2), blocos da página do ativo e componente futuro de tom (seção 8), rotas e campos (seção 13, Fase 9). Duas pendências para este plano: a rota `/portfolios/{id}/news-highlights` e o fim da janela de "Por que mexeu?".
+Entregue em 30/12/2026, no [Design.md](../design/Design.md): notícias no Início (seção 2), blocos da página do ativo e componente futuro de tom (seção 8), rotas e campos (seção 13, Fase 9). As duas pendências, a rota `/portfolios/{id}/news-highlights` e o fim da janela de "Por que mexeu?", estão resolvidas em "Back-end entregue".
 
 ## Ordem de implementação
 
 Cada entrega é um PR pequeno e útil sozinho.
 
-- [ ] **0. Teste no GitHub Actions**, só leitura: as fontes da lista "Entram", 3 dias, 3 vezes por dia. Fonte que falhar sai antes de criar tabela.
-- [ ] **1. Coleta:** `news_items`, `news_item_assets`, adaptadores RSS e B3, job `news` e retenção. A CVM identifica empresas por CNPJ, que `assets` ainda não tem; entra quando a Fase 1 trouxer essa ligação.
-- [ ] **2. Notícias no app:** rotas de notícias e bloco na página do ativo, após o design.
-- [ ] **3. "Por que mexeu?"**: rota `moves` e bloco na página do ativo.
+- [ ] **0. Teste no GitHub Actions**, só leitura: as fontes da lista "Entram", 3 dias, 3 vezes por dia. Fonte que falhar sai antes de criar tabela. **Parcial:** duas rodadas em 30/12/2026, todas responderam.
+- [x] **1. Coleta:** `news_items`, `news_item_assets`, `news_sources`, adaptadores RSS, B3 e CVM, job `news` e retenção.
+- [ ] **2. Notícias no app:** rotas de notícias (feitas) e bloco na página do ativo (front-end).
+- [ ] **3. "Por que mexeu?"**: rotas `moves` e `news-highlights` (feitas) e telas (front-end).
 - [ ] **4. Sentimento:** quatro semanas de coleta, 300 rótulos, comparação e, **só se passar**, tabelas, job, rotas e tela.
+
+## Back-end entregue (30/12/2026)
+
+### Decisões
+
+| Decisão | Por quê |
+|---|---|
+| A janela de "Por que mexeu?" termina no fechamento do pregão | texto publicado depois não pode ter mexido no preço daquele dia; conta para a sessão seguinte |
+| Variação forte também exige 1 ponto percentual de diferença para o índice | sem isso, um ETF que copia o Ibovespa teria "variação forte" de 0,1% |
+| Existe `GET /portfolios/{id}/news-highlights` | o Início resolve tudo em uma chamada |
+| "Desde o último pregão" conta do fechamento anterior a ele | inclui o fato relevante publicado antes da abertura |
+| A ligação usa mercado e símbolo, não `assets.id` | os ativos de cripto ainda não estão em `assets` |
+| Tabela `news_sources` | a tela mostra "Atualizado às…", e `ingestion_runs` não é legível pela API |
+| `time_known` na resposta | a CVM só informa o dia. Sem a hora, o documento só entra em "Por que mexeu?" se o dia inteiro couber na janela |
+| Só ativos que recebem preço | os demais não têm variação a explicar, e a tabela ficaria várias vezes maior |
+| A CVM só acrescenta o que a B3 não publicou | as duas publicam o mesmo documento, com título e link diferentes |
+
+### Teste das fontes no GitHub Actions
+
+Duas rodadas, às 06:11 e 06:24 UTC de 30/12/2026; a segunda usou os adaptadores reais e leu 48 horas. **Os 3 dias pedidos não foram cumpridos.** Todas entram ligadas; `news_sources` e `ingestion_runs` mostram se alguma parar.
+
+| Fonte | Resultado | Itens |
+|---|---|---|
+| B3 | HTTP 200, 0,8 s | 1.084 |
+| CVM | HTTP 200, 0,4 s | 172 |
+| InfoMoney | HTTP 200, 28 s com as pausas entre páginas | 254 |
+| Valor | HTTP 200, 0,8 s | 100 (só as últimas 16 horas cabem no feed) |
+| Valor Investe | HTTP 200, 0,3 s | 15 |
+| Agência Brasil | HTTP 200, 0,9 s | 10 |
+
+### Ensaio com dados reais, em banco local descartável
+
+Primeira coleta de 30 dias, com 47 ativos da B3 e o Bitcoin: 737 textos, 664 kB. A segunda rodada, logo depois, não criou linha.
+
+- **Ligação:** nas 50 ligações de notícia do ensaio, conferidas por um agente de IA, nenhuma errada. Falta a conferência de 100 textos por uma pessoa.
+- **CVM:** no período que a B3 cobre, todos os documentos da CVM já estavam na B3. Ela serve de reserva e cobre o que ficou fora dos 30 dias da B3.
+- **Ideia para depois:** o título da CVM diz o assunto ("Petrobras aprova Plano de Negócios 2027-2031"), e o da B3 só diz "Fato relevante". Trocar o título quando a CVM publicar, dias depois, ajudaria a pessoa.
+
+### Limites conhecidos
+
+- O feed do Valor cobre cerca de 16 horas. Se o agendamento do GitHub falhar por mais que isso, há perda.
+- Título da B3 vem sem acento; só os assuntos mais comuns foram corrigidos.
+- Se a B3 ficar fora do ar por dias e a CVM publicar antes, um documento pode aparecer duas vezes.
+- Ativo que entra em uma carteira começa a ter notícia a partir daí, sem o histórico.
 
 ## Critérios de aceite
 

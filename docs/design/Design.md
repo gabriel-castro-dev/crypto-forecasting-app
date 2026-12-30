@@ -651,14 +651,14 @@ A confirmar com o arquivo real: se o valor de JCP na Movimentação já vem líq
 
 | Rota | Campos |
 |---|---|
-| `/assets/{m}/{s}/news?limit=&before=` | `id`, `kind` (`news`, `filing`), `filing_type` (`material_fact`, `notice`, `other`), `title`, `source_name` (nome para exibir), `url`, `published_at`; no conjunto, `updated_at` (última coleta concluída), `sources` (nomes das fontes ligadas) e `next_before`, nulo no fim |
+| `/assets/{m}/{s}/news?limit=&before=` | `id`, `kind` (`news`, `filing`), `filing_type` (`material_fact`, `notice`, `other`), `title`, `source_name` (nome para exibir), `url`, `published_at` e `time_known` (falso: a fonte só informa o dia; mostrar a data sem hora); no conjunto, `updated_at` (última coleta concluída), `sources` (nomes das fontes ligadas) e `next_before`, nulo no fim |
 | `/assets/{m}/{s}/moves?limit=1` | `session_date`, `return_pct`, `benchmark` (`IBOV`, `BTC` ou nulo), `benchmark_return_pct`, `is_latest_session`, `items[]` com os campos de `news`, documentos primeiro |
-| **`/portfolios/{id}/news-highlights`** (o plano não prevê) | só dos ativos da carteira, em uma chamada: `moves[]` com `symbol`, `session_date` e `items_count`; `material_facts[]` com `symbol`, `published_at` e `news_id`, desde o último pregão. Depende da fase 3 |
+| **`/portfolios/{id}/news-highlights`** | só dos ativos da carteira, em uma chamada: `moves[]` com `symbol`, `session_date` e `items_count`; `material_facts[]` com `symbol`, `published_at`, `time_known` e `news_id`, publicados desde o fechamento anterior ao último pregão com preço |
 | `/assets/{m}/{s}/sentiment` e `/markets/{m}/sentiment` (entrega 4, futuro) | `status`, `positive`, `negative`, `neutral`, `texts`, `sources_count`, `window_hours`, `min_texts`, `min_sources`, `model_version`. A frase é montada no site |
 
 O site tira de `/news` o que já veio em `/moves`, comparando `id`.
 
-**A decidir no plano, janela do "Por que mexeu?":** ele vai até as 20h da sessão, mas um texto publicado depois do fechamento não pode ter mexido no preço daquele dia. Proposta: terminar a janela no fechamento, e o que sair depois contar para a sessão seguinte.
+**Janela do "Por que mexeu?", decidida em 30/12/2026:** vai do fechamento anterior ao fechamento da sessão. O que sai depois conta para a sessão seguinte.
 
 ## 14. Pesquisa
 

@@ -1,6 +1,6 @@
 # ADR-0013 — Notícias por fontes diretas e sentimento só com teste aprovado
 
-Data: 2026-12-30 · Status: proposto
+Data: 2026-12-30 · Status: aceito
 
 ## Contexto
 
