@@ -1,0 +1,44 @@
+# Fontes de notícias e documentos (ADR-0013). Para desligar uma, `enabled: false`.
+#
+# Só entram fontes sem proibição de uso encontrada; os motivos estão no plano da fase 9.
+# `link_host` é o único site aceito nos links do feed.
+sources:
+  - id: b3
+    name: B3
+    kind: b3
+    markets: [b3]
+    enabled: true
+  - id: cvm
+    name: CVM
+    kind: cvm
+    markets: [b3]
+    enabled: true
+  - id: infomoney
+    name: InfoMoney
+    kind: rss
+    markets: [b3, crypto]
+    enabled: true
+    url: https://www.infomoney.com.br/feed/
+    link_host: www.infomoney.com.br
+    max_pages: 30          # 10 itens por página; cerca de 116 notícias por dia
+  - id: valor
+    name: Valor
+    kind: rss
+    markets: [b3, crypto]
+    enabled: true
+    url: https://pox.globo.com/rss/valor
+    link_host: valor.globo.com
+  - id: valor-investe
+    name: Valor Investe
+    kind: rss
+    markets: [b3, crypto]
+    enabled: true
+    url: https://pox.globo.com/rss/valorinveste
+    link_host: valorinveste.globo.com
+  - id: agencia-brasil
+    name: Agência Brasil
+    kind: rss
+    markets: [b3, crypto]
+    enabled: true
+    url: https://agenciabrasil.ebc.com.br/rss/economia/feed.xml
+    link_host: agenciabrasil.ebc.com.br
