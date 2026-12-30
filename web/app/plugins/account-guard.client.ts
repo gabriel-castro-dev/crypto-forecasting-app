@@ -1,4 +1,5 @@
 import { clearCopies } from '~/utils/local-copy'
+import { SALES_RESOLVED_KEY } from '~/utils/sales'
 
 /**
  * Dados de uma pessoa não sobrevivem à sessão dela: ao sair, quando a sessão vence, ao apagar a
@@ -14,6 +15,8 @@ export default defineNuxtPlugin({
 
     watch(id, (current, previous) => {
       clearCopies(localStorage, current)
+      // Com outra pessoa, ou ninguém, "Já resolvi" também sai. Ao abrir o site, `previous` é vazio.
+      if (!current || previous) localStorage.removeItem(SALES_RESOLVED_KEY)
       if (!previous) return
       pendingPreferences.value = {}
       clearNuxtData()

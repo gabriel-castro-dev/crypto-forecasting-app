@@ -89,6 +89,27 @@ export function usePortfolioPerformance(period: Ref<Period>) {
   }, { keepPrevious: true, copy: data => data.points.at(-1)?.date ?? null })
 }
 
+/**
+ * Vendas de um ano, mês a mês. Sem `year`, o ano atual ou, com prazo aberto de um mês do ano
+ * passado (dezembro vence em janeiro), o ano dele.
+ */
+export function usePortfolioSales(year: Ref<number | null>) {
+  const api = useApi()
+  const { find } = useRealPortfolio()
+  const { resolvedMonth } = useSalesResolved()
+  return useApiData(() => `${KEY}sales:${year.value ?? ''}`, async () => {
+    const wanted = year.value
+    const id = await find()
+    if (!id) return null
+    const read = (year?: number) => api.get('/api/v1/portfolios/{portfolio_id}/sales-tax', { params: { path: { portfolio_id: id }, query: { year } } })
+    const sales = await read(wanted ?? undefined)
+    const due = sales.reminder?.month
+    if (wanted !== null || !due || due === resolvedMonth.value) return sales
+    const dueYear = Number(due.slice(0, 4))
+    return dueYear === sales.year ? sales : read(dueYear)
+  }, { keepPrevious: true })
+}
+
 /** O que a pessoa tem de um ativo da B3. `missing` quando não tem carteira ou não tem o ativo. */
 export function usePortfolioPosition(symbol: MaybeRefOrGetter<string>) {
   const api = useApi()
