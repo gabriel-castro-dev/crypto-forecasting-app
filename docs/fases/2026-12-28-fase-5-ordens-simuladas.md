@@ -46,6 +46,60 @@ Transição inválida é recusada no servidor. `partially_filled` e `unknown` j�
 
 Interface `OrderExecutor` em `app/orders/`, com `SimulatedExecutor` e `PreparedExecutor`. Binance e conector local entram nas Fases 7 e 8 sem mudar o fluxo.
 
+## Back-end entregue (30/12/2026)
+
+- [x] Modelo de ameaças antes do código: `docs/seguranca/2026-12-30-ordens.md`.
+- [x] Tabelas, funções, mapa de estados e permissões: `supabase/migrations/20261230160000_orders.sql`, depois de `20261230130000_portfolios.sql`.
+- [x] `POST /orders/preview`, `POST /orders`, `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/cancel`, `/executed`, `/not_executed`.
+- [x] `GET /simulations` e `PUT /simulations/{market}`: saldo livre, em ativos, resultado, posições, saldo inicial e custo.
+- [x] Execução da simulada no fim dos jobs `b3-daily` e `daily`, com desdobramento, grupamento e bonificação.
+- [x] `/account` conta as ordens; exportação e exclusão as incluem.
+- [ ] Ligar os proventos na simulada quando a fase 1 entrar: em `_run_b3_daily` (`server/jobs.py`), passar `payouts_source=PayoutsService(CorporateEventsRepository())` a `_settle_simulations`. Cálculo e testes já usam esse formato.
+
+### Decisões
+
+| Decisão | Motivo |
+|---|---|
+| Quem executa é o job, não a abertura do app | o preço só chega com o job. Se a execução esperasse a pessoa voltar, um desdobramento no meio mudaria a escala do preço guardado, e um provento pago antes ficaria de fora |
+| Preço de execução só entra por função exclusiva do job | o PostgREST é público, e a API não tem `service_role` |
+| Vale a primeira sessão que **abre depois** da confirmação. Limitada ignora a sessão em andamento | a mínima do dia pode ter acontecido antes de a pessoa confirmar |
+| Limitada executa no limite, ou na abertura, se ela já for melhor | é como uma oferta com limite funciona |
+| Cancelar depois que uma sessão pode ter aberto vira pedido. A mercado, a API recusa | senão bastaria ver o preço e desistir |
+| Compra que aguarda reserva saldo, e venda reserva unidades. A execução confere tudo de novo, com o preço real | a abertura pode vir acima da referência: a ordem termina em `rejected`, com `insufficient_balance` |
+| Uma conta fictícia por mercado, em carteiras separadas | real e dólar não se somam |
+| `GET /portfolios` devolve só as reais, e a simulada não aceita lançamento à mão | a simulada nunca entra em um total real, nem por descuido da tela |
+| Custo padrão: 0,03% na B3 e 0,1% em cripto, sem corretagem | tabela abaixo |
+| Saldo inicial padrão: R$ 10.000 e US$ 2.000, os valores dos mockups. Trava na primeira ordem | simular a primeira compra não pede um passo a mais |
+| Limitada cai se o ativo desdobrar (`split`) | o limite foi escrito no preço antigo. O manual da B3 também encerra a oferta "válida até cancelar" quando há evento da empresa |
+| Fração que sobra de grupamento é paga pelo preço do dia | sem isso, a pessoa perderia dinheiro fictício sem motivo |
+| 150 ações são **duas** ordens na corretora: 100 no código normal e 50 no `F` (`broker_lots`, `lot_kind: "mixed"`) | o mercado fracionário vai de 1 a 99. O Design.md previa um código só |
+| Executou menos que o preparado: `partially_filled`, e a ordem termina ali | o resto pode ser lançado à mão |
+| Chave de idempotência no corpo, em `idempotency_key` | não muda a configuração de CORS |
+
+| Fonte | O que sustenta |
+|---|---|
+| [B3, Manual de Procedimentos Operacionais de Negociação](https://www.b3.com.br/data/files/BB/E3/C9/1F/2EDFA9105B12E5A9AC094EA8/MPO%20de%20Negociacao%20da%20B3.pdf) | código `F` no fracionário; oferta válida até cancelar termina com evento da empresa |
+| [B3, ação fracionada](https://borainvestir.b3.com.br/glossario/acao-fracionada/) e [B3, lote de BDR e ETF](https://www.b3.com.br/pt_br/noticias/alteracao-no-lote-padrao-de-bdrs-e-etfs.htm) | fracionário e lote de uma unidade em BDR e ETF. Para FII, lote de 1 é prática conhecida, sem fonte oficial achada |
+| [C6 Bank, taxa de liquidação](https://www.c6bank.com.br/blog/taxa-de-liquidacao-b3) | 0,0300% para pessoa física (0,0050% + 0,0250%). Não achamos a linha na tabela da própria B3 |
+| [Binance, taxas](https://www.binance.com/en/fee/schedule) | 0,1% no mercado à vista |
+| [IETF, Idempotency-Key](https://www.ietf.org/archive/id/draft-ietf-httpapi-idempotency-key-header-09.html) | chave única por pedido; a mesma chave com outro conteúdo é recusada |
+
+### Limites conhecidos
+
+- O resultado da B3 aparece na manhã seguinte à abertura, de terça a sábado.
+- O fracionário usa o preço do lote-padrão, que pode ser um pouco diferente.
+- Desdobramento vem do Yahoo, em uma janela de 30 dias. Ativo que não puder ser lido adia só as carteiras que o têm.
+- Falha da simulação em cripto fica só no log, para não parar as previsões; a ordem executa no dia seguinte, com o preço certo.
+- Não há "recomeçar a simulação".
+- `trading_limits` existe com o envio real desligado, e ninguém consegue ligar: a função para isso é da fase 7.
+
+### Para o front-end
+
+- Gerar `idempotency_key` ao abrir o resumo e repetir a mesma se o envio falhar.
+- Os textos de `refusal` e de `detail` já vêm prontos. `reject_reason`: `insufficient_balance`, `insufficient_quantity`, `split`.
+- `needs_answer` alimenta o próximo passo do Início. `can_cancel`, `can_mark_executed` e `cancel_requested` decidem os botões.
+- "Informar em reais": mandar `amount` ao resumo e confirmar com a `quantity` que voltar.
+
 ## Front-end
 
 - Botões **Simular** e **Preparar ordem** na página do ativo.
@@ -55,8 +109,8 @@ Interface `OrderExecutor` em `app/orders/`, com `SimulatedExecutor` e `PreparedE
 
 ## Critérios de aceite
 
-- Dois envios com a mesma chave criam **uma** ordem.
-- Teste prova que a simulação não usa preço passado.
-- Carteira simulada nunca se mistura com a real em totais ou gráficos.
-- Ordem preparada não altera a carteira real sem a pessoa confirmar que executou.
-- `threat-modeling` do fluxo pronto, já pensando nas Fases 7 e 8.
+- [x] Dois envios com a mesma chave criam **uma** ordem (`test_same_key_makes_one_order_even_at_the_same_time`).
+- [x] Teste prova que a simulação não usa preço passado (`tests/orders/test_simulation.py` e `test_the_database_refuses_a_price_known_before_the_confirmation`).
+- [ ] Carteira simulada nunca se mistura com a real em totais ou gráficos. API pronta; falta conferir as telas.
+- [x] Ordem preparada não altera a carteira real sem a pessoa confirmar que executou.
+- [x] `threat-modeling` do fluxo pronto, já pensando nas Fases 7 e 8.
