@@ -59,7 +59,7 @@ Os números estão em `server/app/ml/b3/protocol.py`.
 | Alvo | Candidatos |
 |---|---|
 | Volatilidade | `har` (regressão gama com regularização L2 sobre HAR em log), `lightgbm` (objetivo gama), `catboost` (RMSE no log, com correção de escala) |
-| Faixa | `scaled` (volatilidade do `har` × quantis do retorno padronizado), `lightgbm` (quantílico), `catboost` (MultiQuantile), os dois últimos com correção conformal |
+| Faixa | `scaled` (volatilidade do `har` × quantis do retorno padronizado), `lightgbm` (quantílico), `catboost` (MultiQuantile), os dois últimos com correção conformal no quarto final do treino |
 | Força relativa | `ridge`, `lightgbm`, `catboost`, sobre variáveis e alvo em ranking por data |
 
 O objetivo gama não é acaso: o desvio da gama é exatamente duas vezes o QLIKE, então o modelo treina na própria medida em que é julgado.

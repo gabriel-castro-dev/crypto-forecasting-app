@@ -19,7 +19,8 @@ EMBARGO = 63
 FOLD_SESSIONS = 252
 N_FOLDS = 6
 FINAL_SESSIONS = 252
-CALIBRATION_SESSIONS = 504
+# Parte final do treino usada só para corrigir a cobertura dos modelos quantílicos.
+CALIBRATION_SHARE = 0.25
 
 # Gate.
 MIN_GAIN = 0.02
