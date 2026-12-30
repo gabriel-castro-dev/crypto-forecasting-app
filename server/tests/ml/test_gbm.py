@@ -9,12 +9,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np
 import pandas as pd
 
+from app.ml.config import SplitsConfig
 from app.ml.dataset import build_dataset
 from app.ml.evaluation.metrics import skill_by_horizon
-from app.ml.evaluation.walkforward import evaluate_walk_forward
+from app.ml.evaluation.walkforward import evaluate_walk_forward, walk_forward_folds
 from app.ml.models.baselines import NaiveZeroReturn
 from app.ml.models.gbm import LightGBMModel
-from app.ml.splits import walk_forward_windows
 from tests.ml.synthetic import make_drift_market, ml_config
 
 
@@ -91,8 +91,8 @@ class LightGBMWalkForwardTests(unittest.TestCase):
         config = ml_config(min_history_days=10)
         features, klines = make_drift_market({"AAAUSDT": 0.01, "BBBUSDT": -0.01})
         dataset = build_dataset(features, klines, config.dataset)
-        dates = pd.DatetimeIndex(dataset.frame["timestamp"].unique()).sort_values()
-        folds = walk_forward_windows(dates, eval_days=20, embargo_days=2, n_folds=2)
+        splits = SplitsConfig(embargo_days=2, validation_days=40, n_folds=2)
+        folds = walk_forward_folds(dataset.frame["timestamp"], splits)
 
         gbm_result = evaluate_walk_forward(dataset, lambda: LightGBMModel(seed=42), folds, config)
         naive_result = evaluate_walk_forward(dataset, NaiveZeroReturn, folds, config)

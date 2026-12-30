@@ -24,14 +24,17 @@ from app.ml.config import MLConfig
 from app.ml.dataset import MLDataset, build_dataset, finalize_training_frame
 from app.ml.evaluation.gates import GateResult, publication_gate
 from app.ml.evaluation.metrics import EvaluationReport, evaluate_predictions, skill_score
-from app.ml.evaluation.walkforward import WalkForwardResult, evaluate_walk_forward
+from app.ml.evaluation.walkforward import (
+    WalkForwardResult,
+    evaluate_walk_forward,
+    walk_forward_folds,
+)
 from app.ml.models.baselines import DriftBaseline, NaiveZeroReturn, RidgeBaseline
 from app.ml.models.ensemble import MeanEnsemble, mean_predictions
 from app.ml.models.gbm import LightGBMModel
 from app.ml.models.gru import GRUModel
 from app.ml.scaling import FeatureScaler
 from app.ml.selection import ChampionSelection, select_champion
-from app.ml.splits import walk_forward_windows
 
 logger = logging.getLogger(__name__)
 
@@ -86,14 +89,7 @@ def run_training(
         raise ValueError("O conjunto de candidatos precisa incluir o 'naive'.")
 
     dataset = build_dataset(features, klines, config.dataset, as_of=run_date)
-    dates = pd.DatetimeIndex(dataset.frame["timestamp"].unique()).sort_values()
-    folds = walk_forward_windows(
-        dates,
-        eval_days=config.splits.fold_days,
-        embargo_days=config.splits.embargo_days,
-        n_folds=config.splits.n_folds,
-        min_train_days=config.dataset.min_history_days,
-    )
+    folds = walk_forward_folds(dataset.frame["timestamp"], config.splits)
 
     results: dict[str, WalkForwardResult] = {}
     for name, factory in factories.items():
@@ -114,7 +110,7 @@ def run_training(
     fold_skills = _fold_skills(champion, results)
 
     # Refit final com todo o histórico (linhas com target completo).
-    final = finalize_training_frame(dataset, dates, config.dataset)
+    final = finalize_training_frame(dataset, dataset.frame["timestamp"], config.dataset)
     scaler = FeatureScaler(clip_sigma=config.training.clip_sigma).fit(
         final.frame, final.feature_columns
     )
