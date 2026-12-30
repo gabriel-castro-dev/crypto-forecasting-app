@@ -198,11 +198,18 @@ def test_dollar_series_and_a_source_that_fails():
 _TODAY = date.today()
 
 
-def _event(asset_id, symbol, amount="0.5", approved=_TODAY, payment=_TODAY + timedelta(days=9)):
+def _event(
+    asset_id,
+    symbol,
+    amount="0.5",
+    kind="dividend",
+    approved=_TODAY,
+    payment=_TODAY + timedelta(days=9),
+):
     return {
         "id": asset_id,
         "asset_id": asset_id,
-        "event_type": "dividend",
+        "event_type": kind,
         "amount": amount,
         "record_date": (_TODAY - timedelta(days=1)).isoformat(),
         "ex_date": None,
@@ -255,6 +262,16 @@ def test_payouts_of_the_market_with_what_the_person_receives():
     assert [(row.symbol, row.is_held) for row in mine] == [("MINH3", False)]
     recent = list_payouts(upcoming, {1}, [], Owner.OTHERS, announced_since=_TODAY)
     assert [row.symbol for row in recent] == ["OUTR3", "TARD3"]
+
+
+def test_net_value_per_unit_follows_the_rule_of_each_payout():
+    upcoming = _upcoming(
+        _event(1, "DIVI3"), _event(2, "JCPP3", kind="jcp"), _event(3, "SEMR3", kind="unspecified")
+    )
+    rows = {row.symbol: row for row in list_payouts(upcoming, set(), [])}
+    assert (rows["DIVI3"].net_per_unit, rows["DIVI3"].tax_status) == (0.5, "exempt")
+    assert (rows["JCPP3"].net_per_unit, rows["JCPP3"].tax_status) == (0.4125, "estimated")
+    assert (rows["SEMR3"].net_per_unit, rows["SEMR3"].tax_status) == (None, "unknown")
 
 
 # Rotas

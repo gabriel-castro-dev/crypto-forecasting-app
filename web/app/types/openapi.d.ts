@@ -2908,7 +2908,8 @@ export interface components {
          * MarketPayoutOut
          * @description A payout still to be paid, per share or quota, in BRL.
          *
-         *     ``gross_per_unit`` is before tax. ``record_date`` ("ter até") is the last day that gives
+         *     ``gross_per_unit`` is before tax and ``net_per_unit`` after it, by the general rule: ``null``
+         *     when there is no rule to work it out. ``record_date`` ("ter até") is the last day that gives
          *     right to it. ``announced_on`` is the day of the company's decision or, in funds, the day
          *     we learned of it. ``payment_date`` is ``null`` while the company did not set it.
          *
@@ -2934,6 +2935,8 @@ export interface components {
             kind: "dividend" | "jcp" | "fii_income" | "other";
             /** Name */
             name: string;
+            /** Net Per Unit */
+            net_per_unit?: number | null;
             /** Payment Date */
             payment_date?: string | null;
             /**
