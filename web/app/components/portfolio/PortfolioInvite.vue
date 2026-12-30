@@ -22,7 +22,7 @@ const FITS: { assetClass: WealthClass, examples: string }[] = [
       <div>
         <component
           :is="props.headingLevel"
-          class="max-w-[15em] text-[2rem] leading-[1.08] font-extrabold tracking-[-0.015em] md:text-[2.75rem]"
+          class="max-w-[15em] [text-wrap:wrap] text-[2rem] leading-[1.08] font-extrabold tracking-[-0.015em] md:text-[2.75rem]"
         >
           Veja tudo o que você investiu em um lugar só
         </component>

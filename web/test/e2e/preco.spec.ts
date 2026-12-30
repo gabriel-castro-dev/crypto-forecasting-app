@@ -58,7 +58,7 @@ test('carteira: o total acompanha o preço', async ({ page, api }) => {
 test('carteira: sem os fechamentos do ativo principal, explica em vez de mostrar o rendimento', async ({ page, api }) => {
   const key = Object.keys(api.answers).find(name => name.endsWith('/summary'))!
   api.answers[key] = { ...(api.answers[key] as object), year: null, awaiting_prices: ['ITUB4'] }
-  await page.goto('/')
+  await page.goto('/carteira?aba=desempenho')
   await expect(page.getByText('O rendimento aparece quando chegarem os fechamentos de ITUB4', { exact: false })).toBeVisible()
 })
 

@@ -106,7 +106,10 @@ const thousands = (value: number | null | undefined) => (value == null ? '' : fo
             class="block text-base leading-[1.4]"
             :class="[bar.value === null ? '' : 'font-semibold', i === last || bar.value === null ? '' : 'text-default']"
           >{{ bar.label }}</span>
-          <template v-if="!inPercent">{{ thousands(shown[i]!.total) }}&nbsp;</template>
+          <span
+            v-if="!inPercent"
+            class="block"
+          >{{ thousands(shown[i]!.total) || '\u00a0' }}</span>
         </span>
       </div>
     </div>

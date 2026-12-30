@@ -4,6 +4,7 @@ import { messageOf } from '~/utils/api-errors'
 /** Cancelar e "Não executei". Repetir é seguro: o servidor devolve a ordem como já está. */
 export function useOrderActions(onDone: (order: OrderDetail) => unknown) {
   const api = useApi()
+  const { source: notices } = useNotifications()
   const busy = ref<string | null>(null)
   const problem = ref<string | null>(null)
 
@@ -13,6 +14,8 @@ export function useOrderActions(onDone: (order: OrderDetail) => unknown) {
     problem.value = null
     try {
       await onDone(await api.post(path, { params: { path: { order_id: id } } }))
+      // A pergunta sai do sino e do Início.
+      void notices.refresh()
     } catch (error) {
       problem.value = messageOf(error)
     } finally {

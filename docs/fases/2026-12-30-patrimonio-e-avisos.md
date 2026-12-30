@@ -117,7 +117,8 @@ O contrato ganhou dois campos **opcionais** em `OffExchangePosition`, porque sem
 - [x] RLS, limite de linhas, exclusão da conta e número de consultas no Postgres local
 - [x] Ligar os livros reais (integração)
 - [x] Início v5: conta do ano, último pregão, meses antes da carteira, o que vai cair, manchetes e "Para ver agora"
-- [ ] Telas
+- [x] Tela do Início e acabamento do sino (branch `feat/telas-inicio`)
+- [ ] Outras telas
 
 ## 9. O que o Início v5 usa (branch `feat/dados-das-telas`)
 
@@ -304,3 +305,11 @@ Carteira que começou em março, com ação, FII, ETF, LCI que vence em janeiro,
   "read_rule_changes": []
 }
 ```
+
+## 11. Como o Início usa isto (branch `feat/telas-inicio`)
+
+- **Chamadas ao abrir:** `/portfolios`, `/wealth`, `/notifications` e um `/summary`, que o sino já fazia para saber se uma mudança de regra pode afetar a carteira. O Início aproveita a mesma resposta. Depois dela vem um `/quotes`, para o preço do dia quando ele está ligado. `/freshness` só é chamada se passou um dia útil inteiro desde o último pregão.
+- **"Para ver agora"** mostra o que `see_now` manda e, sobrando lugar, o que só o `/summary` sabe: vendas com prazo, código não reconhecido, desdobramento fora da carteira e carteira sem lançamento há 45 dias. Essas entram depois, para nenhum botão mudar de lugar.
+- **Porcentagem do mês** (só com valores ocultos): `earned / (previous_value + depósitos do mês)`.
+- **Curva da faixa:** passa exatamente por hoje, 1 mês e 3 meses. Entre eles, a largura cresce com a raiz do tempo; é só o traço, e a leitura mostra apenas os pontos da API.
+- **Rótulos da faixa:** "Se cair" e "Se subir" só quando os números têm esses sinais em todos os prazos. Senão, "No pior caso provável" e "No melhor caso provável", com o aviso de que em 2 de cada 10 vezes o valor fica fora da área.

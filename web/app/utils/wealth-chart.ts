@@ -24,6 +24,9 @@ export function pastMonths(wealth: Pick<Wealth, 'months'>, limit: number): Wealt
   return wealth.months.slice(-limit).filter((month): month is WealthMonth => month.exists)
 }
 
+/** `05/04`: o fim da faixa está sempre perto, então o ano só atrapalha. */
+const shortDay = (date: string) => `${date.slice(8)}/${date.slice(5, 7)}`
+
 // ---------- Números curtos ----------
 
 const trimmed = (value: number, decimals: number) => formatNumber(value, decimals).replace(/,(\d*?)0+$/, (_, kept: string) => (kept ? `,${kept}` : ''))
@@ -32,8 +35,8 @@ const trimmed = (value: number, decimals: number) => formatNumber(value, decimal
 export function axisText(value: number, step: number): string {
   if (value === 0) return '0'
   if (step >= 100_000) return `${trimmed(value / 1_000_000, 2)} mi`
-  if (Math.abs(value) >= 1000 && step >= 10) return `${trimmed(value / 1000, 2)} mil`
-  return trimmed(value, step < 1 ? 2 : 0)
+  if (Math.abs(value) >= 1000 && step >= 100) return `${trimmed(value / 1000, 2)} mil`
+  return trimmed(value, step % 1 ? 2 : 0)
 }
 
 /**
@@ -59,7 +62,7 @@ export function valueScale(values: readonly number[]): { low: number, high: numb
   const span = Math.max(max - min, Math.abs(max) * 0.05, 1)
   const raw = span / 4
   const magnitude = 10 ** Math.floor(Math.log10(raw))
-  const step = [1, 2, 5, 10].map(n => n * magnitude).find(n => n >= raw) ?? raw
+  const step = [1, 2, 2.5, 5, 10].map(n => n * magnitude).find(n => n >= raw) ?? raw
   const start = Math.floor(min / step)
   const high = Math.max(max, min + span)
   const ticks: number[] = []
@@ -88,7 +91,12 @@ export function wealthChart(input: { months: readonly WealthMonth[], ranges: rea
   const values = [...months.flatMap(month => [month.value, month.contributions_total]), ...ranges.flatMap(range => [range.lower, range.upper])]
   const scale = valueScale(values)
 
-  const area = { left: 62, right: width - (sideLabels ? 150 : 4), top: SUN + 6, bottom: height - 36 }
+  const ticks = scale.ticks.map(value => ({ value, text: axisText(value, scale.step) }))
+  // O espaço do eixo acompanha o maior número escrito nele.
+  const axis = Math.max(62, 14 + 7.6 * Math.max(...ticks.map(tick => tick.text.length)))
+
+  const longest = Math.max(...endLabels(ranges).map(end => `${end.name}, ${end.pct}`.length), 0)
+  const area = { left: axis, right: width - (sideLabels ? Math.max(150, 8 + 7.2 * longest) : 4), top: SUN + 6, bottom: height - 36 }
   const [first, last] = [area.left + 14, area.right - (ranges.length ? 21 : SUN + 6)]
   const ahead = ranges.at(-1)?.months ?? 0
   const now0 = months.length - 1
@@ -115,7 +123,7 @@ export function wealthChart(input: { months: readonly WealthMonth[], ranges: rea
     sun,
     points: [...past, ...future],
     dots: past.slice(0, -1),
-    ticks: scale.ticks.map(value => ({ value, y: y(value), text: axisText(value, scale.step) })),
+    ticks: ticks.map(tick => ({ ...tick, y: y(tick.value) })),
     dates,
     ownLine: months.length > 1 ? line(own) : '',
     investedLine: months.length > 1 ? line(invested) : '',
@@ -168,7 +176,7 @@ function axisDates(input: { months: readonly WealthMonth[], ranges: readonly Wea
   const labels = [{ x: x(last), text: until === dayOf(now) ? 'hoje' : formatDay(until, now), isToday: true }]
   for (const range of [...ranges].reverse()) {
     const at = x(last + range.months)
-    if (labels.every(label => Math.abs(label.x - at) >= 41)) labels.push({ x: at, text: `${range.date.slice(8)}/${range.date.slice(5, 7)}`, isToday: false })
+    if (labels.every(label => Math.abs(label.x - at) >= 41)) labels.push({ x: at, text: shortDay(range.date), isToday: false })
   }
   const every = Math.max(1, Math.ceil(38 / slot))
   for (let i = last - every; i >= 0; i -= every) {
@@ -181,15 +189,31 @@ function axisDates(input: { months: readonly WealthMonth[], ranges: readonly Wea
 
 export interface EndLabel { key: 'lower' | 'middle' | 'upper', name: string, pct: string, money: string }
 
-/** Se cair, no meio e se subir, no fim da faixa. */
-export function endLabels(ranges: readonly WealthRange[]): EndLabel[] {
-  const end = ranges.at(-1)
+const signOf = (pct: number) => Math.sign(Number(pct.toFixed(1)))
+
+/** O pior caso provável ainda é ganho: comum em carteira quase toda de renda fixa. */
+const neverFalls = (range: WealthRange) => signOf(range.lower_pct) >= 0
+
+/**
+ * "Se cair" e "Se subir" só quando os números de fato caem e sobem, em todos os prazos. Senão, nomes
+ * que não prometem direção.
+ */
+export function rangeNames(ranges: readonly WealthRange[]): Record<EndLabel['key'], string> {
+  const bothWays = ranges.every(range => !neverFalls(range) && signOf(range.upper_pct) > 0)
+  return bothWays
+    ? { lower: 'Se cair', middle: 'No meio', upper: 'Se subir' }
+    : { lower: 'No pior caso provável', middle: 'No meio', upper: 'No melhor caso provável' }
+}
+
+/** Os três valores de um prazo: por padrão, o fim da faixa. */
+export function endLabels(ranges: readonly WealthRange[], end = ranges.at(-1)): EndLabel[] {
   if (!end) return []
+  const names = rangeNames(ranges)
   const write = moneyWriter([end.lower, end.middle, end.upper])
   return [
-    { key: 'lower', name: 'Se cair', pct: roundPercent(end.lower_pct), money: write(end.lower) },
-    { key: 'middle', name: 'No meio', pct: roundPercent(end.middle_pct), money: write(end.middle) },
-    { key: 'upper', name: 'Se subir', pct: roundPercent(end.upper_pct), money: write(end.upper) },
+    { key: 'lower', name: names.lower, pct: roundPercent(end.lower_pct), money: write(end.lower) },
+    { key: 'middle', name: names.middle, pct: roundPercent(end.middle_pct), money: write(end.middle) },
+    { key: 'upper', name: names.upper, pct: roundPercent(end.upper_pct), money: write(end.upper) },
   ]
 }
 
@@ -216,7 +240,7 @@ function stillText(leftOut: Projection['left_out'], wealth: Pick<Wealth, 'classe
 }
 
 /** O texto que acompanha a faixa, sempre inteiro; sem faixa, o motivo. */
-export function projectionNote(wealth: Pick<Wealth, 'projections' | 'classes'>, hidden: boolean, now = new Date()): string {
+export function projectionNote(wealth: Pick<Wealth, 'projections' | 'classes'>, hidden: boolean): string {
   const ranges = wealthRanges(wealth.projections)
   const end = ranges.at(-1)
   if (!end) {
@@ -228,11 +252,13 @@ export function projectionNote(wealth: Pick<Wealth, 'projections' | 'classes'>, 
   }
   const source = wealth.projections.find(projection => projection.horizon_months === end.months)!
   const chance = source.confidence_pct % 10 ? `${source.confidence_pct} de cada 100` : `${source.confidence_pct / 10} de cada 10`
+  const missed = source.confidence_pct % 10 ? `${100 - source.confidence_pct} de cada 100` : `${10 - source.confidence_pct / 10} de cada 10`
   const covered = Math.round(source.covered_pct)
   const near = ranges.length > 1 ? ranges[0] : null
   return [
     `A área amarela é uma estimativa, não promessa: em ${chance} vezes, o valor fica dentro dela.`,
-    near ? `Em ${near.months} mês, até ${formatDay(near.date, now)}, de ${between(near, hidden)}.` : '',
+    ranges.some(neverFalls) ? `O pior caso provável não é o pior possível: em ${missed} vezes, o valor fica fora da área e pode cair.` : '',
+    near ? `Em ${near.months} mês, até ${shortDay(near.date)}, de ${between(near, hidden)}.` : '',
     source.left_out.length ? `Cobre ${Math.min(covered, 99)}% da carteira${stillText(source.left_out, wealth)}.` : 'Cobre toda a carteira.',
     source.uses_historical_ranges ? 'Calculada da oscilação passada.' : '',
     'Não conta depósitos novos.',
@@ -241,15 +267,15 @@ export function projectionNote(wealth: Pick<Wealth, 'projections' | 'classes'>, 
 
 /** Data de cada ponto: "novembro" vira "nov" com o fim do mês; o último é hoje. */
 export function pointTitle(point: Pick<ChartPoint, 'month' | 'range'>, now = new Date()): string {
-  if (point.range) return `Em ${point.range.months === 1 ? '1 mês' : `${point.range.months} meses`}, ${formatDay(point.range.date, now)}`
+  if (point.range) return `Em ${point.range.months === 1 ? '1 mês' : `${point.range.months} meses`}, ${shortDay(point.range.date)}`
   const until = point.month!.until
   return until === dayOf(now) ? 'Hoje' : formatDay(until, now)
 }
 
 /** As linhas do balão, iguais no leitor de tela. Com valores ocultos, só porcentagem. */
-export function pointRows(point: Pick<ChartPoint, 'month' | 'range'>, hidden: boolean): { key: string, name: string, text: string }[] {
+export function pointRows(point: Pick<ChartPoint, 'month' | 'range'>, hidden: boolean, ranges: readonly WealthRange[] = point.range ? [point.range] : []): { key: string, name: string, text: string }[] {
   if (point.range) {
-    return endLabels([point.range]).reverse().map(({ key, name, pct, money }) => ({ key, name, text: hidden ? pct : `${money} (${pct})` }))
+    return endLabels(ranges, point.range).reverse().map(({ key, name, pct, money }) => ({ key, name, text: hidden ? pct : `${money} (${pct})` }))
   }
   const month = point.month!
   const pct = monthPercent(month)
@@ -259,11 +285,11 @@ export function pointRows(point: Pick<ChartPoint, 'month' | 'range'>, hidden: bo
 }
 
 /** Nome do gráfico para o leitor de tela. */
-export function chartLabel(months: readonly WealthMonth[], ranges: readonly WealthRange[], hidden: boolean, now = new Date()): string {
+export function chartLabel(months: readonly WealthMonth[], ranges: readonly WealthRange[], hidden: boolean): string {
   const [first, today, end] = [months[0], months.at(-1), ranges.at(-1)]
   if (!first || !today) return ''
   const value = hidden ? '' : `, ${formatMoney(today.value, { decimals: 0 })}`
   const past = months.length > 1 ? `Valor da carteira de ${MONTHS_SHORT[Number(first.month.slice(5)) - 1]} até hoje${value}` : `Valor da carteira hoje${value}`
   if (!end) return `${past}.`
-  return `${past}, e faixa provável em ${end.months === 1 ? '1 mês' : `${end.months} meses`}, até ${formatDay(end.date, now)}: de ${between(end, hidden)}.`
+  return `${past}, e faixa provável em ${end.months === 1 ? '1 mês' : `${end.months} meses`}, até ${shortDay(end.date)}: de ${between(end, hidden)}.`
 }

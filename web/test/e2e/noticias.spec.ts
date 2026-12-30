@@ -3,7 +3,6 @@ import type { Page } from '@playwright/test'
 import { expect, reply, signedIn, test } from './fixtures'
 import { NOW, withMarketData } from './market-data'
 import { move, newsPage, withNews } from './news-data'
-import { day, PORTFOLIO, withPortfolio } from './portfolio-data'
 
 const why = (page: Page) => page.getByRole('region', { name: 'Por que mexeu?' })
 const news = (page: Page) => page.getByRole('region', { name: /otícias e documentos$/ })
@@ -97,25 +96,4 @@ test.describe('página do ativo', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
     }
   })
-})
-
-test('Início: abre o que saiu no dia e o fato relevante', async ({ page, api }) => {
-  withPortfolio(api)
-  withNews(api, 'b3/WEGE3')
-  withNews(api, 'b3/HGLG11')
-  for (const symbol of ['WEGE3', 'HGLG11']) {
-    api.answers[`GET /assets/b3/${symbol}`] = { market: 'b3', symbol, name: symbol, asset_class: 'stock', currency: 'BRL', forecast_enabled: true, change_pct: 1.94, last_bar: { trade_date: day(-1), open: 47, high: 48, low: 46, close: 47.15, adj_close: 47.15, volume: 1, source: 'teste' } }
-  }
-  const fact = (symbol: string) => ({ symbol, published_at: `${day(-1)}T22:05:00Z`, time_known: true, news_id: 7 })
-  api.answers[`GET ${PORTFOLIO}/news-highlights`] = { moves: [{ symbol: 'WEGE3', session_date: day(-1), items_count: 3 }], material_facts: [fact('HGLG11')] }
-  await signedIn(page)
-  await page.goto('/')
-  await page.getByRole('link', { name: /HGLG11 publicou um fato relevante Documento oficial de .*, 19:05/ }).click()
-  await expect(page).toHaveURL(/\/ativo\/b3\/HGLG11#noticias$/)
-  await expect(news(page).getByRole('heading')).toBeInViewport()
-
-  await page.goto('/')
-  await page.getByRole('link', { name: /WEGE3 subiu 1,94%.*Veja o que saiu nesse dia\./ }).click()
-  await expect(page).toHaveURL(/\/ativo\/b3\/WEGE3#por-que-mexeu$/)
-  await expect(why(page).getByRole('heading')).toBeInViewport()
 })

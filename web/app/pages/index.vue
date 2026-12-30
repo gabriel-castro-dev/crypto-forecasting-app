@@ -76,7 +76,7 @@ const hasSide = computed(() => !seeNow.ready.value || seeNowItems.value.length >
           class="grid grid-cols-[minmax(0,1fr)] gap-8 md:gap-11"
         >
           <div
-            class="grid grid-cols-[minmax(0,1fr)] gap-x-[52px]"
+            class="grid grid-cols-[minmax(0,1fr)] gap-x-[52px] wide:grid-rows-[auto_1fr]"
             :class="hasSide ? 'wide:grid-cols-[minmax(0,1.75fr)_minmax(300px,1fr)] desk:grid-cols-[minmax(0,776fr)_minmax(0,428fr)]' : ''"
           >
             <HomeTop

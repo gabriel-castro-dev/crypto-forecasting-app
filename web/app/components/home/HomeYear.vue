@@ -29,7 +29,10 @@ const SPOKEN = { '+': 'mais', '−': 'menos' } as const
         :key="term.key"
         class="grid grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-x-3 py-2 md:flex md:gap-[13px] md:py-0"
       >
-        <span class="text-[1.3125rem] leading-none font-semibold text-toned md:text-[1.5625rem]">
+        <span
+          class="text-[1.3125rem] leading-none font-semibold text-toned md:text-[1.5625rem]"
+          :class="i || term.operator === '−' ? '' : 'md:hidden'"
+        >
           <template v-if="i || term.operator === '−'">
             <span aria-hidden="true">{{ term.operator }}</span><span class="sr-only">{{ SPOKEN[term.operator] }} </span>
           </template>

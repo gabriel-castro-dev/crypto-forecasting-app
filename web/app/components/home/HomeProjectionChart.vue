@@ -16,10 +16,10 @@ const chart = computed(() => (width.value ? wealthChart({ months: props.months, 
 const ends = computed(() => endLabels(props.ranges))
 
 const point = computed(() => (active.value === null ? null : chart.value?.points[active.value] ?? null))
-const reading = computed(() => (point.value ? { title: pointTitle(point.value), rows: pointRows(point.value, hidden.value) } : null))
+const reading = computed(() => (point.value ? { title: pointTitle(point.value), rows: pointRows(point.value, hidden.value, props.ranges) } : null))
 const spoken = computed(() => (reading.value ? `${reading.value.title}: ${reading.value.rows.map(row => `${row.name}, ${row.text}`).join('; ')}` : ''))
 
-const TIP_WIDTH = 236
+const TIP_WIDTH = 288
 const tipX = computed(() => {
   if (!point.value) return 0
   const x = point.value.x
@@ -44,7 +44,7 @@ const gradient = useId()
       v-if="chart"
       :width="width"
       :height="height"
-      class="block overflow-visible text-sm"
+      class="block overflow-visible text-sm **:transition-none"
       aria-hidden="true"
     >
       <defs>
@@ -153,6 +153,7 @@ const gradient = useId()
 
       <template v-if="point">
         <line
+          v-if="point !== chart.sun"
           :x1="point.x"
           :x2="point.x"
           :y1="chart.area.top"
@@ -220,13 +221,14 @@ const gradient = useId()
 
   <dl
     v-if="chart && !chart.endLabels && ends.length"
-    class="mt-2.5 grid grid-cols-3 gap-2"
+    class="mt-2.5 grid grid-cols-3 gap-x-2"
   >
     <div
       v-for="end in ends"
       :key="end.key"
+      class="row-span-2 grid grid-rows-subgrid"
     >
-      <dt class="text-sm text-toned">
+      <dt class="text-sm leading-[1.25] text-pretty text-toned">
         {{ end.name }}
       </dt>
       <dd class="text-[1.0625rem] font-bold">

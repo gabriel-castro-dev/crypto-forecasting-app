@@ -13,7 +13,7 @@ const investedName = computed(() => (months.value.some(month => month.has_inform
 
 const showTable = ref(false)
 const past = computed(() => [...months.value].reverse().map(month => ({ title: pointTitle({ month, range: null }), cells: pointRows({ month, range: null }, hidden.value) })))
-const future = computed(() => ranges.value.map(range => ({ title: pointTitle({ month: null, range }), cells: pointRows({ month: null, range }, hidden.value) })))
+const future = computed(() => ranges.value.map(range => ({ title: pointTitle({ month: null, range }), cells: pointRows({ month: null, range }, hidden.value, ranges.value) })))
 const pastColumns = computed(() => (hidden.value ? ['Rendeu no mês'] : ['O que você tem', investedName.value]))
 </script>
 
@@ -31,10 +31,16 @@ const pastColumns = computed(() => (hidden.value ? ['Rendeu no mês'] : ['O que 
       {{ wealthChartTitle(ranges) }}
     </h2>
     <ul class="mt-1.5 mb-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-      <li class="flex items-center gap-[7px]">
+      <li
+        v-if="months.length > 1"
+        class="flex items-center gap-[7px]"
+      >
         <span class="h-[3px] w-[18px] rounded-sm bg-(--ic-line)" />O que você tem
       </li>
-      <li class="flex items-center gap-[7px]">
+      <li
+        v-if="months.length > 1"
+        class="flex items-center gap-[7px]"
+      >
         <span class="h-0.5 w-[18px] rounded-sm bg-(--ic-line-2)" />{{ investedName }}
       </li>
       <li

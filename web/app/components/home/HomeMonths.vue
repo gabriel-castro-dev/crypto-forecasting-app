@@ -20,7 +20,7 @@ const note = computed(() => monthsNote(props.wealth, { hidden: hidden.value, sho
   <section aria-labelledby="rendeu-no-mes">
     <h2
       id="rendeu-no-mes"
-      class="ic-h2 mb-3"
+      class="ic-h2 mb-2"
     >
       Quanto rendeu em cada mês
     </h2>

@@ -20,6 +20,7 @@ const day = computed(() => props.now.day ?? null)
 const late = computed(() => props.source.copy.value !== null || mayBeLate(day.value?.session_date))
 const phrase = computed(() => (day.value ? sessionPhrase(day.value.session_date, late.value) : ''))
 const tone = computed(() => ({ up: 'text-rise', down: 'text-fall', flat: '' })[toneOf(day.value?.change) ?? 'flat'])
+const percent = computed(() => (day.value?.change_pct == null ? '.' : ` (${formatPercent(day.value.change_pct)}).`))
 const reason = computed(() => (day.value ? dayReason(day.value) : ''))
 const missing = computed(() => (day.value ? withoutCloseText(day.value.without_close) : ''))
 const dates = computed(() => valueDates(props.wealth, { short: props.isMobile, exchange: props.liveNote }))
@@ -41,14 +42,14 @@ const unavailable = computed(() => unavailableNotice(props.wealth.unavailable_cl
           :value="props.now.total"
         >
           <MoneyValue
-            class="[font-variant-numeric:normal]"
+            class="[font-variant-numeric:normal]!"
             :value="props.now.total"
             personal
             :decimals="2"
           />
         </PriceFlash>
       </p>
-      <HideValuesButton />
+      <HideValuesButton class="text-default" />
     </div>
     <p
       v-if="day"
@@ -57,16 +58,19 @@ const unavailable = computed(() => unavailableNotice(props.wealth.unavailable_cl
       <b
         class="font-bold"
         :class="tone"
-      ><MoneyValue
-        :value="day.change"
-        personal
-        sign
-        :decimals="2"
-      /> {{ phrase }}</b><template v-if="day.change_pct != null">
-        ({{ formatPercent(day.change_pct) }})</template>.<template v-if="reason">
-        <!-- No celular a lista "O que mexeu" conta o porquê; a frase fica para o leitor de tela. -->
-        <span class="max-md:sr-only"> {{ reason }}</span>
-      </template>
+      >
+        <MoneyValue
+          :value="day.change"
+          personal
+          sign
+          :decimals="2"
+        /> {{ phrase }}
+      </b>{{ percent }}
+      <!-- No celular a lista "O que mexeu" conta o porquê; a frase fica para o leitor de tela. -->
+      <span
+        v-if="reason"
+        class="max-md:sr-only"
+      >{{ reason }}</span>
     </p>
     <DataDate
       :text="dates"

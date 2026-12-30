@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import AxeBuilder from '@axe-core/playwright'
-import type { Page } from '@playwright/test'
+import type { Page, Route } from '@playwright/test'
 import { NOTICES_PORT } from '../../playwright.config'
 import { readRuleChanges } from '../../config/rule-changes'
 import { expect, signedIn, test } from './fixtures'
@@ -83,11 +83,17 @@ test.describe('com avisos fictícios', () => {
 
   test('do Início ao aviso que pode afetar a carteira; aberto, ele sai do Início', async ({ page, api }) => {
     withPortfolio(api)
+    const read: string[] = []
+    api.answers['POST /notifications/read'] = (route: Route) => {
+      read.push(...(route.request().postDataJSON() as { keys: string[] }).keys)
+      return {}
+    }
     await page.clock.setFixedTime(NOW)
     await signedIn(page)
     await page.goto('/')
-    const row = page.getByRole('main').locator('a[href^="/mudancas/"]')
-    await expect(row).toHaveText(/fundos inventados.*Regra nova em 01\/01\/2099\. Pode afetar HGLG11 e KNCR11\./)
+    await page.getByRole('button', { name: 'Avisos, 1 novo' }).click()
+    const row = page.getByRole('dialog', { name: 'Avisos' }).getByRole('link', { name: /fundos inventados/ })
+    await expect(row).toContainText('Vai valer em 01/01/2099. Pode afetar HGLG11 e KNCR11.')
     await row.click()
 
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Pode afetar sua carteira', 'O que muda', 'Para quem', 'A partir de quando', 'O que fazer', 'Fonte oficial'])
@@ -98,10 +104,8 @@ test.describe('com avisos fictícios', () => {
     await page.getByRole('link', { name: 'KNCR11' }).click()
     await expect(page).toHaveURL(/\/ativo\/b3\/KNCR11$/)
 
-    await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'O que mudou no seu dinheiro' })).toBeVisible()
-    await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0)
-    await expect(row).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Avisos', exact: true })).toBeVisible()
+    expect(read).toEqual([expect.stringMatching(/^rule_change:/)])
   })
 
   test('aviso corrigido diz o que mudou; rascunho e endereço errado não abrem', async ({ page }) => {
