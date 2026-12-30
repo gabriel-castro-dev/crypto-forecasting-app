@@ -1,54 +1,45 @@
 <script setup lang="ts">
+/** Falha de um bloco: o que falhou, que nada se perdeu e "Tentar de novo". */
 const props = withDefaults(defineProps<{
   title: string
   description?: string
-  /** Detalhe mono, ex.: `GET /klines/1h · 503`. */
+  /** Código para suporte, ex.: `GET /klines/1h · 503`. */
   detail?: string
   retryLabel?: string
   retrying?: boolean
-}>(), { description: '', detail: undefined, retryLabel: 'Tentar novamente', retrying: false })
+}>(), { description: '', detail: undefined, retryLabel: 'Tentar de novo', retrying: false })
 
-const emit = defineEmits<{ (e: 'retry'): void }>()
-const btn = ref<{ $el?: HTMLElement } | null>(null)
-
-onMounted(() => {
-  // Botão primário recebe foco ao aparecer (components.md)
-  const el = btn.value?.$el
-  if (el instanceof HTMLElement) el.focus({ preventScroll: true })
-})
+const emit = defineEmits<{ retry: [] }>()
 </script>
 
 <template>
   <div
-    class="flex h-full min-h-[220px] flex-col items-center justify-center px-6 py-8 text-center"
+    class="flex min-h-[220px] flex-col items-center justify-center gap-2.5 px-6 py-14 text-center"
     role="alert"
   >
     <UIcon
-      name="i-lucide-circle-x"
-      class="size-6 text-down"
+      name="i-lucide-cloud-off"
+      class="size-5"
+      aria-hidden="true"
     />
-    <h3 class="cf-h3 mt-4">
+    <h2 class="ic-h2">
       {{ props.title }}
-    </h3>
+    </h2>
     <p
       v-if="props.description"
-      class="mt-2.5 max-w-[46ch] text-[14px] text-muted"
+      class="max-w-[46ch] text-toned"
     >
       {{ props.description }}
     </p>
-    <div class="mt-6 flex flex-wrap items-center justify-center gap-4">
-      <UButton
-        ref="btn"
-        icon="i-lucide-refresh-cw"
-        :label="props.retryLabel"
-        :loading="props.retrying"
-        size="sm"
-        @click="emit('retry')"
-      />
-      <span
-        v-if="props.detail"
-        class="num text-[11px] text-dimmed"
-      >{{ props.detail }}</span>
-    </div>
+    <UButton
+      icon="i-lucide-refresh-cw"
+      :label="props.retryLabel"
+      :loading="props.retrying"
+      @click="emit('retry')"
+    />
+    <span
+      v-if="props.detail"
+      class="ic-meta"
+    >Código para suporte: {{ props.detail }}</span>
   </div>
 </template>
