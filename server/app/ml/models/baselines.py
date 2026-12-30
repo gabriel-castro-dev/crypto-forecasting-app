@@ -62,18 +62,14 @@ class RidgeBaseline:
     ) -> "RidgeBaseline":
         self.feature_columns = tuple(feature_columns)
         self.target_columns = tuple(target_columns)
-        x = train_frame[list(feature_columns)].to_numpy()
-        self.models = {}
-        for target in target_columns:
-            model = Ridge(alpha=self.alpha)
-            model.fit(x, train_frame[target].to_numpy())
-            self.models[target] = model
+        self.model = Ridge(alpha=self.alpha).fit(
+            train_frame[list(feature_columns)], train_frame[list(target_columns)]
+        )
         return self
 
     def predict(self, frame: pd.DataFrame) -> pd.DataFrame:
-        x = frame[list(self.feature_columns)].to_numpy()
-        predictions = {target: self.models[target].predict(x) for target in self.target_columns}
-        return pd.DataFrame(predictions, index=frame.index)[list(self.target_columns)]
+        predictions = self.model.predict(frame[list(self.feature_columns)])
+        return pd.DataFrame(predictions, index=frame.index, columns=list(self.target_columns))
 
 
 def is_degenerate_prediction(predictions: pd.DataFrame, epsilon: float = 1e-12) -> bool:
