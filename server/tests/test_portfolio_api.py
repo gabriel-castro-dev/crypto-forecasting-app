@@ -17,6 +17,7 @@ _ROUTES = (
     ("GET", ""),
     ("POST", ""),
     ("GET", f"/{_ID}/summary"),
+    ("GET", f"/{_ID}/wealth"),
     ("GET", f"/{_ID}/performance"),
     ("GET", f"/{_ID}/income"),
     ("GET", f"/{_ID}/risk"),
@@ -108,7 +109,8 @@ class PortfolioApiTests(ApiTestBase):
     def test_missing_tables_answer_503(self):
         for code in ("PGRST205", "PGRST202"):
             client = self._failing_client(code)
-            for path in ("", f"/{_ID}/summary", f"/{_ID}/sales-tax", f"/{_ID}/funds"):
+            for screen in ("", "/summary", "/wealth", "/sales-tax", "/funds"):
+                path = screen and f"/{_ID}{screen}"
                 response = client.get(f"/api/v1/portfolios{path}")
                 self.assertEqual(response.status_code, 503)
 
@@ -138,6 +140,13 @@ class PortfolioApiTests(ApiTestBase):
         self.assertEqual(
             (response.status_code, response.json()["detail"]), (409, "Só na carteira real.")
         )
+
+    def test_wealth_is_validated_and_belongs_to_the_person(self):
+        client, _, _ = self._authed_client([])
+        path = f"/api/v1/portfolios/{_ID}/wealth"
+        self.assertEqual(client.get(path).status_code, 404)
+        for months in (0, 61):
+            self.assertEqual(client.get(f"{path}?months={months}").status_code, 422)
 
     def test_storage_limit_is_explained(self):
         response = self._failing_client("PT409", "portfolio_limit").post(

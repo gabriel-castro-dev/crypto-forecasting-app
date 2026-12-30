@@ -36,6 +36,7 @@ class Income:
         net_amount: ``None`` when there is no rule to work the tax out.
         tax_status: ``exempt``, ``estimated``, ``unknown``, or ``reported`` when the amount
             is the one B3 informed.
+        announced_on: Day the company approved the payout, when known.
         accrual_date: Day the payout belongs to in the return: the one after the record
             date, when the price drops, or the payment when the record date is unknown.
     """
@@ -50,6 +51,7 @@ class Income:
     record_date: date | None
     payment_date: date | None
     accrual_date: date
+    announced_on: date | None = None
 
     @property
     def known_amount(self) -> Decimal:
@@ -141,6 +143,7 @@ def _from_payout(asset_id: int, payout: dict, quantity: Decimal) -> Income:
         record_date=payout["record_date"],
         payment_date=payout["payment_date"],
         accrual_date=payout["record_date"] + timedelta(days=1),
+        announced_on=payout.get("approved_on"),
     )
 
 

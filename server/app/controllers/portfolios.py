@@ -10,11 +10,13 @@ from app.controllers.deps import (
     PortfolioImportServiceDep,
     PortfolioRepoDep,
     PortfolioServiceDep,
+    WealthServiceDep,
     get_claims,
 )
 from app.controllers.uploads import IMPORT_BODY, ImportFormDep
 from app.schemas import portfolio as schemas
 from app.schemas.news import NewsHighlightsOut
+from app.schemas.wealth import WealthOut
 
 router = APIRouter(
     prefix="/api/v1/portfolios",
@@ -50,6 +52,22 @@ def create_portfolio(payload: schemas.PortfolioIn, repo: PortfolioRepoDep) -> sc
 def get_summary(portfolio_id: UUID, service: PortfolioServiceDep) -> schemas.SummaryOut:
     """Valor, posições, resultado do ano e o que precisa da pessoa."""
     return service.summary(str(portfolio_id))
+
+
+@router.get(
+    "/{portfolio_id}/wealth",
+    responses={409: {"description": "Carteira simulada: não é patrimônio."}},
+)
+def get_wealth(
+    portfolio_id: UUID,
+    service: WealthServiceDep,
+    months: Annotated[int, Query(ge=1, le=60, description="inclui o mês atual")] = 12,
+) -> WealthOut:
+    """Tudo o que a pessoa tem: total por classe, evolução mês a mês e faixa provável.
+
+    A projeção é uma faixa, nunca promessa, e diz quanto da carteira ela cobre.
+    """
+    return service.wealth(str(portfolio_id), months)
 
 
 @router.get("/{portfolio_id}/performance")

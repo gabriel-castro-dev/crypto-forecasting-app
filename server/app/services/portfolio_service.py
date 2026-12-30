@@ -88,10 +88,42 @@ class _Book:
     """A portfolio loaded from the database."""
 
     id: str
+    name: str
     is_simulated: bool
     transactions: list[Transaction]
     assets: dict[int, dict]
     imports: list[dict]
+
+
+@dataclass(frozen=True, slots=True)
+class PortfolioReading:
+    """What the exchange part of a portfolio is worth over time.
+
+    Attributes:
+        assets: Registry of every asset that was ever in it, by id.
+        held: Position of each asset with quantity today.
+        bars: ``(day, close, adjusted close)`` by asset; assets without prices are absent.
+    """
+
+    name: str
+    is_simulated: bool
+    transactions: list[Transaction]
+    assets: dict[int, dict]
+    held: dict[int, Position]
+    bars: dict[int, list[tuple[date, float, float]]]
+    income: list[Income]
+    history: PortfolioHistory
+
+
+@dataclass(frozen=True, slots=True)
+class PortfolioReview:
+    """What may deserve a notice in one real portfolio."""
+
+    assets: dict[int, dict]
+    held: dict[int, Position]
+    held_since: dict[int, date]
+    income: list[Income]
+    differences: list[out.DifferenceOut]
 
 
 @dataclass(frozen=True, slots=True)
@@ -373,6 +405,45 @@ class PortfolioService:
         book = self._open(portfolio_id)
         return [book.assets[i] for i, p in positions_at(book.transactions).items() if p.quantity]
 
+    def reading(self, portfolio_id: str, start: date) -> PortfolioReading:
+        """Prices since a little before ``start`` and everything built from them."""
+        book = self._open(portfolio_id)
+        bars = self._bars.closes_by_asset(book.assets.keys(), start - _PRICE_LOOKBACK)
+        bars = {asset_id: rows for asset_id, rows in bars.items() if rows}
+        prices = {i: [(day, close) for day, close, _ in rows] for i, rows in bars.items()}
+        income, _ = self._income(book)
+        return PortfolioReading(
+            name=book.name,
+            is_simulated=book.is_simulated,
+            transactions=book.transactions,
+            assets=book.assets,
+            held=_held(book),
+            bars=bars,
+            income=income,
+            history=_history(book, prices, income),
+        )
+
+    def review_real(self) -> dict[str, PortfolioReview]:
+        """Every real portfolio of the person, by id, without reading prices."""
+        reviews = {}
+        for portfolio in self._portfolios.list_portfolios():
+            if portfolio["kind"] != "real":
+                continue
+            book = self._load(portfolio)
+            income, _ = self._income(book)
+            since: dict[int, date] = {}
+            for transaction in book.transactions:
+                if transaction.asset_id and not transaction.kind.is_cash:
+                    since.setdefault(transaction.asset_id, transaction.trade_date)
+            reviews[book.id] = PortfolioReview(
+                assets=book.assets,
+                held=_held(book),
+                held_since=since,
+                income=income,
+                differences=self._differences(book),
+            )
+        return reviews
+
     # Diferenças com a B3 e códigos sem ativo
 
     def differences(self, portfolio_id: str) -> list[out.DifferenceOut]:
@@ -579,13 +650,17 @@ class PortfolioService:
             raise PortfolioError("A carteira simulada só muda com ordens simuladas.")
 
     def _open(self, portfolio_id: str) -> _Book:
-        portfolio = self._require(portfolio_id)
+        return self._load(self._require(portfolio_id))
+
+    def _load(self, portfolio: dict) -> _Book:
+        portfolio_id = portfolio["id"]
         transactions = self._portfolios.transactions(portfolio_id)
         imports = self._portfolios.imports(portfolio_id)
         ids = {t.asset_id for t in transactions if t.asset_id}
         assets = {row["id"]: row for row in self._assets.find_by_ids(ids)}
         is_simulated = portfolio.get("kind") == "simulated"
-        return _Book(portfolio_id, is_simulated, transactions, assets, imports)
+        name = portfolio.get("name", "")
+        return _Book(portfolio_id, name, is_simulated, transactions, assets, imports)
 
     def _closes(self, book: _Book, start: date | None) -> dict[int, Prices]:
         """Closes from a little before ``start``, or before the first transaction."""
@@ -771,6 +846,10 @@ def _history(book: _Book, prices: dict[int, Prices], income: list[Income]) -> Po
     return PortfolioHistory(
         book.transactions, prices, [(i.accrual_date, float(i.known_amount)) for i in income]
     )
+
+
+def _held(book: _Book) -> dict[int, Position]:
+    return {i: p for i, p in positions_at(book.transactions).items() if p.quantity}
 
 
 def _value(position: Position, prices: Prices) -> float:

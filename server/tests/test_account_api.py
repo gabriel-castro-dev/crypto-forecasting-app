@@ -20,6 +20,7 @@ class AccountApiTests(ApiTestBase):
         self.calls.orders.export.return_value = {"orders": []}
         self.calls.fixed_income.export.return_value = {"fixed_income_papers": []}
         self.calls.funds.export.return_value = {"fund_movements": [], "fund_balances": []}
+        self.calls.notifications.export.return_value = {"notification_reads": []}
         service = AccountService(
             self.calls.portfolios,
             self.calls.preferences,
@@ -27,6 +28,7 @@ class AccountApiTests(ApiTestBase):
             self.calls.orders,
             self.calls.fixed_income,
             self.calls.funds,
+            self.calls.notifications,
         )
         self.client, _, _ = self._authed_client([])
         self.app.dependency_overrides[get_account_service] = lambda: service
@@ -86,6 +88,7 @@ class AccountApiTests(ApiTestBase):
         self.assertIn("fixed_income_papers", body)
         self.assertIn("fund_movements", body)
         self.assertIn("fund_balances", body)
+        self.assertIn("notification_reads", body)
 
     def test_the_account_works_without_the_funds_migration(self):
         self.calls.portfolios.list_portfolios.return_value = []

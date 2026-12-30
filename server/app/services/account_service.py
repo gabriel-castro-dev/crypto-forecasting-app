@@ -9,6 +9,7 @@ from app.auth.verifier import UserClaims
 from app.repositories.errors import is_missing_table
 from app.repositories.fixed_income_repository import FixedIncomeRepository
 from app.repositories.funds_repository import FundsRepository
+from app.repositories.notifications_repository import NotificationsRepository
 from app.repositories.orders_repository import OrdersRepository
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.repositories.preferences_repository import PreferencesRepository
@@ -25,6 +26,7 @@ class AccountService:
         orders: OrdersRepository,
         fixed_income: FixedIncomeRepository,
         funds: FundsRepository,
+        notifications: NotificationsRepository,
     ):
         self._portfolios = portfolios
         self._preferences = preferences
@@ -32,6 +34,7 @@ class AccountService:
         self._orders = orders
         self._fixed_income = fixed_income
         self._funds = funds
+        self._notifications = notifications
 
     def describe(self, claims: UserClaims) -> AccountOut:
         assets = set()
@@ -56,6 +59,7 @@ class AccountService:
             **_unless_missing(self._orders.export, {}),
             **_unless_missing(self._fixed_income.export, {}),
             **_unless_missing(self._funds.export, {}),
+            **_unless_missing(self._notifications.export, {}),
         }
 
     def delete(self, claims: UserClaims) -> None:

@@ -23,6 +23,7 @@ from app.repositories.funds_repository import FundsRepository
 from app.repositories.klines_repository import KlinesRepository
 from app.repositories.market_sessions_repository import MarketSessionsRepository
 from app.repositories.news_repository import NewsRepository
+from app.repositories.notifications_repository import NotificationsRepository
 from app.repositories.orders_repository import OrdersRepository
 from app.repositories.portfolio_repository import PortfolioRepository
 from app.repositories.preferences_repository import PreferencesRepository
@@ -37,12 +38,14 @@ from app.services.firebase_identity import FirebaseIdentityService
 from app.services.fixed_income_service import FixedIncomeService
 from app.services.funds_service import FundsService
 from app.services.news_service import NewsService
+from app.services.notifications_service import NotificationsService
 from app.services.orders_service import OrdersService
 from app.services.payouts_service import PayoutsService
 from app.services.portfolio_import_service import PortfolioImportService
 from app.services.portfolio_service import PortfolioService
 from app.services.quotes import Quotes
 from app.services.simulated_accounts import SimulatedAccounts
+from app.services.wealth_service import OffExchangeBooks, WealthService
 from config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -259,6 +262,31 @@ def get_funds_service(
 FundsServiceDep = Annotated[FundsService, Depends(get_funds_service)]
 
 
+def get_off_exchange_books(supabase: SupabaseDep) -> OffExchangeBooks:
+    """Readers of fixed income and funds, by class. The only place that connects them.
+
+    Each one receives the portfolio id and returns its ``OffExchangeBook``, for example
+    ``{OffExchangeClass.FUND: FundsService(FundsRepository(supabase=supabase)).book}``.
+    A class without a reader is told as unavailable.
+    """
+    return {}
+
+
+OffExchangeBooksDep = Annotated[OffExchangeBooks, Depends(get_off_exchange_books)]
+
+
+def get_wealth_service(
+    portfolios: PortfolioServiceDep,
+    forecasts: AssetForecastsDep,
+    benchmarks: BenchmarksRepoDep,
+    books: OffExchangeBooksDep,
+) -> WealthService:
+    return WealthService(portfolios, forecasts, benchmarks, books)
+
+
+WealthServiceDep = Annotated[WealthService, Depends(get_wealth_service)]
+
+
 def get_portfolio_import_service(
     supabase: SupabaseDep,
     portfolios: PortfolioRepoDep,
@@ -281,6 +309,29 @@ def get_quotes(supabase: SupabaseDep, tickers: TickersRepoDep) -> Quotes:
 
 OrdersRepoDep = Annotated[OrdersRepository, Depends(get_orders_repo)]
 QuotesDep = Annotated[Quotes, Depends(get_quotes)]
+
+
+def get_notifications_repo(supabase: SupabaseDep) -> NotificationsRepository:
+    return NotificationsRepository(supabase=supabase)
+
+
+NotificationsRepoDep = Annotated[NotificationsRepository, Depends(get_notifications_repo)]
+
+
+def get_notifications_service(
+    supabase: SupabaseDep,
+    reads: NotificationsRepoDep,
+    portfolios: PortfolioServiceDep,
+    orders: OrdersRepoDep,
+    forecasts: AssetForecastsDep,
+    books: OffExchangeBooksDep,
+) -> NotificationsService:
+    return NotificationsService(
+        reads, portfolios, orders, NewsRepository(supabase=supabase), forecasts, books
+    )
+
+
+NotificationsServiceDep = Annotated[NotificationsService, Depends(get_notifications_service)]
 
 
 def get_simulated_accounts(
@@ -319,8 +370,11 @@ def get_account_service(
     orders: OrdersRepoDep,
     fixed_income: FixedIncomeRepoDep,
     funds: FundsRepoDep,
+    notifications: NotificationsRepoDep,
 ) -> AccountService:
-    return AccountService(portfolios, preferences, identity, orders, fixed_income, funds)
+    return AccountService(
+        portfolios, preferences, identity, orders, fixed_income, funds, notifications
+    )
 
 
 PortfolioImportServiceDep = Annotated[PortfolioImportService, Depends(get_portfolio_import_service)]

@@ -32,6 +32,7 @@ _NEEDED = (
     "orders",
     "fixed_income",
     "_funds",
+    "notifications",
 )
 
 
