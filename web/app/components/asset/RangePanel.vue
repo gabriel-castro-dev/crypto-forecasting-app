@@ -109,7 +109,7 @@ const hitRate = computed(() => (scorecard && range.value ? hitRateText(scorecard
       </template>
       <template #missing>
         <p class="py-2 text-toned">
-          Ainda não há histórico suficiente para uma faixa.
+          A faixa deste ativo ainda não foi calculada.
         </p>
       </template>
     </DataState>

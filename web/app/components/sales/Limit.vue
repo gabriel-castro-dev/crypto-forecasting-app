@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SalesMonth } from '~/types/portfolio'
 import { formatMoney } from '~/utils/br-format'
-import { limitBar, limitRule, limitText, salesHeadline } from '~/utils/sales'
+import { limitBar, limitRule, limitLabel, salesHeadline } from '~/utils/sales'
 
 /** Quanto foi vendido no mês, contra o limite da regra. Nunca diz quanto falta para ele. */
 const props = defineProps<{
@@ -41,7 +41,7 @@ const anySale = computed(() => props.month.groups.some(group => group.sales_coun
         <span class="absolute inset-0 rounded-[4px] ring ring-strong ring-inset" />
       </div>
       <p class="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-[0.9375rem]">
-        <b class="font-semibold">{{ limitText(props.month) }}</b>
+        <b class="font-semibold">{{ limitLabel(props.month) }}</b>
         <span class="text-toned">Limite da regra: {{ formatMoney(props.limit) }}</span>
       </p>
     </template>

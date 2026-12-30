@@ -2,6 +2,7 @@
 import { messageOf } from '~/utils/api-errors'
 import { countOf } from '~/utils/import-files'
 import { nextStep } from '~/utils/next-step'
+import { SPLITS_SETTLED_KEY } from '~/utils/splits'
 
 /** Carteira: o que tenho e como vai? O valor fica sempre no topo; cada aba carrega sozinha. */
 useHead({ title: 'Carteira' })
@@ -24,11 +25,12 @@ const tabs = computed(() => TABS.map(item => ({
 const portfolio = usePortfolioSummary()
 const summary = computed(() => portfolio.data.value?.summary ?? null)
 const doubtful = computed(() => portfolio.copy.value !== null && !summary.value)
+const { items: splitsSettled } = useDeviceList(SPLITS_SETTLED_KEY)
 /** Aqui só o que se resolve na própria carteira; ordens e lembretes ficam no Início. */
 const step = computed(() => {
   // Sem tirar o lembrete de vendas da fila, ele esconderia o que se resolve aqui.
-  const found = nextStep({ summary: summary.value, salesResolved: summary.value?.open_issues.sales_deadline?.month })
-  return found?.kind === 'unrecognized' || found?.kind === 'difference' ? found : null
+  const found = nextStep({ summary: summary.value, salesResolved: summary.value?.open_issues.sales_deadline?.month, splitsSettled: splitsSettled.value })
+  return found?.kind === 'unrecognized' || found?.kind === 'split' || found?.kind === 'difference' ? found : null
 })
 
 const lastImport = useLastImport()

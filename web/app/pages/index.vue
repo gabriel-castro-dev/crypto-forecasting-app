@@ -3,6 +3,7 @@ import { useLocalStorage, useMediaQuery } from '@vueuse/core'
 import { messageOf } from '~/utils/api-errors'
 import { legacyTarget } from '~/utils/legacy-routes'
 import { nextStep, OUTDATED_AFTER_DAYS } from '~/utils/next-step'
+import { SPLITS_SETTLED_KEY } from '~/utils/splits'
 
 /** Início: como está meu dinheiro? Valor, o que mudou, um próximo passo, o ano e o que vai receber. */
 const route = useRoute()
@@ -23,6 +24,7 @@ const wide = useMediaQuery('(min-width: 1100px)')
 const { id: accountId } = useAccount()
 const unchanged = useLocalStorage(UNCHANGED_KEY, { sub: '', until: '' })
 const { resolvedMonth, resolve: resolveSales } = useSalesResolved()
+const { items: splitsSettled } = useDeviceList(SPLITS_SETTLED_KEY)
 const step = computed(() => {
   // Espera as ordens para a faixa não trocar de assunto na frente da pessoa.
   if (orders.phase.value === 'loading') return null
@@ -31,6 +33,7 @@ const step = computed(() => {
     orders: orders.data.value ?? [],
     unchangedUntil: unchanged.value.sub === accountId.value ? unchanged.value.until : null,
     salesResolved: resolvedMonth.value,
+    splitsSettled: splitsSettled.value,
   })
   return found?.kind === 'start' ? null : found
 })

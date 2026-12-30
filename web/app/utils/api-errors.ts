@@ -54,7 +54,8 @@ export function normalizeApiError(status: number, body: unknown, request?: strin
     return new ApiError('server', 'O servidor não respondeu. Tente de novo em alguns segundos.', { status, request })
   }
   const message = typeof detail === 'string' ? detail : 'A requisição falhou.'
-  return new ApiError('client', message, { status, details: detail, request })
+  // O corpo inteiro: algumas recusas trazem `code` e dados para a tela perguntar.
+  return new ApiError('client', message, { status, details: body, request })
 }
 
 export function networkError(request?: string, cause?: unknown): ApiError {

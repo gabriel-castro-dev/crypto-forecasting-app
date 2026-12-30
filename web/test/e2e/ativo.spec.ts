@@ -53,6 +53,16 @@ test('Descobrir: busca nos dois mercados e sem resultado', async ({ page }) => {
   await expect(page.getByText('20 de 30 ativos')).toBeVisible()
 })
 
+test('Descobrir sem as listas: a busca e alguns ativos continuam', async ({ page, api }) => {
+  api.answers['GET /assets/lists'] = reply(503, { detail: 'Listas ainda não disponíveis.' })
+  await page.goto('/descobrir')
+  await expect(page.getByRole('heading', { name: 'As listas ainda não estão prontas' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Mostrar' })).toHaveCount(0)
+  await expectAccessible(page)
+  await page.getByRole('main').getByRole('link', { name: /PETR4/ }).click()
+  await expect(page).toHaveURL(/\/ativo\/b3\/PETR4$/)
+})
+
 test('Ativo: o prazo muda a frase, o acerto e o gráfico', async ({ page, api }) => {
   api.answers['GET /assets/b3/ITUB4/forecast'] = forecast(false)
   await page.goto('/ativo/b3/ITUB4')
@@ -103,7 +113,7 @@ test('tabela que ainda não existe não derruba o resto da página', async ({ pa
   }
   await page.goto('/ativo/b3/ITUB4')
   await expect(page.getByRole('heading', { name: 'A faixa de preço ainda não está disponível' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Os proventos ainda não estão disponíveis' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Proventos|Na sua carteira|não estão disponíveis/i })).toHaveCount(0)
   await expect(page.getByText('R$ 38,42', { exact: true })).toBeVisible()
   await expect(page.getByRole('group', { name: /^ITUB4: preço de/ })).toBeVisible()
   await page.goto('/placar')

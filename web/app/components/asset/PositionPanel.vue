@@ -2,18 +2,19 @@
 import { assetUnit } from '~/utils/asset-label'
 import { formatShare } from '~/utils/br-format'
 
-/** O que a pessoa tem deste ativo na carteira real. Só existe para a B3. */
+/** O que a pessoa tem deste ativo na carteira real. Só existe para a B3; em 503, não aparece. */
 const props = defineProps<{ symbol: string }>()
 
 const position = usePortfolioPosition(() => props.symbol)
 
 const ENTRY = '/carteira/lancar'
 const canEnter = useRouteExists(ENTRY)
+const shown = computed(() => position.phase.value !== 'unavailable' && (position.phase.value !== 'missing' || canEnter))
 const entry = computed(() => ({ path: ENTRY, query: { market: 'b3', symbol: props.symbol } }))
 </script>
 
 <template>
-  <section v-if="position.phase.value !== 'missing' || canEnter">
+  <section v-if="shown">
     <h2
       v-if="position.phase.value !== 'missing'"
       class="ic-h2 mb-3"

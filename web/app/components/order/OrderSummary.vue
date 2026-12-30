@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Executor, OrderPreview } from '~/types/orders'
 import type { ApiError } from '~/utils/api-errors'
+import { assetLabel } from '~/utils/asset-label'
 import { currencyOf, formatDay, formatShare, formatTime } from '~/utils/br-format'
 import { formatUnits } from '~/utils/br-number'
 import { orderAction, whenExecutes } from '~/utils/orders'
@@ -23,6 +24,7 @@ const emit = defineEmits<{ confirm: [], retry: [], reload: [] }>()
 const concealed = defineModel<boolean>('concealed', { required: true })
 
 const simulated = computed(() => props.executor === 'simulated')
+const code = computed(() => (props.preview ? assetLabel(props.preview).code : ''))
 const currency = computed(() => currencyOf(props.preview?.currency))
 const limited = computed(() => props.preview?.order_type === 'limit')
 const bound = computed(() => (props.preview?.side === 'buy' ? 'máximo' : 'mínimo'))
@@ -75,29 +77,19 @@ const show = computed(() => props.preview !== null && !props.error)
       {{ props.missing }}
     </p>
 
-    <template v-else-if="props.error && !props.updating">
-      <template v-if="props.error.kind === 'unavailable'">
-        <p class="font-semibold">
-          Ordens ainda não estão disponíveis
-        </p>
-        <p class="mt-1 text-toned">
-          Estamos preparando esta parte. O resto do app funciona normalmente.
-        </p>
-      </template>
-      <div
-        v-else
-        role="alert"
-      >
-        <p>{{ props.error.message }}</p>
-        <UButton
-          v-if="props.error.kind !== 'client'"
-          class="mt-3"
-          icon="i-lucide-refresh-cw"
-          label="Tentar de novo"
-          @click="emit('reload')"
-        />
-      </div>
-    </template>
+    <div
+      v-else-if="props.error && !props.updating"
+      role="alert"
+    >
+      <p>{{ props.error.message }}</p>
+      <UButton
+        v-if="props.error.kind !== 'client'"
+        class="mt-3"
+        icon="i-lucide-refresh-cw"
+        label="Tentar de novo"
+        @click="emit('reload')"
+      />
+    </div>
 
     <div
       v-else-if="show && props.preview"
@@ -105,7 +97,7 @@ const show = computed(() => props.preview !== null && !props.error)
       :class="props.updating ? 'opacity-60' : ''"
     >
       <p class="mb-1 text-lg font-semibold">
-        {{ orderAction(props.preview) }} <span translate="no">{{ props.preview.symbol }}</span>
+        {{ orderAction(props.preview) }} <span translate="no">{{ code }}</span>
       </p>
       <OrderFacts>
         <OrderFact :label="limited ? `Preço ${bound}` : 'Preço de referência'">
@@ -155,7 +147,7 @@ const show = computed(() => props.preview !== null && !props.error)
         </OrderFact>
         <OrderFact
           v-if="!simulated && props.preview.weight_before_pct != null && props.preview.weight_after_pct != null"
-          :label="`${props.preview.symbol} na sua carteira`"
+          :label="`${code} na sua carteira`"
         >
           de {{ formatShare(props.preview.weight_before_pct) }} para {{ formatShare(props.preview.weight_after_pct) }}
         </OrderFact>
@@ -165,7 +157,7 @@ const show = computed(() => props.preview !== null && !props.error)
         v-if="simulated && props.preview.weight_before_pct != null && props.preview.weight_after_pct != null"
         class="border-t border-line pt-3 text-[0.9375rem] text-toned"
       >
-        Se fosse de verdade, <span translate="no">{{ props.preview.symbol }}</span> iria de {{ formatShare(props.preview.weight_before_pct) }} para {{ formatShare(props.preview.weight_after_pct) }} da sua carteira.
+        Se fosse de verdade, <span translate="no">{{ code }}</span> iria de {{ formatShare(props.preview.weight_before_pct) }} para {{ formatShare(props.preview.weight_after_pct) }} da sua carteira.
       </p>
       <p
         v-if="!simulated && props.preview.lot_kind === 'mixed'"

@@ -43,10 +43,11 @@ Mostrar **no máximo um**, o primeiro que for verdade:
 | 3 | Ordem preparada que venceu, perguntada **uma única vez** | Esta ordem venceu. Você chegou a executar? | Já executei · Não executei |
 | 4 | Mês fechado com ganho a apurar e prazo ainda aberto (fase 6) | Suas vendas de novembro tiveram ganho | Ver vendas · Já resolvi |
 | 5 | Ativo não reconhecido deixado para depois | Um ativo precisa de você | Resolver |
-| 6 | Quantidade diferente da informada pela B3 | Uma quantidade não bate | Conferir |
-| 7 | Último lançamento há mais de 45 dias e nenhuma ordem executada depois | Sua carteira mudou desde novembro? | Atualizar carteira · Não mudou |
+| 6 | Desdobramento, grupamento ou bonificação que não está na carteira | O valor de MGLU3 pode estar errado | Conferir · Importar da B3 |
+| 7 | Quantidade diferente da informada pela B3 | Uma quantidade não bate | Conferir |
+| 8 | Último lançamento há mais de 45 dias e nenhuma ordem executada depois | Sua carteira mudou desde novembro? | Atualizar carteira · Não mudou |
 
-"Não mudou" esconde o passo 7 por 45 dias. Dado atrasado **não** é próximo passo, porque a pessoa não pode resolver: aparece na linha de data (seção 9).
+"Não mudou" esconde o passo 8 por 45 dias. Dado atrasado **não** é próximo passo, porque a pessoa não pode resolver: aparece na linha de data (seção 9).
 
 ### O que mudou no seu dinheiro
 
@@ -54,8 +55,9 @@ Até 3 itens, nesta ordem, sem repetir ativo:
 
 1. Provento anunciado ou pago desde o último pregão.
 2. Ativo que mais pesou no resultado do dia, para cima ou para baixo, se passar de 0,1% da carteira.
-3. Fato relevante de ativo da pessoa, publicado desde o último pregão. No máximo um: o do ativo com maior peso.
-4. Sinal novo em ativo que a pessoa tem: preço fora da faixa ou mudança de risco.
+3. Mudança de regra que pode afetar a carteira. No máximo uma; regras abaixo.
+4. Fato relevante de ativo da pessoa, publicado desde o último pregão. No máximo um: o do ativo com maior peso.
+5. Sinal novo em ativo que a pessoa tem: preço fora da faixa ou mudança de risco.
 
 A ordem acima decide quem entra. Na tela, o que mais pesou no dia vem primeiro.
 
@@ -75,7 +77,7 @@ Por quê: a pergunta do Início é sobre dinheiro, e a notícia só interessa al
 - é nova para ela: não foi aberta neste aparelho e saiu há até 30 dias;
 - a regra vai valer, ou começou a valer há até 30 dias quando o aviso foi publicado. Regra antiga publicada agora fica só em Mudanças.
 
-Ela ocupa a terceira vaga, à frente do fato relevante e do sinal novo, porque aparece poucas vezes por ano e some ao ser aberta. Duas no mesmo período: a que começa a valer primeiro. Título do aviso na primeira linha; na segunda, "Regra nova em 01/01/2027. Pode afetar KNCR11 e HGLG11."
+Ela ocupa a terceira vaga, à frente do fato relevante e do sinal novo, porque aparece poucas vezes por ano e some ao ser aberta. Duas no mesmo período: a que começa a valer primeiro. Título do aviso na primeira linha; na segunda, "Regra nova em 01/01/2027. Pode afetar KNCR11 e HGLG11."; se já vale, "Regra nova desde 01/01/2027." Aviso corrigido conta os 30 dias da correção.
 
 ## 3. Navegação
 
@@ -90,7 +92,7 @@ Ela ocupa a terceira vaga, à frente do fato relevante e do sinal novo, porque a
 - **Desktop:** barra lateral de 232 px. No rodapé dela, tema e Perfil (com o nome da pessoa). De 768 a 1099 px, só ícones, com 72 px e dica no foco e no ponteiro.
 - **Celular (até 767 px):** barra inferior com os cinco itens. No topo, logo e busca; em tela interna, voltar e título.
 - Item só aparece quando a tela existe. Nada de "em breve".
-- **Voltar** leva à origem (Carteira, Descobrir ou Início). Aberta por link direto, a página do ativo volta para Descobrir.
+- **Voltar** leva à origem (Carteira, Descobrir ou Início). Ir a Simular, Preparar ordem ou Placar e voltar ao ativo não muda a origem dele. Aberta por link direto, a página do ativo volta para Descobrir.
 - **Busca** no topo do Início e do ativo; tecla `/` no desktop. Procura nos dois mercados e mostra o tipo ao lado do nome.
 
 **Seletor Ações/Cripto.** Fica só em Descobrir, onde muda o conteúdo. A escolha é lembrada; o Perfil define a que abre primeiro. Na página do ativo, vale a URL. Mudam apenas:
@@ -103,6 +105,8 @@ Ela ocupa a terceira vaga, à frente do fato relevante e do sinal novo, porque a
 | Prazos da faixa | 1 semana, 1 mês, 3 meses | 1, 3 e 7 dias, o que a previsão atual entrega; 5, 21 e 63 quando houver o modelo novo |
 | Filtro por tipo e proventos | sim | não aparecem |
 | Ordem | simular ou preparar | só simular |
+
+**Código de cripto.** A tela mostra a moeda, não o par: "BTC, Bitcoin", nunca "BTCUSDT". Vale também em Ordens e no Voltar.
 
 **A Carteira reúne só investimentos da B3 por enquanto.** A tela de importação diz isso. Na página de um ativo de cripto não há "Na sua carteira" nem "Preparar ordem".
 
@@ -310,10 +314,10 @@ Arquivos em `mockups/v4/{nome}-{desktop|celular}-{claro|escuro}.png`; protótipo
 | Ativo, modo avançado | `ativo-avancado` | | Acrescenta velas, médias, IFR, indicadores e a previsão em números. A chave vale para todos os ativos e fica nas preferências. Nada do modo simples some |
 | Carteira `/carteira?aba=` | `carteira`, `-desempenho`, `-proventos`, `-raio-x` | O que tenho e como vai? | Valor sempre no topo. Posições ordenadas por valor. "Adicionar" abre duas opções (`carteira-adicionar`): "Lançar compra ou venda" e "Atualizar pelo arquivo da B3". Menu no desktop, folha no celular. No celular, a frase "Resultado desde a compra, sem proventos" fica acima da lista |
 | Importar `/carteira/importar` | `importar`, `importar-conferir`, `carteira-importada` | Como trago minha carteira? | Escolher já envia. Aceita vários arquivos de uma vez, de Movimentação e de Posição; o tipo é detectado e a prévia é uma só. Ativo não reconhecido não impede importar o resto e volta como próximo passo. No celular, "Escolha o arquivo", sem falar em soltar |
-| Diferença `/carteira/conferir` | `importar-diferenca` | Por que não bate? | Aparece quando o arquivo de Posição informa quantidade diferente da calculada. Uma diferença por vez. "Usar 200" cria um lançamento de ajuste pelo preço médio atual, marcado como ajuste |
+| Diferença `/carteira/conferir` | `importar-diferenca` | Por que não bate? | Título "Conferir carteira": o aviso logo abaixo diz o problema. Aparece quando o arquivo de Posição informa quantidade diferente da calculada. Uma diferença por vez. "Usar 200" cria um lançamento de ajuste pelo preço médio atual, marcado como ajuste. Desdobramento não lançado vem antes: mostra quantas unidades a pessoa tinha e quantas terá, com "Lançar o ajuste", "Importar da B3" e "Já está certo", que esconde o aviso só naquele aparelho |
 | Lançar compra ou venda `/carteira/lancar?symbol=` | `cadastro-manual` | | Data começa em hoje. "Já tenho" pede quantidade e preço médio, sem data. A mesma tela edita e exclui lançamento |
 | Ordens `/ordens?tipo=` | `ordens`, `ordens-simuladas` | O que está pendente? | Abas "Para a corretora" e "Simulação". Abre em "Para a corretora" se houver pendência; senão, na última usada |
-| Nova ordem `/ordens/nova?market=&symbol=&side=&modo=simular\|preparar` | `ordem-nova`, `ordem-nova-preparar`, `ordem-nova-cripto` | Quanto custa e o que muda? | Um formulário para os dois modos; trocar o modo mantém os dados. O resumo se atualiza a cada mudança e é a confirmação. Abre com um lote (100 ações, 1 cota ou BDR) ou, na venda, com o que a pessoa tem; com valores ocultos, a posição não é preenchida. Compra em cripto abre em dólar. "Definir um limite" abre com o último preço. Na simulação, quem tem carteira vê também "Se fosse de verdade, ITUB4 iria de 19,8% para 27,0% da sua carteira" |
+| Nova ordem `/ordens/nova?market=&symbol=&side=&modo=simular\|preparar` | `ordem-nova`, `ordem-nova-preparar`, `ordem-nova-cripto` | Quanto custa e o que muda? | Um formulário para os dois modos; trocar o modo mantém os dados. O resumo se atualiza a cada mudança e é a confirmação. Abre com um lote (100 ações, 1 cota ou BDR) ou, na venda, com o que a pessoa tem; com valores ocultos, a posição não é preenchida. Compra em cripto abre em dólar. "Definir um limite" abre com o último preço e validade de 10 dias; se cair em fim de semana, a sexta antes. Na simulação, quem tem carteira vê também "Se fosse de verdade, ITUB4 iria de 19,8% para 27,0% da sua carteira" |
 | Ordem `/ordens/{id}`; "Já executei" em `/ordens/{id}/executada` | `ordem-preparada`, `ordem-simulada`, `ordem-executada` | O que faço agora? | Copiar só em código, quantidade e preço. "Já executei" abre com a quantidade preparada, a data de hoje e o limite como preço, com o aviso "Este é o seu limite. Troque pelo preço da nota". Em ordem a preço do momento, o preço vem vazio |
 | Placar `/placar` | `placar` | Dá para confiar? | Entrada pela Faixa provável. Sem `is_conclusive`: "34 faixas encerradas, ainda é pouco para uma conclusão", sem os 100 pontos. Nenhuma encerrada: explicar quando sai o primeiro resultado |
 | Perfil `/perfil` | `perfil`, `perfil-apagar` | | Nome salva ao sair do campo; tema e chaves, na hora |
@@ -447,7 +451,7 @@ O mockup `ordem-preparada` mostra só o primeiro caso. "Já executei" pede a som
 
 **Ajustes da simulação:** "Ajustar saldo e custo" fica na carteira simulada, na aba Simulação. O saldo inicial some da edição depois da primeira ordem. Ações e Cripto têm contas separadas, trocadas por um seletor, e nunca são somadas.
 
-**Confirmar sem resposta do servidor:** o formulário trava e o botão vira **Conferir**, que reenvia o mesmo pedido com a mesma chave. Se a ordem já existia, ela abre; senão, é criada uma vez.
+**Confirmar sem resposta do servidor:** o formulário trava e o botão vira **Conferir**, que reenvia o mesmo pedido com a mesma chave. Se a ordem já existia, ela abre; senão, é criada uma vez. Lançar compra ou venda segue a mesma regra.
 
 **Preferências que saem da tela:** telefone e avisos por e-mail ficam escondidos até existir envio (fase 9), sem apagar o que está salvo. "Velas de alta preenchidas" vai para o botão "Escolher", em Indicadores.
 
@@ -476,14 +480,18 @@ Cada bloco carrega e falha sozinho. Uma falha em Proventos não derruba Posiçõ
 | Abrindo com cópia | há cópia no aparelho e a API ainda não respondeu | a tela inteira com os últimos valores e "Valores de 28/12, vistos ontem às 09:12. Atualizando…". Troca sozinha, sem mover a tela | `estado-atualizando` |
 | API acordando | sem cópia no aparelho e sem resposta há 5 s | "Ligando o servidor", barra de 0 a 60 s e contagem. Consultar `/health` a cada 3 s e abrir sozinho | `estado-acordando` |
 | Erro | 75 s sem resposta, sem rede ou 5xx | o que falhou, que os dados estão salvos e "Tentar de novo" | `estado-erro` |
-| Indisponível | 503 com `detail` em uma rota | "… ainda não estão disponíveis", só naquele bloco, sem repetir a tentativa | `estado-indisponivel` |
+| Indisponível | 503 com `detail` em uma rota | "… ainda não estão disponíveis", só naquele bloco, sem repetir a tentativa nem falar do resto do app. Na página do ativo, "Na sua carteira", Proventos e Notícias somem | `estado-indisponivel` |
+| Ordens indisponíveis | 503 nas ordens, em Nova ordem | "Ordens ainda não estão disponíveis" no topo, com o formulário travado e sem resumo | |
+| Importação indisponível | 503 ao ler ou salvar o arquivo | "A importação ainda não está disponível. O problema não é o seu arquivo. Tente de novo mais tarde." | |
+| Listas indisponíveis | 503 nas listas de Descobrir | "As listas ainda não estão prontas. Busque pelo nome ou código, ou abra um destes ativos." e 10 ativos do catálogo, sem preço. O filtro por tipo continua; "Mostrar" some | |
 | Dado atrasado | falta o fechamento de uma sessão já coletável (depois das 9h do dia seguinte) | linha de data com alerta e "no pregão de 23/12" no lugar de "no último pregão" | `estado-atrasado` |
 | Vazio | sem ordens, sem resultado | o que é, por que está vazio, uma ação | `estado-vazio-ordens`, `estado-busca-vazia` |
 | Arquivo recusado | formato, tamanho ou conteúdo | motivo exato e "Escolher outro arquivo" | `estado-arquivo-recusado` |
 | Sem mudança publicada | nenhum aviso aprovado | menu e Perfil sem o item; no endereço, "Nenhuma mudança publicada" | `mudancas-vazia` |
 | Conta parcial | alguma venda ficou fora | selo no resultado e a lista do que faltou | `vendas-acima` |
 | Sem notícias | nenhuma ligada ao ativo em 90 dias | frase única com as fontes; "Por que mexeu?" fica, se houver variação forte | `ativo-sem-noticias` |
-| Sem previsão | 404 ou ativo fora do universo | o bloco Faixa provável dá lugar a "Ainda não há histórico suficiente para uma faixa." Sinais sem itens somem | |
+| Sem previsão | 404, faixa ainda não calculada ou ativo fora do universo | o bloco Faixa provável dá lugar a "A faixa deste ativo ainda não foi calculada." Sinais sem itens somem | |
+| Sem proventos | lista de proventos vazia | "Ainda não temos proventos deste ativo." Só dizer "Não pagou proventos nos últimos 12 meses" quando há provento mais antigo na lista | |
 | Sessão vencida | 401 após renovar | volta ao login com aviso e retorna à mesma página depois | |
 | Página inexistente | rota ou ativo | "Não encontramos esta página" + busca | |
 
@@ -529,7 +537,10 @@ Português do Brasil, frase curta, "você". Botão começa com verbo e diz o res
 | Abrindo com cópia | Valores de 28/12, vistos ontem às 09:12. Atualizando… |
 | Provento sem imposto calculado | R$ 18,40 antes do imposto |
 | Diferença com a B3 | ITUB4: calculamos 180, a B3 informa 200. Pode faltar uma compra antiga, uma bonificação ou uma transferência entre corretoras. |
+| Execução parecida com a da B3 | É o mesmo negócio de 29/12? Você já importou da B3 uma compra igual de WEGE3. Se for o mesmo, ele não entra de novo. Sim, é o mesmo · Foi outro negócio |
+| Linha da importação parecida com ordem executada | Parece a ordem que você executou em 28/12. Corrigir a data dela |
 | Ativo não reconhecido | Não reconhecemos o código ELET3. Se deixar para depois, importamos o resto e perguntamos de novo no Início. |
+| Desdobramento não lançado | MGLU3 teve um desdobramento em 10/12 que não está na sua carteira. O valor pode estar errado até você importar o arquivo da B3 de novo ou lançar o ajuste. |
 | Data atrasada | Preços parados em 23/12, 2 pregões atrás. O valor pode ter mudado. |
 | Cripto | Atualizado hoje, 09:00 |
 | Previsão | É um cenário, não uma promessa. |
@@ -547,6 +558,7 @@ Português do Brasil, frase curta, "você". Botão começa com verbo e diz o res
 | Saldo simulado insuficiente | Faltam R$ 1.204,00 de saldo simulado. Diminua a quantidade. |
 | Venda maior que a posição | Você tem 200 ITUB4. Informe até 200. |
 | Falha ao confirmar ordem | Não sabemos se a ordem foi salva. Toque em Conferir. Se ela já estiver salva, abrimos a mesma, sem criar outra. |
+| Falha ao salvar lançamento | Não sabemos se foi salvo. Toque em Conferir. Se já estiver salvo, não lançamos de novo. |
 | Regra do limite | Regra geral: até R$ 20 mil vendidos em ações no mês, o ganho com ações é isento. Conta o total vendido, não o lucro. ETFs, BDRs e FIIs não têm essa isenção. |
 | Ferramenta oficial | O Investclaro não calcula o imposto. O ReVar, da Receita, é gratuito, faz a conta e emite a guia de pagamento (DARF). |
 | Venda sem custo | Não sabemos o preço de compra. Lançar a compra |

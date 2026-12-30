@@ -25,6 +25,7 @@ describe('proventos', () => {
 
   it('resumo de 12 meses', () => {
     expect(text(payoutsSummary({ events: [], gross_per_unit_12m: 1.92, yield_12m_pct: 5 }, 'fii'))).toBe('Pagou R$ 1,92 por cota em 12 meses, antes do imposto. É 5,0% do preço atual.')
-    expect(payoutsSummary({ events: [], gross_per_unit_12m: 0 }, 'stock')).toBe('Não pagou proventos nos últimos 12 meses.')
+    expect(payoutsSummary({ events: [event({ status: 'paid', payment_date: '2024-05-10' })], gross_per_unit_12m: 0 }, 'stock')).toBe('Não pagou proventos nos últimos 12 meses.')
+    expect(payoutsSummary({ events: [], gross_per_unit_12m: 0 }, 'stock')).toBe('Ainda não temos proventos deste ativo.')
   })
 })

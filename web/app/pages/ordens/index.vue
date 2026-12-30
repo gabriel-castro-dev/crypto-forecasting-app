@@ -132,8 +132,8 @@ const { busy, problem, notExecuted } = useOrderActions(() => orders.refresh())
                   :to="`/ordens/${order.id}`"
                   color="neutral"
                   variant="outline"
-                  label="Ver dados"
-                  :aria-label="`Ver dados: ${orderAction(order)} ${order.symbol}`"
+                  label="Ver ordem"
+                  :aria-label="`Ver ordem: ${orderAction(order)} ${order.symbol}`"
                 />
               </div>
             </li>

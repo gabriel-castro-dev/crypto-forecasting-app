@@ -71,6 +71,13 @@ describe('formulário de nova ordem', () => {
     expect(assetFromQuery({ symbol: 'itub4' })).toEqual({ market: 'b3', symbol: 'ITUB4' })
     expect(assetFromQuery({ symbol: '../x' })).toBeNull()
   })
+  it('a validade sugerida nunca cai em fim de semana', () => {
+    const suggested = (day: string) => formFromQuery({}, new Date(`${day}T08:30:00-03:00`)).validUntil
+    expect(suggested('2026-12-29')).toBe('2027-01-08')
+    expect(suggested('2026-12-30')).toBe('2027-01-08')
+    expect(suggested('2026-12-31')).toBe('2027-01-08')
+    expect(suggested('2027-01-01')).toBe('2027-01-11')
+  })
   it('tamanho inicial: um lote', () => {
     expect(startingSize('stock', 'buy').quantity).toBe('100')
     expect(startingSize('fii', 'buy').quantity).toBe('1')
@@ -81,7 +88,7 @@ describe('formulário de nova ordem', () => {
     const byAmount = readOrderForm(form({ sizeBy: 'amount', amount: '1.000,00' }), NOW).body
     expect(byAmount).toMatchObject({ amount: 1000 })
     expect(byAmount).not.toHaveProperty('quantity')
-    expect(readOrderForm(form({ priceType: 'limit', limit: '38,00' }), NOW).body).toMatchObject({ order_type: 'limit', limit_price: 38, valid_until: '2027-01-09' })
+    expect(readOrderForm(form({ priceType: 'limit', limit: '38,00' }), NOW).body).toMatchObject({ order_type: 'limit', limit_price: 38, valid_until: '2027-01-08' })
     expect(readOrderForm(form({ asset: btc, executor: 'prepared', quantity: '0,25' }), NOW).body).toMatchObject({ executor: 'simulated', quantity: 0.25 })
   })
   it('vazio pede; errado marca o campo', () => {

@@ -91,7 +91,7 @@ export function countText(row: Pick<ResultRow, 'count' | 'calculated'>): string 
   return `${sales}, ${row.calculated || 'nenhuma'} na conta`
 }
 
-export const limitText = (month: SalesMonth) => (month.is_within_limit ? 'Dentro do limite' : 'Acima do limite')
+export const limitLabel = (month: SalesMonth) => (month.is_within_limit ? 'Dentro do limite' : 'Acima do limite')
 
 /** A resposta da tela: `Você vendeu R$ 4.210,00 em ações até agora, em dezembro`. */
 export function salesHeadline(month: SalesMonth, now = new Date()): TextPart[] {

@@ -283,7 +283,7 @@ Cada linha é um PR, depois do design aprovado.
 | 3 | `Step.realized` e `sales_tax.py`, com testes (**feito**) | — |
 | 4 | Rota, OpenAPI e tipos (**feito**) | 3 |
 | 5 | Tela de vendas e lembrete (**feito**) | 4 e design |
-| 6 | "Pode afetar sua carteira" e item no Início. As funções puras já existem: `ruleChangeImpact` e `mayAffectLabel`, em `web/app/utils/rule-changes.ts` | 2 |
+| 6 | "Pode afetar sua carteira" no detalhe e item no Início (**feito**). Falta separar a lista de Mudanças em "Podem afetar sua carteira" e "Outras mudanças", e o "1 nova pode afetar sua carteira" no Perfil | 2 |
 | 7 | Coleta semanal que abre issue e guia curto de redação para a IA | 1 |
 
 As entregas 1 e 2 não dependem da API e podem sair antes.

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page, Route } from '@playwright/test'
 import type { OrderIn } from '../../app/types/orders'
-import { expect, signedIn, test } from './fixtures'
+import { expect, reply, signedIn, test } from './fixtures'
 import { withMarketData } from './market-data'
 import { NOW, notReady, ORDERS, serveOrders } from './orders-data'
 import { PORTFOLIO, summary as portfolioSummary, withPortfolio } from './portfolio-data'
@@ -62,6 +62,23 @@ test('da página do ativo até a ordem confirmada, simulada e preparada', async 
   await page.getByRole('button', { name: 'Preparar ordem' }).click()
   await expect(page.getByRole('heading', { name: 'Ordem pronta' })).toBeAttached()
   expect(sent.map(body => body.executor)).toEqual(['simulated', 'prepared'])
+})
+
+test('Simular e o Placar não apagam de onde a pessoa veio', async ({ page, api }) => {
+  withMarketData(api)
+  withPortfolio(api)
+  serveOrders(api)
+  const back = (name: string) => page.getByRole('main').getByRole('link', { name: new RegExp(`^(Voltar para )?${name}$`) }).filter({ visible: true })
+  await page.goto('/carteira')
+  await page.getByRole('main').getByRole('link', { name: /ITUB4/ }).filter({ visible: true }).click()
+  await expect(back('Carteira')).toBeVisible()
+  await page.getByRole('link', { name: 'Simular' }).click()
+  await back('ITUB4').click()
+  await expect(back('Carteira')).toBeVisible()
+  await page.getByRole('link', { name: /placar|acertamos/ }).click()
+  await back('ITUB4').click()
+  await back('Carteira').click()
+  await expect(page).toHaveURL(/\/carteira$/)
 })
 
 test('informar em reais confirma a quantidade que o servidor devolveu', async ({ page, api }) => {
@@ -134,6 +151,33 @@ test('do Início: ordem pendente, "Já executei" e a carteira atualizada', async
   await expect(page.getByRole('heading', { name: 'Você já executou esta ordem?' })).toHaveCount(0)
 })
 
+test('já executei: negócio igual ao da B3 vira pergunta, e as duas respostas funcionam', async ({ page, api }) => {
+  withPortfolio(api)
+  const id = ORDERS[0]!.id
+  const sent: Record<string, unknown>[] = []
+  function serveWithDoubt() {
+    serveOrders(api)
+    const save = api.answers[`POST /orders/${id}/executed`] as (route: Route) => unknown
+    api.answers[`POST /orders/${id}/executed`] = async (route: Route) => {
+      const body = route.request().postDataJSON()
+      sent.push(body)
+      if (body.date === '2026-12-29' || body.is_another_trade) return save(route)
+      await reply(409, { detail: 'Você já importou.', code: 'possible_duplicate', trade_date: '2026-12-29' })(route)
+    }
+  }
+  for (const [answer, expected] of [['Sim, é o mesmo', { date: '2026-12-29' }], ['Foi outro negócio', { date: '2026-12-30', is_another_trade: true }]] as const) {
+    serveWithDoubt()
+    await page.goto(`/ordens/${id}/executada`)
+    await page.getByRole('button', { name: 'Atualizar carteira' }).click()
+    await expect(page.getByRole('heading', { name: 'É o mesmo negócio de 29/12?' })).toBeVisible()
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+    expect(violations.map(v => v.id)).toEqual([])
+    await page.getByRole('button', { name: answer }).click()
+    await expect(page.getByText('Carteira atualizada')).toBeVisible()
+    expect(sent.at(-1)).toMatchObject(expected)
+  }
+})
+
 test('sem resposta ao confirmar: trava o formulário e repete a mesma chave', async ({ page, api }) => {
   const fake = serveOrders(api)
   let fail = true
@@ -191,7 +235,9 @@ test('cripto só simula, em dólar, às 21h', async ({ page, api }) => {
   await expect(summary(page)).toContainText('US$ 500,00')
   await page.getByRole('button', { name: 'Confirmar simulação' }).click()
   await expect.poll(() => sent.length).toBe(1)
-  expect(sent[0]).toMatchObject({ executor: 'simulated', market: 'crypto' })
+  expect(sent[0]).toMatchObject({ executor: 'simulated', market: 'crypto', symbol: 'BTCUSDT' })
+  await expect(page.getByRole('heading', { name: /^Comprar .* BTC$/ })).toBeVisible()
+  await expect(page.getByRole('main')).not.toContainText('BTCUSDT')
 })
 
 test('trocar o ativo pelo teclado refaz o resumo e volta ao tamanho inicial', async ({ page, api }) => {
@@ -201,12 +247,14 @@ test('trocar o ativo pelo teclado refaz o resumo e volta ao tamanho inicial', as
   await expect(summary(page)).toContainText('Comprar 7 ITUB4')
   const asset = page.getByRole('combobox', { name: 'Ativo' })
   await asset.fill('btc')
-  await expect(page.getByRole('option', { name: /BTCUSDT/ })).toBeVisible()
+  await expect(page.getByRole('option', { name: /BTC\s*Bitcoin/ })).toBeVisible()
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
   await expect(page.getByText('Informe o valor para ver o resumo.')).toBeVisible()
   await page.getByLabel('Quanto usar').fill('100')
-  await expect(summary(page)).toContainText('BTCUSDT')
+  await expect(asset).toHaveValue('BTC, Bitcoin')
+  await expect(summary(page)).toContainText('BTC')
+  await expect(page.getByRole('main')).not.toContainText('BTCUSDT')
 })
 
 test('ordens: real e simulado em listas que não se misturam', async ({ page, api }) => {
@@ -228,14 +276,16 @@ test('ordens: real e simulado em listas que não se misturam', async ({ page, ap
   await expect(page.getByRole('main')).not.toContainText('R$ 3.880,17')
 })
 
-test('tabelas ausentes: as telas avisam e o resto do app segue', async ({ page, api }) => {
+test('tabelas ausentes: as telas avisam antes de a pessoa preencher', async ({ page, api }) => {
   serveOrders(api)
   for (const route of ['GET /orders', 'GET /simulations', 'POST /orders/preview']) api.answers[route] = notReady
   await page.goto('/ordens')
   await expect(page.getByRole('heading', { name: 'Ordens ainda não estão disponíveis' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Nova ordem' })).toHaveCount(0)
   await page.goto('/ordens/nova?symbol=ITUB4')
-  await expect(summary(page)).toContainText('Ordens ainda não estão disponíveis')
+  await expect(page.getByRole('heading', { name: 'Ordens ainda não estão disponíveis' })).toBeVisible()
+  await expect(page.getByLabel('Quantas ações')).toBeDisabled()
+  await expect(summary(page)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Confirmar simulação' })).toHaveCount(0)
 })
 

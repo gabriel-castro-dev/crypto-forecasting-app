@@ -86,6 +86,31 @@ test('importar: deixar para depois não impede o resto; arquivo ruim diz o motiv
   await expect(page.getByRole('button', { name: 'Importar 34' })).toBeEnabled()
 })
 
+test('importar: linha parecida com uma ordem executada aparece logo e diz a data', async ({ page, api }) => {
+  withPortfolio(api)
+  const lines = preview.lines.map((line, i) => (i === 20 ? { ...line, symbol: 'BBAS3', possible_duplicate_of: '2020-12-28' } : line))
+  api.answers[`POST ${PORTFOLIO}/imports/preview`] = { ...preview, lines, unrecognized: 0, unrecognized_symbols: [] }
+  await signedIn(page)
+  await page.goto('/carteira/importar')
+  await pickFiles(page, [xlsx('movimentacao.xlsx')])
+  await expect(page.getByText(/Há linha parecida com uma ordem/)).toBeVisible()
+  await expect(page.getByText('Parece a ordem que você executou em 28/12/2020.').filter({ visible: true })).toHaveCount(1)
+  await expect(page.getByRole('link', { name: 'Corrigir a data dela' }).filter({ visible: true })).toHaveAttribute('href', /lancar\?market=b3&symbol=BBAS3/)
+  await expect(page.getByRole('button', { name: 'Importar 34' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Mostrar os 34' }).click()
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+  expect(violations.map(v => v.id)).toEqual([])
+})
+
+test('importação indisponível não culpa o arquivo', async ({ page, api }) => {
+  api.answers['GET /portfolios'] = reply(503, { detail: 'Carteira ainda não disponível.' })
+  await signedIn(page)
+  await page.goto('/carteira/importar')
+  await pickFiles(page, [xlsx('movimentacao.xlsx')])
+  await expect(page.getByRole('alert')).toContainText('A importação ainda não está disponível')
+  await expect(page.getByRole('alert')).toContainText('O problema não é o seu arquivo.')
+})
+
 test('Início abre com a cópia do aparelho e oculta só o que é da pessoa', async ({ page, api }) => {
   withPortfolio(api)
   await signedIn(page)
@@ -173,6 +198,41 @@ test('próximo passo leva à diferença e "Usar 200" resolve', async ({ page, ap
   expect(adjusted).toBe(1)
 })
 
+test('desdobramento não lançado: o aviso explica, o ajuste entra uma vez só e "Já está certo" esconde', async ({ page, api }) => {
+  withPortfolio(api)
+  const missing = { symbol: 'ITUB4', name: 'Itaú Unibanco', kind: 'split', ex_date: day(-20), ratio: 2, quantity_before: 200, quantity_after: 400, entry_quantity: 200 }
+  api.answers[`GET ${PORTFOLIO}/summary`] = { ...summary, open_issues: { unrecognized: [], differences: [], missing_splits: [missing, { ...missing, symbol: 'WEGE3' }] } }
+  const sent: object[] = []
+  api.answers[`POST ${PORTFOLIO}/transactions`] = async (route: Route) => {
+    sent.push(route.request().postDataJSON())
+    if (sent.length === 1) return route.abort()
+    api.answers[`GET ${PORTFOLIO}/summary`] = { ...summary, open_issues: { unrecognized: [], differences: [], missing_splits: [{ ...missing, symbol: 'WEGE3' }] } }
+    await reply(201, {})(route)
+  }
+  await signedIn(page)
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'O valor de 2 ativos pode estar errado' })).toBeVisible()
+  await expect(page.getByText(/até você importar o arquivo da B3 de novo ou lançar o ajuste/)).toBeVisible()
+  await page.getByRole('link', { name: 'Conferir' }).click()
+  await expect(page.getByRole('heading', { name: /^ITUB4 teve um desdobramento em/ })).toBeVisible()
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+  expect(violations.map(v => v.id)).toEqual([])
+  await page.getByRole('button', { name: 'Lançar o ajuste' }).click()
+  await expect(page.getByRole('alert')).toContainText('Não sabemos se foi salvo')
+  await page.getByRole('button', { name: 'Lançar o ajuste' }).click()
+  await expect(page.getByText('Ajuste de ITUB4 lançado.')).toBeVisible()
+  expect(sent[0]).toMatchObject({ symbol: 'ITUB4', kind: 'split', quantity: 200, trade_date: missing.ex_date })
+  expect(sent[0]).not.toHaveProperty('portfolioId')
+  expect(sent[1]).toEqual(sent[0])
+
+  await expect(page.getByRole('heading', { name: /^WEGE3 teve um desdobramento em/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Já está certo' }).click()
+  await expect(page).toHaveURL(/\/carteira$/)
+  await page.goto('/')
+  await expect(page.getByText('R$ 38.886,90')).toBeVisible()
+  await expect(page.getByRole('heading', { name: /pode estar errado/ })).toHaveCount(0)
+})
+
 test('lançar pelo teclado, com recusa da API, corrigir e excluir', async ({ page, api }) => {
   withPortfolio(api)
   const itub = { market: 'b3', symbol: 'ITUB4', name: 'Itaú Unibanco', asset_class: 'stock', currency: 'BRL', forecast_enabled: true }
@@ -187,7 +247,7 @@ test('lançar pelo teclado, com recusa da API, corrigir e excluir', async ({ pag
 
   await signedIn(page)
   await page.goto('/carteira/lancar?market=b3&symbol=ITUB4')
-  await expect(page.getByRole('combobox', { name: 'Ativo' })).toHaveValue('ITUB4 · Itaú Unibanco')
+  await expect(page.getByRole('combobox', { name: 'Ativo' })).toHaveValue('ITUB4, Itaú Unibanco')
   await page.getByRole('radio', { name: 'Venda' }).click()
   await page.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(page.getByLabel('Quantidade')).toBeFocused()
@@ -231,6 +291,51 @@ test('lançar pelo teclado, com recusa da API, corrigir e excluir', async ({ pag
   await page.getByRole('dialog').getByRole('button', { name: 'Excluir' }).click()
   await expect(page.getByText('Compra de 20/11 excluída.')).toBeVisible()
   expect(deleted).toBe(1)
+})
+
+test('lançar sem resposta: confere com a mesma chave e não grava duas vezes', async ({ page, api }) => {
+  withPortfolio(api)
+  api.answers['GET /assets/b3/ITUB4'] = { market: 'b3', symbol: 'ITUB4', name: 'Itaú Unibanco', asset_class: 'stock', currency: 'BRL', forecast_enabled: true }
+  api.answers[`GET ${PORTFOLIO}/transactions`] = []
+  const sent: { idempotency_key: string, quantity: number }[] = []
+  const stored = new Set<string>()
+  let lost = true
+  api.answers[`POST ${PORTFOLIO}/transactions`] = async (route: Route) => {
+    const body = route.request().postDataJSON()
+    sent.push(body)
+    stored.add(body.idempotency_key)
+    // Gravou, mas a resposta se perdeu.
+    if (lost) return route.abort()
+    await reply(201, {})(route)
+  }
+  await signedIn(page)
+  await page.goto('/carteira/lancar?market=b3&symbol=ITUB4')
+  await expect(page.getByRole('combobox', { name: 'Ativo' })).toHaveValue('ITUB4, Itaú Unibanco')
+  const fill = async () => {
+    await page.getByLabel('Quantidade').fill('10')
+    await page.getByLabel('Preço por unidade').fill('38,42')
+  }
+  await fill()
+  await page.getByRole('button', { name: 'Salvar e incluir outro' }).click()
+  await expect(page.getByRole('alert')).toContainText('Não sabemos se foi salvo')
+  await expect(page.getByLabel('Quantidade')).toBeDisabled()
+  await expect(page.getByRole('radio', { name: 'Venda' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: /Salvar/ })).toHaveCount(0)
+
+  lost = false
+  await page.getByRole('button', { name: 'Conferir' }).click()
+  await expect(page.getByText('Compra de ITUB4 salva. Pode lançar o próximo.')).toBeVisible()
+  expect(sent).toHaveLength(2)
+  expect(sent[1]).toEqual(sent[0])
+  expect(stored.size).toBe(1)
+
+  // Outra compra igual, no mesmo dia, é outro lançamento.
+  await page.getByRole('combobox', { name: 'Ativo' }).pressSequentially('itub')
+  await page.getByRole('option', { name: /ITUB4/ }).click()
+  await fill()
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await expect(page).toHaveURL(/\/carteira$/)
+  expect(stored.size).toBe(2)
 })
 
 test('gráfico pelo teclado e como tabela; proventos sem data e antes do imposto', async ({ page, api }) => {

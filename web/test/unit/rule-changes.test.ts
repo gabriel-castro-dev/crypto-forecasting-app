@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { publishedRuleChanges, readRuleChanges } from '../../config/rule-changes'
 import type { RuleChange } from '../../app/utils/rule-changes'
-import { boldParts, effectiveLabel, mayAffectLabel, ruleChangeImpact, ruleChangeSections, sortRuleChanges } from '../../app/utils/rule-changes'
+import { boldParts, effectiveLabel, mayAffectLabel, noticeVersion, ruleChangeForHome, ruleChangeImpact, ruleChangeSections, sortRuleChanges } from '../../app/utils/rule-changes'
 
 const change: RuleChange = {
   id: 'regra', title: 'Regra', topic: 'bolsa', effective_date: '2027-01-01', published_on: '2026-12-30', checked_on: '2026-12-30',
@@ -100,5 +100,31 @@ describe('pode afetar a carteira', () => {
     expect(mayAffectLabel(['A', 'B'])).toBe('Pode afetar A e B')
     expect(mayAffectLabel(['A', 'B', 'C'])).toBe('Pode afetar A, B e C')
     expect(mayAffectLabel(['A', 'B', 'C', 'D'])).toBe('Pode afetar A, B e mais 2')
+  })
+})
+
+describe('mudança no Início', () => {
+  const positions = [{ symbol: 'KNCR11', asset_class: 'fii' }] as const
+  const home = (changes: RuleChange[], opened: string[] = [], day = '2026-12-30') =>
+    ruleChangeForHome(changes, { positions, opened, now: new Date(`${day}T12:00:00-03:00`) })?.change.id ?? null
+
+  it('só a que pode afetar, ainda não aberta e publicada há até 30 dias', () => {
+    expect(ruleChangeForHome([change], { positions, opened: [], now: new Date('2026-12-30T12:00:00-03:00') })?.symbols).toEqual(['KNCR11'])
+    expect(home([{ ...change, affects: { asset_classes: ['bdr'], crypto_mode: true } }])).toBeNull()
+    expect(home([change], [noticeVersion(change)])).toBeNull()
+    expect(home([change], [], '2027-01-29')).toBe('regra')
+    expect(home([change], [], '2027-01-30')).toBeNull()
+  })
+  it('regra antiga publicada agora fica só em Mudanças', () => {
+    expect(home([{ ...change, effective_date: '2026-11-30' }])).toBe('regra')
+    expect(home([{ ...change, effective_date: '2026-11-29' }])).toBeNull()
+  })
+  it('corrigida, volta a ser nova', () => {
+    const corrected = { ...change, published_on: '2026-11-01', correction: { date: '2026-12-29', text: 'a data.' } }
+    expect(home([corrected], ['regra@2026-11-01'])).toBe('regra')
+    expect(home([corrected], [noticeVersion(corrected)])).toBeNull()
+  })
+  it('com duas, a que começa a valer primeiro', () => {
+    expect(home([{ ...change, id: 'depois', effective_date: '2027-06-01' }, change])).toBe('regra')
   })
 })

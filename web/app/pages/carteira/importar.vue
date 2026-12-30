@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ImportPreview, Resolution } from '~/types/portfolio'
-import { messageOf } from '~/utils/api-errors'
+import { messageOf, unwrapApiError } from '~/utils/api-errors'
 import { checkFiles, countOf, importAction, importForm, toResolutions, type RefusedFile } from '~/utils/import-files'
 
 /**
@@ -32,6 +32,7 @@ const asking = computed(() => waiting.value.filter(item => !postponed.value.incl
 const left = computed(() => waiting.value.filter(item => postponed.value.includes(item.source_symbol)))
 const rejected = computed(() => preview.value?.files.flatMap(file => (file.rejected ?? []).map(row => ({ ...row, file: file.file_name }))) ?? [])
 const ignored = computed(() => preview.value?.files.reduce((sum, file) => sum + (file.ignored ?? 0), 0) ?? 0)
+const similar = computed(() => preview.value?.lines.some(line => line.possible_duplicate_of) ?? false)
 const action = computed(() => (preview.value ? importAction(preview.value) : 'nothing'))
 const actionLabel = computed(() => ({
   import: `Importar ${preview.value?.new}`,
@@ -39,6 +40,13 @@ const actionLabel = computed(() => ({
   check: 'Conferir quantidades',
   nothing: 'Ver carteira',
 }[action.value]))
+
+/** Em 503 o problema não é o arquivo, e a mensagem diz isso. */
+function problemOf(title: string, error: unknown) {
+  return unwrapApiError(error)?.kind === 'unavailable'
+    ? { title: 'A importação ainda não está disponível', detail: 'O problema não é o seu arquivo. Tente de novo mais tarde.' }
+    : { title, detail: messageOf(error) }
+}
 
 async function post<T>(path: '/preview' | '', resolutions: Resolution[], portfolioId: string): Promise<T> {
   // O tipo gerado descreve arquivo como texto; quem envia é o FormData do navegador.
@@ -73,7 +81,7 @@ async function choose(chosen: File[]) {
     try {
       await read([])
     } catch (error) {
-      problem.value = { title: 'Não conseguimos ler os arquivos', detail: messageOf(error) }
+      problem.value = problemOf('Não conseguimos ler os arquivos', error)
     } finally {
       busy.value = null
     }
@@ -91,7 +99,7 @@ async function answer(source: string, symbol: string) {
     await read(toResolutions(answers.value))
   } catch (error) {
     answers.value = before
-    problem.value = { title: `Não conseguimos trocar ${source} por ${symbol}`, detail: messageOf(error) }
+    problem.value = problemOf(`Não conseguimos trocar ${source} por ${symbol}`, error)
   } finally {
     busy.value = null
   }
@@ -115,7 +123,7 @@ async function save() {
     await portfolioChanged()
     await navigateTo('/carteira')
   } catch (error) {
-    problem.value = { title: 'Não conseguimos salvar a importação', detail: messageOf(error) }
+    problem.value = problemOf('Não conseguimos salvar a importação', error)
     await nextTick()
     notice.value?.focus()
   } finally {
@@ -229,6 +237,12 @@ function restart() {
               {{ preview.existing === 1 ? '1 já estava na carteira e não será repetido' : `${preview.existing} já estavam na carteira e não serão repetidos` }}
             </p>
           </div>
+          <p
+            v-if="similar"
+            class="mb-3 max-w-[65ch] text-toned"
+          >
+            Há linha parecida com uma ordem que você já marcou como executada. Se for o mesmo negócio, corrija a data da ordem antes de importar, para ele não entrar duas vezes. Se for outro, pode importar.
+          </p>
           <ImportLines
             v-if="preview.new"
             :lines="preview.lines"

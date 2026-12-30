@@ -20,7 +20,7 @@ type Answer = unknown | ((route: Route, url: URL) => unknown | Promise<unknown>)
 const ASSETS = [
   { market: 'b3', symbol: 'PETR4', name: 'Petrobras', asset_class: 'stock', currency: 'BRL', forecast_enabled: true },
   { market: 'b3', symbol: 'ITUB4', name: 'Itaú Unibanco', asset_class: 'stock', currency: 'BRL', forecast_enabled: true },
-  { market: 'crypto', symbol: 'BTCUSDT', name: 'Bitcoin', asset_class: 'crypto', currency: 'USDT', forecast_enabled: true },
+  { market: 'crypto', symbol: 'BTCUSDT', name: 'BTCUSDT', asset_class: 'crypto', currency: 'USDT', forecast_enabled: true },
 ]
 
 /**

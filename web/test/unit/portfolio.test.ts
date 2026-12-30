@@ -5,9 +5,11 @@ import { dropCopies, readCopy, writeCopy } from '../../app/utils/local-copy'
 import { monthName, nextStep, type OrderToAnswer } from '../../app/utils/next-step'
 import { classWeights, incomeAmounts, incomeYear, isEmptyPortfolio, sortPositions, splitUpcoming, taxNote } from '../../app/utils/portfolio'
 import { approximate, drawdownText, riskHeadline, sectorRows, weightText } from '../../app/utils/risk-text'
+import { splitEntry } from '../../app/utils/splits'
 import { whatChanged } from '../../app/utils/what-changed'
+import type { RuleChange } from '../../app/utils/rule-changes'
 import type { NewsHighlights } from '../../app/types/news'
-import type { Income, PortfolioSignal, Position, Risk, Summary } from '../../app/types/portfolio'
+import type { Income, MissingSplit, PortfolioSignal, Position, Risk, Summary } from '../../app/types/portfolio'
 
 const NOW = new Date('2026-12-30T12:00:00Z')
 
@@ -24,6 +26,8 @@ const income = (over: Partial<Income> = {}): Income => ({
 const signal = (over: Partial<PortfolioSignal> = {}): PortfolioSignal => ({
   symbol: 'WEGE3', name: 'WEG', kind: 'risk_up', reason_values: {}, date: '2026-12-29', horizon_sessions: 5, is_fallback: false, is_new: true, ...over,
 })
+
+const split = (over: Partial<MissingSplit>): MissingSplit => ({ symbol: 'MGLU3', name: 'Magazine Luiza', kind: 'split', ex_date: '2026-12-10', ratio: 2, quantity_before: 100, quantity_after: 200, entry_quantity: 100, ...over })
 
 describe('próximo passo', () => {
   const unrecognized = [{ source_symbol: 'ELET3', quantity: 40, first_date: '2021-03-10' }]
@@ -55,6 +59,17 @@ describe('próximo passo', () => {
     expect(nextStep({ summary: due('2026-12-30'), salesResolved: '2026-10', now: NOW })?.kind).toBe('sales')
     expect(nextStep({ summary: due('2026-12-30'), salesResolved: '2026-11', now: NOW })?.kind).toBe('unrecognized')
     expect(nextStep({ summary: due('2026-12-29'), now: NOW })?.kind).toBe('unrecognized')
+  })
+  it('desdobramento não lançado vem antes da quantidade que não bate; "Já está certo" esconde', () => {
+    const missing_splits = [split({})]
+    const at = summary({ open_issues: { unrecognized: [], differences, missing_splits } })
+    expect(nextStep({ summary: at, now: NOW })).toEqual({ kind: 'split', items: missing_splits })
+    expect(nextStep({ summary: at, splitsSettled: ['MGLU3@2026-12-10'], now: NOW })?.kind).toBe('difference')
+    expect(nextStep({ summary: summary({ open_issues: { unrecognized, differences, missing_splits } }), now: NOW })?.kind).toBe('unrecognized')
+  })
+  it('o ajuste segue o que o servidor pediu; sem unidade inteira, zera o ativo', () => {
+    expect(splitEntry(split({}))).toMatchObject({ symbol: 'MGLU3', kind: 'split', quantity: 100, trade_date: '2026-12-10' })
+    expect(splitEntry(split({ kind: 'reverse_split', ratio: 0.1, quantity_before: 5, quantity_after: 0, entry_quantity: 0 }))).toMatchObject({ kind: 'adjustment', quantity: -5 })
   })
   it('carteira criada e vazia ainda é "sem carteira"', () => {
     expect(isEmptyPortfolio(summary({ positions: [], last_transaction_date: null }))).toBe(true)
@@ -118,6 +133,18 @@ describe('notícias em "o que mudou"', () => {
   it('respeita o limite de 3 e fica à frente do sinal novo', () => {
     const items = changed({ moves: [move], material_facts: [fact('WEGE3', 3)] }, { received: [income()], signals: [signal({ symbol: 'VALE3' })] })
     expect(items.map(item => item.symbol)).toEqual(['PETR4', 'KNCR11', 'WEGE3'])
+  })
+  it('mudança de regra fica à frente do fato relevante e não tira a vez do ativo que cita', () => {
+    const rule: RuleChange = {
+      id: 'regra', title: 'Fundos passam a pagar 5%', topic: 'imposto', effective_date: '2027-01-01', published_on: '2026-12-30', checked_on: '2026-12-30',
+      what_changes: '', who: '', when: '', what_to_do: '', affects: { asset_classes: ['fii'], crypto_mode: false }, sources: [],
+    }
+    const news = { moves: [], material_facts: [fact('WEGE3', 3)] }
+    const ruleChange = { change: rule, symbols: ['KNCR11', 'HGLG11'] }
+    const items = changed(news, { received: [income()], ruleChange })
+    expect(items.map(item => item.symbol)).toEqual(['PETR4', 'KNCR11', 'regra'])
+    expect(items[2]).toMatchObject({ title: rule.title, detail: ['Regra nova em 01/01/2027. Pode afetar KNCR11 e HGLG11.'], to: '/mudancas/regra' })
+    expect(changed(null, { ruleChange, now: new Date('2027-01-02T12:00:00Z') }).at(-1)?.detail).toEqual(['Regra nova desde 01/01/2027. Pode afetar KNCR11 e HGLG11.'])
   })
 })
 
