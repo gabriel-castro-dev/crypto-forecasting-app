@@ -15,7 +15,12 @@ from app.portfolio.models import Transaction, TransactionKind, TransactionSource
 from app.schemas.portfolio import NewTransactionIn, ResolutionIn, TransactionIn
 from app.services.asset_forecasts import AssetForecasts
 from app.services.portfolio_import_service import PortfolioImportService, UploadedFile
-from app.services.portfolio_service import NotFoundError, PortfolioError, PortfolioService
+from app.services.portfolio_service import (
+    NotFoundError,
+    PortfolioError,
+    PortfolioService,
+    PossibleDuplicateError,
+)
 
 # Quarta, 30/12/2026, 9h: o último pregão fechado é o de terça, 29/12.
 NOW = datetime(2026, 12, 30, 12, tzinfo=timezone.utc)
@@ -598,6 +603,27 @@ def test_execution_already_imported_is_recognized():
     another = replace(executed, quantity=D(20))
     with pytest.raises(PortfolioError, match="não tinha"):
         service(book).check_entry("p", another, REGISTRY[0])
+
+
+def test_execution_told_with_another_date_is_asked_about():
+    """O padrão da data é hoje, e a pessoa pode responder dias depois do pregão."""
+    imported = buy(1, 21, "50", "41", kind="sell", source=TransactionSource.MOVEMENTS)
+    book = FakePortfolios(buy(1, 1, "50", "40"), imported)
+    late = buy(1, 30, "50", "41", kind="sell", source=TransactionSource.ORDER)
+
+    def check(executed, since=date(2026, 12, 21)):
+        return service(book).check_entry("p", executed, REGISTRY[0], since=since)
+
+    with pytest.raises(PossibleDuplicateError, match="venda de 50 WEGE3 em 21/12/2026") as asked:
+        check(late)
+    assert asked.value.trade_date == date(2026, 12, 21)
+    assert check(replace(late, trade_date=asked.value.trade_date)) == "t1"
+
+    # Negócio de antes da ordem, ou que a pessoa disse ser outro: vale a regra de sempre.
+    for since in (date(2026, 12, 22), None):
+        with pytest.raises(PortfolioError, match="Você não tinha WEGE3") as refused:
+            check(late, since)
+        assert not isinstance(refused.value, PossibleDuplicateError)
 
 
 def test_two_executions_that_b3_summed_in_one_row():

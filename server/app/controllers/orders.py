@@ -63,11 +63,17 @@ def cancel_order(order_id: UUID, service: OrdersServiceDep) -> schemas.OrderDeta
     return service.cancel(str(order_id))
 
 
-@router.post("/{order_id}/executed", responses=_REFUSED)
+@router.post(
+    "/{order_id}/executed",
+    responses=_REFUSED | {409: {"model": schemas.ExecutionRefusedOut, **_REFUSED[409]}},
+)
 def mark_order_executed(
     order_id: UUID, payload: schemas.OrderExecutedIn, service: OrdersServiceDep
 ) -> schemas.OrderDetailOut:
-    """A pessoa executou na corretora: cria o lançamento na carteira real. Vale para vencida."""
+    """A pessoa executou na corretora: cria o lançamento na carteira real. Vale para vencida.
+
+    409 com `code` = `possible_duplicate`: a B3 já trouxe um negócio igual em outra data.
+    """
     return service.mark_executed(str(order_id), payload)
 
 

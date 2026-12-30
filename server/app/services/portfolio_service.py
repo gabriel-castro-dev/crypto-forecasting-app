@@ -20,6 +20,7 @@ from app.portfolio.importing import (
     describe_unknown,
     find_differences,
     find_imported,
+    find_lookalike,
 )
 from app.portfolio.income import Income, build_income
 from app.portfolio.ledger import Position, QuantityTimeline, positions_at, walk
@@ -56,6 +57,18 @@ _TRADES = {TransactionKind.BUY, TransactionKind.SELL}
 
 class PortfolioError(Exception):
     """A request the portfolio rules refuse; the message is shown to the person."""
+
+
+class PossibleDuplicateError(PortfolioError):
+    """An imported row looks like the trade being told; only the person can say if it is.
+
+    Attributes:
+        trade_date: Session of the imported row.
+    """
+
+    def __init__(self, message: str, trade_date: date):
+        super().__init__(message)
+        self.trade_date = trade_date
 
 
 class NotFoundError(PortfolioError):
@@ -403,18 +416,35 @@ class PortfolioService:
 
     # Lançamentos
 
-    def check_entry(self, portfolio_id: str, entry: Transaction, asset: dict) -> str | None:
+    def check_entry(
+        self, portfolio_id: str, entry: Transaction, asset: dict, since: date | None = None
+    ) -> str | None:
         """Refuse a purchase or sale that the history of the portfolio contradicts.
+
+        Args:
+            since: First session on which the trade may have happened. ``None`` when the
+                person said that it is not the one an imported row describes.
 
         Returns:
             Id of the imported row that already describes this trade, which the entry must
             replace.
 
         Raises:
+            PossibleDuplicateError: When a row since ``since`` differs only in the date.
             PortfolioError: With the reason, written for the person.
         """
         transactions = self._portfolios.transactions(portfolio_id)
         imported = find_imported(entry, transactions)
+        if imported is None and since is not None:
+            similar = find_lookalike(entry, transactions, since)
+            if similar:
+                trade = "compra" if entry.kind is TransactionKind.BUY else "venda"
+                raise PossibleDuplicateError(
+                    f"Você já importou da B3 a {trade} de {_units(entry.quantity)} "
+                    f"{asset['symbol']} em {similar.trade_date:%d/%m/%Y}. Se é este negócio, "
+                    "use essa data.",
+                    similar.trade_date,
+                )
         self._check(entry, [t for t in transactions if t is not imported], asset)
         return imported and imported.id
 

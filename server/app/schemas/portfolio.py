@@ -451,12 +451,17 @@ class ImportFileOut(BaseModel):
 
 
 class ImportLineOut(BaseModel):
+    """``possible_duplicate_of`` is the date of an order marked as executed that may be this
+    same trade. If it is, correct the date of that entry before importing.
+    """
+
     trade_date: dt.date
     kind: str
     symbol: str
     quantity: float
     price: Optional[float] = None
     amount: Optional[float] = None
+    possible_duplicate_of: Optional[dt.date] = None
 
 
 class ImportPreviewOut(BaseModel):

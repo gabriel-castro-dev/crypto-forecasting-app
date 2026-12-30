@@ -94,7 +94,8 @@ A conferir com o arquivo real: nomes das colunas e das abas; JCP líquido; `Grup
 ### Limites conhecidos
 
 - **Lançamento sem repetição.** `POST /transactions` aceita `idempotency_key` (UUID, opcional, única por carteira). Repetir com os mesmos dados devolve o lançamento já gravado; com outros, 409. Corrigir e enviar de novo pede uma chave nova.
-- Desdobramento, grupamento e bonificação vêm do arquivo ou do lançamento manual. `corporate_events` não os guarda: quem só lança à mão precisa informar o evento.
+- **Desdobramento, grupamento e bonificação** vêm do arquivo ou do lançamento manual; o app avisa e nunca muda a quantidade sozinho. `open_issues.missing_splits`, em `/summary`, mostra o evento da B3 sem lançamento, um por ativo, com os valores para lançar. Some quando há lançamento do mesmo sentido a partir de 5 dias antes do evento, ou posição informada ou ajuste depois dele. Quem digitou compras antigas já na quantidade de hoje recebe um aviso que não procede, e ainda não há como dispensá-lo.
+- **Negócio com outra data:** na importação, `possible_duplicate_of` aponta a ordem marcada como executada depois do pregão da linha, com a mesma quantidade. É só aviso: data diferente não prova que é o mesmo negócio.
 - Bonificação entra com custo zero quando o arquivo não informa o valor; dá para editar.
 - Ativo novo na base fica sem preço até o `b3-daily` da manhã seguinte.
 - Subscrição, aluguel, opções, futuros, renda fixa e Tesouro ficam fora da carteira.

@@ -88,7 +88,8 @@ Interface `OrderExecutor` em `app/orders/`, com `SimulatedExecutor` e `PreparedE
 
 - O resultado da B3 aparece na manhã seguinte à abertura, de terça a sábado.
 - O fracionário usa o preço do lote-padrão, que pode ser um pouco diferente.
-- **Desdobramento, grupamento e bonificação não vêm de nenhuma fonte.** O `b3-daily` os deduz (`app/market_data/splits.py`): a fonte passa a dividir os fechamentos antigos pelo mesmo número. Consequências:
+- **"Já executei" com a data errada:** se a B3 já trouxe um negócio igual em outra data desde a confirmação, a API responde 409 com `code` = `possible_duplicate` e a data da linha. A pessoa usa essa data ou envia `is_another_trade`.
+- **Desdobramento, grupamento e bonificação são deduzidos dos preços**, e não lidos de `asset_splits`: a simulação precisa desfazer a escala no dia em que a fonte a mudou, que pode não ser o da B3. O `b3-daily` faz isso (`app/market_data/splits.py`): a fonte passa a dividir os fechamentos antigos pelo mesmo número. Consequências:
   - só vale para mudança de ao menos 0,9% e para ativo com 3 pregões guardados;
   - a data pode ficar alguns dias fora se a coleta tiver parado; quantidade e preço continuam coerentes entre si;
   - cisão ou redução de capital que a fonte ajuste do mesmo jeito entra como desdobramento;

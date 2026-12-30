@@ -64,6 +64,7 @@ class PortfolioImportService:
                     quantity=t.quantity,
                     price=t.price,
                     amount=t.amount,
+                    possible_duplicate_of=plan.lookalikes.get(t.fingerprint),
                 )
                 for t in sorted(plan.new, key=lambda t: t.trade_date, reverse=True)
             ],

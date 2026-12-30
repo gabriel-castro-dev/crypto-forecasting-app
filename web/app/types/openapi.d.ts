@@ -602,6 +602,8 @@ export interface paths {
         /**
          * Mark Order Executed
          * @description A pessoa executou na corretora: cria o lançamento na carteira real. Vale para vencida.
+         *
+         *     409 com `code` = `possible_duplicate`: a B3 já trouxe um negócio igual em outra data.
          */
         post: operations["mark_order_executed_api_v1_orders__order_id__executed_post"];
         delete?: never;
@@ -1223,7 +1225,8 @@ export interface components {
          * @description Payouts of an asset.
          *
          *     ``gross_per_unit_12m`` is what was paid per share or quota in the last twelve months,
-         *     of every kind and before tax; amounts from before a split are not adjusted.
+         *     of every kind and before tax, in shares of the last price: amounts from before a split
+         *     are converted. ``events`` keeps each amount as it was announced.
          *     ``yield_12m_pct`` divides it by the last close, and is ``null`` without a price.
          */
         AssetEventsOut: {
@@ -1561,6 +1564,21 @@ export interface components {
             upper: number;
         };
         /**
+         * ExecutionRefusedOut
+         * @description ``code`` and ``trade_date`` come only when an imported row looks like this trade.
+         *
+         *     If it is the same, send again with ``trade_date`` as ``date``; if not, with
+         *     ``is_another_trade``.
+         */
+        ExecutionRefusedOut: {
+            /** Code */
+            code?: "possible_duplicate" | null;
+            /** Detail */
+            detail: string;
+            /** Trade Date */
+            trade_date?: string | null;
+        };
+        /**
          * ExecutorName
          * @description Who carries the order out. Real brokers join in phases 7 and 8.
          * @enum {string}
@@ -1824,12 +1842,18 @@ export interface components {
             /** Report Type */
             report_type?: ("movements" | "position") | null;
         };
-        /** ImportLineOut */
+        /**
+         * ImportLineOut
+         * @description ``possible_duplicate_of`` is the date of an order marked as executed that may be this
+         *     same trade. If it is, correct the date of that entry before importing.
+         */
         ImportLineOut: {
             /** Amount */
             amount?: number | null;
             /** Kind */
             kind: string;
+            /** Possible Duplicate Of */
+            possible_duplicate_of?: string | null;
             /** Price */
             price?: number | null;
             /** Quantity */
@@ -2019,6 +2043,35 @@ export interface components {
             symbol: string;
             /** Time Known */
             time_known: boolean;
+        };
+        /**
+         * MissingSplitOut
+         * @description The asset had a split, reverse split or bonus that is not in the portfolio.
+         *
+         *     ``ex_date`` is the first session with the new quantity. ``ratio`` is what each unit
+         *     became: 2, or 0.1. To enter it, send a transaction with this ``kind``, ``ex_date`` as
+         *     ``trade_date`` and ``entry_quantity`` as ``quantity``. When ``entry_quantity`` is zero,
+         *     a reverse split left no whole unit: the entry is an ``adjustment`` that zeroes the asset.
+         */
+        MissingSplitOut: {
+            /** Entry Quantity */
+            entry_quantity: number;
+            /**
+             * Ex Date
+             * Format: date
+             */
+            ex_date: string;
+            kind: components["schemas"]["SplitKind"];
+            /** Name */
+            name: string;
+            /** Quantity After */
+            quantity_after: number;
+            /** Quantity Before */
+            quantity_before: number;
+            /** Ratio */
+            ratio: number;
+            /** Symbol */
+            symbol: string;
         };
         /**
          * MonteCarloSeriesOut
@@ -2227,10 +2280,18 @@ export interface components {
             /** Value */
             value: number;
         };
-        /** OpenIssuesOut */
+        /**
+         * OpenIssuesOut
+         * @description ``missing_splits`` has at most one per asset, the oldest: the next depends on it.
+         */
         OpenIssuesOut: {
             /** Differences */
             differences: components["schemas"]["DifferenceOut"][];
+            /**
+             * Missing Splits
+             * @default []
+             */
+            missing_splits: components["schemas"]["MissingSplitOut"][];
             sales_deadline?: components["schemas"]["SalesDeadlineOut"] | null;
             /** Unrecognized */
             unrecognized: components["schemas"]["UnrecognizedOut"][];
@@ -2317,6 +2378,9 @@ export interface components {
         /**
          * OrderExecutedIn
          * @description What the broker's note says. ``costs`` is estimated when omitted.
+         *
+         *     ``is_another_trade`` answers a 409 with ``code`` ``possible_duplicate``: the imported
+         *     row is a different trade, and both must stay.
          */
         OrderExecutedIn: {
             /** Costs */
@@ -2326,6 +2390,8 @@ export interface components {
              * @description hoje, quando omitida
              */
             date?: string | null;
+            /** Is Another Trade */
+            is_another_trade?: boolean | null;
             /** Price */
             price: number | string;
             /** Quantity */
@@ -3172,6 +3238,11 @@ export interface components {
              */
             status: "fresh" | "stale" | "empty";
         };
+        /**
+         * SplitKind
+         * @enum {string}
+         */
+        SplitKind: "split" | "reverse_split" | "bonus";
         /**
          * SummaryOut
          * @description ``total`` leaves out the positions without a price, counted in ``unpriced_count``.
@@ -4500,7 +4571,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ExecutionRefusedOut"];
+                };
             };
             /** @description Validation Error */
             422: {
