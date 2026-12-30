@@ -10,6 +10,7 @@ from b3_files import movements, position, trade
 from postgrest.exceptions import APIError
 from test_income import payout
 
+from app.market_data.models import AnnouncedSplit, SplitKind
 from app.portfolio.models import Transaction, TransactionKind, TransactionSource
 from app.schemas.portfolio import NewTransactionIn, ResolutionIn, TransactionIn
 from app.services.asset_forecasts import AssetForecasts
@@ -175,7 +176,20 @@ def buy(asset_id, day, quantity, price, kind="buy", **extra):
     )
 
 
-def service(portfolios, payouts=None, **closes):
+class FakeSplits:
+    """KNCR11 virou dez no pregão de 28/12."""
+
+    def __init__(self, error=None):
+        self.error = error
+
+    def list_for(self, asset_ids):
+        if self.error:
+            raise self.error
+        split = AnnouncedSplit(SplitKind.SPLIT, date(2026, 12, 28), D(10))
+        return {2: [split]} if 2 in asset_ids else {}
+
+
+def service(portfolios, payouts=None, splits=None, **closes):
     closes = closes or {"WEGE3": [40, 41, 42, 41, 44], "KNCR11": [100, 100, 101, 102, 101]}
     return PortfolioService(
         portfolios,
@@ -184,6 +198,7 @@ def service(portfolios, payouts=None, **closes):
         FakeBenchmarks(),
         AssetForecasts(FakeForecasts()),
         payouts and FakePayouts(payouts),
+        splits or FakeSplits(),
         now=NOW,
     )
 
@@ -209,6 +224,35 @@ def test_summary():
     assert summary.year.start_date == date(2026, 12, 22)
     assert summary.year.cdi_pct == 0.2  # taxas de 21, 22, 23 e 28/12
     assert summary.year.ibov_pct == 3
+
+
+def test_split_without_an_entry_is_an_open_issue_and_changes_nothing():
+    book = FakePortfolios(buy(1, 22, "100", "40"), buy(2, 22, "10", "1000"))
+    summary = service(book).summary("p")
+    (issue,) = summary.open_issues.missing_splits
+    assert (issue.symbol, issue.kind, issue.ex_date, issue.ratio) == (
+        *("KNCR11", "split", date(2026, 12, 28)),
+        10,
+    )
+    assert (issue.quantity_before, issue.quantity_after, issue.entry_quantity) == (10, 100, 90)
+    assert next(p for p in summary.positions if p.symbol == "KNCR11").quantity == 10
+
+    service(book).add("p", entry(issue.kind, issue.entry_quantity, day=28, symbol="KNCR11"))
+    assert service(book).summary("p").open_issues.missing_splits == []
+
+
+def test_splits_of_a_simulated_portfolio_enter_by_themselves():
+    book = FakePortfolios(buy(2, 22, "10", "1000"))
+    book.portfolios = [{"id": "p", "kind": "simulated"}]
+    assert service(book).summary("p").open_issues.missing_splits == []
+
+
+def test_summary_before_the_splits_table_exists():
+    book = FakePortfolios(buy(2, 22, "10", "1000"))
+    missing = FakeSplits(APIError({"code": "PGRST205", "message": "asset_splits"}))
+    assert service(book, splits=missing).summary("p").open_issues.missing_splits == []
+    with pytest.raises(APIError):
+        service(book, splits=FakeSplits(APIError({"code": "42501"}))).summary("p")
 
 
 def test_empty_portfolio_and_asset_without_price():

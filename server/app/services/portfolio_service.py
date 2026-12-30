@@ -12,7 +12,7 @@ import pandas as pd
 from postgrest.exceptions import APIError
 
 from app.market_data.calendar import closed_sessions
-from app.market_data.models import Benchmark, Market
+from app.market_data.models import AnnouncedSplit, Benchmark, Market
 from app.portfolio import risk
 from app.portfolio.b3_format import RENAMED
 from app.portfolio.importing import (
@@ -38,6 +38,7 @@ from app.portfolio.sales_tax import (
     sales_by_month,
     stock_sales_limit,
 )
+from app.portfolio.splits import find_missing_splits
 from app.repositories.assets_repository import AssetsRepository
 from app.repositories.benchmarks_repository import BenchmarksRepository
 from app.repositories.daily_bars_repository import DailyBarsRepository
@@ -63,6 +64,10 @@ class NotFoundError(PortfolioError):
 
 class PayoutSource(Protocol):
     def list_for(self, assets: Collection[dict]) -> dict[int, list[dict]]: ...
+
+
+class SplitSource(Protocol):
+    def list_for(self, asset_ids: Collection[int]) -> dict[int, list[AnnouncedSplit]]: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,6 +100,7 @@ class PortfolioService:
         benchmarks: BenchmarksRepository,
         forecasts: AssetForecasts,
         payouts: PayoutSource | None = None,
+        splits: SplitSource | None = None,
         now: datetime | None = None,
     ):
         self._portfolios = portfolios
@@ -103,6 +109,7 @@ class PortfolioService:
         self._benchmarks = benchmarks
         self._forecasts = forecasts
         self._payouts = payouts
+        self._splits = splits
         self._now = now or datetime.now(timezone.utc)
         self._today = self._now.astimezone(_BRASILIA).date()
 
@@ -159,6 +166,7 @@ class PortfolioService:
             open_issues=out.OpenIssuesOut(
                 unrecognized=self._unrecognized(book),
                 differences=self._differences(book),
+                missing_splits=self._missing_splits(book),
                 sales_deadline=due
                 and out.SalesDeadlineOut(month=due.month, deadline=due.payment_deadline),
             ),
@@ -661,6 +669,30 @@ class PortfolioService:
                 reported_date=day,
             )
             for d in found
+        ]
+
+    def _missing_splits(self, book: _Book) -> list[out.MissingSplitOut]:
+        # Na simulada, o próprio job lança o desdobramento.
+        if self._splits is None or book.is_simulated:
+            return []
+        try:
+            splits = self._splits.list_for(book.assets.keys())
+        except APIError as error:
+            if not is_missing_table(error):
+                raise
+            return []
+        return [
+            out.MissingSplitOut(
+                symbol=book.assets[missing.asset_id]["symbol"],
+                name=book.assets[missing.asset_id]["name"],
+                kind=missing.split.kind,
+                ex_date=missing.split.ex_date,
+                ratio=missing.split.ratio,
+                quantity_before=missing.quantity_before,
+                quantity_after=missing.quantity_after,
+                entry_quantity=missing.entry_quantity,
+            )
+            for missing in find_missing_splits(book.transactions, splits, self._today)
         ]
 
     def _unrecognized(self, book: _Book) -> list[out.UnrecognizedOut]:

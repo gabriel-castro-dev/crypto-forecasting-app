@@ -206,6 +206,7 @@ def get_portfolio_service(
     benchmarks: BenchmarksRepoDep,
     forecasts: AssetForecastsDep,
     payouts: PayoutsServiceDep,
+    splits: SplitsRepoDep,
 ) -> PortfolioService:
     return PortfolioService(
         portfolios=portfolios,
@@ -214,6 +215,7 @@ def get_portfolio_service(
         benchmarks=benchmarks,
         forecasts=forecasts,
         payouts=payouts,
+        splits=splits,
     )
 
 
