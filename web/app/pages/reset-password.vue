@@ -8,7 +8,7 @@ useHead({ title: 'Senha nova' })
 
 const session = useSupabaseSession()
 const user = useSupabaseUser()
-const authHash = useState<{ type: string | null, error: string | null }>('cf-auth-hash')
+const authHash = useState<AuthHash>('cf-auth-hash')
 const supabase = useSupabaseClient()
 const { updatePassword } = useAuthActions()
 const toast = useToast()
