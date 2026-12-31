@@ -36,7 +36,8 @@ from app.schemas.notifications import (
 )
 from app.services.asset_forecasts import AssetForecasts
 from app.services.portfolio_service import PortfolioReview, PortfolioService
-from app.services.wealth_service import OffExchangeBooks, paper_ending
+from app.services.wealth_reading import OffExchangeBooks
+from app.services.wealth_service import paper_ending
 
 _BRASILIA = timezone(timedelta(hours=-3))
 _RECENT = timedelta(days=14)

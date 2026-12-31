@@ -2190,6 +2190,80 @@
         }
       }
     },
+    "/api/v1/portfolios/{portfolio_id}/wealth/performance": {
+      "get": {
+        "tags": [
+          "portfolios"
+        ],
+        "summary": "Get Wealth Performance",
+        "description": "Quanto tudo rendeu no período, em reais, ao lado do CDI e do Ibovespa.\n\nA comparação aplica o mesmo dinheiro, nos mesmos dias. Tudo antes do imposto de renda.",
+        "operationId": "get_wealth_performance_api_v1_portfolios__portfolio_id__wealth_performance_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "portfolio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Portfolio Id"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "6m",
+                "ytd",
+                "12m",
+                "all"
+              ],
+              "type": "string",
+              "default": "ytd",
+              "title": "Period"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WealthPerformanceOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Carteira, ativo ou lançamento não encontrado."
+          },
+          "503": {
+            "description": "Carteira ainda não disponível."
+          },
+          "409": {
+            "description": "Carteira simulada: não é patrimônio."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/portfolios/{portfolio_id}/performance": {
       "get": {
         "tags": [
@@ -5988,6 +6062,57 @@
         "type": "object",
         "title": "ClassifiedPathsOut"
       },
+      "ComparisonOut": {
+        "properties": {
+          "covered_pct": {
+            "type": "number",
+            "title": "Covered Pct"
+          },
+          "average_capital": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Capital"
+          },
+          "portfolio": {
+            "$ref": "#/components/schemas/EarnedOut"
+          },
+          "cdi": {
+            "$ref": "#/components/schemas/EarnedOut"
+          },
+          "ibov": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarnedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/EarnedPointOut"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "covered_pct",
+          "portfolio",
+          "cdi",
+          "points"
+        ],
+        "title": "ComparisonOut",
+        "description": "The same money, on the same days, in each place. Everything before income tax.\n\n``covered_pct``: part of the portfolio in the comparison; the rest is in ``idle``.\n``ibov`` is ``null`` when nothing was on the exchange in the period, or without the index.\nPoints go from the start of the period to ``until``, at most 260."
+      },
       "CostReason": {
         "type": "string",
         "enum": [
@@ -6269,6 +6394,104 @@
         ],
         "title": "DrawdownOut",
         "description": "Largest fall in 12 months. ``to_recover_pct`` is zero when it was recovered."
+      },
+      "EarnedClassOut": {
+        "properties": {
+          "earned": {
+            "type": "number",
+            "title": "Earned"
+          },
+          "earned_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earned Pct"
+          },
+          "asset_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetClass"
+              },
+              {
+                "$ref": "#/components/schemas/OffExchangeClass"
+              }
+            ],
+            "title": "Asset Class"
+          }
+        },
+        "type": "object",
+        "required": [
+          "earned",
+          "asset_class"
+        ],
+        "title": "EarnedClassOut",
+        "description": "``earned_pct`` is over the average of the class; ``null`` when all of it stopped."
+      },
+      "EarnedOut": {
+        "properties": {
+          "earned": {
+            "type": "number",
+            "title": "Earned"
+          },
+          "earned_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earned Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "earned"
+        ],
+        "title": "EarnedOut",
+        "description": "``earned_pct`` is over ``average_capital``: the money that was invested, on average, in\nthe period. It is never a yearly rate, and is not the return the brokers show."
+      },
+      "EarnedPointOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "portfolio": {
+            "type": "number",
+            "title": "Portfolio"
+          },
+          "cdi": {
+            "type": "number",
+            "title": "Cdi"
+          },
+          "ibov": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ibov"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "portfolio",
+          "cdi"
+        ],
+        "title": "EarnedPointOut",
+        "description": "Money earned since the start of the period, at the end of ``date``."
       },
       "EndedForecastOut": {
         "properties": {
@@ -7480,6 +7703,55 @@
         ],
         "title": "HorizonMetricsOut",
         "description": "Validation error for one horizon, in LOG-RETURN units (never USDT)."
+      },
+      "IdleOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "asset_class": {
+            "$ref": "#/components/schemas/OffExchangeClass"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "since": {
+            "type": "string",
+            "format": "date",
+            "title": "Since"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IdleReason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "asset_class",
+          "value",
+          "since",
+          "reason"
+        ],
+        "title": "IdleOut",
+        "description": "Money whose value stopped on ``since``: it is in the account, not in the comparison.\n\n``no_rate``: the person can tell the rate. ``no_index``: the paper follows an index that\nthe app does not have. ``no_quota``: the fund never had a quota. ``old_value``: nothing\nnewer than the value informed on ``since``."
+      },
+      "IdleReason": {
+        "type": "string",
+        "enum": [
+          "no_rate",
+          "no_index",
+          "no_quota",
+          "old_value"
+        ],
+        "title": "IdleReason",
+        "description": "What is missing for a value to move."
       },
       "ImportBatchOut": {
         "properties": {
@@ -11523,6 +11795,40 @@
         "title": "PerformancePointOut",
         "description": "Accumulated percentages since the first point."
       },
+      "PeriodAccountOut": {
+        "properties": {
+          "previous_value": {
+            "type": "number",
+            "title": "Previous Value"
+          },
+          "contributions": {
+            "type": "number",
+            "title": "Contributions"
+          },
+          "earned": {
+            "type": "number",
+            "title": "Earned"
+          },
+          "income": {
+            "type": "number",
+            "title": "Income"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "previous_value",
+          "contributions",
+          "earned",
+          "income",
+          "value"
+        ],
+        "title": "PeriodAccountOut",
+        "description": "``previous_value + contributions + earned - income = value``, to the cent."
+      },
       "PortfolioFundsOut": {
         "properties": {
           "totals": {
@@ -14499,6 +14805,156 @@
         ],
         "title": "WealthOut",
         "description": "Everything in one real portfolio.\n\n``unavailable_classes`` could not be read now, so they are in no amount: say so next to\n``total``. ``result`` compares only items with a known cost. ``months`` is oldest first and\nhas one entry for each month asked, even before ``started_on``.\n``history_left_out`` lists assets held in these months that have no price at all.\n``projections`` is empty when nothing held can be projected. ``day`` is ``null`` before two\nsessions with prices, and ``year`` in an empty portfolio. ``upcoming`` is by date, up to\none year ahead, with what has no date at the end."
+      },
+      "WealthPerformanceOut": {
+        "properties": {
+          "portfolio_id": {
+            "type": "string",
+            "title": "Portfolio Id"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "6m",
+              "ytd",
+              "12m",
+              "all"
+            ],
+            "title": "Period"
+          },
+          "periods": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "6m",
+                "ytd",
+                "12m",
+                "all"
+              ]
+            },
+            "type": "array",
+            "title": "Periods"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date",
+            "description": "fim do dia anterior ao período, ou o dia em que começou"
+          },
+          "until": {
+            "type": "string",
+            "format": "date",
+            "title": "Until"
+          },
+          "account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeriodAccountOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/EarnedClassOut"
+            },
+            "type": "array",
+            "title": "Classes",
+            "default": []
+          },
+          "comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparisonOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "no_comparison_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "idle_money",
+                  "short_history",
+                  "no_prices",
+                  "no_cdi"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Comparison Reason"
+          },
+          "idle": {
+            "items": {
+              "$ref": "#/components/schemas/IdleOut"
+            },
+            "type": "array",
+            "title": "Idle",
+            "default": []
+          },
+          "tax_free_kinds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tax Free Kinds",
+            "default": []
+          },
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Left Out"
+          },
+          "unavailable_classes": {
+            "items": {
+              "$ref": "#/components/schemas/OffExchangeClass"
+            },
+            "type": "array",
+            "title": "Unavailable Classes"
+          },
+          "has_informed_positions": {
+            "type": "boolean",
+            "title": "Has Informed Positions",
+            "default": false
+          },
+          "income_has_gross": {
+            "type": "boolean",
+            "title": "Income Has Gross",
+            "default": false
+          },
+          "is_estimated": {
+            "type": "boolean",
+            "title": "Is Estimated",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "portfolio_id",
+          "period",
+          "periods",
+          "until",
+          "left_out",
+          "unavailable_classes"
+        ],
+        "title": "WealthPerformanceOut",
+        "description": "What everything in the portfolio earned in a period, in reais.\n\n``periods`` are the ones that change something: a new portfolio has only ``all``, and a\nlonger ``period`` than the history is answered as ``all``. ``account`` is ``null`` in an\nempty portfolio. ``comparison`` is ``null`` with the reason: ``idle_money``, more than half\nof the portfolio stopped; ``short_history``, less than 20 sessions; ``no_prices``, most of\nit has no price; ``no_cdi``. Without a reason, there was no money in the period.\n``tax_free_kinds`` are the kinds of paper compared that pay no income tax. ``left_out``:\nassets without any price."
       },
       "WealthYearOut": {
         "properties": {

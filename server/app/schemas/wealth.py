@@ -6,8 +6,8 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 from app.market_data.models import AssetClass
-from app.portfolio.off_exchange import OffExchangeClass
-from app.schemas.portfolio import MonthOut
+from app.portfolio.off_exchange import IdleReason, OffExchangeClass
+from app.schemas.portfolio import MonthOut, Period
 
 WealthClass = AssetClass | OffExchangeClass
 
@@ -251,3 +251,102 @@ class WealthOut(BaseModel):
     year: Optional[WealthYearOut] = None
     upcoming: list[UpcomingOut]
     projections: list[ProjectionOut]
+
+
+class PeriodAccountOut(BaseModel):
+    """``previous_value + contributions + earned - income = value``, to the cent."""
+
+    previous_value: float
+    contributions: float
+    earned: float
+    income: float
+    value: float
+
+
+class EarnedOut(BaseModel):
+    """``earned_pct`` is over ``average_capital``: the money that was invested, on average, in
+    the period. It is never a yearly rate, and is not the return the brokers show."""
+
+    earned: float
+    earned_pct: Optional[float] = None
+
+
+class EarnedClassOut(EarnedOut):
+    """``earned_pct`` is over the average of the class; ``null`` when all of it stopped."""
+
+    asset_class: WealthClass
+
+
+class EarnedPointOut(BaseModel):
+    """Money earned since the start of the period, at the end of ``date``."""
+
+    date: dt.date
+    portfolio: float
+    cdi: float
+    ibov: Optional[float] = None
+
+
+class ComparisonOut(BaseModel):
+    """The same money, on the same days, in each place. Everything before income tax.
+
+    ``covered_pct``: part of the portfolio in the comparison; the rest is in ``idle``.
+    ``ibov`` is ``null`` when nothing was on the exchange in the period, or without the index.
+    Points go from the start of the period to ``until``, at most 260.
+    """
+
+    covered_pct: float
+    average_capital: Optional[float] = None
+    portfolio: EarnedOut
+    cdi: EarnedOut
+    ibov: Optional[EarnedOut] = None
+    points: list[EarnedPointOut]
+
+
+class IdleOut(BaseModel):
+    """Money whose value stopped on ``since``: it is in the account, not in the comparison.
+
+    ``no_rate``: the person can tell the rate. ``no_index``: the paper follows an index that
+    the app does not have. ``no_quota``: the fund never had a quota. ``old_value``: nothing
+    newer than the value informed on ``since``.
+    """
+
+    key: str
+    name: str
+    asset_class: OffExchangeClass
+    value: float
+    since: dt.date
+    reason: IdleReason
+
+
+class WealthPerformanceOut(BaseModel):
+    """What everything in the portfolio earned in a period, in reais.
+
+    ``periods`` are the ones that change something: a new portfolio has only ``all``, and a
+    longer ``period`` than the history is answered as ``all``. ``account`` is ``null`` in an
+    empty portfolio. ``comparison`` is ``null`` with the reason: ``idle_money``, more than half
+    of the portfolio stopped; ``short_history``, less than 20 sessions; ``no_prices``, most of
+    it has no price; ``no_cdi``. Without a reason, there was no money in the period.
+    ``tax_free_kinds`` are the kinds of paper compared that pay no income tax. ``left_out``:
+    assets without any price.
+    """
+
+    portfolio_id: str
+    period: Period
+    periods: list[Period]
+    start_date: Optional[dt.date] = Field(
+        default=None, description="fim do dia anterior ao período, ou o dia em que começou"
+    )
+    until: dt.date
+    account: Optional[PeriodAccountOut] = None
+    classes: list[EarnedClassOut] = []
+    comparison: Optional[ComparisonOut] = None
+    no_comparison_reason: Optional[
+        Literal["idle_money", "short_history", "no_prices", "no_cdi"]
+    ] = None
+    idle: list[IdleOut] = []
+    tax_free_kinds: list[str] = []
+    left_out: list[str]
+    unavailable_classes: list[OffExchangeClass]
+    has_informed_positions: bool = False
+    income_has_gross: bool = False
+    is_estimated: bool = False

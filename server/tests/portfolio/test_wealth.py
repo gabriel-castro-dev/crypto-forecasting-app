@@ -82,6 +82,9 @@ class Book:
     def __init__(self, positions, history=None):
         self._positions, self._history = positions, history or {}
 
+    def idle(self, _start, _until):
+        return []
+
     def flows(self):
         return [(date.fromisoformat(f"{m}-15"), D(flow)) for m, (_, flow) in self._history.items()]
 

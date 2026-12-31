@@ -21,7 +21,7 @@ from app.news.sources import topic_rules
 from app.repositories.errors import UNIQUE_VIOLATION, is_missing_table
 from app.schemas import portfolio as schemas
 from app.schemas.news import LabelEffectsOut, NewsHighlightsOut, NewsPageOut
-from app.schemas.wealth import WealthOut
+from app.schemas.wealth import WealthOut, WealthPerformanceOut
 from app.services.news_effects import effects_on
 from app.services.news_service import read_cursor
 from app.services.portfolio_service import NotFoundError, PortfolioError
@@ -92,6 +92,20 @@ def get_wealth(
     A projeção é uma faixa, nunca promessa, e diz quanto da carteira ela cobre.
     """
     return service.wealth(str(portfolio_id), months)
+
+
+@router.get(
+    "/{portfolio_id}/wealth/performance",
+    responses={409: {"description": "Carteira simulada: não é patrimônio."}},
+)
+def get_wealth_performance(
+    portfolio_id: UUID, service: WealthServiceDep, period: schemas.Period = "ytd"
+) -> WealthPerformanceOut:
+    """Quanto tudo rendeu no período, em reais, ao lado do CDI e do Ibovespa.
+
+    A comparação aplica o mesmo dinheiro, nos mesmos dias. Tudo antes do imposto de renda.
+    """
+    return service.performance(str(portfolio_id), period)
 
 
 @router.get("/{portfolio_id}/performance")
