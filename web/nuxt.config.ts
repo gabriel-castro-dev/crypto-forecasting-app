@@ -111,7 +111,7 @@ export default defineNuxtConfig({
     redirectOptions: {
       login: '/login',
       callback: '/confirm',
-      exclude: ['/signup', '/confirm-email', '/forgot-password', '/reset-password'],
+      exclude: ['/signup', '/confirm-email', '/forgot-password', '/reset-password', '/privacidade', '/termos'],
       saveRedirectToCookie: true,
     },
     // A SPA nunca consulta o Postgres diretamente (só a API REST) → sem tipos de banco.
