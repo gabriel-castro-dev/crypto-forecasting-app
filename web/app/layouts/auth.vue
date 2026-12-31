@@ -28,6 +28,7 @@ const showPitch = computed(() => ['/login', '/signup'].includes(route.path))
     <main class="grid content-start justify-items-center px-5 py-8 md:content-center md:p-10">
       <div class="w-full md:max-w-[25rem]">
         <slot />
+        <AppLegalLinks class="mt-6" />
       </div>
     </main>
   </div>
