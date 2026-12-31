@@ -25,9 +25,9 @@ from app.portfolio.projection import Range, combine, grown
 from app.portfolio.wealth import (
     Flow,
     Month,
-    cdi_earnings,
     month_ends,
     monthly,
+    same_money,
     to_cents,
 )
 from app.repositories.benchmarks_repository import BenchmarksRepository
@@ -233,7 +233,7 @@ class WealthService:
         until = cdi.known_until(self._today)
         if self._today - until > _CDI_AGE:
             return None
-        would = _money(cdi_earnings(start, start_value, moves, cdi, self._today))
+        would = _money(same_money(start_value, moves, cdi.growth, [start, self._today])[-1])
         return out.CdiComparisonOut(earned=would, difference=_money(earned - would), until=until)
 
     # O que vai cair na conta

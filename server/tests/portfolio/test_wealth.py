@@ -23,7 +23,7 @@ from app.portfolio.off_exchange import (
     OffExchangePosition,
     ValueBasis,
 )
-from app.portfolio.wealth import cdi_earnings, month_ends, to_cents
+from app.portfolio.wealth import index_growth, month_ends, same_money, to_cents
 from app.services.asset_forecasts import AssetForecasts
 from app.services.portfolio_service import PortfolioError, PortfolioService
 from app.services.wealth_service import WealthService
@@ -390,14 +390,30 @@ def test_an_emptied_portfolio_has_a_year_without_comparison():
     assert (answer.year.value, answer.year.earned, answer.year.cdi) == (0, 0, None)
 
 
-def test_cdi_pays_each_deposit_from_its_day():
+def test_the_same_money_at_the_cdi_earns_from_the_day_it_enters():
     cdi = CdiIndex([(date(2027, 1, day), 1.0) for day in (4, 5, 6)])
     flows = [(date(2027, 1, 6), -500.0), (date(2027, 1, 5), 1000.0), (date(2026, 12, 1), 900.0)]
-    start, today = date(2026, 12, 31), date(2027, 1, 7)
+    days = [date(2026, 12, 31), date(2027, 1, 6), date(2027, 1, 7)]
     # 1.000 → 10; 2.010 → 20,10; 1.530,10 → 15,301.
-    assert cdi_earnings(start, 1000, flows, cdi, today) == pytest.approx(45.401)
+    earned = same_money(1000, flows, cdi.growth, days)
+    assert earned == pytest.approx([0, 30.1, 45.401])
     # Tirou mais do que o CDI teria: não fica devendo juros.
-    assert cdi_earnings(start, 1000, [(date(2027, 1, 5), -9000)], cdi, today) == pytest.approx(10)
+    emptied = same_money(1000, [(date(2027, 1, 5), -9000)], cdi.growth, days)
+    assert emptied[-1] == pytest.approx(10)
+
+
+def test_the_same_money_in_an_index_with_two_deposits():
+    """Conta feita à mão.
+
+    1.000 no fechamento de 100; vai a 110: rende 100. Entram 1.100 no dia 5: são 2.200 a 110.
+    Cai a 99: perde 220. No sábado, dia 9, vale o fechamento da sexta.
+    """
+    closes = [(date(2027, 1, 4), 100.0), (date(2027, 1, 5), 110.0), (date(2027, 1, 8), 99.0)]
+    moves = [(date(2027, 1, 4), 1000.0), (date(2027, 1, 5), 1100.0)]
+    days = [date(2027, 1, 3), *(date(2027, 1, d) for d in (4, 5, 8, 9))]
+    closes.insert(0, (date(2026, 12, 30), 100.0))
+    earned = same_money(0, moves, index_growth(closes), days)
+    assert earned == pytest.approx([0, 0, 100, -120, -120])
 
 
 # O que mexeu

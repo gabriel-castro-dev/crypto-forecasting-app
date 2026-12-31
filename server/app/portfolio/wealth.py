@@ -1,15 +1,16 @@
 """Evolution of everything a person has, month by month and against the CDI."""
 
-from collections.abc import Iterable, Mapping, Sequence
+from bisect import bisect_right
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
-from math import expm1
 from typing import Protocol
-
-from app.portfolio.fixed_income import CdiIndex
 
 # Dia e valor do que entrou (+) ou saiu (-).
 Flow = tuple[date, float]
+# Quanto rende um real entre dois dias, em fração.
+Growth = Callable[[date, date], float]
 
 
 class Balance(Protocol):
@@ -87,26 +88,45 @@ def monthly(
     return months
 
 
-def cdi_earnings(
-    start: date, start_value: float, flows: Iterable[Flow], cdi: CdiIndex, today: date
-) -> float:
-    """What the same money, on the same days, would have made at 100% of the CDI.
+def same_money(
+    start_value: float, moves: Iterable[Flow], growth: Growth, days: Sequence[date]
+) -> list[float]:
+    """What the same money, on the same days, would have earned in an index.
 
     Args:
-        start: ``start_value`` counts from the end of this day; only later flows enter.
-        flows: Deposits (+) and withdrawals (-). Payouts that went to the bank account are
+        start_value: Counts from the end of ``days[0]``; only later moves enter.
+        moves: Deposits (+) and withdrawals (-). Payouts that went to the bank account are
             withdrawals too: the portfolio did not earn on them either.
+        growth: How much the index makes of one real between two days, as a fraction.
+
+    Returns:
+        Money earned since ``days[0]`` at the end of each day.
     """
-    balance, last, earned = start_value, start, 0.0
-    # No mesmo dia, o que entra vem antes do que sai.
-    later = sorted((f for f in flows if f[0] > start), key=lambda flow: (flow[0], -flow[1]))
-    for day, amount in [*later, (today, 0.0)]:
-        interest = balance * expm1(cdi.log_growth(last, day))
+    # No mesmo dia, o que entra paga o que sai.
+    by_day: dict[date, float] = defaultdict(float)
+    for day, amount in moves:
+        if day > days[0]:
+            by_day[day] += amount
+    balance, last, earned = start_value, days[0], 0.0
+    at = {last: 0.0}
+    for day in sorted(by_day.keys() | set(days)):
+        interest = balance * growth(last, day)
         earned += interest
-        # Uma carteira que ganhou do CDI pode tirar mais do que o CDI teria: sobra zero.
-        balance = max(balance + interest + amount, 0.0)
+        # Uma carteira que ganhou do índice pode tirar mais do que ele teria: sobra zero.
+        balance = max(balance + interest + by_day.get(day, 0.0), 0.0)
         last = day
-    return earned
+        at[day] = earned
+    return [at[day] for day in days]
+
+
+def index_growth(closes: Sequence[tuple[date, float]]) -> Growth:
+    """Growth of an index between the last closes known on two days, from the first one on."""
+    dates = [day for day, _ in closes]
+
+    def close(day: date) -> float:
+        return closes[bisect_right(dates, day) - 1][1]
+
+    return lambda start, end: close(end) / close(start) - 1
 
 
 def to_cents(amounts: Mapping[int, float]) -> dict[int, float]:

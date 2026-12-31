@@ -12,7 +12,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
 from itertools import accumulate
-from math import exp, log, log1p
+from math import exp, expm1, log, log1p
 
 from app.market_data.calendar import sessions_between
 from app.portfolio.fixed_income_tax import RedemptionTax, estimate_tax
@@ -223,6 +223,10 @@ class CdiIndex:
         sums = self._sums[share]
         first, last = bisect_left(self._days, start), bisect_left(self._days, end)
         return sums[max(last, first)] - sums[first]
+
+    def growth(self, start: date, end: date) -> float:
+        """What 100% of the CDI makes of one real, as a fraction."""
+        return expm1(self.log_growth(start, end))
 
 
 @dataclass(frozen=True, slots=True)
