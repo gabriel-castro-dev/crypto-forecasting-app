@@ -1,6 +1,6 @@
 # E-mails de login
 
-Textos para colar no painel do Supabase, em **Authentication → Emails**. O repositório não os envia: eles só valem depois de salvos lá.
+Modelos para colar no painel do Supabase, em **Authentication → Emails → Templates**, na aba **Source**. O repositório não os envia: eles só valem depois de salvos lá.
 
 O nome do remetente fica em **Authentication → Emails → SMTP Settings** e só muda com um servidor de e-mail próprio.
 
@@ -8,23 +8,19 @@ O nome do remetente fica em **Authentication → Emails → SMTP Settings** e s�
 
 Assunto: `Confirme seu e-mail no Investclaro`
 
-```html
-<h2>Confirme seu e-mail</h2>
-<p>Alguém criou uma conta no Investclaro com este e-mail. Se foi você, confirme para entrar:</p>
-<p><a href="{{ .ConfirmationURL }}">Confirmar e-mail</a></p>
-<p>O link vale por 24 horas. Se não foi você, ignore esta mensagem.</p>
-```
+Corpo: [emails/confirmar.html](emails/confirmar.html)
 
 ## Reset password
 
 Assunto: `Crie uma senha nova no Investclaro`
 
-```html
-<h2>Crie uma senha nova</h2>
-<p>Recebemos um pedido para trocar a senha da sua conta no Investclaro:</p>
-<p><a href="{{ .ConfirmationURL }}">Escolher senha nova</a></p>
-<p>Se não foi você, ignore esta mensagem. Sua senha continua a mesma.</p>
-```
+Corpo: [emails/nova-senha.html](emails/nova-senha.html)
+
+## Ao mudar os modelos
+
+- O estilo fica em cada elemento, e o esqueleto é uma tabela: Gmail e Outlook ignoram boa parte do CSS comum.
+- A coruja vem do site publicado, em PNG, porque o Gmail não mostra SVG. Sem a imagem, o e-mail continua legível.
+- `{{ .ConfirmationURL }}` é trocado pelo Supabase. Não o edite.
 
 ## Conferir no mesmo painel
 
