@@ -5,6 +5,7 @@ source available: what B3 informed, the rate the person told, the rate seen in t
 or in earlier redemptions of the same paper, or only what was applied. ADR-0014 explains the choice and its errors.
 """
 
+import re
 from bisect import bisect_left
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
@@ -18,6 +19,8 @@ from app.market_data.calendar import sessions_between
 from app.portfolio.fixed_income_tax import RedemptionTax, estimate_tax
 from app.portfolio.off_exchange import (
     VALUE_DELAY,
+    Debtor,
+    Guarantee,
     IdleMoney,
     IdleReason,
     OffExchangeClass,
@@ -59,6 +62,13 @@ class PaperKind(StrEnum):
 
 # Quem resgata é o próprio banco, pela curva do papel. Nos demais há preço de mercado.
 _REDEEMED_BY_ISSUER = {PaperKind.CDB, PaperKind.RDB, PaperKind.LC, PaperKind.LCI, PaperKind.LCA}
+
+_FGC = {PaperKind.CDB, PaperKind.RDB, PaperKind.LC, PaperKind.LCI, PaperKind.LCA, PaperKind.LCD}
+_OWED_BY_BANK = _FGC | {PaperKind.LIG, PaperKind.LF}
+# Renda+ e Educa+ só podem ser vendidos depois de 60 dias da compra.
+# https://borainvestir.b3.com.br/tipos-de-investimentos/renda-fixa/tesouro-direto/como-analisar-a-liquidez-dos-diferentes-titulos-do-tesouro-direto/
+_LOCKED_TREASURY = re.compile(r"\b(renda|educa)\s?\+", re.IGNORECASE)
+_LOCKED_FOR = timedelta(days=60)
 
 
 class Indexer(StrEnum):
@@ -128,13 +138,29 @@ class Paper:
     id: str | None = None
 
     @property
-    def name(self) -> str:
+    def label(self) -> str:
         if self.kind is PaperKind.TREASURY:
             return self.code.title().replace("Ipca", "IPCA").replace("Igpm", "IGPM")
-        label = {PaperKind.DEBENTURE: "Debênture", PaperKind.OTHER: "Renda fixa"}.get(
+        return {PaperKind.DEBENTURE: "Debênture", PaperKind.OTHER: "Renda fixa"}.get(
             self.kind, self.kind.upper()
         )
-        return f"{label} {self.issuer}" if self.issuer else label
+
+    @property
+    def name(self) -> str:
+        has_issuer = self.issuer and self.kind is not PaperKind.TREASURY
+        return f"{self.label} {self.issuer}" if has_issuer else self.label
+
+    @property
+    def debtor(self) -> Debtor:
+        if self.kind is PaperKind.TREASURY:
+            return Debtor.GOVERNMENT
+        return Debtor.BANK if self.kind in _OWED_BY_BANK else Debtor.COMPANY
+
+    @property
+    def guarantee(self) -> Guarantee:
+        if self.kind is PaperKind.TREASURY:
+            return Guarantee.GOVERNMENT
+        return Guarantee.FGC if self.kind in _FGC else Guarantee.NONE
 
     def filled_with(self, other: "Paper") -> "Paper":
         """This paper, with what it does not know taken from ``other``."""
@@ -266,6 +292,9 @@ class PaperHolding:
         tax: Estimate for a redemption on ``value_date``; ``None`` when not calculable.
         maturity_value: Gross value expected at the end of the paper, by ``annual_rate``.
         maturity_tax: Estimate for that day; ``None`` when not calculable.
+        sellable_from: Day from which every unit can be sold at the price of the day; ``None``
+            when that is not known.
+        is_tax_free: A gain on ``value_date`` would pay no tax.
     """
 
     paper: Paper
@@ -285,6 +314,8 @@ class PaperHolding:
     maturity_tax: RedemptionTax | None = None
     rate_source: RateSource | None = None
     inferred_rate: Decimal | None = None
+    sellable_from: date | None = None
+    is_tax_free: bool = False
 
     @classmethod
     def closed(cls, paper: Paper, day: date) -> "PaperHolding":
@@ -621,6 +652,13 @@ class FixedIncomeBook:
                 maturity_value=h.maturity_value,
                 maturity_tax=h.maturity_tax and h.maturity_tax.iof + h.maturity_tax.income_tax,
                 needs_rate=h.cost_reason is CostReason.RATE_UNKNOWN,
+                kind=h.paper.kind,
+                label=h.paper.label,
+                issuer=h.paper.issuer,
+                debtor=h.paper.debtor,
+                guarantee=h.paper.guarantee,
+                sellable_from=h.sellable_from,
+                is_tax_free=h.is_tax_free,
             )
             for h in self.holdings(today)
         ]
@@ -753,7 +791,32 @@ def _describe(book: _PaperBook, lots: tuple[_Lot, ...], today: date) -> PaperHol
         maturity_tax=at_end and _tax(book.paper, at_end),
         rate_source=book.rate_source,
         inferred_rate=book.inferred_rate,
+        sellable_from=_sellable_from(book.paper, lots),
+        is_tax_free=_is_tax_free(book.paper, lots, today),
     )
+
+
+def _sellable_from(paper: Paper, lots: Iterable[_Lot]) -> date | None:
+    """The Treasury buys its bonds back on every business day. Others depend on the bank, and
+    the files of B3 do not tell."""
+    if paper.kind is not PaperKind.TREASURY:
+        return None
+    last = max(lot.day for lot in lots)
+    return last + _LOCKED_FOR if _LOCKED_TREASURY.search(paper.code) else last
+
+
+def _is_tax_free(paper: Paper, lots: Iterable[_Lot], today: date) -> bool:
+    taxes = [
+        estimate_tax(
+            paper.kind,
+            applied_on=None if lot.is_opening else lot.day,
+            redeemed_on=today,
+            gain=Decimal(100),
+            issued_on=paper.issued_on,
+        )
+        for lot in lots
+    ]
+    return all(tax is not None and not tax.iof + tax.income_tax for tax in taxes)
 
 
 def _grown(value: Decimal, annual_rate: Decimal, sessions: int) -> Decimal:

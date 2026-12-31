@@ -25,6 +25,18 @@ class ValueBasis(StrEnum):
     COST = "cost"  # rate unknown: the amount invested
 
 
+class Debtor(StrEnum):
+    BANK = "bank"
+    GOVERNMENT = "government"
+    COMPANY = "company"
+
+
+class Guarantee(StrEnum):
+    FGC = "fgc"
+    GOVERNMENT = "government"
+    NONE = "none"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class OffExchangePosition:
     """One paper or fund still held.
@@ -39,6 +51,14 @@ class OffExchangePosition:
         maturity_value: Gross value expected on ``maturity``; ``None`` when the rate is unknown.
         maturity_tax: Tax to be taken from it; ``None`` when there is no rule to work it out.
         needs_rate: The value is the amount invested only because nobody told the rate.
+        kind: Kind of paper, such as ``lci``; ``None`` in funds.
+        label: Short name of the kind, or of the bond: "LCI", "Tesouro Selic 2029".
+        issuer: Bank or company that owes the money; ``None`` when the file does not tell.
+        debtor: Who has to pay it back; ``None`` in funds.
+        guarantee: Who pays if the issuer breaks.
+        sellable_from: Day from which it can be sold at the price of the day; ``None`` when
+            that is not known.
+        is_tax_free: Its gain pays no income tax, by the rules known today.
     """
 
     key: str
@@ -53,6 +73,13 @@ class OffExchangePosition:
     maturity_value: Decimal | None = None
     maturity_tax: Decimal | None = None
     needs_rate: bool = False
+    kind: str | None = None
+    label: str = ""
+    issuer: str | None = None
+    debtor: Debtor | None = None
+    guarantee: Guarantee = Guarantee.NONE
+    sellable_from: date | None = None
+    is_tax_free: bool = False
 
 
 @dataclass(frozen=True, slots=True)
