@@ -55,7 +55,8 @@ from app.services.portfolio_service import PortfolioService
 from app.services.previous_closes import PreviousCloses
 from app.services.quotes import Quotes
 from app.services.simulated_accounts import SimulatedAccounts
-from app.services.wealth_service import OffExchangeBooks, WealthService
+from app.services.wealth_reading import OffExchangeBooks
+from app.services.wealth_service import WealthService
 from config import get_settings
 
 logger = logging.getLogger(__name__)

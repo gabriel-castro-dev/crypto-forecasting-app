@@ -9,7 +9,7 @@ of the day. Multiplying a past quantity by the later split ratios puts both on o
 """
 
 from bisect import bisect_left, bisect_right
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -179,7 +179,7 @@ class PortfolioHistory:
                 continue
             previous = results[-1]
             days = [track.between(previous.session, session) for track in self._tracks.values()]
-            change = _change(
+            change = period_return(
                 start=previous.value,
                 end=value - sum(day.in_kind for day in days),
                 bought=sum(day.bought for day in days),
@@ -189,12 +189,16 @@ class PortfolioHistory:
             results.append(DayResult(session, value, change))
         return results
 
-    def balances(self, days: Sequence[date]) -> list[Balance]:
-        """Value and flows on any days, in order. The first has no flow: nothing is known
-        about what came before it."""
-        balances = []
+    def _chosen(self, assets: Collection[int] | None) -> list[_Track]:
+        return [t for i, t in self._tracks.items() if assets is None or i in assets]
+
+    def balances(
+        self, days: Sequence[date], assets: Collection[int] | None = None
+    ) -> list[Balance]:
+        """Value and flows on any days, in order, of everything or only of ``assets``. The
+        first has no flow: nothing is known about what came before it."""
+        balances, tracks = [], self._chosen(assets)
         for i, day in enumerate(days):
-            tracks = self._tracks.values()
             balances.append(
                 Balance(
                     day=day,
@@ -209,9 +213,9 @@ class PortfolioHistory:
             )
         return balances
 
-    def flows(self) -> list[tuple[date, float]]:
+    def flows(self, assets: Collection[int] | None = None) -> list[tuple[date, float]]:
         """Day and amount of everything that entered (+) or left (-), since the beginning."""
-        return [flow for track in self._tracks.values() for flow in track.flows()]
+        return [flow for track in self._chosen(assets) for flow in track.flows()]
 
     def held_on(self, day: date) -> set[int]:
         """Assets with prices and with quantity at the end of ``day``."""
@@ -236,7 +240,7 @@ class PortfolioHistory:
         return sum(amount for _, amount in self._income[first:last])
 
 
-def _change(start: float, end: float, bought: float, sold: float, income: float) -> float:
+def period_return(start: float, end: float, bought: float, sold: float, income: float) -> float:
     """Return of one session.
 
     Money coming in is invested from the start of the day; money going out leaves at the

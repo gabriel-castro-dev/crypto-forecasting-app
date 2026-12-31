@@ -8,7 +8,7 @@ from datetime import date
 from app.portfolio.performance import Prices
 
 # Menos de três meses de pregões não descreve o movimento comum de uma carteira.
-_MIN_SESSIONS = 60
+MIN_SESSIONS = 60
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,7 +25,9 @@ class Drawdown:
     to_recover: float
 
 
-def daily_changes(values: Mapping[int, float], prices: Mapping[int, Prices]) -> dict[date, float]:
+def daily_changes[Key](
+    values: Mapping[Key, float], prices: Mapping[Key, Prices]
+) -> dict[date, float]:
     """Daily changes the current holdings would have had, session by session.
 
     Uses today's weights on past prices: it answers how what the person has now behaves,
@@ -48,7 +50,7 @@ def daily_changes(values: Mapping[int, float], prices: Mapping[int, Prices]) -> 
 
 def typical_move(changes: Mapping[date, float]) -> float | None:
     """Move of an ordinary day, up or down: the median, which one crash does not distort."""
-    if len(changes) < _MIN_SESSIONS:
+    if len(changes) < MIN_SESSIONS:
         return None
     return statistics.median(abs(change) for change in changes.values())
 
@@ -57,7 +59,7 @@ def beta(changes: Mapping[date, float], index: Prices) -> float | None:
     """How much the portfolio moves for each 1% of the index."""
     index_changes = {day: after / before - 1 for (_, before), (day, after) in zip(index, index[1:])}
     days = [day for day in changes if day in index_changes]
-    if len(days) < _MIN_SESSIONS:
+    if len(days) < MIN_SESSIONS:
         return None
     xs = [index_changes[day] for day in days]
     if len(set(xs)) < 2:

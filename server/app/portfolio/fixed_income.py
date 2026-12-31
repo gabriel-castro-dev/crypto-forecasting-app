@@ -5,6 +5,7 @@ source available: what B3 informed, the rate the person told, the rate seen in t
 or in earlier redemptions of the same paper, or only what was applied. ADR-0014 explains the choice and its errors.
 """
 
+import re
 from bisect import bisect_left
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
@@ -12,11 +13,16 @@ from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
 from itertools import accumulate
-from math import exp, log, log1p
+from math import exp, expm1, log, log1p
 
 from app.market_data.calendar import sessions_between
 from app.portfolio.fixed_income_tax import RedemptionTax, estimate_tax
 from app.portfolio.off_exchange import (
+    VALUE_DELAY,
+    Debtor,
+    Guarantee,
+    IdleMoney,
+    IdleReason,
     OffExchangeClass,
     OffExchangeDay,
     OffExchangePosition,
@@ -56,6 +62,13 @@ class PaperKind(StrEnum):
 
 # Quem resgata é o próprio banco, pela curva do papel. Nos demais há preço de mercado.
 _REDEEMED_BY_ISSUER = {PaperKind.CDB, PaperKind.RDB, PaperKind.LC, PaperKind.LCI, PaperKind.LCA}
+
+_FGC = {PaperKind.CDB, PaperKind.RDB, PaperKind.LC, PaperKind.LCI, PaperKind.LCA, PaperKind.LCD}
+_OWED_BY_BANK = _FGC | {PaperKind.LIG, PaperKind.LF}
+# Renda+ e Educa+ só podem ser vendidos depois de 60 dias da compra.
+# https://borainvestir.b3.com.br/tipos-de-investimentos/renda-fixa/tesouro-direto/como-analisar-a-liquidez-dos-diferentes-titulos-do-tesouro-direto/
+_LOCKED_TREASURY = re.compile(r"\b(renda|educa)\s?\+", re.IGNORECASE)
+_LOCKED_FOR = timedelta(days=60)
 
 
 class Indexer(StrEnum):
@@ -125,13 +138,29 @@ class Paper:
     id: str | None = None
 
     @property
-    def name(self) -> str:
+    def label(self) -> str:
         if self.kind is PaperKind.TREASURY:
             return self.code.title().replace("Ipca", "IPCA").replace("Igpm", "IGPM")
-        label = {PaperKind.DEBENTURE: "Debênture", PaperKind.OTHER: "Renda fixa"}.get(
+        return {PaperKind.DEBENTURE: "Debênture", PaperKind.OTHER: "Renda fixa"}.get(
             self.kind, self.kind.upper()
         )
-        return f"{label} {self.issuer}" if self.issuer else label
+
+    @property
+    def name(self) -> str:
+        has_issuer = self.issuer and self.kind is not PaperKind.TREASURY
+        return f"{self.label} {self.issuer}" if has_issuer else self.label
+
+    @property
+    def debtor(self) -> Debtor:
+        if self.kind is PaperKind.TREASURY:
+            return Debtor.GOVERNMENT
+        return Debtor.BANK if self.kind in _OWED_BY_BANK else Debtor.COMPANY
+
+    @property
+    def guarantee(self) -> Guarantee:
+        if self.kind is PaperKind.TREASURY:
+            return Guarantee.GOVERNMENT
+        return Guarantee.FGC if self.kind in _FGC else Guarantee.NONE
 
     def filled_with(self, other: "Paper") -> "Paper":
         """This paper, with what it does not know taken from ``other``."""
@@ -224,6 +253,10 @@ class CdiIndex:
         first, last = bisect_left(self._days, start), bisect_left(self._days, end)
         return sums[max(last, first)] - sums[first]
 
+    def growth(self, start: date, end: date) -> float:
+        """What 100% of the CDI makes of one real, as a fraction."""
+        return expm1(self.log_growth(start, end))
+
 
 @dataclass(frozen=True, slots=True)
 class _Lot:
@@ -259,6 +292,9 @@ class PaperHolding:
         tax: Estimate for a redemption on ``value_date``; ``None`` when not calculable.
         maturity_value: Gross value expected at the end of the paper, by ``annual_rate``.
         maturity_tax: Estimate for that day; ``None`` when not calculable.
+        sellable_from: Day from which every unit can be sold at the price of the day; ``None``
+            when that is not known.
+        is_tax_free: A gain on ``value_date`` would pay no tax.
     """
 
     paper: Paper
@@ -278,6 +314,8 @@ class PaperHolding:
     maturity_tax: RedemptionTax | None = None
     rate_source: RateSource | None = None
     inferred_rate: Decimal | None = None
+    sellable_from: date | None = None
+    is_tax_free: bool = False
 
     @classmethod
     def closed(cls, paper: Paper, day: date) -> "PaperHolding":
@@ -325,6 +363,7 @@ class _PaperBook:
         self.observed_share: float | None = None
         self._observed_pace: float | None = None
         self.cost_reason: CostReason | None = None
+        self._paces: dict[date, float] = {}
         self._log_growth = self._choose_growth()
 
     def lots(self, day: date) -> tuple[_Lot, ...]:
@@ -341,10 +380,17 @@ class _PaperBook:
     def value(self, lot: _Lot, day: date) -> tuple[Decimal, date, ValueBasis]:
         """Value of a lot at the end of ``day``, the day it refers to, and its source."""
         start, unit, basis = lot.day, lot.unit_start, ValueBasis.COST
+        following = None
         for report in self._reports:
             if lot.day <= report.reported_on <= day:
                 start, unit = report.reported_on, report.value / report.quantity
                 basis = ValueBasis.REPORTED
+            elif report.reported_on > day and following is None:
+                following = report
+        if self._log_growth is None and following:
+            pace = self._pace_until(following)
+            grown = unit * Decimal(repr(exp(pace * (day - start).days)))
+            return lot.quantity * grown, day, ValueBasis.ESTIMATED
         if not self._log_growth or not self._cdi.covers(start):
             return lot.quantity * unit, start, basis
         end = max(self._cdi.known_until(day), start)
@@ -353,6 +399,60 @@ class _PaperBook:
             unit *= Decimal(repr(exp(self._log_growth(start, stop))))
             start, basis = end, ValueBasis.ESTIMATED
         return lot.quantity * unit, start, basis
+
+    def worth(self, day: date) -> Decimal:
+        """Value of every lot at the end of ``day``."""
+        return sum((self.value(lot, day)[0] for lot in self.lots(day)), _ZERO)
+
+    def idle(self, start: date, until: date) -> IdleMoney | None:
+        """This paper, if its value stopped at the last one B3 informed, or never moved."""
+        if self._log_growth is not None or not self.steps:
+            return None
+        last = max((r.reported_on for r in self._reports if r.reported_on <= until), default=None)
+        if last and until - last <= VALUE_DELAY:
+            return None
+        stopped = last or date.min
+        moves = [(step.day, step.flow) for step in self.steps if max(start, stopped) < step.day]
+        if last and start < last:
+            moves.insert(0, (last, self.worth(last)))
+        days = [lot.day for lot in self.lots(until)] or [self.steps[0].day]
+        reason = IdleReason.NO_INDEX
+        if last and min(days) <= last:
+            reason = IdleReason.OLD_VALUE
+        elif self.cost_reason is CostReason.RATE_UNKNOWN:
+            reason = IdleReason.NO_RATE
+        return IdleMoney(
+            key=self.paper.code,
+            asset_class=OffExchangeClass.FIXED_INCOME,
+            name=self.paper.name,
+            reason=reason,
+            since=max(min(days), stopped),
+            value=_cents(self.worth(until)),
+            start_value=_ZERO if last and start < last else _cents(self.worth(start)),
+            moves=[(day, amount) for day, amount in moves if day <= until],
+        )
+
+    def _pace_until(self, report: ReportedValue) -> float:
+        """Daily pace that links the last values known to the one of ``report``.
+
+        Without it, what a paper of unknown rate earned in years would fall on the day of the
+        report. Zero when there is nothing to link.
+        """
+        if report.reported_on not in self._paces:
+            day = report.reported_on
+            before = next((r for r in reversed(self._reports) if r.reported_on < day), None)
+            worth, costs = report.value / report.quantity * self.quantity(day), []
+            for lot in self.lots(day):
+                start, unit = lot.day, lot.unit_start
+                if before and before.reported_on >= lot.day:
+                    start, unit = before.reported_on, before.value / before.quantity
+                if start == day:  # aplicado no próprio dia: ainda não andou
+                    worth -= lot.quantity * unit
+                else:
+                    costs.append((float(lot.quantity * unit), (day - start).days))
+            has_path = costs and worth > 0 and all(cost > 0 for cost, _ in costs)
+            self._paces[day] = _solve(costs, float(worth)) if has_path else 0.0
+        return self._paces[report.reported_on]
 
     @property
     def annual_rate(self) -> Decimal | None:
@@ -552,6 +652,13 @@ class FixedIncomeBook:
                 maturity_value=h.maturity_value,
                 maturity_tax=h.maturity_tax and h.maturity_tax.iof + h.maturity_tax.income_tax,
                 needs_rate=h.cost_reason is CostReason.RATE_UNKNOWN,
+                kind=h.paper.kind,
+                label=h.paper.label,
+                issuer=h.paper.issuer,
+                debtor=h.paper.debtor,
+                guarantee=h.paper.guarantee,
+                sellable_from=h.sellable_from,
+                is_tax_free=h.is_tax_free,
             )
             for h in self.holdings(today)
         ]
@@ -568,7 +675,7 @@ class FixedIncomeBook:
         values, flows = dict.fromkeys(order, _ZERO), dict.fromkeys(order, _ZERO)
         for book in self._papers:
             for day in order:
-                values[day] += sum((book.value(lot, day)[0] for lot in book.lots(day)), _ZERO)
+                values[day] += book.worth(day)
             for step in book.steps:
                 position = bisect_left(order, step.day)
                 if step.day >= order[0] and position < len(order):
@@ -578,6 +685,13 @@ class FixedIncomeBook:
     def flows(self) -> list[tuple[date, Decimal]]:
         """Every movement, whatever the paper."""
         return [(step.day, step.flow) for book in self._papers for step in book.steps]
+
+    def unit_prices(self, _start: date) -> dict[str, list[tuple[date, float]]]:
+        return {}
+
+    def idle(self, start: date, until: date) -> list[IdleMoney]:
+        found = (book.idle(start, until) for book in self._papers)
+        return [money for money in found if money]
 
     def missing_history(self) -> list[MissingHistory]:
         """Papers redeemed beyond what the portfolio knows was applied."""
@@ -680,7 +794,32 @@ def _describe(book: _PaperBook, lots: tuple[_Lot, ...], today: date) -> PaperHol
         maturity_tax=at_end and _tax(book.paper, at_end),
         rate_source=book.rate_source,
         inferred_rate=book.inferred_rate,
+        sellable_from=_sellable_from(book.paper, lots),
+        is_tax_free=_is_tax_free(book.paper, lots, today),
     )
+
+
+def _sellable_from(paper: Paper, lots: Iterable[_Lot]) -> date | None:
+    """The Treasury buys its bonds back on every business day. Others depend on the bank, and
+    the files of B3 do not tell."""
+    if paper.kind is not PaperKind.TREASURY:
+        return None
+    last = max(lot.day for lot in lots)
+    return last + _LOCKED_FOR if _LOCKED_TREASURY.search(paper.code) else last
+
+
+def _is_tax_free(paper: Paper, lots: Iterable[_Lot], today: date) -> bool:
+    taxes = [
+        estimate_tax(
+            paper.kind,
+            applied_on=None if lot.is_opening else lot.day,
+            redeemed_on=today,
+            gain=Decimal(100),
+            issued_on=paper.issued_on,
+        )
+        for lot in lots
+    ]
+    return all(tax is not None and not tax.iof + tax.income_tax for tax in taxes)
 
 
 def _grown(value: Decimal, annual_rate: Decimal, sessions: int) -> Decimal:

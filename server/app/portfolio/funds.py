@@ -9,6 +9,9 @@ from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
 from app.portfolio.off_exchange import (
+    VALUE_DELAY,
+    IdleMoney,
+    IdleReason,
     OffExchangeClass,
     OffExchangeDay,
     OffExchangePosition,
@@ -284,6 +287,24 @@ class FundsBook:
                     flows[order[bisect_left(order, day)]] += amount
         return [OffExchangeDay(day, _cents(values[day]), flows[day]) for day in days]
 
+    def unit_prices(self, start: date) -> dict[str, list[tuple[date, float]]]:
+        return {
+            fund.key: [
+                (day, float(quota))
+                for day, quota in zip(fund.quotas.days, fund.quotas.quotas)
+                if day >= start
+            ]
+            for fund in self._funds
+        }
+
+    def idle(self, start: date, until: date) -> list[IdleMoney]:
+        """Funds without a quota for longer than the usual delay.
+
+        A gap already closed is not here: the next quota brought all that was earned in it.
+        """
+        found = (_idle(fund, start, until) for fund in self._funds)
+        return [money for money in found if money]
+
 
 def pick_series(
     series: Sequence[QuotaSeries], printed: Sequence[tuple[date, Decimal]]
@@ -557,6 +578,31 @@ def _flows(fund: _Fund) -> list[tuple[date, Decimal]]:
         value = fund.opening_units * fund.quota_on(fund.opening_day)
         events.append((fund.opening_day, _cents(value)))
     return events
+
+
+def _idle(fund: _Fund, start: date, until: date) -> IdleMoney | None:
+    value = _value_on(fund, until)
+    events = sorted(event for event in _flows(fund) if event[0] <= until)
+    if not value or not events:
+        return None
+    point = fund.quotas.at(until)
+    last = point[0] if point else None
+    if until - (last or events[0][0]) <= VALUE_DELAY:
+        return None
+    stopped = last or date.min
+    moves = [event for event in events if max(start, stopped) < event[0]]
+    if last and start < last:
+        moves.insert(0, (last, _value_on(fund, last)))
+    return IdleMoney(
+        key=fund.key,
+        asset_class=OffExchangeClass.FUND,
+        name=fund.profile.name if fund.profile else fund.name,
+        reason=IdleReason.OLD_VALUE if last else IdleReason.NO_QUOTA,
+        since=last or events[0][0],
+        value=_cents(value),
+        start_value=_ZERO if last and start < last else _cents(_value_on(fund, start)),
+        moves=moves,
+    )
 
 
 def _signed_gross(row: FundMovement) -> Decimal:

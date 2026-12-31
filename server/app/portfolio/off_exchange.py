@@ -6,7 +6,7 @@ Each has its own tables and rules, and offers this interface to whoever adds up 
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
 from typing import Protocol
@@ -25,6 +25,18 @@ class ValueBasis(StrEnum):
     COST = "cost"  # rate unknown: the amount invested
 
 
+class Debtor(StrEnum):
+    BANK = "bank"
+    GOVERNMENT = "government"
+    COMPANY = "company"
+
+
+class Guarantee(StrEnum):
+    FGC = "fgc"
+    GOVERNMENT = "government"
+    NONE = "none"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class OffExchangePosition:
     """One paper or fund still held.
@@ -39,6 +51,14 @@ class OffExchangePosition:
         maturity_value: Gross value expected on ``maturity``; ``None`` when the rate is unknown.
         maturity_tax: Tax to be taken from it; ``None`` when there is no rule to work it out.
         needs_rate: The value is the amount invested only because nobody told the rate.
+        kind: Kind of paper, such as ``lci``; ``None`` in funds.
+        label: Short name of the kind, or of the bond: "LCI", "Tesouro Selic 2029".
+        issuer: Bank or company that owes the money; ``None`` when the file does not tell.
+        debtor: Who has to pay it back; ``None`` in funds.
+        guarantee: Who pays if the issuer breaks.
+        sellable_from: Day from which it can be sold at the price of the day; ``None`` when
+            that is not known.
+        is_tax_free: Its gain pays no income tax, by the rules known today.
     """
 
     key: str
@@ -53,6 +73,13 @@ class OffExchangePosition:
     maturity_value: Decimal | None = None
     maturity_tax: Decimal | None = None
     needs_rate: bool = False
+    kind: str | None = None
+    label: str = ""
+    issuer: str | None = None
+    debtor: Debtor | None = None
+    guarantee: Guarantee = Guarantee.NONE
+    sellable_from: date | None = None
+    is_tax_free: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +89,43 @@ class OffExchangeDay:
     day: date
     value: Decimal
     net_flow: Decimal
+
+
+# Atraso normal de uma cota ou de um valor informado: até aqui, o valor ainda é atual.
+VALUE_DELAY = timedelta(days=10)
+
+
+class IdleReason(StrEnum):
+    """What is missing for a value to move."""
+
+    NO_RATE = "no_rate"  # the person can tell it
+    NO_INDEX = "no_index"  # the paper follows an index that is not followed here
+    NO_QUOTA = "no_quota"  # the fund never had a quota
+    OLD_VALUE = "old_value"  # nothing newer than the last value informed
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class IdleMoney:
+    """Money of one paper or fund whose value stopped for lack of data.
+
+    Compared with an index, it would look like money that lost to it. ``start_value`` and
+    ``moves`` are what to take out of the comparison.
+
+    Attributes:
+        since: Day of the last value known.
+        value: What it counts for at the end of the period; zero when it already left.
+        start_value: What was already stopped at the start of the period.
+        moves: What stops counting (+) and what is no longer there to leave (-), by day.
+    """
+
+    key: str
+    asset_class: OffExchangeClass
+    name: str
+    reason: IdleReason
+    since: date
+    value: Decimal
+    start_value: Decimal
+    moves: list[tuple[date, Decimal]]
 
 
 class OffExchangeBook(Protocol):
@@ -76,4 +140,13 @@ class OffExchangeBook(Protocol):
 
     def flows(self) -> list[tuple[date, Decimal]]:
         """Day and amount of everything that entered (+) or left (-), since the beginning."""
+        ...
+
+    def unit_prices(self, start: date) -> dict[str, list[tuple[date, float]]]:
+        """Price of one unit on each day since ``start``, by key, of what has a price that
+        moves; empty in fixed income, whose value only follows a rate."""
+        ...
+
+    def idle(self, start: date, until: date) -> list[IdleMoney]:
+        """Money that stopped before ``until``, seen from the end of ``start``."""
         ...

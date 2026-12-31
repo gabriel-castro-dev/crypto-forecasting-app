@@ -6,8 +6,9 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 from app.market_data.models import AssetClass
-from app.portfolio.off_exchange import OffExchangeClass
-from app.schemas.portfolio import MonthOut
+from app.portfolio.exposure import DependenceKind, When
+from app.portfolio.off_exchange import IdleReason, OffExchangeClass
+from app.schemas.portfolio import MonthOut, Period
 
 WealthClass = AssetClass | OffExchangeClass
 
@@ -251,3 +252,245 @@ class WealthOut(BaseModel):
     year: Optional[WealthYearOut] = None
     upcoming: list[UpcomingOut]
     projections: list[ProjectionOut]
+
+
+class PeriodAccountOut(BaseModel):
+    """``previous_value + contributions + earned - income = value``, to the cent."""
+
+    previous_value: float
+    contributions: float
+    earned: float
+    income: float
+    value: float
+
+
+class EarnedOut(BaseModel):
+    """``earned_pct`` is over ``average_capital``: the money that was invested, on average, in
+    the period. It is never a yearly rate, and is not the return the brokers show."""
+
+    earned: float
+    earned_pct: Optional[float] = None
+
+
+class EarnedClassOut(EarnedOut):
+    """``earned_pct`` is over the average of the class; ``null`` when all of it stopped."""
+
+    asset_class: WealthClass
+
+
+class EarnedPointOut(BaseModel):
+    """Money earned since the start of the period, at the end of ``date``."""
+
+    date: dt.date
+    portfolio: float
+    cdi: float
+    ibov: Optional[float] = None
+
+
+class ComparisonOut(BaseModel):
+    """The same money, on the same days, in each place. Everything before income tax.
+
+    ``covered_pct``: part of the portfolio in the comparison; the rest is in ``idle``.
+    ``ibov`` is ``null`` when nothing was on the exchange in the period, or without the index.
+    Points go from the start of the period to ``until``, at most 260.
+    """
+
+    covered_pct: float
+    average_capital: Optional[float] = None
+    portfolio: EarnedOut
+    cdi: EarnedOut
+    ibov: Optional[EarnedOut] = None
+    points: list[EarnedPointOut]
+
+
+class IdleOut(BaseModel):
+    """Money whose value stopped on ``since``: it is in the account, not in the comparison.
+
+    ``no_rate``: the person can tell the rate. ``no_index``: the paper follows an index that
+    the app does not have. ``no_quota``: the fund never had a quota. ``old_value``: nothing
+    newer than the value informed on ``since``.
+    """
+
+    key: str
+    name: str
+    asset_class: OffExchangeClass
+    value: float
+    since: dt.date
+    reason: IdleReason
+
+
+class WealthPerformanceOut(BaseModel):
+    """What everything in the portfolio earned in a period, in reais.
+
+    ``periods`` are the ones that change something: a new portfolio has only ``all``, and a
+    longer ``period`` than the history is answered as ``all``. ``account`` is ``null`` in an
+    empty portfolio. ``comparison`` is ``null`` with the reason: ``idle_money``, more than half
+    of the portfolio stopped; ``short_history``, less than 20 sessions; ``no_prices``, most of
+    it has no price; ``no_cdi``. Without a reason, there was no money in the period.
+    ``tax_free_kinds`` are the kinds of paper compared that pay no income tax. ``left_out``:
+    assets without any price.
+    """
+
+    portfolio_id: str
+    period: Period
+    periods: list[Period]
+    start_date: Optional[dt.date] = Field(
+        default=None, description="fim do dia anterior ao período, ou o dia em que começou"
+    )
+    until: dt.date
+    account: Optional[PeriodAccountOut] = None
+    classes: list[EarnedClassOut] = []
+    comparison: Optional[ComparisonOut] = None
+    no_comparison_reason: Optional[
+        Literal["idle_money", "short_history", "no_prices", "no_cdi"]
+    ] = None
+    idle: list[IdleOut] = []
+    tax_free_kinds: list[str] = []
+    left_out: list[str]
+    unavailable_classes: list[OffExchangeClass]
+    has_informed_positions: bool = False
+    income_has_gross: bool = False
+    is_estimated: bool = False
+
+
+class DependsOnOut(BaseModel):
+    """Everything that depends on one bank, company, real estate fund or the government.
+
+    ``papers`` has one entry for each paper or asset: a label such as ``CDB``, which may
+    repeat, or a symbol. ``asset_class`` is the one of the largest of them.
+    """
+
+    name: str
+    kind: DependenceKind
+    asset_class: WealthClass
+    value: float
+    weight_pct: float
+    papers: list[str]
+
+
+class SpreadOut(BaseModel):
+    """ETFs and funds: each one already gathers many papers."""
+
+    value: float
+    weight_pct: float
+    names: list[str]
+
+
+class TopSectorOut(BaseModel):
+    """``exchange_weight_pct`` is over what is on the exchange, not over ``total``."""
+
+    sector: str
+    exchange_weight_pct: float
+
+
+class DependenceOut(BaseModel):
+    """``items`` is complete, the largest first. ``unknown_issuer``: papers whose bank the
+    file did not tell. ``top_sector`` needs five assets on the exchange."""
+
+    items: list[DependsOnOut]
+    unknown_issuer: Optional[DependsOnOut] = None
+    spread: Optional[SpreadOut] = None
+    top_sector: Optional[TopSectorOut] = None
+
+
+class PaperRefOut(BaseModel):
+    """``label``: short name of the kind, such as ``CDB``. ``date``: day the paper ends."""
+
+    name: str
+    label: str
+    date: Optional[dt.date] = None
+
+
+class PartOut(BaseModel):
+    value: float
+    papers: list[PaperRefOut]
+
+
+class NearLimitOut(BaseModel):
+    """A bank with more than R$ 200 thousand. ``excess`` is what passes the limit, or zero."""
+
+    name: str
+    value: float
+    excess: float
+    has_value_at_cost: bool
+
+
+class GuaranteeOut(BaseModel):
+    """What happens if a bank breaks. ``limit`` is for each person in each bank, and
+    ``ceiling`` for everything paid in four years, as read in the rules on ``checked_on``.
+
+    Banks of the same group share the limit, and the app does not know which they are.
+    ``has_value_at_cost``: part of ``covered`` counts by the amount invested, less than its
+    worth. ``has_unknown_bank``: some covered paper has no known bank.
+    """
+
+    limit: float
+    ceiling: float
+    checked_on: dt.date
+    covered: Optional[PartOut] = None
+    government: Optional[PartOut] = None
+    outside: Optional[PartOut] = None
+    banks_count: int
+    near_limit: list[NearLimitOut]
+    is_above_ceiling: bool
+    has_unknown_bank: bool
+    has_value_at_cost: bool
+
+
+class ReturnLineOut(BaseModel):
+    """``now``: can be sold on any business day, by the price of the day. ``overdue``: ended
+    and not redeemed. ``year``: ends in ``year``. ``later``: from ``year`` on. ``fund_rules``:
+    each fund has its own. ``unknown``: no known end."""
+
+    when: When
+    year: Optional[int] = None
+    value: float
+    papers: list[PaperRefOut]
+
+
+class NamedOut(BaseModel):
+    name: str
+    asset_class: WealthClass
+
+
+class IbovDropOut(BaseModel):
+    """What usually happens to the portfolio when the Ibovespa falls 10%, by the last twelve
+    months of what is held today. ``change_pct`` is over ``total`` and may be positive.
+    Fixed income stands still, and so does ``left_out``: less than 60 sessions of prices."""
+
+    change: float
+    change_pct: float
+    left_out: list[NamedOut]
+
+
+class MaxFallOut(BaseModel):
+    """Largest fall of the real portfolio in twelve months, deposits discounted. ``change`` is
+    the same fall over ``total``. ``to_recover_pct`` is zero when it already recovered."""
+
+    change: float
+    change_pct: float
+    start_date: dt.date
+    end_date: dt.date
+    to_recover_pct: float
+
+
+class MarketRiskOut(BaseModel):
+    """``ibov_drop`` is ``null`` without enough prices. ``max_fall`` is ``null`` while
+    ``sessions_missing`` is not zero, or when the portfolio never fell."""
+
+    ibov_drop: Optional[IbovDropOut] = None
+    max_fall: Optional[MaxFallOut] = None
+    sessions_missing: int
+
+
+class WealthRiskOut(BaseModel):
+    """What everything in the portfolio depends on. ``schedule`` adds up to ``total``.
+    ``guarantee`` is ``null`` without fixed income."""
+
+    portfolio_id: str
+    total: float
+    dependence: DependenceOut
+    guarantee: Optional[GuaranteeOut] = None
+    schedule: list[ReturnLineOut]
+    market: MarketRiskOut
+    unavailable_classes: list[OffExchangeClass]

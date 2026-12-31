@@ -440,9 +440,13 @@ class PortfolioService:
         income, _ = self._income(book)
         return set(_held(book)), [entry for entry in income if entry.status == "announced"]
 
-    def reading(self, portfolio_id: str, start: date) -> PortfolioReading:
-        """Prices since a little before ``start`` and everything built from them."""
+    def reading(self, portfolio_id: str, start: date | None) -> PortfolioReading:
+        """Prices since a little before ``start``, or before the first transaction, and
+        everything built from them."""
         book = self._open(portfolio_id)
+        if start is None:
+            days = (t.trade_date for t in book.transactions if t.asset_id)
+            start = min(days, default=self._today)
         bars, _ = self._read_bars(book, start - _PRICE_LOOKBACK)
         income, _ = self._income(book)
         prices = _only_closes(bars)

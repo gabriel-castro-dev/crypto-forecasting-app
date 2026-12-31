@@ -82,6 +82,9 @@ Termos da virada de 2026-12-28 (ADR-0005). Os termos acima descrevem o pipeline 
 | **Mudança** | Aviso sobre regra ou imposto que afeta investimentos, com fonte oficial e aprovado por uma pessoa. | "notícia" |
 | **Patrimônio** | Tudo o que a pessoa tem em uma carteira real: bolsa, renda fixa e fundos. O resumo da carteira continua sendo só a bolsa. | "saldo" |
 | **Aportes do mês** | O que entrou menos o que saiu. Provento não conta: ele vai para a conta da pessoa. Posição informada conta pelo preço do dia. | "depósito" |
+| **Mesmo dinheiro** | Comparação com o CDI ou o Ibovespa aplicando neles o que a pessoa colocou e tirou, nos mesmos dias. É como o app diz se a carteira rendeu mais ou menos. | "rentabilidade", "retorno" sem dizer de quê |
+| **Valor parado** | Valor de um papel ou fundo que não anda porque falta a taxa, o índice ou a cota. Sai das comparações; não é rendimento zero. | "sem rendimento" |
+| **De quem depende** | Quem precisa pagar ou ir bem para o dinheiro voltar: o banco emissor, o governo, a empresa ou o fundo imobiliário. | "exposição", "risco de crédito" na tela |
 | **Projeção da carteira** | Faixa provável do conjunto do que a pessoa tem hoje, em reais, com a parte da carteira que ela cobre. Um ativo sozinho tem faixa provável, não projeção. | "meta", "promessa", "rentabilidade esperada" |
 | **Aviso** | Fato que afeta a carteira, mostrado no sino. Calculado na hora; só a leitura é gravada. | "alerta", "notificação push" |
 | **Para ver agora** | Até três avisos que pedem resposta ou têm data próxima, mostrados no Início. São os mesmos do sino. | "tarefas", "pendências" |

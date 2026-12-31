@@ -213,3 +213,32 @@ def test_iof_table():
         *(D("0.96"), D("0.93"), D("0.66"), D("0.50"), D("0.03")),
         *(0, 0),
     ]
+
+
+def test_a_fund_stops_when_the_delay_of_the_quota_is_not_normal():
+    held = book(MOVES, [], [QUOTES])
+    assert held.idle(on("01/03"), on("11/04")) == []
+    (idle,) = held.idle(on("01/03"), on("12/04"))
+    assert (idle.reason, idle.since, idle.value) == ("old_value", on("01/04"), 434)
+    assert (idle.start_value, idle.moves) == (0, [(on("01/04"), 434)])
+    (idle,) = held.idle(on("05/04"), on("30/04"))
+    assert (idle.start_value, idle.moves) == (434, [])
+
+
+def test_a_gap_already_closed_is_not_idle():
+    # De 11/03 a 30/03 não houve cota: a de 30/03 trouxe todo o rendimento.
+    held = book(MOVES, [], [QUOTES])
+    assert held.idle(on("01/03"), on("31/03")) == []
+    assert [str(day.value) for day in held.history([on("14/03"), on("29/03"), on("30/03")])] == [
+        "364.00",
+        "364.00",
+        "420.00",
+    ]
+
+
+def test_a_fund_that_never_had_a_quota_is_idle_from_the_first_day():
+    held = book([move("02/03", None, None, gross="500")])
+    assert held.idle(on("01/03"), on("12/03")) == []
+    (idle,) = held.idle(on("01/03"), on("01/04"))
+    assert (idle.reason, idle.since, idle.value) == ("no_quota", on("02/03"), 500)
+    assert idle.moves == [(on("02/03"), 500)]
