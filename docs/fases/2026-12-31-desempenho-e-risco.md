@@ -60,7 +60,7 @@ rendeu = valor no fim − valor no começo − o que entrou + o que saiu + prove
 - **Entrou e saiu:** `flows()` de cada livro. Compra paga com venda do mesmo dia se anula.
 - **Proventos:** no dia em que são pagos, como nos meses do Início. Eles foram para o banco, então saem também do CDI e do Ibovespa.
 - **No CDI e no Ibovespa:** começa com o mesmo valor, recebe e perde o mesmo dinheiro nos mesmos dias. O CDI usa `log_growth`; o Ibovespa, o último fechamento conhecido em cada dia. Retirada maior que o saldo deixa zero, sem juro negativo, como já é.
-- **Dinheiro médio:** valor no começo mais cada movimento vezes a fração do período que faltava (Dietz modificado). Se der zero ou menos, não há porcentagem, só reais.
+- **Dinheiro médio:** valor no começo mais cada movimento vezes a fração do período que faltava (Dietz modificado). Em carteira que começou dentro do período, ele conta do dia do primeiro dinheiro: um depósito só de R$ 1.000 dá média de R$ 1.000. Se der zero ou menos, não há porcentagem, só reais.
 - **Último ponto:** termina no total de `/wealth`. No ano, `earned` é igual a `year.earned`, no centavo.
 - **Pontos do gráfico:** até 260, espalhados pelos pregões, sempre com o primeiro e o último. Este método não precisa de valor todo dia: com 40 papéis e 5 anos, o histórico da renda fixa gastou 0,09 s de CPU neste PC, contra 0,45 s dia a dia. No servidor grátis é bem mais lento.
 
@@ -71,7 +71,8 @@ rendeu = valor no fim − valor no começo − o que entrou + o que saiu + prove
 | CDB sem taxa | rende zero, porque não sabemos; o dinheiro dele sai da comparação no dia da aplicação | "ainda não tem taxa. Conta pelo valor aplicado e fica fora da comparação", com "Informar a taxa" |
 | IPCA+, ou outro índice que não temos | igual, desde o último valor que a B3 informou | "O valor é de 30/12, o último que a B3 informou", sem pedir taxa |
 | Papel sem taxa, com aplicação e um valor da B3 | o caminho entre os dois é liso, no ritmo que liga um ao outro. Depois do último valor, para | hoje o ganho de anos cai em um dia só e infla o mês da importação, também no Início |
-| Fundo sem cota em alguns dias | vale a última cota. Até 10 dias é atraso normal; depois, conta como parado | "valor de 28/12", como hoje |
+| Fundo sem cota em alguns dias | vale a última cota. Até 10 dias é atraso normal; depois, conta como parado. Um buraco que já se fechou não conta: a cota seguinte trouxe todo o rendimento | "valor de 28/12", como hoje |
+| Valor que a B3 informou há até 10 dias | ainda é atual, pela mesma regra dos fundos | sem aviso |
 | Fundo sem a história completa | começa a contar no primeiro extrato | sem aviso novo; a ficha já explica |
 | Ativo da bolsa sem preço | fora do valor e dos movimentos | nome em "Fora desta conta" |
 | Posição informada, sem compra | começa a contar no dia informado, pelo preço do dia | "Você colocou" vira "Entrou na carteira" |
@@ -81,7 +82,9 @@ rendeu = valor no fim − valor no começo − o que entrou + o que saiu + prove
 
 **Mudança no Início:** a frase do CDI passa a seguir a decisão 4, então o número dela muda para quem tem papel parado. As barras dos meses mudam para quem importou um papel sem taxa com valor da B3. São correções; o texto não muda.
 
-**Limite aceito:** papel sem taxa que já foi resgatado com ganho entra em "rendeu" e não no CDI. Na maioria dos casos a taxa sai do próprio resgate (ADR-0014, item 4).
+**No Início**, a frase do CDI também some quando mais da metade da carteira está parada (decisão 5). A regra dos 20 pregões vale só para a aba: no Início ela apagaria a frase em todo janeiro.
+
+**Limites aceitos:** papel vencido e não resgatado para de render, e o CDI não. Papel sem taxa que já foi resgatado com ganho entra em "rendeu" e não no CDI. Na maioria dos casos a taxa sai do próprio resgate (ADR-0014, item 4).
 
 ### Imposto
 
@@ -190,7 +193,8 @@ Rotas novas, no serviço de patrimônio. `/performance` e `/risk` ficam iguais a
 ```
 
 - `account`: `previous_value + contributions + earned − income = value`, no centavo. `classes` soma `earned`, com a sobra na maior (`to_cents`).
-- `periods`: só os que mudam alguma coisa. Carteira de dois meses recebe `["all"]`, e a tela não mostra o seletor.
+- `periods`: só os que mudam alguma coisa. Carteira de dois meses recebe `["all"]`, e a tela não mostra o seletor. Pedir um período maior que a história devolve `period: "all"`.
+- Carteira vazia: `account` nulo. Sem dinheiro no período: `comparison` e o motivo nulos.
 - `comparison` nulo traz `no_comparison_reason`: `idle_money`, `short_history`, `no_prices` ou `no_cdi`. `ibov` nulo: não houve bolsa no período, ou falta o índice.
 - `points` em reais. A porcentagem de cada ponto é o valor sobre `average_capital`; se ele for nulo, o gráfico fica em reais.
 - `idle[].reason`: `no_rate`, `no_index`, `no_quota` ou `old_value`.
@@ -212,14 +216,14 @@ Rotas novas, no serviço de patrimônio. `/performance` e `/risk` ficam iguais a
   },
   "guarantee": {
     "limit": 250000.0, "ceiling": 1000000.0, "checked_on": "2026-12-31",
-    "covered": {"value": 22127.97, "papers": ["CDB Banco Serrano", "LCI Banco Litoral"]},
-    "government": {"value": 6248.9, "papers": ["Tesouro IPCA+ 2035"]},
-    "outside": {"value": 5000.0, "papers": ["LIG Banco Serrano"]},
+    "covered": {"value": 22127.97, "papers": [{"name": "CDB Banco Serrano", "label": "CDB", "date": "2027-06-14"}, {"name": "LCI Banco Litoral", "label": "LCI", "date": "2027-01-22"}]},
+    "government": {"value": 6248.9, "papers": [{"name": "Tesouro IPCA+ 2035", "label": "Tesouro IPCA+ 2035", "date": "2035-05-15"}]},
+    "outside": {"value": 5000.0, "papers": [{"name": "LIG Banco Serrano", "label": "LIG", "date": "2028-03-10"}]},
     "banks_count": 2, "near_limit": [], "is_above_ceiling": false, "has_unknown_bank": false, "has_value_at_cost": false
   },
   "schedule": [
     {"when": "now", "year": null, "value": 47495.34, "papers": []},
-    {"when": "year", "year": 2027, "value": 22127.97, "papers": [{"name": "LCI Banco Litoral", "date": "2027-01-22"}, {"name": "CDB Banco Serrano", "date": "2027-06-14"}]},
+    {"when": "year", "year": 2027, "value": 22127.97, "papers": [{"name": "LCI Banco Litoral", "label": "LCI", "date": "2027-01-22"}, {"name": "CDB Banco Serrano", "label": "CDB", "date": "2027-06-14"}]},
     {"when": "fund_rules", "year": null, "value": 11746.83, "papers": []}
   ],
   "market": {
@@ -231,12 +235,26 @@ Rotas novas, no serviço de patrimônio. `/performance` e `/risk` ficam iguais a
 }
 ```
 
-- `items` vem inteiro e em ordem; a tela corta em 6. `when`: `now`, `overdue`, `year`, `later`, `fund_rules`, `unknown`. `schedule` soma `total`.
+- `items` vem inteiro e em ordem; a tela corta em 6. `kind`: `bank`, `government`, `company` ou `real_estate_fund`. `papers` repete o rótulo de cada papel, para a tela dizer "3 CDBs".
+- Papel é `{name, label, date}` em toda a resposta, e não só o nome: a tela escreve "3 CDBs, LCI e LCA" sem cortar texto. `now` também traz os nomes, para "BOVA11 e Tesouro Selic 2029".
+- `near_limit`: `{name, value, excess, has_value_at_cost}`. `left_out` do Ibovespa: `{name, asset_class}`.
+- `when`: `now`, `overdue`, `year`, `later`, `fund_rules`, `unknown`. `schedule` soma `total`.
 - `guarantee` nulo: não há renda fixa. `covered`, `government` e `outside` nulos quando vazios.
 - `ibov_drop` nulo: nada na bolsa ou menos de 60 pregões. `change_pct` pode ser positivo. `sessions_missing`: quantos pregões faltam para a maior queda.
 - `other` (tipo de papel não reconhecido) entra em `outside`, com o nome.
 
-**Idas ao banco:** as mesmas de `/wealth`, sem a previsão e com o Ibovespa. Medir e anotar aqui. Nenhum dado novo é gravado, e tudo é lido com o token da pessoa e RLS.
+**Medido** em 31/12/2026 neste PC, com carteira inventada de 40 itens (20 da bolsa, 18 papéis, 2 fundos), 5 anos, 400 compras e 180 aplicações, contra um banco de mentira em memória. A rede e o servidor grátis ficam de fora.
+
+| Rota | CPU | Consultas |
+|---|---:|---:|
+| `/wealth` | 94 ms | 19 |
+| `/wealth/performance`, no ano | 344 ms | 19 |
+| `/wealth/performance`, tudo | 312 ms | 21 |
+| `/wealth/risk` | 359 ms | 18 |
+| `/performance`, tudo (antiga) | 172 ms | 10 |
+| `/risk` (antiga) | 78 ms | 8 |
+
+O que mais pesa é o valor diário de cada aplicação de renda fixa. Se ficar lento no ar, `_MAX_POINTS` é o primeiro botão. Nenhum dado novo é gravado, e tudo é lido com o token da pessoa e RLS.
 
 ## 6. Onde mexer
 
@@ -248,7 +266,7 @@ Rotas novas, no serviço de patrimônio. `/performance` e `/risk` ficam iguais a
 | `portfolio/wealth.py` | `cdi_earnings` vira `same_money(start_value, moves, growth, days)`, que devolve o rendimento em cada dia e serve para CDI e Ibovespa; `period_account()`; `average_capital()` |
 | `portfolio/exposure.py`, novo | `dependence`, `guarantee`, `schedule`: funções puras sobre as posições |
 | `portfolio/deposit_guarantee.py`, novo | os dois limites, a data e a fonte |
-| `services/wealth_service.py` | `performance()` e `risk()`. Se passar do razoável, separar a projeção em arquivo próprio |
+| `services/wealth_reading.py`, `wealth_performance.py`, `wealth_risk.py` e `wealth_projection.py`, novos | uma leitura da carteira para as três telas; conta e comparação; risco; projeção, que saiu do serviço. `wealth_service.py` só junta |
 
 `PortfolioService` continua dono da bolsa. O serviço de patrimônio lê dele por `reading()`, que passa a aceitar "desde o começo". `insights_service.py` é a leitura do dia por IA e não entra aqui.
 
@@ -319,16 +337,16 @@ Cada linha é um commit pequeno. Back em um PR, front em outro: **o front só en
 **Back**
 
 - [x] 1. ADR 0016: rendimento pelo mesmo dinheiro, nos mesmos dias (seções 1 e 2)
-- [ ] 2. `same_money` no lugar de `cdi_earnings`, sem mudar número nenhum
-- [ ] 3. Caminho liso entre dois valores conhecidos na renda fixa
-- [ ] 4. `idle()` nos dois livros, e o CDI do Início passa a descontá-lo
-- [ ] 5. `period_account` e `average_capital`; `year` de `/wealth` passa a usar `period_account`
-- [ ] 6. Resultado por classe no período
-- [ ] 7. Rota `/wealth/performance` com schema e OpenAPI
-- [ ] 8. `issuer`, `guarantee` e `sellable_from` nas posições; limites do FGC
-- [ ] 9. `exposure.py`: de quem depende, garantia e prazos
-- [ ] 10. `unit_prices` dos fundos; queda com o Ibovespa e maior queda da carteira toda
-- [ ] 11. Rota `/wealth/risk` com schema e OpenAPI; medir idas ao banco e tempo
+- [x] 2. `same_money` no lugar de `cdi_earnings`, sem mudar número nenhum
+- [x] 3. Caminho liso entre dois valores conhecidos na renda fixa
+- [x] 4. `idle()` nos dois livros, e o CDI do Início passa a descontá-lo
+- [x] 5. `period_account` e `average_capital`; `year` de `/wealth` passa a usar `period_account`
+- [x] 6. Resultado por classe no período
+- [x] 7. Rota `/wealth/performance` com schema e OpenAPI
+- [x] 8. `issuer`, `guarantee` e `sellable_from` nas posições; limites do FGC
+- [x] 9. `exposure.py`: de quem depende, garantia e prazos
+- [x] 10. `unit_prices` dos fundos; queda com o Ibovespa e maior queda da carteira toda
+- [x] 11. Rota `/wealth/risk` com schema e OpenAPI; medir idas ao banco e tempo
 
 **Front**
 
@@ -346,9 +364,9 @@ Cada linha é um commit pequeno. Back em um PR, front em outro: **o front só en
 ## 10. Aceite
 
 - [x] Imagens aprovadas pelo mantenedor
-- [ ] Início e Desempenho mostram o mesmo rendimento e o mesmo CDI no ano
+- [x] Início e Desempenho mostram o mesmo rendimento e o mesmo CDI no ano
 - [ ] Carteira com 1 ETF, 1 fundo e 7 papéis em dois meses fica igual à imagem
-- [ ] Nenhuma migration
+- [x] Nenhuma migration
 - [ ] Nenhum texto diz o que fazer com o dinheiro
 
 ## 11. Depende do mantenedor
@@ -360,7 +378,7 @@ Cada linha é um commit pequeno. Back em um PR, front em outro: **o front só en
 
 ## 12. Não verificado
 
-- Tempo de resposta no servidor grátis e o número real de idas ao banco.
+- Tempo de resposta no servidor grátis.
 - Se os nomes de banco da planilha se agrupam bem com arquivos reais de várias corretoras.
 - Leitor de tela, zoom de 200% e pessoas reais.
 - Os textos legais do imposto vêm do ADR 0014; não foram relidos.
