@@ -17,6 +17,9 @@ from math import exp, expm1, log, log1p
 from app.market_data.calendar import sessions_between
 from app.portfolio.fixed_income_tax import RedemptionTax, estimate_tax
 from app.portfolio.off_exchange import (
+    VALUE_DELAY,
+    IdleMoney,
+    IdleReason,
     OffExchangeClass,
     OffExchangeDay,
     OffExchangePosition,
@@ -366,6 +369,38 @@ class _PaperBook:
             start, basis = end, ValueBasis.ESTIMATED
         return lot.quantity * unit, start, basis
 
+    def worth(self, day: date) -> Decimal:
+        """Value of every lot at the end of ``day``."""
+        return sum((self.value(lot, day)[0] for lot in self.lots(day)), _ZERO)
+
+    def idle(self, start: date, until: date) -> IdleMoney | None:
+        """This paper, if its value stopped at the last one B3 informed, or never moved."""
+        if self._log_growth is not None or not self.steps:
+            return None
+        last = max((r.reported_on for r in self._reports if r.reported_on <= until), default=None)
+        if last and until - last <= VALUE_DELAY:
+            return None
+        stopped = last or date.min
+        moves = [(step.day, step.flow) for step in self.steps if max(start, stopped) < step.day]
+        if last and start < last:
+            moves.insert(0, (last, self.worth(last)))
+        days = [lot.day for lot in self.lots(until)] or [self.steps[0].day]
+        reason = IdleReason.NO_INDEX
+        if last and min(days) <= last:
+            reason = IdleReason.OLD_VALUE
+        elif self.cost_reason is CostReason.RATE_UNKNOWN:
+            reason = IdleReason.NO_RATE
+        return IdleMoney(
+            key=self.paper.code,
+            asset_class=OffExchangeClass.FIXED_INCOME,
+            name=self.paper.name,
+            reason=reason,
+            since=max(min(days), stopped),
+            value=_cents(self.worth(until)),
+            start_value=_ZERO if last and start < last else _cents(self.worth(start)),
+            moves=[(day, amount) for day, amount in moves if day <= until],
+        )
+
     def _pace_until(self, report: ReportedValue) -> float:
         """Daily pace that links the last values known to the one of ``report``.
 
@@ -602,7 +637,7 @@ class FixedIncomeBook:
         values, flows = dict.fromkeys(order, _ZERO), dict.fromkeys(order, _ZERO)
         for book in self._papers:
             for day in order:
-                values[day] += sum((book.value(lot, day)[0] for lot in book.lots(day)), _ZERO)
+                values[day] += book.worth(day)
             for step in book.steps:
                 position = bisect_left(order, step.day)
                 if step.day >= order[0] and position < len(order):
@@ -612,6 +647,10 @@ class FixedIncomeBook:
     def flows(self) -> list[tuple[date, Decimal]]:
         """Every movement, whatever the paper."""
         return [(step.day, step.flow) for book in self._papers for step in book.steps]
+
+    def idle(self, start: date, until: date) -> list[IdleMoney]:
+        found = (book.idle(start, until) for book in self._papers)
+        return [money for money in found if money]
 
     def missing_history(self) -> list[MissingHistory]:
         """Papers redeemed beyond what the portfolio knows was applied."""

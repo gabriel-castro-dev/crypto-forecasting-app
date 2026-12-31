@@ -502,3 +502,45 @@ def test_an_application_on_the_day_of_the_report_does_not_count_as_growth():
         reports=[b3_value(START, "1000")],
     )
     assert values(only_that_day, START, day_20) == [1000, 1000]
+
+
+# Valor parado
+
+LATE = START + timedelta(days=60)
+
+
+@pytest.mark.parametrize(
+    ("terms", "reason"), [({}, "no_rate"), ({"indexer": Indexer.IPCA, "rate": D(6)}, "no_index")]
+)
+def test_a_paper_that_never_moved_leaves_the_comparison_on_the_day_it_entered(terms, reason):
+    held = book(
+        paper(kind=PaperKind.LIG, **terms),
+        move("application", START, 1000),
+        move("redemption", TEN_DAYS, 420, 400),
+    )
+    (idle,) = held.idle(START - timedelta(days=1), LATE)
+    assert (idle.reason, idle.since, idle.value, idle.start_value) == (reason, START, 600, 0)
+    # Tudo que entrou e saiu dele se anula: é como não ter o papel.
+    assert idle.moves == held.flows()
+    (idle,) = held.idle(START, LATE)
+    assert (idle.start_value, idle.moves) == (1000, [(TEN_DAYS, -420)])
+
+
+def test_a_paper_stops_at_the_last_value_of_b3():
+    held = book(
+        paper(kind=PaperKind.LIG),
+        move("application", START, 1000),
+        move("redemption", THIRTY_DAYS, 550, 500),
+        reports=[b3_value(TWENTY_DAYS, "1010")],
+    )
+    (idle,) = held.idle(START - timedelta(days=1), LATE)
+    assert (idle.reason, idle.since, idle.value) == ("old_value", TWENTY_DAYS, 505)
+    assert (idle.start_value, idle.moves) == (0, [(TWENTY_DAYS, 1010), (THIRTY_DAYS, -550)])
+    # Até dez dias, o valor da B3 ainda é atual.
+    assert held.idle(START, TWENTY_DAYS + timedelta(days=10)) == []
+    assert len(held.idle(START, TWENTY_DAYS + timedelta(days=11))) == 1
+
+
+def test_telling_the_rate_brings_the_paper_back():
+    terms = paper(kind=PaperKind.LIG, indexer=Indexer.CDI, rate=D(95))
+    assert book(terms, move("application", START, 1000)).idle(START, LATE) == []

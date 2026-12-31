@@ -6,7 +6,7 @@ Each has its own tables and rules, and offers this interface to whoever adds up 
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
 from typing import Protocol
@@ -64,6 +64,43 @@ class OffExchangeDay:
     net_flow: Decimal
 
 
+# Atraso normal de uma cota ou de um valor informado: até aqui, o valor ainda é atual.
+VALUE_DELAY = timedelta(days=10)
+
+
+class IdleReason(StrEnum):
+    """What is missing for a value to move."""
+
+    NO_RATE = "no_rate"  # the person can tell it
+    NO_INDEX = "no_index"  # the paper follows an index that is not followed here
+    NO_QUOTA = "no_quota"  # the fund never had a quota
+    OLD_VALUE = "old_value"  # nothing newer than the last value informed
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class IdleMoney:
+    """Money of one paper or fund whose value stopped for lack of data.
+
+    Compared with an index, it would look like money that lost to it. ``start_value`` and
+    ``moves`` are what to take out of the comparison.
+
+    Attributes:
+        since: Day of the last value known.
+        value: What it counts for at the end of the period; zero when it already left.
+        start_value: What was already stopped at the start of the period.
+        moves: What stops counting (+) and what is no longer there to leave (-), by day.
+    """
+
+    key: str
+    asset_class: OffExchangeClass
+    name: str
+    reason: IdleReason
+    since: date
+    value: Decimal
+    start_value: Decimal
+    moves: list[tuple[date, Decimal]]
+
+
 class OffExchangeBook(Protocol):
     """The fixed income or the funds of one portfolio."""
 
@@ -76,4 +113,8 @@ class OffExchangeBook(Protocol):
 
     def flows(self) -> list[tuple[date, Decimal]]:
         """Day and amount of everything that entered (+) or left (-), since the beginning."""
+        ...
+
+    def idle(self, start: date, until: date) -> list[IdleMoney]:
+        """Money that stopped before ``until``, seen from the end of ``start``."""
         ...
