@@ -14,7 +14,7 @@ with sync_playwright() as p:
         if filtro not in nome:
             continue
         cel = "celular" in html.stem
-        pag = nav.new_page(viewport={"width": 390 if cel else 1440, "height": 844 if cel else 900}, device_scale_factor=2 if cel else 1)
+        pag = nav.new_page(viewport={"width": 390 if cel else 1920 if "1920" in nome else 1440, "height": 844 if cel else 1080 if "1920" in nome else 900}, device_scale_factor=2 if cel else 1)
         pag.goto(html.as_uri())
         pag.evaluate("document.fonts.ready")
         larg = pag.evaluate("document.documentElement.scrollWidth")
