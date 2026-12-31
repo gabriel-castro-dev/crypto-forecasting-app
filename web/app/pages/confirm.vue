@@ -1,10 +1,11 @@
 <script setup lang="ts">
-/** Callback dos links de e-mail: decide o destino pela sessão + tipo do link. */
+/** Volta dos links de e-mail e do Google: decide o destino pela sessão e pelo tipo do link. */
 definePageMeta({ layout: 'auth' })
-useHead({ title: 'Confirmando' })
+useHead({ title: 'Entrando' })
 
 const session = useSupabaseSession()
-const authHash = useState<{ type: string | null, error: string | null }>('cf-auth-hash')
+const authHash = useState<AuthHash>('cf-auth-hash')
+const redirect = useSupabaseCookieRedirect()
 const toast = useToast()
 
 const TIMEOUT_MS = 8000
@@ -21,14 +22,16 @@ async function finish(target: string, toastTitle?: string) {
 
 onMounted(() => {
   if (authHash.value?.error) {
-    void finish('/login?reason=confirm-failed')
+    void finish(`/login?reason=${confirmFailure(authHash.value)}`)
     return
   }
   timer = setTimeout(() => void finish('/login?reason=confirm-failed'), TIMEOUT_MS)
   watch(session, (s) => {
     if (!s) return
     if (authHash.value?.type === 'recovery') void finish('/reset-password')
-    else void finish('/', AUTH_COPY.emailConfirmed)
+    else if (authHash.value?.type) void finish('/', AUTH_COPY.emailConfirmed)
+    // Sem tipo, veio do Google: volta para onde a pessoa estava.
+    else void finish(safeReturnPath(redirect.pluck()))
   }, { immediate: true })
 })
 
@@ -38,7 +41,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 <template>
   <div>
     <h1 class="sr-only">
-      Confirmando seu e-mail
+      Entrando na sua conta
     </h1>
     <p
       class="flex items-center gap-2 text-toned"
@@ -49,7 +52,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         class="size-5 animate-spin"
         aria-hidden="true"
       />
-      Confirmando…
+      Entrando…
     </p>
   </div>
 </template>

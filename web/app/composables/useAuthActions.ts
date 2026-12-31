@@ -24,6 +24,7 @@ export const AUTH_COPY = {
   passwordUpdateFailed: 'Não foi possível salvar a senha nova. O link pode ter vencido: peça um novo.',
   sessionExpired: 'Sua sessão terminou. Entre de novo para voltar aonde estava.',
   linkExpired: 'Este link não vale mais. Peça um novo.',
+  googleFailed: 'Não foi possível entrar com o Google. Tente de novo ou use seu e-mail.',
   emailConfirmed: 'E-mail confirmado.',
   accountDeleted: 'Sua conta foi apagada.',
 } as const
@@ -59,6 +60,12 @@ export function useAuthActions() {
     return { ok: false, message: AUTH_COPY.signupFailed, hint: error.message }
   }
 
+  /** Entra ou cria a conta: o Google já confirmou o e-mail, então não enviamos link. */
+  async function continueWithGoogle(): Promise<AuthResult> {
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${origin()}/confirm` } })
+    return error ? { ok: false, message: AUTH_COPY.googleFailed } : { ok: true }
+  }
+
   async function resendConfirmation(email: string): Promise<AuthResult> {
     await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${origin()}/confirm` } })
     // Resposta idêntica exista ou não a conta.
@@ -83,5 +90,5 @@ export function useAuthActions() {
     await navigateTo({ path: '/login', query: reason && { reason } })
   }
 
-  return { signIn, signUp, resendConfirmation, forgotPassword, updatePassword, signOut }
+  return { signIn, signUp, continueWithGoogle, resendConfirmation, forgotPassword, updatePassword, signOut }
 }

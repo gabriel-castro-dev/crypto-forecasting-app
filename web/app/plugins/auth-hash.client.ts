@@ -7,7 +7,7 @@ export default defineNuxtPlugin({
   name: 'cf-auth-hash',
   order: -30,
   setup() {
-    const captured = useState<{ type: string | null, error: string | null, errorDescription: string | null }>('cf-auth-hash', () => ({ type: null, error: null, errorDescription: null }))
+    const captured = useState<AuthHash>('cf-auth-hash', () => ({ type: null, error: null, errorCode: null }))
     const hash = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : ''
     if (!hash) return
     const params = new URLSearchParams(hash)
@@ -15,7 +15,7 @@ export default defineNuxtPlugin({
       captured.value = {
         type: params.get('type'),
         error: params.get('error') ?? params.get('error_code'),
-        errorDescription: params.get('error_description'),
+        errorCode: params.get('error_code'),
       }
     }
   },

@@ -8,7 +8,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 
 export const USER = { id: '11111111-1111-4111-8111-111111111111', email: 'marina@exemplo.com', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' }
 
-function fakeSession() {
+export function fakeSession() {
   const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
   const expires = Math.floor(Date.now() / 1000) + 86_400
   const token = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: USER.id, email: USER.email, exp: expires, iat: expires - 86_400 })}.${Buffer.from('teste').toString('base64url')}`
