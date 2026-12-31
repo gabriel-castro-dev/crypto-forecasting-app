@@ -24,9 +24,15 @@ const hint = ref<string | null>(null)
 const notice = computed(() => {
   if (route.query.reason === 'expired') return AUTH_COPY.sessionExpired
   if (route.query.reason === 'confirm-failed') return AUTH_COPY.linkExpired
+  if (route.query.reason === 'google-failed') return AUTH_COPY.googleFailed
   if (route.query.reason === 'deleted') return AUTH_COPY.accountDeleted
   return null
 })
+
+function onGoogleFailed(message: string) {
+  error.value = message
+  hint.value = null
+}
 
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   error.value = null
@@ -39,9 +45,8 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       hint.value = result.hint ?? null
       return
     }
-    // Volta para onde a pessoa estava. Só caminho deste site: `//outro.com` também começa com "/".
-    const target = redirect.pluck()
-    await navigateTo(target && /^\/(?![/\\])/.test(target) && !target.startsWith('/login') ? target : '/')
+    // Volta para onde a pessoa estava.
+    await navigateTo(safeReturnPath(redirect.pluck()))
   } finally {
     submitting.value = false
   }
@@ -60,6 +65,11 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       :kind="route.query.reason === 'deleted' ? 'done' : 'next'"
       :icon="route.query.reason === 'deleted' ? undefined : 'i-ph-clock-bold'"
       :title="notice"
+    />
+
+    <AuthGoogleButton
+      class="mt-[1.125rem]"
+      @failed="onGoogleFailed"
     />
 
     <UForm

@@ -20,6 +20,11 @@ const submitting = ref(false)
 const error = ref<string | null>(null)
 const hint = ref<string | null>(null)
 
+function onGoogleFailed(message: string) {
+  error.value = message
+  hint.value = null
+}
+
 async function onSubmit(event: FormSubmitEvent<Schema>) {
   error.value = null
   hint.value = null
@@ -45,6 +50,11 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     <h1 class="text-[1.875rem] leading-[1.2] font-extrabold md:text-4xl">
       Criar conta
     </h1>
+
+    <AuthGoogleButton
+      class="mt-[1.125rem]"
+      @failed="onGoogleFailed"
+    />
 
     <UForm
       ref="form"
