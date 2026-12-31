@@ -29,7 +29,7 @@ Hoje o módulo do Supabase manda para `/login` quem não tem sessão. Ele não c
 
 - Ponto de partida: as respostas dos testes, em `web/test/e2e/*-data.ts`, que já seguem os tipos da API.
 - Uma pessoa, uma história coerente: o total do Início é a soma da Carteira, os proventos batem com os ativos, e o aviso do sino leva a algo que existe. Um teste confere as somas.
-- Cobre as 34 leituras que o site faz hoje. Um teste falha quando uma tela pede algo que a demonstração não responde, para ela não quebrar em silêncio.
+- Cobre as 39 leituras que o site faz hoje. Um teste falha quando uma tela pede algo que a demonstração não responde, para ela não quebrar em silêncio.
 - Notícias inventadas não levam o nome de um jornal real nem link. Regras e impostos usam os avisos verdadeiros, que já são arquivos do site.
 - Preço de cripto ao vivo fica desligado: nada sai para fora.
 
