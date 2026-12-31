@@ -329,6 +329,7 @@ class _PaperBook:
         self.observed_share: float | None = None
         self._observed_pace: float | None = None
         self.cost_reason: CostReason | None = None
+        self._paces: dict[date, float] = {}
         self._log_growth = self._choose_growth()
 
     def lots(self, day: date) -> tuple[_Lot, ...]:
@@ -345,10 +346,17 @@ class _PaperBook:
     def value(self, lot: _Lot, day: date) -> tuple[Decimal, date, ValueBasis]:
         """Value of a lot at the end of ``day``, the day it refers to, and its source."""
         start, unit, basis = lot.day, lot.unit_start, ValueBasis.COST
+        following = None
         for report in self._reports:
             if lot.day <= report.reported_on <= day:
                 start, unit = report.reported_on, report.value / report.quantity
                 basis = ValueBasis.REPORTED
+            elif report.reported_on > day and following is None:
+                following = report
+        if self._log_growth is None and following:
+            pace = self._pace_until(following)
+            grown = unit * Decimal(repr(exp(pace * (day - start).days)))
+            return lot.quantity * grown, day, ValueBasis.ESTIMATED
         if not self._log_growth or not self._cdi.covers(start):
             return lot.quantity * unit, start, basis
         end = max(self._cdi.known_until(day), start)
@@ -357,6 +365,28 @@ class _PaperBook:
             unit *= Decimal(repr(exp(self._log_growth(start, stop))))
             start, basis = end, ValueBasis.ESTIMATED
         return lot.quantity * unit, start, basis
+
+    def _pace_until(self, report: ReportedValue) -> float:
+        """Daily pace that links the last values known to the one of ``report``.
+
+        Without it, what a paper of unknown rate earned in years would fall on the day of the
+        report. Zero when there is nothing to link.
+        """
+        if report.reported_on not in self._paces:
+            day = report.reported_on
+            before = next((r for r in reversed(self._reports) if r.reported_on < day), None)
+            worth, costs = report.value / report.quantity * self.quantity(day), []
+            for lot in self.lots(day):
+                start, unit = lot.day, lot.unit_start
+                if before and before.reported_on >= lot.day:
+                    start, unit = before.reported_on, before.value / before.quantity
+                if start == day:  # aplicado no próprio dia: ainda não andou
+                    worth -= lot.quantity * unit
+                else:
+                    costs.append((float(lot.quantity * unit), (day - start).days))
+            has_path = costs and worth > 0 and all(cost > 0 for cost, _ in costs)
+            self._paces[day] = _solve(costs, float(worth)) if has_path else 0.0
+        return self._paces[report.reported_on]
 
     @property
     def annual_rate(self) -> Decimal | None:

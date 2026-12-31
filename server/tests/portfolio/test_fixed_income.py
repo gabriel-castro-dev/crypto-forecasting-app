@@ -449,3 +449,56 @@ def test_flows_are_every_movement():
         paper(), move("application", START, 1000), move("redemption", TEN_DAYS, "301.20", 300)
     )
     assert held.flows() == [(START, 1000), (TEN_DAYS, D("-301.20"))]
+
+
+# Papel sem taxa, com valores conhecidos no caminho
+
+
+def values(held, *days):
+    return [float(day.value) for day in held.history(days)]
+
+
+def test_without_a_rate_the_value_goes_smoothly_from_one_known_value_to_the_next():
+    """De 1.000 a 1.210 em 40 dias: na metade do caminho, 1.000 × √1,21 = 1.100."""
+    terms = paper(kind=PaperKind.LIG)
+    day_20, day_40 = START + timedelta(days=20), START + timedelta(days=40)
+    held = book(terms, move("application", START, 1000), reports=[b3_value(day_40, "1210")])
+    after = day_40 + timedelta(days=30)
+    assert values(held, START, day_20, day_40, after) == [1000, 1100, 1210, 1210]
+    # Depois do último valor, para: o que se sabe é o que a B3 informou.
+    holding = only(held.holdings(after))
+    assert (holding.basis, holding.value_date) == (ValueBasis.REPORTED, day_40)
+    later = b3_value(day_40 + timedelta(days=60), "1464.10")
+    twice = book(terms, move("application", START, 1000), reports=[b3_value(day_40, "1210"), later])
+    assert values(twice, day_20, after) == [1100, 1331]
+
+
+def test_several_applications_without_a_rate_grow_at_the_same_pace():
+    # 10% a cada 20 dias: 1.000 × 1,21 + 1.000 × 1,10 = 2.310.
+    day_20, day_40 = START + timedelta(days=20), START + timedelta(days=40)
+    held = book(
+        paper(kind=PaperKind.LIG),
+        move("application", START, 1000),
+        move("application", day_20, 1000),
+        reports=[b3_value(day_40, "2310", 2000)],
+    )
+    before, after = day_20 - timedelta(days=1), day_40 - timedelta(days=1)
+    assert values(held, before, day_20, day_40) == pytest.approx([1094.75, 2100, 2310], abs=0.5)
+    assert values(held, after)[0] == pytest.approx(2310 / 1.1 ** (1 / 20), abs=0.01)
+
+
+def test_an_application_on_the_day_of_the_report_does_not_count_as_growth():
+    day_20 = START + timedelta(days=20)
+    held = book(
+        paper(kind=PaperKind.LIG),
+        move("application", START, 1000),
+        move("application", day_20, 1000),
+        reports=[b3_value(day_20, "2210", 2000)],
+    )
+    assert values(held, START + timedelta(days=10), day_20) == [1100, 2210]
+    only_that_day = book(
+        paper(kind=PaperKind.LIG),
+        move("application", START, 1000),
+        reports=[b3_value(START, "1000")],
+    )
+    assert values(only_that_day, START, day_20) == [1000, 1000]
