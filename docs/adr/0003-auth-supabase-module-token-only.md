@@ -18,3 +18,10 @@ A API não emite tokens: valida localmente (JWKS ES256/RS256) o access token do 
 - Cookies não são usados; a API continua `allow_credentials` + Bearer. Mudar para SSR exigiria `useSsrCookies: true` + PKCE e revisão do guard.
 - `useSupabaseUser()` devolve `JwtPayload` (claims), não `User` — usar `.email`/`.sub`.
 - Configuração fora do repo (Supabase Dashboard): confirmação de e-mail ligada; Redirect URLs `http://localhost:3000/**` e a origem de produção; signing keys assimétricas (já recomendado no README).
+
+## Atualização de 31/12/2026: entrar com o Google
+
+- `signInWithOAuth({ provider: 'google' })`, no mesmo fluxo implícito, com volta em `/confirm`. Serve para entrar e para criar conta, e não depende do envio de e-mail.
+- O link de e-mail volta com `type` no endereço; o Google, sem. É assim que `/confirm` sabe se avisa "E-mail confirmado" ou só leva a pessoa para onde estava.
+- O Google só devolve nome e e-mail. O app não pede acesso a mais nada.
+- No painel do Supabase: provedor Google ligado, com o Client ID e o Client Secret criados no Google Cloud. Enquanto não estiver, o botão não funciona, então o código só entra na `main` depois.
