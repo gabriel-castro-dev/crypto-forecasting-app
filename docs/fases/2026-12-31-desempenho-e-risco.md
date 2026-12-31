@@ -1,6 +1,6 @@
 # Desempenho e Risco com a carteira toda
 
-31/12/2026 · Plano e desenho prontos, **esperando a aprovação das imagens** · Branch `feat/desempenho-risco-completo` · ADRs [0008](../adr/0008-previsao-de-faixa-risco-e-forca-relativa.md), [0014](../adr/0014-renda-fixa-na-carteira.md) e [0015](../adr/0015-preco-atual-sem-gravar.md)
+31/12/2026 · Plano e imagens **aprovados pelo mantenedor em 31/12/2026**, com um ajuste (seção 7) · Branch `feat/desempenho-risco-completo` · ADRs [0008](../adr/0008-previsao-de-faixa-risco-e-forca-relativa.md), [0014](../adr/0014-renda-fixa-na-carteira.md) e [0015](../adr/0015-preco-atual-sem-gravar.md)
 
 ## Objetivo
 
@@ -266,6 +266,8 @@ Protótipos em [`prototypes/v5/desempenho-risco/`](../design/prototypes/v5/desem
 
 **O que muda no visual aprovado:** os três valores sobem para cima do gráfico, em reais e %, e fazem o papel da legenda; a tabela ao lado acompanha o período; no Risco, quatro blocos no lugar de três. Cores, letras e componentes são os mesmos.
 
+**Ajuste pedido na aprovação:** na aba Desempenho, a linha embaixo do total fica sem a porcentagem: "+R$ 85,06 desde que você comprou." Ela divide pelo que foi pago, e o gráfico, pelo dinheiro médio: os mesmos reais apareciam com +0,8% em cima e +1,1% embaixo. As outras abas continuam com ela. As imagens desta aba ainda mostram a porcentagem.
+
 **Regras**
 
 - O título usa `comparisonSentence` com as porcentagens novas. Verde e vermelho só no número da pessoa; CDI e Ibovespa ficam neutros.
@@ -316,7 +318,7 @@ Cada linha é um commit pequeno. Back em um PR, front em outro: **o front só en
 
 **Back**
 
-- [ ] 1. ADR 0016: rendimento pelo mesmo dinheiro, nos mesmos dias (seções 1 e 2)
+- [x] 1. ADR 0016: rendimento pelo mesmo dinheiro, nos mesmos dias (seções 1 e 2)
 - [ ] 2. `same_money` no lugar de `cdi_earnings`, sem mudar número nenhum
 - [ ] 3. Caminho liso entre dois valores conhecidos na renda fixa
 - [ ] 4. `idle()` nos dois livros, e o CDI do Início passa a descontá-lo
@@ -343,7 +345,7 @@ Cada linha é um commit pequeno. Back em um PR, front em outro: **o front só en
 
 ## 10. Aceite
 
-- [ ] Imagens aprovadas pelo mantenedor
+- [x] Imagens aprovadas pelo mantenedor
 - [ ] Início e Desempenho mostram o mesmo rendimento e o mesmo CDI no ano
 - [ ] Carteira com 1 ETF, 1 fundo e 7 papéis em dois meses fica igual à imagem
 - [ ] Nenhuma migration
