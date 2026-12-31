@@ -25,6 +25,7 @@ from app.services.wealth_reading import (
     ratio,
     without_history,
 )
+from app.services.wealth_risk import WealthRisk
 
 _BRASILIA = timezone(timedelta(hours=-3))
 _YEAR = timedelta(days=365)
@@ -46,12 +47,17 @@ class WealthService:
         sessions = closed_sessions(now)
         self._reader = WealthReader(portfolios, books, self._today)
         self._performance = WealthPerformance(benchmarks, self._today, sessions)
+        self._risk = WealthRisk(benchmarks, self._today, sessions)
         self._projection = WealthProjection(forecasts, self._today, sessions[-1])
 
     def performance(self, portfolio_id: str, period: out.Period) -> out.WealthPerformanceOut:
         """Raises ``PortfolioError`` for a simulated portfolio."""
         wealth = self._reader.read(portfolio_id, self._performance.start_of(period))
         return self._performance.answer(portfolio_id, wealth, period)
+
+    def risk(self, portfolio_id: str) -> out.WealthRiskOut:
+        """Raises ``PortfolioError`` for a simulated portfolio."""
+        return self._risk.answer(portfolio_id, self._reader.read(portfolio_id, self._risk.start))
 
     def wealth(self, portfolio_id: str, months: int) -> out.WealthOut:
         """Raises ``PortfolioError`` for a simulated portfolio: it is not wealth."""

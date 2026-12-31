@@ -179,7 +179,7 @@ class PortfolioHistory:
                 continue
             previous = results[-1]
             days = [track.between(previous.session, session) for track in self._tracks.values()]
-            change = _change(
+            change = period_return(
                 start=previous.value,
                 end=value - sum(day.in_kind for day in days),
                 bought=sum(day.bought for day in days),
@@ -240,7 +240,7 @@ class PortfolioHistory:
         return sum(amount for _, amount in self._income[first:last])
 
 
-def _change(start: float, end: float, bought: float, sold: float, income: float) -> float:
+def period_return(start: float, end: float, bought: float, sold: float, income: float) -> float:
     """Return of one session.
 
     Money coming in is invested from the start of the day; money going out leaves at the

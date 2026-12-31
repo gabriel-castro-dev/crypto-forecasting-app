@@ -142,6 +142,11 @@ class OffExchangeBook(Protocol):
         """Day and amount of everything that entered (+) or left (-), since the beginning."""
         ...
 
+    def unit_prices(self, start: date) -> dict[str, list[tuple[date, float]]]:
+        """Price of one unit on each day since ``start``, by key, of what has a price that
+        moves; empty in fixed income, whose value only follows a rate."""
+        ...
+
     def idle(self, start: date, until: date) -> list[IdleMoney]:
         """Money that stopped before ``until``, seen from the end of ``start``."""
         ...

@@ -20,6 +20,7 @@ _ROUTES = (
     ("GET", f"/{_ID}/summary"),
     ("GET", f"/{_ID}/wealth"),
     ("GET", f"/{_ID}/wealth/performance"),
+    ("GET", f"/{_ID}/wealth/risk"),
     ("GET", f"/{_ID}/performance"),
     ("GET", f"/{_ID}/income"),
     ("GET", f"/{_ID}/risk"),
@@ -116,6 +117,7 @@ class PortfolioApiTests(ApiTestBase):
                 "/summary",
                 "/wealth",
                 "/wealth/performance",
+                "/wealth/risk",
                 "/sales-tax",
                 "/funds",
             ):
@@ -164,8 +166,9 @@ class PortfolioApiTests(ApiTestBase):
         client, _, _ = self._authed_client(rows)
         with patch("app.services.portfolio_service.PortfolioService.reading") as reading:
             reading.return_value = MagicMock(is_simulated=True)
-            path = f"/api/v1/portfolios/{_ID}/wealth/performance"
-            self.assertEqual(client.get(path).status_code, 409)
+            for screen in ("performance", "risk"):
+                path = f"/api/v1/portfolios/{_ID}/wealth/{screen}"
+                self.assertEqual(client.get(path).status_code, 409)
 
     def test_storage_limit_is_explained(self):
         response = self._failing_client("PT409", "portfolio_limit").post(

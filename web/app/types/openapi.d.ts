@@ -1427,6 +1427,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portfolios/{portfolio_id}/wealth/risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Wealth Risk
+         * @description De quem o dinheiro depende, o que o FGC garante, quando ele pode voltar e quanto cai
+         *     com a bolsa. Nunca diz o que fazer com ele.
+         */
+        get: operations["get_wealth_risk_api_v1_portfolios__portfolio_id__wealth_risk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/preferences": {
         parameters: {
             query?: never;
@@ -2047,6 +2068,43 @@ export interface components {
             symbol: string;
         };
         /**
+         * DependenceKind
+         * @enum {string}
+         */
+        DependenceKind: "bank" | "government" | "company" | "real_estate_fund";
+        /**
+         * DependenceOut
+         * @description ``items`` is complete, the largest first. ``unknown_issuer``: papers whose bank the
+         *     file did not tell. ``top_sector`` needs five assets on the exchange.
+         */
+        DependenceOut: {
+            /** Items */
+            items: components["schemas"]["DependsOnOut"][];
+            spread?: components["schemas"]["SpreadOut"] | null;
+            top_sector?: components["schemas"]["TopSectorOut"] | null;
+            unknown_issuer?: components["schemas"]["DependsOnOut"] | null;
+        };
+        /**
+         * DependsOnOut
+         * @description Everything that depends on one bank, company, real estate fund or the government.
+         *
+         *     ``papers`` has one entry for each paper or asset: a label such as ``CDB``, which may
+         *     repeat, or a symbol. ``asset_class`` is the one of the largest of them.
+         */
+        DependsOnOut: {
+            /** Asset Class */
+            asset_class: components["schemas"]["AssetClass"] | components["schemas"]["OffExchangeClass"];
+            kind: components["schemas"]["DependenceKind"];
+            /** Name */
+            name: string;
+            /** Papers */
+            papers: string[];
+            /** Value */
+            value: number;
+            /** Weight Pct */
+            weight_pct: number;
+        };
+        /**
          * DifferenceOut
          * @description ``reported_quantity`` is what B3 informed on ``reported_date``.
          */
@@ -2543,6 +2601,39 @@ export interface components {
             reason: string;
         };
         /**
+         * GuaranteeOut
+         * @description What happens if a bank breaks. ``limit`` is for each person in each bank, and
+         *     ``ceiling`` for everything paid in four years, as read in the rules on ``checked_on``.
+         *
+         *     Banks of the same group share the limit, and the app does not know which they are.
+         *     ``has_value_at_cost``: part of ``covered`` counts by the amount invested, less than its
+         *     worth. ``has_unknown_bank``: some covered paper has no known bank.
+         */
+        GuaranteeOut: {
+            /** Banks Count */
+            banks_count: number;
+            /** Ceiling */
+            ceiling: number;
+            /**
+             * Checked On
+             * Format: date
+             */
+            checked_on: string;
+            covered?: components["schemas"]["PartOut"] | null;
+            government?: components["schemas"]["PartOut"] | null;
+            /** Has Unknown Bank */
+            has_unknown_bank: boolean;
+            /** Has Value At Cost */
+            has_value_at_cost: boolean;
+            /** Is Above Ceiling */
+            is_above_ceiling: boolean;
+            /** Limit */
+            limit: number;
+            /** Near Limit */
+            near_limit: components["schemas"]["NearLimitOut"][];
+            outside?: components["schemas"]["PartOut"] | null;
+        };
+        /**
          * HealthOut
          * @description Service liveness response.
          */
@@ -2589,6 +2680,20 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * IbovDropOut
+         * @description What usually happens to the portfolio when the Ibovespa falls 10%, by the last twelve
+         *     months of what is held today. ``change_pct`` is over ``total`` and may be positive.
+         *     Fixed income stands still, and so does ``left_out``: less than 60 sessions of prices.
+         */
+        IbovDropOut: {
+            /** Change */
+            change: number;
+            /** Change Pct */
+            change_pct: number;
+            /** Left Out */
+            left_out: components["schemas"]["NamedOut"][];
         };
         /**
          * IdleOut
@@ -3095,6 +3200,17 @@ export interface components {
             total: number;
         };
         /**
+         * MarketRiskOut
+         * @description ``ibov_drop`` is ``null`` without enough prices. ``max_fall`` is ``null`` while
+         *     ``sessions_missing`` is not zero, or when the portfolio never fell.
+         */
+        MarketRiskOut: {
+            ibov_drop?: components["schemas"]["IbovDropOut"] | null;
+            max_fall?: components["schemas"]["MaxFallOut"] | null;
+            /** Sessions Missing */
+            sessions_missing: number;
+        };
+        /**
          * MarketSessionOut
          * @description ``closed_session`` is the last one that ended. ``headlines`` were published between its
          *     close and the end of that day; empty while no newspaper was read after it.
@@ -3124,6 +3240,29 @@ export interface components {
             symbol: string;
             /** Time Known */
             time_known: boolean;
+        };
+        /**
+         * MaxFallOut
+         * @description Largest fall of the real portfolio in twelve months, deposits discounted. ``change`` is
+         *     the same fall over ``total``. ``to_recover_pct`` is zero when it already recovered.
+         */
+        MaxFallOut: {
+            /** Change */
+            change: number;
+            /** Change Pct */
+            change_pct: number;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** To Recover Pct */
+            to_recover_pct: number;
         };
         /**
          * MissingHistoryOut
@@ -3252,6 +3391,27 @@ export interface components {
              * Format: date
              */
             session_date: string;
+        };
+        /** NamedOut */
+        NamedOut: {
+            /** Asset Class */
+            asset_class: components["schemas"]["AssetClass"] | components["schemas"]["OffExchangeClass"];
+            /** Name */
+            name: string;
+        };
+        /**
+         * NearLimitOut
+         * @description A bank with more than R$ 200 thousand. ``excess`` is what passes the limit, or zero.
+         */
+        NearLimitOut: {
+            /** Excess */
+            excess: number;
+            /** Has Value At Cost */
+            has_value_at_cost: boolean;
+            /** Name */
+            name: string;
+            /** Value */
+            value: number;
         };
         /**
          * NewFundMovementIn
@@ -4086,6 +4246,18 @@ export interface components {
             value_date: string;
         };
         /**
+         * PaperRefOut
+         * @description ``label``: short name of the kind, such as ``CDB``. ``date``: day the paper ends.
+         */
+        PaperRefOut: {
+            /** Date */
+            date?: string | null;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+        };
+        /**
          * PaperTermsIn
          * @description What the person knows about a paper.
          *
@@ -4104,6 +4276,13 @@ export interface components {
             maturity_date?: string | null;
             /** Rate */
             rate?: number | string | null;
+        };
+        /** PartOut */
+        PartOut: {
+            /** Papers */
+            papers: components["schemas"]["PaperRefOut"][];
+            /** Value */
+            value: number;
         };
         /**
          * PayoutKind
@@ -4574,6 +4753,21 @@ export interface components {
             transactions: number;
         };
         /**
+         * ReturnLineOut
+         * @description ``now``: can be sold on any business day, by the price of the day. ``overdue``: ended
+         *     and not redeemed. ``year``: ends in ``year``. ``later``: from ``year`` on. ``fund_rules``:
+         *     each fund has its own. ``unknown``: no known end.
+         */
+        ReturnLineOut: {
+            /** Papers */
+            papers: components["schemas"]["PaperRefOut"][];
+            /** Value */
+            value: number;
+            when: components["schemas"]["When"];
+            /** Year */
+            year?: number | null;
+        };
+        /**
          * RiskOut
          * @description Concentration and usual movement of what is held now.
          *
@@ -4963,6 +5157,18 @@ export interface components {
          */
         SplitKind: "split" | "reverse_split" | "bonus";
         /**
+         * SpreadOut
+         * @description ETFs and funds: each one already gathers many papers.
+         */
+        SpreadOut: {
+            /** Names */
+            names: string[];
+            /** Value */
+            value: number;
+            /** Weight Pct */
+            weight_pct: number;
+        };
+        /**
          * SummaryOut
          * @description ``total`` leaves out the positions without a price, counted in ``unpriced_count``.
          *
@@ -5114,6 +5320,16 @@ export interface components {
             symbol: string;
             /** Weight Pct */
             weight_pct: number;
+        };
+        /**
+         * TopSectorOut
+         * @description ``exchange_weight_pct`` is over what is on the exchange, not over ``total``.
+         */
+        TopSectorOut: {
+            /** Exchange Weight Pct */
+            exchange_weight_pct: number;
+            /** Sector */
+            sector: string;
         };
         /**
          * TransactionIn
@@ -5472,6 +5688,24 @@ export interface components {
             until: string;
         };
         /**
+         * WealthRiskOut
+         * @description What everything in the portfolio depends on. ``schedule`` adds up to ``total``.
+         *     ``guarantee`` is ``null`` without fixed income.
+         */
+        WealthRiskOut: {
+            dependence: components["schemas"]["DependenceOut"];
+            guarantee?: components["schemas"]["GuaranteeOut"] | null;
+            market: components["schemas"]["MarketRiskOut"];
+            /** Portfolio Id */
+            portfolio_id: string;
+            /** Schedule */
+            schedule: components["schemas"]["ReturnLineOut"][];
+            /** Total */
+            total: number;
+            /** Unavailable Classes */
+            unavailable_classes: components["schemas"]["OffExchangeClass"][];
+        };
+        /**
          * WealthYearOut
          * @description ``previous_value + contributions + earned - income = value``, to the cent.
          *
@@ -5523,6 +5757,11 @@ export interface components {
             /** Weight Pct */
             weight_pct: number;
         };
+        /**
+         * When
+         * @enum {string}
+         */
+        When: "now" | "overdue" | "year" | "later" | "fund_rules" | "unknown";
         /**
          * WholeRangeOut
          * @description The range on the scale of ``total``, for the chart: what has no projection stands still.
@@ -8824,6 +9063,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WealthPerformanceOut"];
+                };
+            };
+            /** @description Carteira, ativo ou lançamento não encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Carteira simulada: não é patrimônio. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Carteira ainda não disponível. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_wealth_risk_api_v1_portfolios__portfolio_id__wealth_risk_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WealthRiskOut"];
                 };
             };
             /** @description Carteira, ativo ou lançamento não encontrado. */

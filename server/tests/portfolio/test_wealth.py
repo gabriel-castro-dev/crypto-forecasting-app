@@ -85,6 +85,9 @@ class Book:
     def idle(self, _start, _until):
         return []
 
+    def unit_prices(self, _start):
+        return {}
+
     def flows(self):
         return [(date.fromisoformat(f"{m}-15"), D(flow)) for m, (_, flow) in self._history.items()]
 

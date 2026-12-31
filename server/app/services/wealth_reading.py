@@ -39,6 +39,11 @@ class Item:
     asset_id: int | None = None
     paper: OffExchangePosition | None = None
 
+    @property
+    def key_name(self) -> str:
+        """The symbol, or the name of a paper or fund."""
+        return self.key if self.paper is None else self.name
+
 
 @dataclass(frozen=True, slots=True)
 class WealthReading:

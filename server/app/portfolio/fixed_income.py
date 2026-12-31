@@ -686,6 +686,9 @@ class FixedIncomeBook:
         """Every movement, whatever the paper."""
         return [(step.day, step.flow) for book in self._papers for step in book.steps]
 
+    def unit_prices(self, _start: date) -> dict[str, list[tuple[date, float]]]:
+        return {}
+
     def idle(self, start: date, until: date) -> list[IdleMoney]:
         found = (book.idle(start, until) for book in self._papers)
         return [money for money in found if money]

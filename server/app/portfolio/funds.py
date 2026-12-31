@@ -287,6 +287,16 @@ class FundsBook:
                     flows[order[bisect_left(order, day)]] += amount
         return [OffExchangeDay(day, _cents(values[day]), flows[day]) for day in days]
 
+    def unit_prices(self, start: date) -> dict[str, list[tuple[date, float]]]:
+        return {
+            fund.key: [
+                (day, float(quota))
+                for day, quota in zip(fund.quotas.days, fund.quotas.quotas)
+                if day >= start
+            ]
+            for fund in self._funds
+        }
+
     def idle(self, start: date, until: date) -> list[IdleMoney]:
         """Funds without a quota for longer than the usual delay.
 

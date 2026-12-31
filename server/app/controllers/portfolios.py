@@ -21,7 +21,7 @@ from app.news.sources import topic_rules
 from app.repositories.errors import UNIQUE_VIOLATION, is_missing_table
 from app.schemas import portfolio as schemas
 from app.schemas.news import LabelEffectsOut, NewsHighlightsOut, NewsPageOut
-from app.schemas.wealth import WealthOut, WealthPerformanceOut
+from app.schemas.wealth import WealthOut, WealthPerformanceOut, WealthRiskOut
 from app.services.news_effects import effects_on
 from app.services.news_service import read_cursor
 from app.services.portfolio_service import NotFoundError, PortfolioError
@@ -106,6 +106,16 @@ def get_wealth_performance(
     A comparação aplica o mesmo dinheiro, nos mesmos dias. Tudo antes do imposto de renda.
     """
     return service.performance(str(portfolio_id), period)
+
+
+@router.get(
+    "/{portfolio_id}/wealth/risk",
+    responses={409: {"description": "Carteira simulada: não é patrimônio."}},
+)
+def get_wealth_risk(portfolio_id: UUID, service: WealthServiceDep) -> WealthRiskOut:
+    """De quem o dinheiro depende, o que o FGC garante, quando ele pode voltar e quanto cai
+    com a bolsa. Nunca diz o que fazer com ele."""
+    return service.risk(str(portfolio_id))
 
 
 @router.get("/{portfolio_id}/performance")
