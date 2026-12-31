@@ -11,14 +11,14 @@ const biggest = computed(() => Math.max(...props.rows.map(row => row.weight), 0)
     <div
       v-for="row in props.rows"
       :key="row.label"
-      class="grid grid-cols-[116px_minmax(0,1fr)_56px] items-center gap-3.5 leading-[1.2]"
+      class="grid grid-cols-[7.25rem_minmax(0,1fr)_3.5rem] items-center gap-3.5 leading-[1.2]"
     >
       <dt class="min-w-0 hyphens-auto">
         {{ row.label }}
       </dt>
       <dd aria-hidden="true">
         <span
-          class="block h-[19px] min-w-1 rounded-r-option"
+          class="block h-[1.1875rem] min-w-1 rounded-r-option"
           :class="row.fill ?? 'bg-(--ic-line-2)'"
           :style="{ width: `${row.weight / biggest * 100}%` }"
         />

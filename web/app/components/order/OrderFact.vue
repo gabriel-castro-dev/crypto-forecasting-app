@@ -8,7 +8,7 @@ const props = withDefaults(defineProps<{
 
 <template>
   <div
-    class="flex items-baseline justify-between gap-4 border-t py-[9px] first:border-t-0"
+    class="flex items-baseline justify-between gap-4 border-t py-[0.5625rem] first:border-t-0"
     :class="props.strong ? 'border-t-2 border-(--ic-text) text-lg' : 'border-line'"
   >
     <dt :class="props.strong ? 'font-bold' : 'text-toned'">

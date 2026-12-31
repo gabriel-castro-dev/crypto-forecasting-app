@@ -67,7 +67,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
     <div
       v-if="!ready && linkInvalid"
-      class="mt-[18px] grid gap-[18px]"
+      class="mt-[1.125rem] grid gap-[1.125rem]"
     >
       <AppNotice
         kind="error"
@@ -82,7 +82,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
     </div>
     <p
       v-else-if="!ready"
-      class="mt-[18px] flex items-center gap-2 text-toned"
+      class="mt-[1.125rem] flex items-center gap-2 text-toned"
       role="status"
     >
       <UIcon
@@ -98,7 +98,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       ref="form"
       :schema="schema"
       :state="state"
-      class="mt-[18px] grid gap-[18px]"
+      class="mt-[1.125rem] grid gap-[1.125rem]"
       novalidate
       :validate-on="[]"
       @input="clearFieldError(form, $event)"

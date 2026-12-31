@@ -31,9 +31,9 @@ const SIZE = { now: 'md', short: 'bell-short', full: 'bell' } as const
       v-bind="linkProps"
       class="grid rounded-control"
       :class="[
-        props.look === 'now' ? 'grid-cols-[62px_minmax(0,1fr)] gap-3.5 py-3.5' : 'grid-cols-[62px_minmax(0,1fr)_auto] gap-3 px-2.5',
-        props.look === 'short' ? 'items-center py-[7px]' : '',
-        props.look === 'full' ? 'py-[9px]' : '',
+        props.look === 'now' ? 'grid-cols-[3.875rem_minmax(0,1fr)] gap-3.5 py-3.5' : 'grid-cols-[3.875rem_minmax(0,1fr)_auto] gap-3 px-2.5',
+        props.look === 'short' ? 'items-center py-[0.4375rem]' : '',
+        props.look === 'full' ? 'py-[0.5625rem]' : '',
         props.look !== 'now' && !props.notice.is_read ? 'bg-unread' : '',
         link ? '-outline-offset-3! transition-colors duration-160 hover:bg-surface-2' : '',
       ]"
@@ -81,7 +81,7 @@ const SIZE = { now: 'md', short: 'bell-short', full: 'bell' } as const
       <UIcon
         v-if="props.look === 'short'"
         name="i-ph-caret-right-bold"
-        class="size-[18px]"
+        class="size-[1.125rem]"
         aria-hidden="true"
       />
       <time

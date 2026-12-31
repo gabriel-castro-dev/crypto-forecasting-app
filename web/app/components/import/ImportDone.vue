@@ -13,7 +13,7 @@ const text = computed(() => (lastImport.value?.imported
 </script>
 
 <template>
-  <div class="grid max-w-[820px] grid-cols-[minmax(0,1fr)] gap-8">
+  <div class="grid max-w-[51.25rem] grid-cols-[minmax(0,1fr)] gap-8">
     <AppNotice
       v-if="undone"
       kind="done"

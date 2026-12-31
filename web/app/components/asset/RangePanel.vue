@@ -35,7 +35,7 @@ const hitRate = computed(() => (scorecard && range.value ? hitRateText(scorecard
 </script>
 
 <template>
-  <section class="ic-block p-4 md:px-[22px] md:py-5">
+  <section class="ic-block p-4 md:px-[1.375rem] md:py-5">
     <div class="mb-2.5 flex items-center gap-1">
       <h2 class="ic-h2">
         {{ rangeTitle(range) }}

@@ -11,7 +11,7 @@ const news = useTopicNews(['tax'])
 
 <template>
   <div class="grid gap-8 md:gap-11">
-    <section class="max-w-[860px]">
+    <section class="max-w-[53.75rem] big:max-w-none">
       <h2 class="ic-h2">
         Regras e impostos
       </h2>

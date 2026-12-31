@@ -17,12 +17,12 @@ const name = computed(() => (props.unread ? `Avisos, ${props.unread} ${props.unr
   >
     <UIcon
       :name="props.open ? 'i-ph-bell-fill' : 'i-ph-bell-bold'"
-      class="size-[22px]"
+      class="size-[1.375rem]"
       aria-hidden="true"
     />
     <span
       v-if="badge"
-      class="absolute -top-1.5 -right-1.5 h-[23px] min-w-[23px] rounded-option bg-class-stock px-1 text-center text-xs leading-[23px] font-bold text-on-class-stock"
+      class="absolute -top-1.5 -right-1.5 h-[1.4375rem] min-w-[1.4375rem] rounded-option bg-class-stock px-1 text-center text-xs leading-[1.4375rem] font-bold text-on-class-stock"
       aria-hidden="true"
     >{{ badge }}</span>
   </button>

@@ -38,10 +38,10 @@ export default defineAppConfig({
       variants: {
         size: {
           // só ícone no topo da tela: 48 px
-          xl: { base: 'min-h-12 px-4 text-base gap-2', leadingIcon: 'size-[22px]', trailingIcon: 'size-[22px]' },
+          xl: { base: 'min-h-12 px-4 text-base gap-2', leadingIcon: 'size-[1.375rem]', trailingIcon: 'size-[1.375rem]' },
           sm: { base: 'min-h-9 px-3 text-sm gap-1.5', leadingIcon: 'size-4', trailingIcon: 'size-4' },
-          md: { base: 'min-h-11 px-4 text-base gap-[7px]', leadingIcon: 'size-[18px]', trailingIcon: 'size-[18px]' },
-          lg: { base: 'min-h-11 px-4 text-base gap-[7px]', leadingIcon: 'size-[18px]', trailingIcon: 'size-[18px]' },
+          md: { base: 'min-h-11 px-4 text-base gap-[0.4375rem]', leadingIcon: 'size-[1.125rem]', trailingIcon: 'size-[1.125rem]' },
+          lg: { base: 'min-h-11 px-4 text-base gap-[0.4375rem]', leadingIcon: 'size-[1.125rem]', trailingIcon: 'size-[1.125rem]' },
         },
       },
       compoundVariants: [

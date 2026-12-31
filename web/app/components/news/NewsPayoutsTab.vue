@@ -29,7 +29,7 @@ const groups = computed(() => {
   return list.filter(group => group.items.length)
 })
 const keyOf = (payout: MarketPayout) => `${payout.symbol}:${payout.kind}:${payout.record_date}:${payout.payment_date}:${payout.gross_per_unit}`
-const columns = 'grid-cols-[62px_1.5fr_repeat(5,minmax(0,1fr))]'
+const columns = 'grid-cols-[3.875rem_1.5fr_repeat(5,minmax(0,1fr))]'
 </script>
 
 <template>
@@ -121,7 +121,7 @@ const columns = 'grid-cols-[62px_1.5fr_repeat(5,minmax(0,1fr))]'
           :aria-label="group.title"
         >
           <h3
-            class="ic-h2-2 mt-[18px] mb-1 ml-3.5"
+            class="ic-h2-2 mt-[1.125rem] mb-1 ml-3.5"
             role="presentation"
           >
             {{ group.title }}
@@ -130,7 +130,7 @@ const columns = 'grid-cols-[62px_1.5fr_repeat(5,minmax(0,1fr))]'
             v-for="payout in group.items"
             :key="keyOf(payout)"
             role="row"
-            class="relative grid min-h-[74px] items-center gap-3.5 rounded-control px-3.5 transition-colors duration-160 hover:bg-surface-2"
+            class="relative grid min-h-[4.625rem] items-center gap-3.5 rounded-control px-3.5 transition-colors duration-160 hover:bg-surface-2"
             :class="columns"
           >
             <ClassTile
@@ -222,7 +222,7 @@ const columns = 'grid-cols-[62px_1.5fr_repeat(5,minmax(0,1fr))]'
     <!-- Apoio: sem manchete, ou com falha, a tabela basta. -->
     <section
       v-if="news.items.value.length"
-      class="max-w-[860px]"
+      class="max-w-[53.75rem] big:max-w-none"
       aria-labelledby="dividendos-jornais"
     >
       <h2
@@ -237,6 +237,7 @@ const columns = 'grid-cols-[62px_1.5fr_repeat(5,minmax(0,1fr))]'
       <NewsHeadlines
         ref="newsList"
         class="mt-1.5"
+        big-columns
         by="paper"
         :items="news.items.value"
         :context="props.context"

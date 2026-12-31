@@ -26,7 +26,7 @@ const look = computed(() => LOOK[props.kind])
   >
     <UIcon
       :name="props.icon ?? look.icon"
-      class="size-[22px]"
+      class="size-[1.375rem]"
       :class="look.mark"
       aria-hidden="true"
     />

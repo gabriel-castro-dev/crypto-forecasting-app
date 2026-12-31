@@ -27,7 +27,7 @@ const props = withDefaults(defineProps<{
 </script>
 
 <template>
-  <div :class="props.portfolio ? 'mb-6 md:mb-7' : 'mb-3 md:mb-[22px]'">
+  <div :class="props.portfolio ? 'mb-6 md:mb-7' : 'mb-3 md:mb-[1.375rem]'">
     <div class="flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-3">
       <div class="mr-auto flex min-w-0 flex-1 items-center gap-3.5">
         <UButton

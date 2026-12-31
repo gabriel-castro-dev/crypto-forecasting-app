@@ -100,7 +100,7 @@ const retry = () => Promise.all(failed.value.map(source => source.refresh()))
       Nenhuma notícia nova nos últimos 7 dias.
     </p>
 
-    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-8 wide:grid-cols-[minmax(0,1fr)_340px] wide:gap-9 desk:grid-cols-[minmax(0,1fr)_400px] desk:gap-14">
+    <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-8 wide:grid-cols-[minmax(0,1fr)_21.25rem] wide:gap-9 desk:grid-cols-[minmax(0,1fr)_25rem] desk:gap-14">
       <section
         v-if="showsMine"
         aria-labelledby="da-carteira"
@@ -162,7 +162,7 @@ const retry = () => Promise.all(failed.value.map(source => source.refresh()))
     <div
       v-if="opinions.length || ruleChanges.length || taxNews.length"
       class="grid grid-cols-[minmax(0,1fr)] items-start gap-8 wide:gap-9 desk:gap-14"
-      :class="opinions.length ? 'wide:grid-cols-[minmax(0,1fr)_340px] desk:grid-cols-[minmax(0,1fr)_370px]' : ''"
+      :class="opinions.length ? 'wide:grid-cols-[minmax(0,1fr)_21.25rem] desk:grid-cols-[minmax(0,1fr)_23.125rem]' : ''"
     >
       <NewsOpinionList
         v-if="opinions.length"
@@ -171,7 +171,7 @@ const retry = () => Promise.all(failed.value.map(source => source.refresh()))
       />
       <section
         v-if="ruleChanges.length || taxNews.length"
-        :class="opinions.length ? 'wide:mt-[22px]' : ''"
+        :class="opinions.length ? 'wide:mt-[1.375rem]' : ''"
         aria-labelledby="regras"
       >
         <h2

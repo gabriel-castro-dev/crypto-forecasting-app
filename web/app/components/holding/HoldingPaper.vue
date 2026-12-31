@@ -76,7 +76,7 @@ async function remove(id: string): Promise<string | null> {
   <div class="grid gap-4 pb-3">
     <div
       v-if="maturity"
-      class="grid grid-cols-[62px_minmax(0,1fr)] gap-3.5 leading-[1.35]"
+      class="grid grid-cols-[3.875rem_minmax(0,1fr)] gap-3.5 leading-[1.35]"
     >
       <ClassTile
         asset-class="fixed_income"

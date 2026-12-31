@@ -16,10 +16,10 @@ const props = withDefaults(defineProps<{
 }>(), { assetClass: null, date: null, code: '', size: 'md' })
 
 const SIZE = {
-  'md': { box: 'h-14 w-[62px]', day: 'text-2xl leading-none' },
-  'sm': { box: 'h-[50px] w-[52px]', day: 'text-[1.3125rem] leading-none' },
-  'bell': { box: 'h-[52px] w-[62px]', day: 'text-2xl leading-none' },
-  'bell-short': { box: 'h-[42px] w-[62px]', day: 'text-[1.1875rem] leading-none' },
+  'md': { box: 'h-14 w-[3.875rem]', day: 'text-2xl leading-none' },
+  'sm': { box: 'h-[3.125rem] w-[3.25rem]', day: 'text-[1.3125rem] leading-none' },
+  'bell': { box: 'h-[3.25rem] w-[3.875rem]', day: 'text-2xl leading-none' },
+  'bell-short': { box: 'h-[2.625rem] w-[3.875rem]', day: 'text-[1.1875rem] leading-none' },
 } as const
 const day = computed(() => (props.date ? tileDate(props.date) : null))
 </script>

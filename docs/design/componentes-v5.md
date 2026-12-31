@@ -8,7 +8,7 @@ O que existe em `web/app` e como usar. Regras visuais: [Design.md](Design.md). T
 - **Classes de CSS:** `bg-sun text-on-sun` (selecionado, atual), `bg-unread`, `bg-surface-2`, `text-toned` (apoio), `text-rise` e `text-fall` (texto), `bg-rise-bar` e `bg-fall-bar` (barra), `border-line`, `rounded-panel` (14), `rounded-control` (10), `rounded-option` (6).
 - **Letra:** `ic-value` (total), `ic-lead` (frase do topo), `ic-h1`, `ic-h2`, `ic-h2-2` (seção de apoio), `ic-h3`, `ic-meta` (nota e data).
 - **Blocos:** `ic-block` é o bloco neutro cheio; botão secundário dentro dele fica branco sozinho. `ic-facts` arruma um `<dl>`. `ic-panel`, com borda, é da v4: não usar em tela nova.
-- **Larguras:** `md` 768, `wide` 1100, `desk` 1361 (cabe a ficha ao lado da lista).
+- **Larguras:** `md` 768, `wide` 1100, `desk` 1361 (cabe a ficha ao lado da lista), `big` 1700 (monitor de 1080p: a letra da raiz cresce). Medida em `rem`, não em px; em gráfico, `rem()` e `rootScale()` de `utils/scale.ts`.
 - **Ícones:** `i-ph-…-bold`; `-fill` só no item atual.
 
 ## Componentes

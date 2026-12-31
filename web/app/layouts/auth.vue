@@ -13,7 +13,7 @@ const showPitch = computed(() => ['/login', '/signup'].includes(route.path))
         alt="Investclaro"
         class="h-11 w-auto self-start"
       >
-      <AppOwl class="m-auto hidden w-[min(300px,70%)] md:block" />
+      <AppOwl class="m-auto hidden w-[min(18.75rem,70%)] md:block" />
       <p
         class="max-w-[14em] text-[1.3125rem] leading-[1.22] font-bold md:block md:text-[1.875rem] md:leading-[1.18]"
         :class="showPitch ? 'mt-3 mb-1 md:my-0' : 'hidden'"
@@ -26,7 +26,7 @@ const showPitch = computed(() => ['/login', '/signup'].includes(route.path))
     </div>
 
     <main class="grid content-start justify-items-center px-5 py-8 md:content-center md:p-10">
-      <div class="w-full md:max-w-[400px]">
+      <div class="w-full md:max-w-[25rem]">
         <slot />
       </div>
     </main>

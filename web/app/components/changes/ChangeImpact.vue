@@ -12,7 +12,7 @@ const parts = computed(() => new Intl.ListFormat('pt-BR').formatToParts([...prop
   <section class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 ic-block p-4">
     <UIcon
       name="i-ph-wallet-bold"
-      class="size-[22px]"
+      class="size-[1.375rem]"
       aria-hidden="true"
     />
     <div>

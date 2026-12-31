@@ -4,6 +4,7 @@ import { monthBars, type MonthBar } from '~/utils/bars'
 import { formatMoney } from '~/utils/br-format'
 import { formatNumber } from '~/utils/format'
 import { roundPercent } from '~/utils/home'
+import { rem } from '~/utils/scale'
 
 /**
  * Quanto rendeu em cada mês: barras para cima e para baixo do zero, com o valor da carteira embaixo.
@@ -40,7 +41,7 @@ const thousands = (value: number | null | undefined) => (value == null ? '' : fo
   <p
     v-if="hidden && !inPercent"
     class="ic-block grid place-items-center p-6 text-center text-toned"
-    :style="{ minHeight: `${props.height}px` }"
+    :style="{ minHeight: rem(props.height) }"
   >
     Valores ocultos. Mostre os valores para ver o gráfico.
   </p>
@@ -64,16 +65,16 @@ const thousands = (value: number | null | undefined) => (value == null ? '' : fo
     <div aria-hidden="true">
       <div
         class="relative"
-        :style="{ height: `${props.height}px` }"
+        :style="{ height: rem(props.height) }"
       >
         <span
           class="absolute inset-x-0 h-0.5 bg-(--ic-text)"
-          :style="{ top: `${chart.zero}px` }"
+          :style="{ top: rem(chart.zero) }"
         />
         <span
           v-if="empty && props.startNote"
           class="absolute left-1 text-sm leading-[1.3] text-toned"
-          :style="{ width: `${Math.max(empty * slot, 17)}%`, bottom: `${props.height - chart.zero + 10}px` }"
+          :style="{ width: `${Math.max(empty * slot, 17)}%`, bottom: rem(props.height - chart.zero + 10) }"
         >{{ props.startNote }}</span>
         <template
           v-for="(bar, i) in chart.bars"
@@ -83,11 +84,11 @@ const thousands = (value: number | null | undefined) => (value == null ? '' : fo
             <span
               class="absolute"
               :class="bar.falls ? 'rounded-b-[8px] bg-fall-bar' : 'rounded-t-[8px] bg-rise-bar'"
-              :style="{ left: `calc(${i * slot}% + 3px)`, width: `calc(${slot}% - 6px)`, height: `${bar.height}px`, top: `${bar.top}px` }"
+              :style="{ left: `calc(${i * slot}% + 3px)`, width: `calc(${slot}% - 6px)`, height: rem(bar.height), top: rem(bar.top) }"
             />
             <span
               class="absolute text-center text-sm leading-[1.4] font-semibold"
-              :style="{ left: `${i * slot}%`, width: `${slot}%`, top: `${bar.labelTop}px` }"
+              :style="{ left: `${i * slot}%`, width: `${slot}%`, top: rem(bar.labelTop) }"
             >{{ barText(bar.value) }}</span>
           </template>
         </template>

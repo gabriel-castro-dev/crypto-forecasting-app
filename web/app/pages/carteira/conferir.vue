@@ -102,7 +102,7 @@ async function skip(key: string) {
       error-title="Não conseguimos carregar sua carteira"
       unavailable-title="Sua carteira ainda não está disponível"
     >
-      <div class="grid max-w-[600px] gap-5">
+      <div class="grid max-w-[37.5rem] gap-5">
         <AppNotice
           v-if="problem"
           kind="error"

@@ -45,7 +45,7 @@ const intro = computed(() => {
           <USkeleton
             v-for="i in 5"
             :key="i"
-            class="h-[50px] rounded-control"
+            class="h-[3.125rem] rounded-control"
           />
         </div>
       </template>

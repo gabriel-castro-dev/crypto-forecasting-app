@@ -16,7 +16,7 @@ const list = computed(() => (items.value.length ? box.value?.querySelector('ul')
 </script>
 
 <template>
-  <section class="grid max-w-[860px] gap-4">
+  <section class="grid max-w-[53.75rem] gap-4 big:max-w-none">
     <NewsFeedNote
       warning
       :updated-at="first.data.value?.updated_at"
@@ -42,6 +42,7 @@ const list = computed(() => (items.value.length ? box.value?.querySelector('ul')
       >
         <NewsHeadlines
           v-if="items.length"
+          big-columns
           :items="items"
           :by="props.by"
           :context="props.context"

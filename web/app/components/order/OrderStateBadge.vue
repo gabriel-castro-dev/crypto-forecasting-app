@@ -7,7 +7,7 @@ const props = defineProps<{ state: OrderState }>()
 </script>
 
 <template>
-  <span class="inline-flex items-center gap-[5px] text-sm whitespace-nowrap text-toned">
+  <span class="inline-flex items-center gap-[0.3125rem] text-sm whitespace-nowrap text-toned">
     <UIcon
       :name="STATE_LOOK[props.state].icon"
       class="size-4 shrink-0"

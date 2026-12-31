@@ -12,14 +12,14 @@ const widths = computed(() => halfWidths(props.items.map(item => item.value)))
 </script>
 
 <template>
-  <ul class="grid grid-cols-[minmax(66px,max-content)_minmax(40px,1fr)_minmax(62px,max-content)_minmax(58px,max-content)] gap-x-2 desk:grid-cols-[minmax(70px,max-content)_minmax(40px,1fr)_minmax(70px,max-content)_minmax(62px,max-content)] desk:gap-x-2.5">
+  <ul class="grid grid-cols-[minmax(4.125rem,max-content)_minmax(2.5rem,1fr)_minmax(3.875rem,max-content)_minmax(3.625rem,max-content)] gap-x-2 desk:grid-cols-[minmax(4.375rem,max-content)_minmax(2.5rem,1fr)_minmax(4.375rem,max-content)_minmax(3.875rem,max-content)] desk:gap-x-2.5">
     <li
       v-for="(item, i) in props.items"
       :key="item.symbol"
-      class="col-span-full grid h-[33px] grid-cols-subgrid items-center"
+      class="col-span-full grid h-[2.0625rem] grid-cols-subgrid items-center"
     >
       <ClassTag
-        class="max-desk:min-w-[66px]"
+        class="max-desk:min-w-[4.125rem]"
         :asset-class="item.assetClass"
         :code="item.symbol"
       />
@@ -28,7 +28,7 @@ const widths = computed(() => halfWidths(props.items.map(item => item.value)))
         aria-hidden="true"
       >
         <span
-          class="absolute top-[7px] h-[19px]"
+          class="absolute top-[0.4375rem] h-[1.1875rem]"
           :class="item.value < 0 ? 'right-1/2 rounded-l-option bg-fall-bar' : 'left-1/2 rounded-r-option bg-rise-bar'"
           :style="{ width: `${widths[i]}%` }"
         />

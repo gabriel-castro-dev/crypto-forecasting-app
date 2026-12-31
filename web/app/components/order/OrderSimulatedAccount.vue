@@ -64,7 +64,7 @@ async function save() {
 
 <template>
   <section
-    class="ic-sim px-[22px] py-5"
+    class="ic-sim px-[1.375rem] py-5"
     aria-label="Carteira simulada"
   >
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -156,7 +156,7 @@ async function save() {
 
     <form
       v-if="editing"
-      class="mt-4 grid max-w-[480px] gap-4 border-t border-line pt-4"
+      class="mt-4 grid max-w-[30rem] gap-4 border-t border-line pt-4"
       novalidate
       @submit.prevent="save"
     >

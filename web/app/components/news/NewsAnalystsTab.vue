@@ -6,7 +6,7 @@ const opinions = useTemplateRef<{ list: HTMLElement | null }>('opinions')
 </script>
 
 <template>
-  <div class="grid max-w-[860px] gap-4">
+  <div class="grid max-w-[53.75rem] big:max-w-[72rem] gap-4">
     <NewsFeedNote
       warning
       :updated-at="first.data.value?.updated_at"

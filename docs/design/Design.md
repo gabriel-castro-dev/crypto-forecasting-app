@@ -86,9 +86,12 @@ Arquivos em [`brand/`](brand/). Na barra lateral e na inferior, só o símbolo d
 
 | Largura | O que muda |
 |---|---|
-| acima de 1360 | conteúdo com margem de 40; ficha do papel ao lado da lista |
+| a partir de 1700 (monitor de 1080p) | tudo 12,5% maior e conteúdo de até 1656, com margem de 72 em 1920. Regras abaixo |
+| de 1361 a 1699 | conteúdo de até 1256 com margem de 40; ficha do papel ao lado da lista |
 | 768 a 1360 | margem de 32; ficha por cima da lista; "2026 em uma conta" com o texto embaixo. Até 1099, uma coluna, e a lista esconde "Você aplicou" |
 | até 767 | margem de 16; lista de duas linhas; ficha em tela cheia |
+
+**Monitor grande (`big`, 1700):** a letra da raiz passa de 16 para 18 px, e de 1920 a 2240 cresce até 21; acima disso o conteúdo fica centralizado. Por isso toda medida de tela é em `rem`, e gráfico converte com `utils/scale.ts`. O espaço que sobra vai para: colunas da lista da Carteira, ficha de 24rem, gráficos mais altos, "Vai cair na conta" com linhas altas quando está sozinha ao lado das barras, e duas colunas nos assuntos de Notícias e em Informar taxas. Formulário e texto corrido continuam estreitos. Ordem e conteúdo não mudam.
 
 ## 4. Componentes
 

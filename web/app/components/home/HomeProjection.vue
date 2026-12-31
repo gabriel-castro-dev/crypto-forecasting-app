@@ -33,21 +33,21 @@ const pastColumns = computed(() => (hidden.value ? ['Rendeu no mês'] : ['O que 
     <ul class="mt-1.5 mb-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
       <li
         v-if="months.length > 1"
-        class="flex items-center gap-[7px]"
+        class="flex items-center gap-[0.4375rem]"
       >
-        <span class="h-[3px] w-[18px] rounded-sm bg-(--ic-line)" />O que você tem
+        <span class="h-[0.1875rem] w-[1.125rem] rounded-sm bg-(--ic-line)" />O que você tem
       </li>
       <li
         v-if="months.length > 1"
-        class="flex items-center gap-[7px]"
+        class="flex items-center gap-[0.4375rem]"
       >
-        <span class="h-0.5 w-[18px] rounded-sm bg-(--ic-line-2)" />{{ investedName }}
+        <span class="h-0.5 w-[1.125rem] rounded-sm bg-(--ic-line-2)" />{{ investedName }}
       </li>
       <li
         v-if="ranges.length"
-        class="flex items-center gap-[7px]"
+        class="flex items-center gap-[0.4375rem]"
       >
-        <span class="h-3 w-[18px] rounded-[3px] bg-sun" />Faixa provável
+        <span class="h-3 w-[1.125rem] rounded-[3px] bg-sun" />Faixa provável
       </li>
     </ul>
 

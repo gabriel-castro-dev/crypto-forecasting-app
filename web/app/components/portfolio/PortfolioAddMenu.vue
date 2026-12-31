@@ -59,7 +59,7 @@ const OPTIONS = [
       v-else
       v-model:open="open"
       :content="{ align: 'end' }"
-      :ui="{ content: 'w-[380px] p-2' }"
+      :ui="{ content: 'w-[23.75rem] p-2' }"
     >
       <UButton
         icon="i-ph-plus-bold"

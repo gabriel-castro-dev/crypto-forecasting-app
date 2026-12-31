@@ -136,7 +136,7 @@ const shown = computed(() => props.groups.filter(group => filter.value === null 
           :key="problem.key"
           class="line group"
         >
-          <div class="flex flex-col justify-between gap-1 rounded-panel bg-class-none px-[18px] py-3 text-on-class-none md:min-h-28">
+          <div class="flex flex-col justify-between gap-1 rounded-panel bg-class-none px-[1.125rem] py-3 text-on-class-none md:min-h-28">
             <h2 class="text-xl leading-[1.2] font-bold">
               {{ problem.label }}
             </h2>
@@ -165,7 +165,7 @@ const shown = computed(() => props.groups.filter(group => filter.value === null 
       v-if="$slots.total && filter === null"
       class="line wide-only"
     >
-      <div class="cells h-[46px] rounded-control bg-surface-2 font-bold">
+      <div class="cells h-[2.875rem] rounded-control bg-surface-2 font-bold">
         <span class="text-left">Total</span>
         <span
           v-for="column in props.columns"
@@ -196,7 +196,7 @@ const shown = computed(() => props.groups.filter(group => filter.value === null 
 }
 
 .group {
-  margin-top: 20px;
+  margin-top: 1.25rem;
 }
 
 .cells {
@@ -209,10 +209,10 @@ const shown = computed(() => props.groups.filter(group => filter.value === null 
 .row {
   position: relative;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
+  gap: 0.75rem;
   height: 100%;
-  min-height: 62px;
-  padding: 0 4px;
+  min-height: 3.875rem;
+  padding: 0 0.25rem;
   border-radius: var(--ic-r-m);
   transition: background-color var(--ic-fast);
 }
@@ -223,7 +223,7 @@ const shown = computed(() => props.groups.filter(group => filter.value === null 
 
 li + li > .row::before {
   position: absolute;
-  inset: 0 4px auto;
+  inset: 0 0.25rem auto;
   height: 1px;
   background: var(--ic-border);
   content: '';
@@ -247,15 +247,15 @@ li + li > .row::before {
   display: none;
 }
 
-@container (min-width: 760px) {
+@container (min-width: 47.5rem) {
   .line {
     display: grid;
-    grid-template-columns: 216px minmax(0, 1fr);
-    gap: 14px;
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+    gap: 0.875rem;
   }
 
   .group {
-    margin: 0 0 8px;
+    margin: 0 0 0.5rem;
   }
 
   .line > .cells,
@@ -266,15 +266,15 @@ li + li > .row::before {
   .cells {
     grid-template-columns: var(--cols-small);
     gap: 0;
-    padding: 0 10px;
+    padding: 0 0.625rem;
   }
 
   .row {
-    min-height: 56px;
+    min-height: 3.5rem;
   }
 
   li + li > .row::before {
-    inset-inline: 10px;
+    inset-inline: 0.625rem;
   }
 
   .wide-only:not(.line) {
@@ -286,48 +286,71 @@ li + li > .row::before {
   }
 }
 
-@container (min-width: 760px) and (max-width: 929.98px) {
+@container (min-width: 47.5rem) and (max-width: 58.12375rem) {
   .grouped:not(.compact) .optional {
     display: none;
   }
 }
 
-@container (min-width: 930px) {
+@container (min-width: 58.125rem) {
   .cells {
     grid-template-columns: var(--cols-medium);
   }
 }
 
-@container (min-width: 1220px) {
+@container (min-width: 76.25rem) {
   .line {
-    grid-template-columns: 248px minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    gap: 1.25rem;
   }
 
   .cells {
     grid-template-columns: var(--cols-wide);
-    padding: 0 14px;
+    padding: 0 0.875rem;
   }
 
   li + li > .row::before {
-    inset-inline: 14px;
+    inset-inline: 0.875rem;
+  }
+}
+
+/* Só existe a partir de `big`: abaixo dele a lista não passa de 78,5rem. */
+@container (min-width: 88rem) {
+  .line {
+    grid-template-columns: 16.75rem minmax(0, 1fr);
+  }
+
+  .cells {
+    grid-template-columns: var(--cols-big);
   }
 }
 
 /* Ao lado do detalhe sobram de 820 a 900 px, e todas as colunas cabem mais juntas. */
-@container (min-width: 760px) {
+@container (min-width: 47.5rem) {
   .compact .line {
-    grid-template-columns: 196px minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: 12.25rem minmax(0, 1fr);
+    gap: 0.75rem;
   }
 
   .compact .cells {
     grid-template-columns: var(--cols-compact);
-    padding: 0 10px;
+    padding: 0 0.625rem;
   }
 
   .compact li + li > .row::before {
-    inset-inline: 10px;
+    inset-inline: 0.625rem;
+  }
+}
+
+/* O mesmo em `big`: abaixo dele, a lista ao lado do detalhe não passa de 57rem. */
+@container (min-width: 60rem) {
+  .compact .line {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .compact .cells {
+    grid-template-columns: var(--cols-medium);
   }
 }
 </style>

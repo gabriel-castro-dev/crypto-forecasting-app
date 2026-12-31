@@ -48,7 +48,7 @@ function toBody(): NewPaper {
       :message="unsure ? 'Não sabemos se foi salvo' : refusal ? 'Não conseguimos salvar' : null"
       :hint="unsure ? 'Toque em Conferir. Se já estiver salvo, não lançamos de novo.' : refusal"
     />
-    <div class="grid gap-x-4 gap-y-5 md:grid-cols-[180px_minmax(0,1fr)]">
+    <div class="grid gap-x-4 gap-y-5 md:grid-cols-[11.25rem_minmax(0,1fr)]">
       <UFormField
         name="kind"
         label="Tipo"

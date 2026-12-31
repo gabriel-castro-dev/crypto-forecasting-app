@@ -61,7 +61,7 @@ async function save(isAnotherTrade = false) {
     ref="form"
     :schema="schema"
     :state="state"
-    class="grid max-w-[560px] grid-cols-[minmax(0,1fr)] gap-5"
+    class="grid max-w-[35rem] big:max-w-[44rem] grid-cols-[minmax(0,1fr)] gap-5"
     novalidate
     :validate-on="[]"
     @input="similar = null; clearFieldError(form, $event)"

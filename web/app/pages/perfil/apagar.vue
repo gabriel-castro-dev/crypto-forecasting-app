@@ -51,7 +51,7 @@ async function remove() {
       :back="{ label: 'Perfil', to: '/perfil' }"
     />
 
-    <div class="grid max-w-[560px] gap-5">
+    <div class="grid max-w-[35rem] big:max-w-[44rem] gap-5">
       <AppNotice
         v-if="deleteError || exportError"
         kind="error"

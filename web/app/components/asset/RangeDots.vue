@@ -13,12 +13,12 @@ const label = computed(() => (props.isMeasured
 <template>
   <div
     class="grid gap-x-1.5 text-center text-xs leading-[1.2]"
-    :class="props.isMeasured ? 'grid-cols-[minmax(0,1fr)_76px]' : 'grid-cols-[62px_minmax(0,1fr)_62px]'"
+    :class="props.isMeasured ? 'grid-cols-[minmax(0,1fr)_4.75rem]' : 'grid-cols-[3.875rem_minmax(0,1fr)_3.875rem]'"
     role="img"
     :aria-label="label"
   >
     <div v-if="!props.isMeasured">
-      <span class="mx-auto mt-3 mb-2.5 block size-[13px] rounded-full border-2 border-(--ic-text)" />
+      <span class="mx-auto mt-3 mb-2.5 block size-[0.8125rem] rounded-full border-2 border-(--ic-text)" />
       1 termina abaixo
     </div>
     <div class="rounded-control bg-sun px-1.5 pb-2.5 font-semibold text-on-sun">
@@ -26,7 +26,7 @@ const label = computed(() => (props.isMeasured
         <span
           v-for="i in props.inside"
           :key="i"
-          class="size-[13px] rounded-full bg-(--ic-on-sun)"
+          class="size-[0.8125rem] rounded-full bg-(--ic-on-sun)"
         />
       </span>
       <template v-if="props.isMeasured">
@@ -37,7 +37,7 @@ const label = computed(() => (props.isMeasured
       </template>
     </div>
     <div>
-      <span class="mx-auto mt-3 mb-2.5 block size-[13px] rounded-full border-2 border-(--ic-text)" />
+      <span class="mx-auto mt-3 mb-2.5 block size-[0.8125rem] rounded-full border-2 border-(--ic-text)" />
       {{ props.isMeasured ? '1 terminou fora' : '1 termina acima' }}
     </div>
   </div>

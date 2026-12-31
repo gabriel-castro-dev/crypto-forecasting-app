@@ -9,6 +9,7 @@ import { formatDay, formatMoney, type Currency } from '~/utils/br-format'
 import { formatNumber } from '~/utils/format'
 import { futureSlots, priceNumber, rangeOutline } from '~/utils/price-chart'
 import { RangePrimitive } from '~/utils/range-primitive'
+import { rootScale } from '~/utils/scale'
 
 /**
  * Preço com a faixa saindo do último fechamento. O período é fixo: nada de arrastar ou aproximar, para
@@ -66,7 +67,7 @@ function chartOptions() {
       background: { type: ColorType.Solid, color: 'transparent' },
       textColor: c.axis,
       fontFamily: 'Gabarito, system-ui, sans-serif',
-      fontSize: 15,
+      fontSize: 15 * rootScale(),
       // O crédito exigido pela licença está em texto, embaixo do gráfico.
       attributionLogo: false,
       panes: { separatorColor: c.border, separatorHoverColor: c.border, enableResize: false },
@@ -261,6 +262,9 @@ onMounted(() => {
   chart = createChart(container.value!, { autoSize: true, ...chartOptions() })
   draw()
   chart.timeScale().subscribeSizeChange(() => {
+    const { fontSize } = chartOptions().layout
+    // Só quando a escala da tela muda: aplicar de novo mexe no tamanho do eixo, que chama isto outra vez.
+    if (chart && chart.options().layout.fontSize !== fontSize) chart.applyOptions({ layout: { fontSize } })
     chart?.timeScale().setVisibleLogicalRange({ from: -0.5, to: props.candles.length + slots.value - 0.5 })
     hide()
   })
@@ -302,7 +306,7 @@ watch(colors, () => {
     />
     <span
       v-if="props.range"
-      class="pointer-events-none absolute right-0 bottom-[5px] text-sm text-dimmed"
+      class="pointer-events-none absolute right-0 bottom-[0.3125rem] text-sm text-dimmed"
       aria-hidden="true"
     >{{ props.range.text }}</span>
     <div

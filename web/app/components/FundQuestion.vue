@@ -29,7 +29,7 @@ const choices = computed(() => [
 </script>
 
 <template>
-  <section :class="props.confirm ? '' : 'rounded-panel bg-unread p-4 md:px-[22px] md:py-5'">
+  <section :class="props.confirm ? '' : 'rounded-panel bg-unread p-4 md:px-[1.375rem] md:py-5'">
     <h2 :class="props.confirm ? 'ic-h3' : 'ic-h2'">
       Qual destes é o seu fundo?
     </h2>
@@ -53,7 +53,7 @@ const choices = computed(() => [
         class="group flex min-h-14 items-center gap-3 rounded-control bg-surface px-3.5 py-2 text-left leading-[1.35] transition-colors duration-160 data-[state=checked]:bg-sun data-[state=checked]:text-on-sun"
       >
         <span
-          class="grid size-[22px] shrink-0 place-items-center rounded-full border-2 border-strong group-data-[state=checked]:border-current"
+          class="grid size-[1.375rem] shrink-0 place-items-center rounded-full border-2 border-strong group-data-[state=checked]:border-current"
           aria-hidden="true"
         >
           <span class="size-2.5 rounded-full bg-current opacity-0 group-data-[state=checked]:opacity-100" />

@@ -67,7 +67,7 @@ const toneClass = (value: number | null) => ({ up: 'text-rise', down: 'text-fall
     >
       <template #skeleton>
         <USkeleton class="mb-3 h-11 w-2/3" />
-        <USkeleton class="h-[360px] w-full" />
+        <USkeleton class="h-[22.5rem] w-full" />
       </template>
       <template #default="{ data }">
         <div class="mb-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
@@ -82,7 +82,7 @@ const toneClass = (value: number | null) => ({ up: 'text-rise', down: 'text-fall
           />
         </div>
 
-        <div class="grid grid-cols-[minmax(0,1fr)] gap-8 wide:grid-cols-[minmax(0,1fr)_370px] wide:gap-14">
+        <div class="grid grid-cols-[minmax(0,1fr)] gap-8 wide:grid-cols-[minmax(0,1fr)_23.125rem] wide:gap-14">
           <section>
             <template v-if="tooShort(data)">
               <p
@@ -111,7 +111,7 @@ const toneClass = (value: number | null) => ({ up: 'text-rise', down: 'text-fall
             <template v-else>
               <div
                 v-if="asTable"
-                class="max-h-[380px] overflow-auto"
+                class="max-h-[23.75rem] overflow-auto"
                 tabindex="0"
                 role="region"
                 aria-label="Rendimento em tabela"
@@ -263,7 +263,7 @@ const toneClass = (value: number | null) => ({ up: 'text-rise', down: 'text-fall
           :key="group.assetClass"
         >
           <span
-            class="inline-block rounded-option px-2 text-sm leading-[25px] font-semibold"
+            class="inline-block rounded-option px-2 text-sm leading-[1.5625rem] font-semibold"
             :class="CLASS_LOOK[group.assetClass].fill"
           >{{ CLASS_LOOK[group.assetClass].plural }}</span>
           <span

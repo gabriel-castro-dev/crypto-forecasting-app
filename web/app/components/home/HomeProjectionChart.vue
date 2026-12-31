@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useMediaQuery } from '@vueuse/core'
 import type { WealthMonth } from '~/types/portfolio'
+import { BIG_SCREEN, rem } from '~/utils/scale'
 import { chartLabel, endLabels, pointRows, pointTitle, wealthChart, type WealthRange } from '~/utils/wealth-chart'
 
 /**
@@ -11,7 +13,8 @@ const props = defineProps<{ months: readonly WealthMonth[], ranges: readonly Wea
 const { hidden } = useHiddenValues()
 const box = useTemplateRef<HTMLElement>('box')
 const { width, active, listeners } = useChartPointer(box, () => props.months.length + props.ranges.length, x => chart.value?.indexAt(x) ?? 0)
-const height = computed(() => (width.value < 560 ? 236 : width.value < 1000 ? 380 : 330))
+const isBig = useMediaQuery(BIG_SCREEN)
+const height = computed(() => (width.value < 560 ? 236 : isBig.value ? 420 : width.value < 1000 ? 380 : 330))
 const chart = computed(() => (width.value ? wealthChart({ months: props.months, ranges: props.ranges, width: width.value, height: height.value }) : null))
 const ends = computed(() => endLabels(props.ranges))
 
@@ -37,14 +40,15 @@ const gradient = useId()
     role="img"
     :aria-label="`${chartLabel(props.months, props.ranges, hidden)} Use as setas para ler cada data.`"
     class="relative w-full touch-pan-y rounded-option"
-    :style="{ height: `${height}px` }"
+    :style="{ height: rem(height) }"
     v-on="listeners"
   >
     <svg
       v-if="chart"
-      :width="width"
-      :height="height"
-      class="block overflow-visible text-sm **:transition-none"
+      :viewBox="`0 0 ${width} ${height}`"
+      :width="rem(width)"
+      :height="rem(height)"
+      class="ic-chart block overflow-visible text-sm **:transition-none"
       aria-hidden="true"
     >
       <defs>
@@ -202,7 +206,7 @@ const gradient = useId()
       v-if="reading"
       class="ic-float pointer-events-none absolute z-10 px-3 py-2 text-sm"
       :class="tipBelow ? 'bottom-10' : 'top-1'"
-      :style="{ left: `${tipX}px`, width: `${TIP_WIDTH}px` }"
+      :style="{ left: rem(tipX), width: rem(TIP_WIDTH) }"
       aria-hidden="true"
     >
       <p class="font-semibold">

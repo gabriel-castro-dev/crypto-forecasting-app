@@ -5,7 +5,7 @@ const props = withDefaults(defineProps<{ title: string, description?: string, ti
 
 <template>
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <div class="min-w-0 flex-[1_1_220px]">
+    <div class="min-w-0 flex-[1_1_13.75rem]">
       <p
         :id="props.titleId"
         class="font-semibold"

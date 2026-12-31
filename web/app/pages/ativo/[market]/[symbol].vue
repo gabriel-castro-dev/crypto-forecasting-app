@@ -88,7 +88,7 @@ const indicators = useApiData<AssetIndicators>(
       <!-- No HTML, a ordem do celular; no desktop, faixa e carteira ficam na coluna da direita. -->
       <div
         v-if="asset.phase.value !== 'missing'"
-        class="grid grid-cols-[minmax(0,1fr)] items-start gap-8 md:gap-10 wide:grid-cols-[minmax(0,1fr)_370px] wide:gap-x-9 desk:gap-x-14"
+        class="grid grid-cols-[minmax(0,1fr)] items-start gap-8 md:gap-10 wide:grid-cols-[minmax(0,1fr)_23.125rem] wide:gap-x-9 desk:gap-x-14"
         :class="move.data.value ? 'wide:grid-rows-[auto_1fr]' : ''"
       >
         <AssetMove

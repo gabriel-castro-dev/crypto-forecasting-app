@@ -49,7 +49,7 @@ const lines = computed<Line[]>(() => {
 <template>
   <ul
     v-if="lines.length"
-    class="mt-3.5 grid max-w-[776px] gap-2"
+    class="mt-3.5 grid max-w-[48.5rem] gap-2"
   >
     <li
       v-for="line in lines"

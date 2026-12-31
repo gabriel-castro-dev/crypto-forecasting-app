@@ -35,7 +35,7 @@ const tone = (result: number | null) => (hidden.value || !result ? '' : result >
       >
         <button
           type="button"
-          class="grid w-full grid-cols-[62px_minmax(0,1fr)] items-center gap-3.5 rounded-control py-[11px] text-left transition-colors duration-160 hover:bg-surface-2"
+          class="grid w-full grid-cols-[3.875rem_minmax(0,1fr)] items-center gap-3.5 rounded-control py-[0.6875rem] text-left transition-colors duration-160 hover:bg-surface-2"
           @click="emit('choose', item.key)"
         >
           <ClassTile :code="item.tile" />

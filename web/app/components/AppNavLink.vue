@@ -20,7 +20,7 @@ const props = withDefaults(defineProps<{
     :to="props.item.to"
     class="flex shrink-0 flex-col items-center justify-center font-semibold"
     :class="[
-      props.bar ? 'h-[62px] gap-0.5 rounded-xl text-[0.875rem]' : 'h-[68px] w-[88px] gap-[3px] rounded-panel text-xs',
+      props.bar ? 'h-[3.875rem] gap-0.5 rounded-xl text-[0.875rem]' : 'h-[4.25rem] w-[5.5rem] gap-[3px] rounded-panel text-xs',
       props.active ? 'bg-nav-active text-on-nav-active' : 'hover:bg-nav-hover',
     ]"
     :aria-current="props.active ? 'page' : undefined"
@@ -28,7 +28,7 @@ const props = withDefaults(defineProps<{
   >
     <UIcon
       :name="props.active ? props.item.activeIcon : props.item.icon"
-      :class="props.bar ? 'size-6' : 'size-[26px]'"
+      :class="props.bar ? 'size-6' : 'size-[1.625rem]'"
       aria-hidden="true"
     />
     <span class="max-w-full truncate">{{ props.label }}</span>

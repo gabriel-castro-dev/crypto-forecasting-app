@@ -20,7 +20,7 @@ const props = withDefaults(defineProps<{
   <component
     :is="props.to ? NuxtLink : 'div'"
     :to="props.to"
-    class="grid min-h-[66px] grid-cols-[minmax(0,1fr)_58px_minmax(92px,auto)] items-center gap-3 border-t border-line px-0.5 py-2 -outline-offset-2! transition-colors duration-160 md:px-3.5"
+    class="grid min-h-[4.125rem] grid-cols-[minmax(0,1fr)_3.625rem_minmax(5.75rem,auto)] items-center gap-3 border-t border-line px-0.5 py-2 -outline-offset-2! transition-colors duration-160 md:px-3.5"
     :class="props.to ? 'hover:bg-surface-2' : ''"
   >
     <span class="min-w-0">
@@ -32,7 +32,7 @@ const props = withDefaults(defineProps<{
     </span>
     <ClassTag
       v-if="props.assetClass"
-      class="min-w-[58px]!"
+      class="min-w-[3.625rem]!"
       :asset-class="props.assetClass"
       :code="CLASS_LOOK[props.assetClass].label"
     />

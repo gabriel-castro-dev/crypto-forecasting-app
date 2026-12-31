@@ -50,7 +50,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       ref="form"
       :schema="schema"
       :state="state"
-      class="mt-[18px] grid gap-[18px]"
+      class="mt-[1.125rem] grid gap-[1.125rem]"
       novalidate
       :validate-on="[]"
       @input="clearFieldError(form, $event)"
